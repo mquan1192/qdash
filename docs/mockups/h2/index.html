@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../shared/brand/qn-favicon.svg">
 <link rel="alternate" hreflang="vi" href="?lang=vi">
 <link rel="alternate" hreflang="en" href="?lang=en">
-<link rel="preload" href="../shared/fonts/be-vietnam-pro-vietnamese-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/fonts/be-vietnam-pro-qdash-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script src="../shared/data.js"></script>
@@ -43,18 +43,24 @@
 <header class="topbar" id="topbar" data-enter="1"></header>
 <div class="sky" id="sky" aria-hidden="true"></div>
 <header class="masthead" id="masthead" data-enter="1"></header>
-<div class="page" id="page">
-  <aside class="rail" id="apps" aria-labelledby="apps-h" data-enter="3"></aside>
-  <main id="main" tabindex="-1">
+<main class="page" id="main" tabindex="-1">
+  <div class="col-main">
     <section class="sec sec--hero" id="overview" aria-labelledby="overview-h" data-enter="2"></section>
+    <div class="upc" id="upc" data-enter="2"></div>
+    <div class="hero-side" id="wxside" data-enter="2"></div>
     <section class="sec" id="markets" aria-labelledby="markets-h" data-enter="2"></section>
     <section class="sec" id="news" aria-labelledby="news-h" data-enter="3"></section>
     <section class="sec" id="ai" aria-labelledby="ai-h" data-enter="3"></section>
-  </main>
-</div>
+  </div>
+  <div class="col-side">
+    <section class="box apps-box" id="apps" aria-labelledby="apps-h" data-enter="2"></section>
+    <section class="box cal" id="cal" aria-labelledby="cal-h" data-enter="3"></section>
+    <section class="box rain" id="rain" aria-labelledby="rain-h" data-enter="3"></section>
+  </div>
+</main>
 <footer class="colophon" id="footer" data-enter="3"></footer>
 <nav class="secbar glass" id="secbar"></nav>
-<div class="dock glass" id="dock" role="toolbar"></div>
+<dialog class="sheet glass" id="sheet"></dialog>
 <dialog class="palette glass" id="palette" data-demo="palette"></dialog>
 <div class="idle" id="idle" hidden></div>
 <div id="pops"></div>

@@ -12,10 +12,10 @@ Measured from real pixels: the text of each sampled element is made transparent,
 
 | Page | Elements with text | Sampled | Failures (median) | Lowest median | Worst-case warnings |
 |---|---:|---:|---:|---:|---:|
-| 390-light | 234 | 234 | 0 | 5.37 | 5 |
-| 390-dark | 234 | 234 | 0 | 7.42 | 6 |
-| 1440-light | 253 | 250 | 0 | 5.37 | 1 |
-| 1440-dark | 253 | 250 | 0 | 7.42 | 2 |
+| 390-light | 237 | 237 | 0 | 5.37 | 4 |
+| 390-dark | 237 | 237 | 0 | 7.42 | 4 |
+| 1440-light | 259 | 250 | 0 | 5.37 | 1 |
+| 1440-dark | 259 | 250 | 0 | 7.42 | 1 |
 
 ## Failures (median below threshold)
 
@@ -27,39 +27,35 @@ None.
 
 | Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
 |---|---|---|---|---|---:|---:|---:|
-| `div.hero__main:nth-of-type(1) > details.daydet > dl.daydet__list > div.wide:nth-of-type(4) > dd` | Hỷ thần Tây Bắc · Tài thần Đông Bắc · Ph | 15px / 400 | #1c1714 | #fefaf3 | 17.07 | 1.00 | 4.5 |
-| `div#wx > p.wx__line > span.wx__bits:nth-of-type(2) > span.wx__l:nth-of-type(3) > span:nth-of-type(3)` | Mùa khô | 15px / 400 | #5b5148 | #fefaf3 | 7.43 | 2.08 | 4.5 |
-| `div#wx > p.wx__line > span.wx__bits:nth-of-type(2) > span.wx__l:nth-of-type(3) > span:nth-of-type(2)` | Trăng thượng huyền | 15px / 400 | #5b5148 | #fefaf3 | 7.43 | 2.29 | 4.5 |
-| `div.hero__main:nth-of-type(1) > details.daydet > dl.daydet__list > div:nth-of-type(1) > dt` | Hợp | 13px / 700 | #5b5148 | #f4efe5 | 6.74 | 2.58 | 4.5 |
-| `section#overview > div.hero > div.hero__main:nth-of-type(1) > div.upc:nth-of-type(3) > p.upc__h` | Sắp tới | 14px / 700 | #5b5148 | #e3ded4 | 5.76 | 4.49 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div:nth-of-type(1) > dt` | Hợp | 13px / 700 | #5b5148 | #f4efe5 | 6.74 | 2.29 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(3) > dd` | Trực Trừ · Bảo Quang: trừ cũ, đón mới | 15px / 400 | #1c1714 | #fffcf6 | 17.34 | 3.07 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(5) > dd` | Ngũ hành Kim · nạp âm Hải Trung Kim | 15px / 400 | #1c1714 | #fffcf6 | 17.34 | 4.27 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(6) > dd` | Ngày mai 18/12 · Hắc đạo | 15px / 400 | #1c1714 | #fffcf6 | 17.34 | 4.30 | 4.5 |
 
 ### 390-dark
 
 | Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
 |---|---|---|---|---|---:|---:|---:|
-| `div.hero__main:nth-of-type(1) > details.daydet > dl.daydet__list > div.wide:nth-of-type(4) > dd` | Hỷ thần Tây Bắc · Tài thần Đông Bắc · Ph | 15px / 400 | #f3ece1 | #1f1b16 | 14.58 | 1.00 | 4.5 |
-| `div.hero__main:nth-of-type(1) > details.daydet > dl.daydet__list > div:nth-of-type(1) > dt` | Hợp | 13px / 700 | #b9ad9c | #14110f | 8.52 | 1.07 | 4.5 |
-| `div#wx > p.wx__line > span.wx__bits:nth-of-type(2) > span.wx__l:nth-of-type(3) > span:nth-of-type(3)` | Mùa khô | 15px / 400 | #b9ad9c | #1f1b16 | 7.76 | 1.73 | 4.5 |
-| `details.daydet > dl.daydet__list > div:nth-of-type(1) > dd > span.tag:nth-of-type(1)` | Cúng tế | 14px / 400 | #f3ece1 | #14110f | 16.02 | 1.74 | 4.5 |
-| `div#wx > p.wx__line > span.wx__bits:nth-of-type(2) > span.wx__l:nth-of-type(3) > span:nth-of-type(2)` | Trăng thượng huyền | 15px / 400 | #b9ad9c | #1f1b16 | 7.76 | 1.87 | 4.5 |
-| `details.daydet > dl.daydet__list > div:nth-of-type(1) > dd > span.tag.tag--more:nth-of-type(4)` | +18 | 14px / 400 | #b9ad9c | #13100e | 8.59 | 4.18 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(3) > dd` | Trực Trừ · Bảo Quang: trừ cũ, đón mới | 15px / 400 | #f3ece1 | #211c18 | 14.38 | 1.17 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(5) > dd` | Ngũ hành Kim · nạp âm Hải Trung Kim | 15px / 400 | #f3ece1 | #211c18 | 14.38 | 1.31 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(6) > dd` | Ngày mai 18/12 · Hắc đạo | 15px / 400 | #f3ece1 | #211c18 | 14.38 | 1.38 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div:nth-of-type(1) > dt` | Hợp | 13px / 700 | #b9ad9c | #14110f | 8.52 | 1.68 | 4.5 |
 
 ### 1440-light
 
 | Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
 |---|---|---|---|---|---:|---:|---:|
-| `details.daydet > dl.daydet__list > div:nth-of-type(1) > dd > span.tag.tag--more:nth-of-type(4)` | +18 | 14px / 400 | #5b5148 | #f4efe5 | 6.74 | 3.71 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(4) > dd` | Hỷ thần Tây Bắc · Tài thần Đông Bắc · Ph | 15px / 400 | #1c1714 | #f4efe5 | 15.50 | 1.00 | 4.5 |
 
 ### 1440-dark
 
 | Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
 |---|---|---|---|---|---:|---:|---:|
-| `details.daydet > dl.daydet__list > div:nth-of-type(1) > dd > span.tag:nth-of-type(1)` | Cúng tế | 14px / 400 | #f3ece1 | #14110f | 16.02 | 1.74 | 4.5 |
-| `details.daydet > dl.daydet__list > div:nth-of-type(1) > dd > span.tag.tag--more:nth-of-type(4)` | +18 | 14px / 400 | #b9ad9c | #14110f | 8.52 | 4.05 | 4.5 |
+| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(4) > dd` | Hỷ thần Tây Bắc · Tài thần Đông Bắc · Ph | 15px / 400 | #f3ece1 | #14110f | 16.02 | 1.11 | 4.5 |
 
 ## Coverage notes
 
-- 390-light: 47 hidden, 107 clipped, 0 transparent or gradient text
-- 390-dark: 47 hidden, 107 clipped, 0 transparent or gradient text
-- 1440-light: 3 not sampled (cap), 43 hidden, 92 clipped, 0 transparent or gradient text
-- 1440-dark: 3 not sampled (cap), 43 hidden, 92 clipped, 0 transparent or gradient text
+- 390-light: 58 hidden, 103 clipped, 0 transparent or gradient text
+- 390-dark: 58 hidden, 103 clipped, 0 transparent or gradient text
+- 1440-light: 9 not sampled (cap), 57 hidden, 83 clipped, 0 transparent or gradient text
+- 1440-dark: 9 not sampled (cap), 57 hidden, 83 clipped, 0 transparent or gradient text
