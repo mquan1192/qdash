@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi" data-theme="dark" data-fx="on" data-may="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="QHome: không có trang này.">
+<meta name="theme-color" content="#0E0D0B">
+<title>404 · QHome</title>
+<link rel="icon" href="../shared/brand/qn-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../shared/brand/qn-favicon.svg">
+<link rel="alternate" hreflang="vi" href="?lang=vi">
+<link rel="alternate" hreflang="en" href="?lang=en">
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/data.js"></script>
+<script>
+/* Before first paint: theme, effects, reduced motion, language (no flash). */
+(function () {
+  var p = new URLSearchParams(location.search), r = document.documentElement, ls = {};
+  try { ls = localStorage; } catch (e) {}
+  function get(k) { try { return ls.getItem("qd-h3-" + k); } catch (e) { return null; } }
+  var pref = p.get("theme") || get("theme") || "auto";
+  var now = new Date(p.get("now") || QD.common.now);
+  if (isNaN(now)) now = new Date(QD.common.now);
+  var t = new Date(now.getTime() + 7 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes();
+  function mins(s) { var a = s.split(":"); return a[0] * 60 + +a[1]; }
+  var dark = m < mins(QD.common.sun.rise) || m >= mins(QD.common.sun.set);
+  r.dataset.pref = /^(light|dark|auto)$/.test(pref) ? pref : "auto";
+  r.dataset.theme = r.dataset.pref === "auto" ? (dark ? "dark" : "light") : r.dataset.pref;
+  r.dataset.fx = (p.get("fx") || get("fx") || "on") === "off" ? "off" : "on";
+  r.dataset.may = (get("may") || "on") === "off" ? "off" : "on";
+  r.dataset.reduced = (p.get("reduced") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches) ? "1" : "0";
+  var lang = p.get("lang") || get("lang") || "vi";
+  r.lang = lang === "en" ? "en" : "vi";
+})();
+</script>
+<script src="app.js" defer></script>
+</head>
+<body data-page="404">
+<a class="skip" href="#nf" id="skip">Bỏ qua tới nội dung</a>
+<div class="sky" aria-hidden="true"></div>
+<main id="nf" class="nf" tabindex="-1"></main>
+</body>
+</html>
