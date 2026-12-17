@@ -29,9 +29,9 @@ Next: fix pass on H1–H3 from review D0-1 → re-capture → fresh T1 review D0
 | T-011a | Capture and rendered-contrast scripts | T3 | Sonnet 5.5 high | docs/mockups/tools/ | done (tested on a fake page) | — |
 | T-011b | Run captures and contrast for H1–H3 | T3 → done by coordinator | Opus 5.5 (one script run each; no subagent needed) | docs/mockups/*/shots/, clips/, contrast/ | done: 0 failed steps × 3 | — |
 | T-012 | Polish review and scores, fresh context | T1 | Fable 5.2 high | docs/reviews/D0-1.md | done: H1 7.6, H2 6.8, H3 7.2 (none ≥ 8) | — |
-| T-013 | Fix review findings until every score ≥ 8 (pass 1: 3 subagents, one per direction) | T2 | Opus 5.5 high | docs/mockups/h1/, h2/, h3/ | in progress | — |
+| T-013 | Fix review findings until every score ≥ 8 (pass 1: 3 subagents, one per direction) | T2 | Opus 5.5 high | docs/mockups/h1/, h2/, h3/ | pass 1 done, re-captured | — |
 | T-013s | Shared fix S1: one variable WOFF2 (26.6 KB, tnum) for all mockups; `svc=mixed` demo state | T2 | Opus 5.5 | docs/mockups/shared/, README | done | — |
-| T-015 | Fresh polish re-review after fixes | T1 | Fable 5.2 high | docs/reviews/D0-2.md | waiting | — |
+| T-015 | Fresh polish re-review after fixes | T1 | Fable 5.2 high | docs/reviews/D0-2.md | in progress: subagent | — |
 | T-014 | D0 gate report (Vietnamese) | T2 | Opus 5.5 | docs/reports/D0.md | waiting | — |
 
 ## Decisions and assumptions
@@ -46,6 +46,7 @@ Next: fix pass on H1–H3 from review D0-1 → re-capture → fresh T1 review D0
 | 2026-12-17 | Tết Đinh Mùi = 6/2/2027 (Vietnamese calendar, UTC+7); ICU's Chinese calendar says 7/2, so qdash never uses ICU for lunar dates | Checked: thuvienphapluat.vn, vtcnews.vn, cafef.vn (search 2026-12-17) | — |
 | 2026-12-17 | Screenshots and clips are committed once, after the review fixes; `rendered.json` (1.6 MB) is not committed | Keep the public repo small (≈ 15 MB per capture run) | Commit them per run |
 | 2026-12-17 | Strings the mockups keep locally (about texts, labels) move to Fluent files in R0, not to shared/data.js | The mockups are throw-away | — |
+| 2026-12-17 | Clarification: A12 "control dock" may be a top-bar button that opens a control sheet (H2) instead of a floating dock; the contract fixes the controls, not their container | Layout is free (02-CONTRACT intro) | Restore a floating dock |
 | 2026-12-17 | Live-site facts come from the public page through a browser on the owner's computer (the cloud container cannot reach qhome.cloud) | Network policy of the container | — |
 
 ## Model log
