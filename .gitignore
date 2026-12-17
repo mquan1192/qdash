@@ -8,3 +8,4 @@
 *.pem
 *.key
 *.minisign.key
+docs/mockups/*/contrast/rendered.json

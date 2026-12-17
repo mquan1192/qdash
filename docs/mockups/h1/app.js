@@ -1,0 +1,908 @@
+/* H1 "Bầu trời nhà mình" (Our sky). D0 mockup: plain ES, no framework, no build.
+   Sections: params/state · strings · icons · time · sky · render · interactions · palette · states · motion · demo API. */
+(() => {
+  "use strict";
+  const Q = window.QD, C = Q.common;
+  const P = new URLSearchParams(location.search);
+  const html = document.documentElement;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const store = (() => { try { const s = window.localStorage; s.getItem("x"); return s; } catch (e) { return null; } })();
+  const get = (k) => (store ? store.getItem(k) : null);
+  const put = (k, v) => { if (store) try { store.setItem(k, v); } catch (e) { /* storage full or blocked */ } };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const PAGE = html.dataset.page;
+
+  /* ---------- state ---------- */
+  const mq = (q) => window.matchMedia(q);
+  const S = {
+    lang: P.get("lang") === "en" ? "en" : (P.get("lang") === "vi" ? "vi" : (get("h1-lang") || "vi")),
+    themePref: ["light", "dark", "auto"].includes(P.get("theme")) ? P.get("theme") : (get("h1-theme") || "auto"),
+    fx: (P.get("fx") || get("h1-fx") || "on") === "off" ? "off" : "on",
+    may: (get("h1-may") || "on") === "off" ? "off" : "on",
+    skyParam: P.get("sky") || "auto",
+    state: P.get("state") || "ok",
+    reduced: P.get("reduced") === "1" || mq("(prefers-reduced-motion: reduce)").matches,
+    entrance: P.get("entrance") !== "0",
+    t0: Date.parse(P.get("now") || C.now) || Date.parse(C.now),
+    start: Date.now(),
+    idle: false,
+    usdSell: C.prices.usd.sell, usdChange: C.prices.usd.change,
+  };
+  if (!["ok", "loading", "stale", "error", "empty", "offline"].includes(S.state)) S.state = "ok";
+  // ?sky= without ?now= moves the clock to a typical moment of that slot, so sun, moon, greeting and theme agree.
+  const REP = { dawn: "06:10", day: "11:40", golden: "17:12", dusk: "17:58", night: "21:30", rain: "15:20" };
+  if (REP[S.skyParam] && !P.get("now")) { S.t0 = Date.parse(`2026-12-17T${REP[S.skyParam]}:00+07:00`); if (S.skyParam !== "rain") S.skyParam = "auto"; }
+  const T = () => Q[S.lang];
+  const tt = Q.t;
+  const fmt = (n, d) => Q.fmt(S.lang, n, d);
+
+  /* ---------- H1-only strings (not yet in shared/data.js; see report) ---------- */
+  const L = {
+    vi: {
+      cal: "Lịch & mưa", good: "Hợp", bad: "Kỵ", truc: "Trực", dirs: "Hướng tốt", elem: "Ngũ hành", tomorrow: "Ngày mai",
+      legendGood: "Ngày hoàng đạo", legendEv: "Ngày lễ, sự kiện", mockMonth: "Bản mẫu chỉ có tháng 12/2026",
+      home: "Về trang chủ", tvNote: "Chỗ của dải giá TradingView · số minh họa", windyNote: "Bản đồ mưa Windy (ECMWF)",
+      refreshed: "Đã làm mới dữ liệu", hourly: "Khả năng mưa theo giờ", resp: "Phản hồi", ms: "{n} ms",
+      lunarYear: "Năm âm lịch", source: "Nguồn", countdownTo: "Đếm ngược", close: "Đóng", status: "Trạng thái",
+      about: {
+        today: "Giờ, ngày dương và âm, can chi, ngày tốt xấu từ QMystic, thời tiết TP.HCM lúc này và ngày lễ sắp tới.",
+        prices: "Tỷ giá USD, vàng miếng SJC và xăng E10 RON 95-V. Mỗi dòng ghi nguồn; tăng giảm so với đầu ngày, xăng so với kỳ điều chỉnh trước.",
+        world: "Vàng, dầu thô, chỉ số USD và Bitcoin từ TradingView. Bản mẫu dùng số minh họa.",
+        ai: "Lối tắt tới các trợ lý AI: ChatGPT, Gemini, Copilot, Claude, Grok.",
+        brokers: "Mở nhanh bảng giá và đặt lệnh của các công ty chứng khoán.",
+        dudinh: "Kênh YouTube Đu đỉnh: video mới nhất và số ngày từ lúc đăng. Chấm sáng một lần khi có video mới.",
+        calendar: "Lịch tháng với ngày âm dưới mỗi ngày dương; chấm vàng là ngày hoàng đạo. Chi tiết ngày lấy từ QMystic.",
+        rain: "Dự báo mưa TP.HCM: tóm tắt 6 giờ tới, ba ngày và từng khung giờ; bản đồ Windy mô hình ECMWF.",
+        newsDom: "Tin mới từ VnExpress, cập nhật mỗi 15 phút.",
+        newsWorld: "Tin thế giới từ Google News, cập nhật mỗi 15 phút.",
+      },
+    },
+    en: {
+      cal: "Calendar & rain", good: "Good for", bad: "Avoid", truc: "Day officer", dirs: "Good directions", elem: "Element", tomorrow: "Tomorrow",
+      legendGood: "Auspicious day", legendEv: "Holiday or event", mockMonth: "The mockup only has December 2026",
+      home: "Back home", tvNote: "TradingView ticker goes here · sample values", windyNote: "Windy rain map (ECMWF)",
+      refreshed: "Data refreshed", hourly: "Chance of rain by hour", resp: "Response", ms: "{n} ms",
+      lunarYear: "Lunar year", source: "Source", countdownTo: "Countdown", close: "Close", status: "Status",
+      about: {
+        today: "Time, solar and lunar date, can chi, good and bad days from QMystic, Ho Chi Minh City weather now and the next holidays.",
+        prices: "USD rate, SJC gold bar and E10 RON 95-V petrol. Each line names its source; change since this morning, petrol since the last adjustment.",
+        world: "Gold, crude oil, the USD index and Bitcoin from TradingView. The mockup shows sample values.",
+        ai: "Shortcuts to AI assistants: ChatGPT, Gemini, Copilot, Claude, Grok.",
+        brokers: "Quick links to the brokers' trading boards.",
+        dudinh: "The Đu đỉnh YouTube channel: latest video and its age. The dot pulses once when a new video appears.",
+        calendar: "Month view with the lunar day under each solar day; a gold dot marks an auspicious day. Day details come from QMystic.",
+        rain: "Rain forecast for Ho Chi Minh City: next 6 hours, three days and by hour; Windy map with the ECMWF model.",
+        newsDom: "Latest headlines from VnExpress, refreshed every 15 minutes.",
+        newsWorld: "World headlines from Google News, refreshed every 15 minutes.",
+      },
+    },
+  };
+  const LL = () => L[S.lang];
+
+  /* ---------- icons (24 px grid, 1.75 stroke, drawn for this mockup) ---------- */
+  const IC = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor" stroke="none"/>',
+    fx: '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.6 4.5 4.5 0 0 0 7 18.5z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    beer: '<path d="M6 7h10v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M16 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M6 7a3 3 0 0 1 4-2.8A3 3 0 0 1 15 5a2 2 0 0 1 1 2M9.5 11v6M12.5 11v6"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    chevd: '<path d="m6 9 6 6 6-6"/>',
+    chevl: '<path d="m15 6-6 6 6 6"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/>',
+    sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    drop: '<path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z"/>',
+    wind: '<path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 15h15a2.5 2.5 0 1 1-2.5 2.5M3 12h7"/>',
+    therm: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>',
+    sunset: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v6M9 7l3 3 3-3M4.5 11.5l1.4 1M19.5 11.5l-1.4 1"/>',
+    sunrise: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 10V4M9 7l3-3 3 3M4.5 11.5l1.4 1M19.5 11.5l-1.4 1"/>',
+    ext: '<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+    chart: '<path d="M4 19h16M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/>',
+    ai: '<path d="M12 4l1.8 4.6L18.5 10l-4.7 1.6L12 16l-1.8-4.4L5.5 10l4.7-1.4z"/><path d="M6 17.5l.7 1.6 1.6.6-1.6.7L6 22l-.7-1.6-1.6-.7 1.6-.6z"/>',
+    news: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
+    home: '<path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/><path d="M10 19v-5h4v5"/>',
+    cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>',
+    alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.2"/>',
+    empty: '<rect x="4" y="6" width="16" height="12" rx="2.5"/><path d="M8 12h8" stroke-dasharray="2 2.5"/>',
+    offline: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M9 16a4.5 4.5 0 0 1 6 0M12 19.5v.1M3 3l18 18"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    star: '<path d="M12 3.5l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 15.9l-5 2.8 1.2-5.6L4 9.3l5.6-.6z"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
+  };
+  const ic = (n, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+  // Seasonal glyphs (filled, colour): Christmas bauble, New Year sparkle, Tết apricot blossom (hoa mai).
+  const EV_ICON = [
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v2.5" stroke="#9a7a2a" stroke-width="1.6"/><rect x="10" y="5.5" width="4" height="2.6" rx=".8" fill="#c9a23a"/><circle cx="12" cy="14.2" r="6.4" fill="#c73a2e"/><path d="M6.6 12.6c3.4 1.5 7.4 1.5 10.8 0" stroke="#f6d27a" stroke-width="1.3" fill="none"/><circle cx="9.6" cy="11.2" r="1.3" fill="#fff" opacity=".55"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.7 6.3 6.3 1.7-6.3 1.7L12 18.5l-1.7-6.3L4 10.5l6.3-1.7z" fill="#d4952a"/><circle cx="18.5" cy="18.5" r="1.6" fill="#7aa6e6"/><circle cx="5.5" cy="19" r="1.1" fill="#e46b5b"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#ffd451">' + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="12" cy="6.6" rx="3.3" ry="4.4" transform="rotate(${a} 12 12)"/>`).join("") + '</g><circle cx="12" cy="12" r="2.4" fill="#d9481f"/></svg>',
+  ];
+
+  /* ---------- time (Ho Chi Minh City, UTC+7, independent of the browser zone) ---------- */
+  const nowMs = () => S.t0 + (Date.now() - S.start);
+  const ict = (ms) => new Date(ms + 7 * 3600e3);
+  const hm = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const minsOf = (ms) => { const d = ict(ms); return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; };
+  const RISE = hm(C.sun.rise), SET = hm(C.sun.set);
+  // Moon: rises about phase × 24 h after the sun (first quarter: around noon), up for ~12 h.
+  const MOONRISE = (RISE + C.moon.phase * 1440) % 1440;
+  function slotAt(m) {
+    if (S.skyParam !== "auto") return S.skyParam;
+    if (m >= RISE - 50 && m < RISE + 45) return "dawn";
+    if (m >= RISE + 45 && m < SET - 75) return "day";
+    if (m >= SET - 75 && m < SET) return "golden";
+    if (m >= SET && m < SET + 55) return "dusk";
+    return "night";
+  }
+  function greetKey(m) {
+    const h = m / 60;
+    if (h >= 4 && h < 6) return "dawn";
+    if (h >= 6 && h < 11) return "morning";
+    if (h >= 11 && h < 13) return "noon";
+    if (h >= 13 && h < 18) return "afternoon";
+    if (h >= 18 && h < 22.5) return "evening";
+    return "night";
+  }
+  const isDarkBySun = (m) => m < RISE || m >= SET;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  /* ---------- theme, effects, flags ---------- */
+  function resolvedTheme() { return S.themePref === "auto" ? (isDarkBySun(minsOf(nowMs())) ? "dark" : "light") : S.themePref; }
+  function applyFlags() {
+    html.dataset.theme = resolvedTheme();
+    html.dataset.fx = S.fx;
+    html.dataset.may = S.may;
+    html.dataset.reduced = S.reduced ? "1" : "0";
+    html.dataset.state = S.state;
+    html.lang = S.lang;
+    const meta = $('meta[name="theme-color"]');
+    if (meta) meta.content = getComputedStyle($(".sky")).getPropertyValue("--s1").trim() || "#33508f";
+  }
+  const motionOK = () => S.fx === "on" && !S.idle;
+
+  /* ---------- sky (drawn once per slot and on resize; never animated continuously) ---------- */
+  let slot = null;
+  function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function arcGeom() {
+    const sky = $(".sky"), W = sky.clientWidth, H = sky.clientHeight;
+    const wrap = $(".hero__body").getBoundingClientRect(), skyR = sky.getBoundingClientRect();
+    const card = $("#today").getBoundingClientRect();
+    const phone = W < 761 && PAGE === "home";
+    const x0 = wrap.left - skyR.left + (phone ? 0 : 0), x1 = wrap.right - skyR.left;
+    const hy = phone ? card.top - skyR.top - 8 : PAGE === "home" ? H - 64 : H * 0.62;
+    const top = phone ? 78 : 88;
+    return { W, H, x0, x1, hy, top, phone, card: { l: card.left - skyR.left, t: card.top - skyR.top, r: card.right - skyR.left, b: card.bottom - skyR.top } };
+  }
+  // A flattened dome: rises steeply at the horizon, runs along the top, so sun and moon stay clear of the Today card.
+  const arcPt = (g, f) => [g.x0 + f * (g.x1 - g.x0), g.hy - Math.pow(Math.max(0, Math.sin(Math.PI * f)), g.phone ? 0.6 : 0.22) * (g.hy - g.top)];
+  function cloudShape(cx, cy, s, fill, op) {
+    return `<g opacity="${op}" fill="${fill}"><ellipse cx="${cx}" cy="${cy}" rx="${46 * s}" ry="${15 * s}"/><ellipse cx="${cx - 18 * s}" cy="${cy - 8 * s}" rx="${20 * s}" ry="${15 * s}"/><ellipse cx="${cx + 10 * s}" cy="${cy - 14 * s}" rx="${24 * s}" ry="${19 * s}"/><ellipse cx="${cx + 32 * s}" cy="${cy - 4 * s}" rx="${16 * s}" ry="${11 * s}"/></g>`;
+  }
+  function moonPath(r, illum, waxing) {
+    // Lit limb is a half circle; the terminator is a half ellipse with x-radius r·|1 − 2·illum|.
+    const k = Math.abs(1 - 2 * illum) * r, gib = illum > 0.5;
+    const side = waxing ? 1 : 0;
+    return `M0 ${-r} A${r} ${r} 0 0 ${side} 0 ${r} A${k} ${r} 0 0 ${gib ? side : 1 - side} 0 ${-r}Z`;
+  }
+  function city(g, R, near) {
+    const { W, H, phone } = g, sc = phone ? 0.62 : 1;
+    let d = "", x = -10, wins = "";
+    while (x < W + 10) {
+      const w = (near ? 26 : 34) + R() * (near ? 46 : 52);
+      const h = ((near ? 22 : 46) + R() * (near ? 46 : 54)) * sc;
+      d += `M${x.toFixed(1)} ${H}V${(H - h).toFixed(1)}h${w.toFixed(1)}V${H}Z`;
+      if (near && h > 34 * sc) for (let wy = H - h + 8; wy < H - 8; wy += 9) for (let wx = x + 6; wx < x + w - 6; wx += 8) if (R() < 0.16) wins += `<rect class="win" x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="2.4" height="3"/>`;
+      x += w + (near ? 2 : 6) + R() * 8;
+    }
+    if (near) { // two landmarks of the Saigon skyline, drawn as simple silhouettes
+      const lx = g.x0 + (g.x1 - g.x0) * 0.9, lh = 172 * sc, lw = 30 * sc;
+      d += `M${lx - lw} ${H}V${H - lh * 0.62}h${lw * 0.25}V${H - lh * 0.78}h${lw * 0.25}V${H - lh * 0.9}h${lw * 0.25}V${H - lh * 0.97}h${lw * 0.12}L${lx} ${H - lh}l${lw * 0.13} ${lh * 0.03}V${H - lh * 0.9}h${lw * 0.25}V${H - lh * 0.78}h${lw * 0.25}V${H - lh * 0.62}h${lw * 0.25}V${H}Z`;
+      const bx = g.x0 + (g.x1 - g.x0) * 0.1, bh = 120 * sc, bw = 22 * sc;
+      d += `M${bx - bw} ${H}L${bx - bw * 0.55} ${H - bh}h${bw * 1.1}L${bx + bw} ${H}Z`;
+      d += `M${bx - bw * 1.25} ${H - bh * 0.7}h${bw * 0.9}v${5 * sc}h${-bw * 0.9}Z`; // helipad
+      const star = `<g transform="translate(${lx} ${H - lh - 7 * sc})"><circle r="${9 * sc}" fill="#ffd56a" opacity=".22"/><path d="M0 ${-5 * sc}L${1.3 * sc} ${-1.3 * sc}L${5 * sc} 0L${1.3 * sc} ${1.3 * sc}L0 ${5 * sc}L${-1.3 * sc} ${1.3 * sc}L${-5 * sc} 0L${-1.3 * sc} ${-1.3 * sc}Z" fill="#ffd56a"/></g>`;
+      return `<path class="city-near" d="${d}"/>${wins}${star}`;
+    }
+    return `<path class="city-far" d="${d}"/>`;
+  }
+  function drawSky() {
+    const sky = $(".sky"); if (!sky) return;
+    const m = minsOf(nowMs());
+    slot = slotAt(m);
+    sky.dataset.slot = slot;
+    const g = arcGeom(), R = rng(20261217);
+    const ink = slot === "day" ? "#0b1a30" : "#ffffff";
+    let s = `<defs><radialGradient id="sg"><stop offset="0" stop-color="#fff6d8" stop-opacity=".95"/><stop offset=".25" stop-color="#ffd884" stop-opacity=".5"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cityg" x1="0" y1="0" x2="0" y2="1"><stop class="cg-top" offset="0"/><stop class="cg-bot" offset=".72"/></linearGradient><radialGradient id="mg"><stop offset="0" stop-color="#e9efff" stop-opacity=".45"/><stop offset="1" stop-color="#e9efff" stop-opacity="0"/></radialGradient></defs>`;
+    // stars
+    const nStars = { night: 110, dusk: 34, dawn: 14, rain: 0, day: 0, golden: 0 }[slot];
+    for (let i = 0; i < nStars; i++) {
+      const x = R() * g.W, y = R() * (g.hy - 10) * (slot === "night" ? 0.95 : 0.55), r = 0.5 + R() * R() * 1.4, o = 0.35 + R() * 0.6;
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${o.toFixed(2)}"/>`;
+    }
+    if (slot === "night") for (let i = 0; i < 4; i++) { const x = R() * g.W, y = 20 + R() * g.hy * 0.5; s += `<path d="M${x} ${y - 5}l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="#fff" opacity=".85"/>`; }
+    // day arc: dashed path, travelled part brighter
+    const fSun = (m - RISE) / (SET - RISE);
+    let arc = "";
+    for (let i = 0; i <= 48; i++) { const [x, y] = arcPt(g, i / 48); arc += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+    s += `<path d="${arc}" fill="none" stroke="${ink}" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+    if (fSun > 0 && fSun < 1) {
+      let done = ""; const n = Math.max(2, Math.round(fSun * 48));
+      for (let i = 0; i <= n; i++) { const [x, y] = arcPt(g, (i / n) * fSun); done += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+      s += `<path d="${done}" fill="none" stroke="${slot === "day" ? "#fff" : "#ffd98a"}" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+    // clouds
+    const cl = { day: [5, "#ffffff", 0.85], golden: [4, "#ffe1c8", 0.7], dawn: [3, "#f9cfc4", 0.55], dusk: [3, "#8a6f9e", 0.5], night: [2, "#2c3b66", 0.55], rain: [9, "#6e7a89", 0.9] }[slot];
+    for (let i = 0; i < cl[0]; i++) {
+      const y0 = g.phone ? 84 : 96, x = R() * g.W, y = y0 + R() * Math.max(20, g.hy - y0 - 30), sc = (g.phone ? 0.6 : 1) * (0.7 + R() * 0.9);
+      s += cloudShape(x, y, sc * (slot === "rain" ? 1.5 : 1), cl[1], cl[2]);
+    }
+    // sun (or its glow below the horizon at dawn and dusk)
+    if (slot !== "rain") {
+      if (fSun > 0 && fSun < 1) {
+        const [x, y] = arcPt(g, fSun), warm = slot === "golden" || fSun < 0.12 || fSun > 0.88;
+        s += `<circle cx="${x}" cy="${y}" r="${warm ? 120 : 90}" fill="url(#sg)" opacity="${warm ? 0.95 : 0.7}"/><circle cx="${x}" cy="${y}" r="15" fill="${warm ? "#ffd27a" : "#fff8e0"}"/><circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#fff" stroke-opacity=".55"/>`;
+      } else if (slot === "dawn" || slot === "dusk") {
+        const [x] = arcPt(g, slot === "dawn" ? 0 : 1);
+        s += `<ellipse cx="${x}" cy="${g.hy + 10}" rx="260" ry="130" fill="url(#sg)" opacity=".8"/>`;
+      }
+    }
+    // moon at its real place on the arc (also by day, faintly)
+    let mm = m - MOONRISE; if (mm < 0) mm += 1440;
+    const fMoon = mm / 720;
+    if (fMoon > 0 && fMoon < 1 && slot !== "rain") {
+      const [x, y] = arcPt(g, fMoon), r = 13, nightish = slot === "night" || slot === "dusk";
+      s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(-24)" opacity="${nightish ? 1 : 0.8}">${nightish ? `<circle r="56" fill="url(#mg)"/>` : ""}<circle r="${r}" fill="${nightish ? "#26324f" : "#ffffff"}" opacity="${nightish ? 0.9 : 0.25}"/><path d="${moonPath(r, C.moon.illum, true)}" fill="#f4f6ff"/></g>`;
+    }
+    // rain streaks
+    if (slot === "rain") for (let i = 0; i < 140; i++) { const x = R() * g.W, y = R() * g.H; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l-4 13" stroke="#e6eef8" stroke-opacity="${(0.18 + R() * 0.25).toFixed(2)}" stroke-width="1"/>`; }
+    // city: far layer tinted by the sky, near layer in the canvas colour so the page grows out of the skyline
+    s += city(g, rng(81), false) + city(g, rng(7), true);
+    const svg = $(".sky__svg");
+    svg.setAttribute("viewBox", `0 0 ${g.W} ${g.H}`);
+    svg.innerHTML = s;
+    html.dataset.slot = slot;
+  }
+
+  /* ---------- render ---------- */
+  const svcName = (id) => T().services.items[id];
+  const host = (u) => u.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  function aboutBtn(key, label) { return `<button class="about" type="button" data-about="${key}" aria-expanded="false" aria-label="${esc(tt(T().controls.about, { x: label }))}">${ic("info")}</button>`; }
+
+  function renderTopbar() {
+    const t = T(), n = C.services.length;
+    const sum = tt(t.services.summary, { up: n, all: n });
+    const list = C.services.map((s) => `${svcName(s.id)[0]}: ${t.services.up}`).join(", ");
+    $("#topbar").innerHTML = `
+      <a class="brand" href="#top" aria-label="QHome"><img src="${Q.brandBase}qn-mark-small.svg" alt="" width="36" height="36"><span>${t.brand}</span></a>
+      <div class="topbar__end">
+        <button class="chip chip--search press" type="button" data-act="palette" aria-label="${esc(t.controls.searchHint)}" aria-keyshortcuts="Control+K Meta+K">${ic("search")}<span>${t.controls.search}</span><kbd>Ctrl K</kbd></button>
+        <a class="chip press" href="#apps" data-act="svc" aria-label="${esc(sum + ". " + list)}"><i class="sdot"></i><span class="long">${sum}</span><span class="short num">${n}/${n}</span></a>
+        <button class="chip chip--icon press" type="button" data-act="lang" aria-label="${esc(t.controls.lang)}" lang="${S.lang === "vi" ? "en" : "vi"}"><span style="font-weight:600;font-size:13px">${t.controls.langCode}</span></button>
+      </div>`;
+  }
+
+  function weatherGlyph(night) {
+    const body = night
+      ? '<path d="M30 8a13 13 0 1 0 15 17A11 11 0 0 1 30 8z" fill="#f2e6b8"/>'
+      : '<circle cx="34" cy="20" r="11" fill="#ffc94d"/><circle cx="34" cy="20" r="11" fill="none" stroke="#ffe7a3" stroke-width="2"/>';
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}<path d="M18 50h28a10 10 0 0 0 1.5-19.9A13 13 0 0 0 22.4 27 11.5 11.5 0 0 0 18 50z" fill="#fff"/><path d="M18 50h28a10 10 0 0 0 9.6-7.3C53 45 49.6 46 46 46H18a11.4 11.4 0 0 1-10.3-6.5A11.5 11.5 0 0 0 18 50z" fill="#c9d6e6"/></svg>`;
+  }
+
+  function renderToday() {
+    const t = T(), td = t.today, w = t.weather, W = C.weather, L2 = LL();
+    const m = minsOf(nowMs()), night = isDarkBySun(m);
+    const next = m < RISE ? tt(w.sunrise, { t: C.sun.rise }) : m < SET ? tt(w.sunset, { t: C.sun.set }) : tt(w.sunriseTomorrow, { t: C.sun.riseTomorrow });
+    const p = m < RISE ? 1 - (RISE - m) / (RISE + 1440 - SET) : m < SET ? (m - RISE) / (SET - RISE) : (m - SET) / (RISE + 1440 - SET);
+    const evs = td.events.map((e, i) => {
+      const parts = td.countdown.split("{n}");
+      return `<li class="${i === 2 ? "tet" : ""}"><span class="ev-ico">${EV_ICON[i]}</span><div class="ev"><b>${esc(e.name)}</b><p><span class="num">${esc(e.date)}</span> · ${esc(parts[0])}<span class="n num">${e.days}</span>${esc(parts[1] || "")}</p></div></li>`;
+    }).join("");
+    $("#today").innerHTML = `<span class="lg__lens" aria-hidden="true"></span>
+      <div class="today__head"><h2 class="eyebrow" id="today-h">${td.title}</h2><span class="today__greet" id="greet">${t.greeting[greetKey(m)]}</span>${aboutBtn("today", td.title)}</div>
+      <div class="today__grid">
+        <div>
+          <p class="clock num" aria-live="off"><time id="clock"></time><span class="sec" id="sec"></span></p>
+          <p class="date">${t.dateLong}</p>
+          <p class="lunar">${td.lunar} <span class="dim">· ${td.year}</span></p>
+          <p class="canchi">${td.canchi}</p>
+          <div class="badges"><span class="badge badge--good">${ic("star")}${td.dayKind}</span><span class="badge">${esc(td.truc.split(":")[0])}</span></div>
+        </div>
+        <div class="wx">
+          <div class="wx__now">${weatherGlyph(night)}<div><div class="wx__t num">${W.tempC}°</div><div class="wx__sky">${w.sky} · ${w.city}</div></div></div>
+          <ul class="wx__list">
+            <li>${ic("therm")}${tt(w.feels, { t: W.feelsC })}</li>
+            <li>${ic("drop")}${tt(w.humidity, { h: W.humidity })}</li>
+            <li>${ic("wind")}${tt(w.wind, { w: W.windKmh })}</li>
+            <li><i class="aqi-dot" aria-hidden="true"></i>${tt(w.aqi, { a: W.aqi })}</li>
+          </ul>
+          <div class="sunline">${ic(m >= RISE && m < SET ? "sunset" : "sunrise")}<span class="num">${next}</span><span class="sunbar" aria-hidden="true"><i style="--p:${Math.max(0.02, Math.min(1, p)).toFixed(3)}"></i></span></div>
+        </div>
+      </div>
+      <ol class="count" aria-label="${esc(L2.countdownTo)}">${evs}</ol>`;
+    tickClock();
+  }
+
+  function renderMay() {
+    const t = T(), seen = get("h1-may-hint") === "seen";
+    $("#may").innerHTML = `
+      <div class="may__hint" id="mayhint" role="status" ${seen ? "hidden" : ""}>${t.may.hint}<button class="may__x" type="button" data-act="may-x" aria-label="${esc(LL().close)}">${ic("x")}</button></div>
+      <button class="may__btn press" type="button" data-act="may-hi" aria-label="${esc(t.controls.may)}">
+        <svg viewBox="0 0 76 60" aria-hidden="true">
+          <path d="M16 52h42a13 13 0 0 0 2-25.8A18 18 0 0 0 25.6 22 14.5 14.5 0 0 0 16 52z" fill="#fff"/>
+          <path d="M16 52h42a13 13 0 0 0 12.6-9.8C67 45 63 46.5 58 46.5H16A14.4 14.4 0 0 1 2.4 37 14.5 14.5 0 0 0 16 52z" fill="#dbe5f3"/>
+          <circle cx="31" cy="37" r="2.6" fill="#1d2433"/><circle cx="45" cy="37" r="2.6" fill="#1d2433"/>
+          <circle cx="31.8" cy="36.1" r=".8" fill="#fff"/><circle cx="45.8" cy="36.1" r=".8" fill="#fff"/>
+          <ellipse cx="25" cy="42" rx="3.4" ry="2" fill="#ffb3b3" opacity=".75"/><ellipse cx="51" cy="42" rx="3.4" ry="2" fill="#ffb3b3" opacity=".75"/>
+          <path d="M35 42.5q3 2.6 6 0" stroke="#1d2433" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <g transform="rotate(-14 40 18)"><path d="M26 22c2-9 9-15 18-14 6 .6 10 4 12 9l-4 3c-2-3-4-5-8-5" fill="#d23a2f"/><rect x="24" y="19" width="30" height="7" rx="3.5" fill="#fff6ee"/><circle cx="54" cy="21" r="4" fill="#fff6ee"/></g>
+        </svg>
+      </button>`;
+  }
+
+  function renderJump() {
+    const t = T(), g = t.groups;
+    const items = [["top", g.overview, "home"], ["apps", g.apps, "grid"], ["markets", g.markets, "chart"], ["ai", g.ai, "ai"], ["news", t.jumpNews, "news"]];
+    $("#jump").setAttribute("aria-label", g.overview + ", " + g.apps + ", " + g.markets + ", " + g.ai + ", " + g.news);
+    $("#jump").innerHTML = `<span class="lg__lens" aria-hidden="true"></span>` +
+      items.map(([id, lbl, i]) => `<a href="#${id}" data-jump="${id}">${ic(i)}<span>${lbl}</span></a>`).join("") +
+      `<button class="jump__search press" type="button" data-act="palette" aria-label="${esc(t.controls.searchHint)}" aria-keyshortcuts="Control+K Meta+K">${ic("search")}<span>${t.controls.search}</span><kbd>Ctrl K</kbd></button>` +
+      `<button class="jump__ctl" type="button" data-act="dock-open" aria-expanded="false" aria-controls="dock" aria-label="${esc(t.controls.expand)}">${ic("sliders")}</button>`;
+  }
+
+  function themeIcon() { return S.themePref === "auto" ? "auto" : S.themePref === "dark" ? "moon" : "sun"; }
+  function renderDock() {
+    const c = T().controls;
+    const b = (act, icon, label, pressed, extra = "", short = label) => `<button class="dock__btn press" type="button" data-act="${act}" ${pressed != null ? `aria-pressed="${pressed}"` : ""} aria-label="${esc(label)}" ${extra}>${ic(icon)}<span class="lbl">${short}</span><span class="tip" aria-hidden="true">${label}</span></button>`;
+    const seg = ["light", "dark", "auto"].map((k) => `<button type="button" role="radio" data-act="theme" data-v="${k}" aria-checked="${S.themePref === k}">${ic(k === "light" ? "sun" : k === "dark" ? "moon" : "auto")}${c[k]}</button>`).join("");
+    const dock = $("#dock");
+    dock.setAttribute("aria-label", c.expand);
+    dock.innerHTML = `<span class="lg__lens" aria-hidden="true"></span>
+      <button class="dock__btn dock__toggle" type="button" data-act="dock-collapse" aria-expanded="${!dock.classList.contains("is-collapsed")}" aria-label="${esc(c.collapse)}">${ic("chev")}<span class="tip" aria-hidden="true">${c.collapse}</span></button>
+      <span class="dock__sep" aria-hidden="true"></span>
+      <div class="dock__seg" role="radiogroup" aria-label="${esc(c.theme)}">${seg}</div>
+      ${b("theme-menu", themeIcon(), c.theme + ": " + (S.themePref === "auto" ? c.autoHint : c[S.themePref]), null, 'aria-haspopup="menu" aria-controls="thememenu"').replace("dock__btn press", "dock__btn dock__theme press")}
+      ${b("fx", "fx", c.effects, S.fx === "on")}
+      ${b("may", "cloud", c.may, S.may === "on")}
+      <span class="dock__sep" aria-hidden="true"></span>
+      ${b("palette", "search", c.searchHint, null, "", c.search)}
+      ${b("refresh", "refresh", c.refresh)}
+      ${b("top", "up", c.top)}
+      ${b("donate", "beer", c.donate, null, 'aria-haspopup="dialog" aria-controls="donate"')}`;
+    $("#thememenu").innerHTML = ["light", "dark", "auto"].map((k) => `<button type="button" role="menuitemradio" data-act="theme" data-v="${k}" aria-checked="${S.themePref === k}">${ic(k === "light" ? "sun" : k === "dark" ? "moon" : "auto")}${k === "auto" ? c.autoHint : c[k]}</button>`).join("");
+    $("#thememenu").setAttribute("aria-label", c.theme);
+  }
+
+  function groupHead(id, title, meta = "") {
+    return `<div class="group__head"><h2><button class="group__toggle" type="button" aria-expanded="true" aria-controls="${id}-body">${ic("chevd")}<span>${title}</span></button></h2>${meta}</div>`;
+  }
+
+  function appCard(s, i) {
+    const t = T(), [name, sub] = svcName(s.id), st = "up";
+    const full = /bitwarden|chung-khoan|standin/.test(s.icon);
+    return `<li class="card app press" ${i === 0 ? 'data-demo="press"' : ""} style="--app:${s.color}">
+      <a class="app__link" href="${s.url}" target="_blank" rel="noopener">
+        <span class="app__icon"><img class="${full ? "full" : ""}" src="${Q.iconBase}${s.icon}" alt="" width="40" height="40" loading="lazy" decoding="async">
+          <span class="stat" data-s="${st}" title="${esc(t.services[st])}"><i></i></span></span>
+        <span class="app__name">${name}</span><span class="app__sub">${sub}</span>
+        <span class="sr">, ${t.services[st]}</span>
+      </a>${aboutBtn("app:" + s.id, name)}</li>`;
+  }
+
+  function priceRows() {
+    const t = T(), pr = t.prices, c = C.prices;
+    const chg = (v, digits, unitNote) => {
+      if (!v) return `<span class="pchg flat sk">${pr.unchanged}</span>`;
+      const up = v > 0, tri = up ? '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 9 8H1z"/></svg>' : '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 8.5 1 2h8z"/></svg>';
+      return `<span class="pchg ${up ? "up" : "down"} sk" title="${esc(unitNote)}">${tri}<span class="num" data-chg>${up ? "+" : "−"}${fmt(Math.abs(v), digits)}</span><span class="sr"> ${esc(unitNote)}</span></span>`;
+    };
+    const row = (cls, abbr, name, note, href, buy, sell, change) => `
+      <div class="prow">
+        <div class="pname"><span class="pi pi--${cls}" aria-hidden="true">${abbr}</span><span><b class="sk">${name}</b><a href="${href}" target="_blank" rel="noopener" class="sk">${note}</a></span></div>
+        <div class="pval pval--buy num sk ${buy == null ? "pval--muted" : ""}"><span class="sr">${pr.buy} </span>${buy == null ? "—" : buy}</div>
+        <div class="pval num sk"><span class="sr">${pr.sell} </span>${sell}</div>
+        ${change}
+      </div>`;
+    const usdSell = `<span data-demo="number" id="usd-sell">${fmt(S.usdSell)}</span>`;
+    return `<div class="prow prow__hd" aria-hidden="true"><span></span><span class="buy">${pr.buy}</span><span>${pr.sell}</span><span></span></div>` +
+      row("usd", "$", pr.usd, pr.usdNote, C.links.usdSrc, fmt(c.usd.buy), usdSell, chg(S.usdChange, 0, pr.vsStart).replace('<span class="pchg', '<span id="usd-chg" class="pchg')) +
+      row("sjc", "SJC", pr.sjc, pr.sjcNote, C.links.sjcSrc, fmt(c.sjc.buy, 1), fmt(c.sjc.sell, 1), chg(c.sjc.change, 1, pr.vsStart)) +
+      row("petrol", "E10", pr.petrol, tt(pr.petrolNote, { d: c.petrol.since }), C.links.petrolSrc, null, fmt(c.petrol.sell), chg(c.petrol.change, 0, tt(pr.petrolNote, { d: c.petrol.since })));
+  }
+
+  function renderMain() {
+    const t = T(), c = C, L2 = LL(), g = t.groups;
+    const apps = c.services.map(appCard).join("");
+    const tick = c.ticker.map((k) => `<li><b>${t.ticker.names[k.sym]}</b><div class="v num">${fmt(k.v, k.v > 1000 ? 0 : 2)}</div><div class="c num ${k.ch >= 0 ? "up" : "down"}">${k.ch >= 0 ? "+" : "−"}${fmt(Math.abs(k.ch), 2)}%</div></li>`).join("");
+    const linkTiles = (arr) => arr.map((a) => `<a class="tile press" href="${a.url}" target="_blank" rel="noopener"><img src="${Q.iconBase}${a.icon}" alt="" width="34" height="34" loading="lazy" class="${/openai|grok/.test(a.icon) ? "invert-dark" : ""}">${a.name}</a>`).join("");
+    const wd = t.weekdaysShort.map((d) => `<div class="wd" aria-hidden="true">${d}</div>`).join("");
+    const evDays = { "12-25": 1, "1-1": 1 };
+    const days = c.calendar.grid.map((d, i) => {
+      const cls = ["day", d.inMonth ? "" : "out", d.today ? "is-today" : "", d.goodDay ? "good" : "", evDays[d.m + "-" + d.d] ? "ev" : "", i % 7 === 0 ? "sun" : ""].join(" ");
+      const lab = `${d.d}/${d.m}, ${S.lang === "vi" ? "âm" : "lunar"} ${d.lunar}${d.goodDay ? ", " + L2.legendGood : ""}`;
+      return `<div class="${cls}" role="gridcell" aria-label="${esc(lab)}" ${d.today ? 'aria-current="date"' : ""}><span class="s num" aria-hidden="true">${d.d}</span><span class="l num ${d.lunar.includes("/") ? "m1" : ""}" aria-hidden="true">${d.lunar}</span></div>`;
+    });
+    const rows = []; for (let r = 0; r < 6; r++) rows.push(`<div role="row" style="display:contents">${days.slice(r * 7, r * 7 + 7).join("")}</div>`);
+    const td = t.today, w = t.weather;
+    const rdays = c.weather.days.map((d, i) => `<li><b>${w.days[i]}</b><span class="t num">${d.hi}° / ${d.lo}°</span><br><span class="p num">${tt(w.rainPct, { p: d.rain })}</span></li>`).join("");
+    const bars = c.weather.hourly.map((h) => `<li><span class="num">${h.p}%</span><span class="bt"><i style="--p:${Math.max(0.06, h.p / 40)}"></i></span><span class="num">${h.h}</span></li>`).join("");
+    const news = (items) => items.map((h, i) => `<li><a href="${i % 2 ? c.links.vnexpress : c.links.vnexpress}" target="_blank" rel="noopener"><span class="num">${pad(i + 1)}</span><span>${esc(h)}</span></a></li>`).join("");
+    const pr = t.prices, st = t.states;
+    $("#main").innerHTML = `
+    <section class="group wrap" id="apps" aria-labelledby="apps-h">
+      ${groupHead("apps", `<span id="apps-h">${g.apps}</span>`, `<span class="group__meta">${tt(t.services.summary, { up: 9, all: 9 })}</span>`)}
+      <ul class="apps" id="apps-body">${apps}</ul>
+    </section>
+
+    <section class="group wrap" id="markets" aria-labelledby="mkt-h">
+      ${groupHead("markets", `<span id="mkt-h">${g.markets}</span>`)}
+      <div id="markets-body">
+        <div class="mkt">
+          <article class="card prices" data-demo="price-card" aria-labelledby="pr-h" aria-busy="false">
+            <div class="card__head"><h3 id="pr-h">${pr.title}</h3>
+              <span class="stale-badge" id="stale" hidden>${ic("alert")}${tt(st.staleAge, { n: 12 })}</span>
+              ${aboutBtn("prices", pr.title)}</div>
+            <div class="pbody">
+              <div id="prows">${priceRows()}</div>
+              <div class="pstate" id="pstate" hidden></div>
+            </div>
+            <div class="card__foot"><span class="live" id="live"><i aria-hidden="true"></i><span class="num" id="upd">${tt(pr.updated, { t: c.prices.updated })}</span></span><span class="sr" id="pr-live" aria-live="polite"></span></div>
+          </article>
+          <div class="mkt__side">
+            <article class="card" aria-labelledby="w-h">
+              <div class="card__head"><h3 id="w-h">${t.ticker.title}</h3><span class="meta">${t.ticker.note}</span>${aboutBtn("world", t.ticker.title)}</div>
+              <ul class="tick">${tick}</ul>
+              <p class="ph-note">${L2.tvNote}</p>
+              <div class="card__foot"><a class="lnk" href="${c.links.tradingview}" target="_blank" rel="noopener">${t.ticker.open}${ic("ext")}</a></div>
+            </article>
+            <article class="card" aria-labelledby="dd-h">
+              <div class="card__head"><h3 id="dd-h">${t.duDinh.title}</h3>${aboutBtn("dudinh", t.duDinh.title)}</div>
+              <a class="dd press" href="${c.duDinh.url}" target="_blank" rel="noopener"><img src="${Q.iconBase}youtube.svg" alt="" width="44" height="32"><span><b>YouTube · ${t.duDinh.title}</b><span class="num">${tt(t.duDinh.latest, { n: c.duDinh.daysAgo })}</span></span></a>
+            </article>
+          </div>
+        </div>
+        <div class="mkt__bottom">
+          <article class="card" id="ai" aria-labelledby="ai-h">
+            <div class="card__head"><h3 id="ai-h">${t.ai.title}</h3>${aboutBtn("ai", t.ai.title)}</div>
+            <div class="tiles">${linkTiles(c.ai)}</div>
+          </article>
+          <article class="card" aria-labelledby="br-h">
+            <div class="card__head"><h3 id="br-h">${t.brokers.title}</h3>${aboutBtn("brokers", t.brokers.title)}</div>
+            <div class="tiles">${linkTiles(c.brokers)}</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="group wrap" id="overview" aria-labelledby="ov-h">
+      ${groupHead("overview", `<span id="ov-h">${L2.cal}</span>`)}
+      <div class="calrow" id="overview-body">
+        <article class="card" aria-labelledby="cal-h">
+          <div class="card__head"><h3 id="cal-h">${t.monthTitle}</h3>
+            <div class="cal__nav"><button class="icobtn" type="button" data-act="month" aria-label="${esc(td.prevMonth)}">${ic("chevl")}</button><button class="pill press" type="button" data-act="month">${td.todayBtn}</button><button class="icobtn" type="button" data-act="month" aria-label="${esc(td.nextMonth)}">${ic("chev")}</button></div>
+            ${aboutBtn("calendar", t.monthTitle)}</div>
+          <div class="month" role="grid" aria-labelledby="cal-h"><div role="row" style="display:contents">${wd}</div>${rows.join("")}</div>
+          <div class="legend"><span><i aria-hidden="true"></i>${L2.legendGood}</span><span><i class="ev" aria-hidden="true"></i>${L2.legendEv}</span></div>
+          <dl class="details">
+            <div><dt class="sr">${L2.truc}</dt><dd>${td.truc}</dd></div>
+            <div><dt>${L2.good}</dt><dd class="chips">${td.good.map((x) => `<span>${x}</span>`).join("")}<span class="more">${td.goodMore}</span></dd></div>
+            <div><dt>${L2.bad}</dt><dd>${td.bad}</dd></div>
+            <div><dt>${L2.dirs}</dt><dd>${td.directions}</dd></div>
+            <div><dt class="sr">${L2.elem}</dt><dd>${td.element}</dd></div>
+            <div><dt class="sr">${L2.tomorrow}</dt><dd>${td.tomorrow}</dd></div>
+            <div class="wide"><dd class="small" style="color:var(--muted);font-size:12.5px">${td.source}</dd></div>
+          </dl>
+          <div class="card__foot"><a class="lnk" href="https://qhome.cloud/khk/" target="_blank" rel="noopener">${td.openCalendar}${ic("ext")}</a></div>
+        </article>
+        <article class="card rain" aria-labelledby="rain-h">
+          <div class="card__head"><h3 id="rain-h">${w.rainTitle}</h3>${aboutBtn("rain", w.rainTitle)}</div>
+          <p class="rain__sum">${ic("drop")}${w.rainSummary}</p>
+          <p class="sr">${w.srForecast}</p>
+          <ul class="rdays" aria-hidden="true">${rdays}</ul>
+          <ul class="bars" aria-label="${esc(L2.hourly)}">${bars}</ul>
+          <div class="windy" role="img" aria-label="${esc(L2.windyNote)}"><b class="pin">${w.city}</b><span>${L2.windyNote}</span></div>
+          <div class="card__foot"><a class="lnk" href="${c.links.windy}" target="_blank" rel="noopener">${w.openWindy}${ic("ext")}</a><span class="num" style="margin-left:auto">${tt(pr.updated, { t: c.prices.updated })}</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="group wrap" id="news" aria-labelledby="news-h">
+      ${groupHead("news", `<span id="news-h">${g.news}</span>`)}
+      <div class="newsrow" id="news-body">
+        <article class="card news" aria-labelledby="nd-h">
+          <div class="card__head"><h3 id="nd-h">${t.news.domestic}</h3><span class="meta num">${tt(t.news.updated, { t: "17:05" })}</span>${aboutBtn("newsDom", t.news.domestic)}</div>
+          <ol>${news(t.news.domesticItems)}</ol>
+          <div class="card__foot"><a class="lnk" href="${c.links.vnexpress}" target="_blank" rel="noopener">${t.news.openVne}${ic("ext")}</a></div>
+        </article>
+        <article class="card news" aria-labelledby="nw-h">
+          <div class="card__head"><h3 id="nw-h">${t.news.world}</h3><span class="meta num">${tt(t.news.updated, { t: "17:05" })}</span>${aboutBtn("newsWorld", t.news.world)}</div>
+          <ol>${news(t.news.worldItems).replaceAll(c.links.vnexpress, c.links.gnews)}</ol>
+          <div class="card__foot"><a class="lnk" href="${c.links.gnews}" target="_blank" rel="noopener">${t.news.openGn}${ic("ext")}</a></div>
+        </article>
+      </div>
+    </section>`;
+    $("#foot").innerHTML = `<div class="wrap"><img class="mk" src="${Q.brandBase}qn-mark-small.svg" alt="" width="28" height="28">
+      <span>${t.footer.line} · <span class="num">${tt(t.footer.build, { b: c.version.build })}</span> · ${c.version.app}</span>
+      <nav aria-label="QHome"><a class="lnk" href="${c.links.github}" target="_blank" rel="noopener">GitHub${ic("ext")}</a>
+      <button class="lnk" type="button" data-act="donate">${t.controls.donate}</button>
+      <span class="beer">${ic("beer")}<img data-src="${c.links.beer}" alt="${esc(t.controls.donate)}" width="40" height="40" onerror="this.remove()"></span></nav></div>`;
+    // remote images load only when the footer comes near (they may fail offline; the box keeps its size)
+    const fio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { $$("img[data-src]", e.target).forEach((i) => { i.src = i.dataset.src; i.removeAttribute("data-src"); }); fio.disconnect(); } }), { rootMargin: "200px" });
+    fio.observe($("#foot"));
+    $("#offline").innerHTML = `${ic("offline")}<span>${t.states.offline}</span>`;
+    $("#idle span").textContent = t.controls.idle;
+    $(".skip").textContent = t.skip;
+    applyState(S.state, true);
+  }
+
+  function renderAll() {
+    document.title = `${T().brand} · ${T().today.title}`;
+    renderTopbar(); renderToday(); renderMay(); renderJump(); renderDock(); renderMain(); renderPaletteShell();
+    observeJump();
+  }
+
+  /* ---------- clock ---------- */
+  function tickClock() {
+    const ms = nowMs(), d = ict(ms), c = $("#clock"), s = $("#sec");
+    if (!c) return;
+    const hhmm = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+    if (c.textContent !== hhmm) { c.textContent = hhmm; c.setAttribute("datetime", hhmm); }
+    s.textContent = ":" + pad(d.getUTCSeconds());
+    const m = minsOf(ms);
+    if (slotAt(m) !== slot) { drawSky(); if (S.themePref === "auto") applyFlags(); renderToday(); }
+  }
+
+  /* ---------- states of the price card ---------- */
+  function applyState(name, silent) {
+    S.state = name; html.dataset.state = name;
+    const t = T(), st = t.states, box = $("#pstate"); if (!box) return;
+    const card = $('[data-demo="price-card"]');
+    $("#offline").hidden = name !== "offline";
+    $("#stale").hidden = !(name === "stale" || name === "offline");
+    card.setAttribute("aria-busy", name === "loading" ? "true" : "false");
+    box.hidden = !(name === "error" || name === "empty");
+    if (name === "error") box.innerHTML = `${ic("alert")}<p>${st.error}</p><button class="btn press" type="button" data-act="retry">${ic("refresh")}${st.retry}</button>`;
+    if (name === "empty") box.innerHTML = `${ic("empty")}<p>${st.empty}</p><button class="btn btn--ghost press" type="button" data-act="retry">${ic("refresh")}${t.controls.refresh}</button>`;
+    $("#upd").textContent = name === "loading" ? st.loading : tt(t.prices.updated, { t: C.prices.updated });
+    if (!silent) $("#pr-live").textContent = name === "ok" ? "" : (name === "loading" ? st.loading : name === "error" ? st.error : name === "empty" ? st.empty : tt(st.staleAge, { n: 12 }));
+  }
+
+  /* ---------- popovers ---------- */
+  let aboutOwner = null;
+  function placePop(pop, btn) {
+    const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = innerWidth, vh = innerHeight;
+    let left = Math.min(Math.max(12, r.right - pw), vw - pw - 12), top = r.bottom + 8;
+    if (top + ph > vh - 12) top = Math.max(12, r.top - ph - 8);
+    if (btn.closest(".dock") && vw >= 1100) { left = r.left - pw - 12; top = Math.min(Math.max(12, r.top + r.height / 2 - ph / 2), vh - ph - 12); }
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+  }
+  function aboutContent(key) {
+    const t = T(), L2 = LL();
+    if (key.startsWith("app:")) {
+      const s = C.services.find((x) => x.id === key.slice(4)), [name, sub] = svcName(s.id);
+      return `<h3>${name}</h3><p>${sub}</p><dl><dt>${L2.status}</dt><dd>${t.services.up}</dd><dt>${L2.resp}</dt><dd class="num">${tt(L2.ms, { n: s.ms })}</dd><dt>URL</dt><dd>${host(s.url)}</dd></dl>`;
+    }
+    if (key === "today") {
+      const w = t.weather;
+      return `<h3>${t.today.title}</h3><p>${L2.about.today}</p><dl><dt>${w.city}</dt><dd>${w.season} · ${w.moon}</dd><dt>${t.today.title}</dt><dd class="num">${tt(w.sunrise, { t: C.sun.rise })} · ${tt(w.sunset, { t: C.sun.set })}</dd><dt>${L2.lunarYear}</dt><dd>${t.today.year}</dd></dl><p class="small">${t.today.source}</p>`;
+    }
+    const titles = { prices: t.prices.title, world: t.ticker.title, ai: t.ai.title, brokers: t.brokers.title, dudinh: t.duDinh.title, calendar: t.monthTitle, rain: t.weather.rainTitle, newsDom: t.news.domestic, newsWorld: t.news.world };
+    return `<h3>${titles[key]}</h3><p>${L2.about[key]}</p>`;
+  }
+  function openAbout(btn) {
+    const pop = $("#about");
+    if (aboutOwner === btn && pop.matches(":popover-open")) { pop.hidePopover(); return; }
+    if (pop.matches(":popover-open")) pop.hidePopover();
+    pop.innerHTML = aboutContent(btn.dataset.about);
+    pop.setAttribute("aria-label", btn.getAttribute("aria-label"));
+    aboutOwner = btn;
+    pop.showPopover(); placePop(pop, btn);
+    btn.setAttribute("aria-expanded", "true");
+    pop.focus({ preventScroll: true });
+  }
+  function bindPopovers() {
+    $$(".pop").forEach((pop) => pop.addEventListener("toggle", (e) => {
+      if (e.newState === "closed") {
+        const owner = pop.id === "about" ? aboutOwner : $(`[aria-controls="${pop.id}"]`);
+        if (owner) { owner.setAttribute("aria-expanded", "false"); if (pop.contains(document.activeElement) || document.activeElement === document.body) owner.focus({ preventScroll: true }); }
+      }
+    }));
+  }
+  function openPop(id, btn) {
+    const pop = $("#" + id);
+    if (pop.matches(":popover-open")) { pop.hidePopover(); return; }
+    if (id === "donate") {
+      const c = T().controls;
+      pop.innerHTML = `<h3>${c.donate}</h3><div class="qr"><div class="qr__box"><img src="${C.links.donateQR}" alt="${esc(c.donate)} · QR" width="132" height="132" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))"></div><span class="qr__beer">${ic("beer")}<img src="${C.links.beer}" alt="" width="72" height="72" onerror="this.remove()"></span></div>`;
+      pop.setAttribute("aria-label", c.donate);
+    }
+    pop.showPopover(); placePop(pop, btn); btn.setAttribute("aria-expanded", "true");
+    const first = pop.querySelector('[aria-checked="true"], button'); (first || pop).focus({ preventScroll: true });
+  }
+
+  /* ---------- toast ---------- */
+  let toastT;
+  function toast(msg) { const el = $("#toast"); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
+
+  /* ---------- command palette ---------- */
+  const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  function renderPaletteShell() {
+    const c = T().controls;
+    $("#palette").setAttribute("aria-label", c.search);
+    $("#palette").innerHTML = `<span class="lg__lens" aria-hidden="true"></span>
+      <div class="pal__in">${ic("search")}<input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="${esc(c.searchPlaceholder)}" aria-label="${esc(c.searchHint)}"><kbd style="font:500 12px var(--font);padding:4px 7px;border-radius:7px;background:var(--glass-press)">Esc</kbd></div>
+      <div class="pal__list" id="pal-list" role="listbox" aria-label="${esc(c.search)}"></div>`;
+  }
+  let palItems = [], palSel = 0;
+  function palRefresh() {
+    const t = T(), pg = t.palette, q = $("#pal-q").value.trim(), nq = norm(q);
+    const items = [];
+    C.services.forEach((s) => { const [n, sub] = svcName(s.id); if (!nq || norm(n + " " + sub).includes(nq)) items.push({ g: pg.groups.apps, label: n, sub, img: Q.iconBase + s.icon, run: () => window.open(s.url, "_blank", "noopener") }); });
+    const acts = [() => setTheme(resolvedTheme() === "dark" ? "light" : "dark"), () => setFx(S.fx === "on" ? "off" : "on"), () => refresh(), () => setLang(S.lang === "vi" ? "en" : "vi")];
+    const actIcons = ["moon", "fx", "refresh", "globe"];
+    pg.actions.forEach((a, i) => { if (!nq || norm(a).includes(nq)) items.push({ g: pg.groups.actions, label: a, icon: actIcons[i], run: acts[i] }); });
+    if (!nq || norm(pg.dateHit).includes(nq) || "tet".includes(nq)) items.push({ g: pg.groups.dates, label: pg.dateHit, icon: "cal", run: () => location.assign("#overview") });
+    if (q) items.push({ g: pg.groups.web, label: tt(pg.webHit, { q }), icon: "globe", run: () => window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank", "noopener") });
+    palItems = items; palSel = 0;
+    let last = "", out = "";
+    items.forEach((it, i) => {
+      if (it.g !== last) { out += `<div class="pal__grp" role="presentation">${it.g}</div>`; last = it.g; }
+      out += `<button class="pal__item" type="button" role="option" id="pal-${i}" data-pal="${i}" aria-selected="${i === 0}" tabindex="-1">${it.img ? `<img src="${it.img}" alt="" width="24" height="24">` : ic(it.icon)}<span>${esc(it.label)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</button>`;
+    });
+    $("#pal-list").innerHTML = out;
+    $("#pal-q").setAttribute("aria-activedescendant", items.length ? "pal-0" : "");
+  }
+  function palMove(d) {
+    if (!palItems.length) return;
+    palSel = (palSel + d + palItems.length) % palItems.length;
+    $$(".pal__item").forEach((b, i) => b.setAttribute("aria-selected", i === palSel));
+    const el = $("#pal-" + palSel); el.scrollIntoView({ block: "nearest" });
+    $("#pal-q").setAttribute("aria-activedescendant", "pal-" + palSel);
+  }
+  async function palette(open) {
+    const dlg = $("#palette");
+    if (open && !dlg.open) {
+      html.classList.add("pal-open");
+      $("#pal-q").value = ""; palRefresh();
+      dlg.showModal(); $("#pal-q").focus();
+      await wait(S.fx === "on" ? 200 : 0);
+    } else if (!open && dlg.open) { dlg.close(); await frame(); }
+  }
+
+  /* ---------- actions ---------- */
+  async function setTheme(v) {
+    S.themePref = v; put("h1-theme", v);
+    const go = () => { applyFlags(); renderDock(); };
+    if (document.startViewTransition && S.fx === "on") { const vt = document.startViewTransition(go); await vt.finished.catch(() => {}); }
+    else { go(); await frame(); }
+  }
+  async function setFx(v) {
+    S.fx = v; put("h1-fx", v); applyFlags(); renderDock();
+    if (v === "off") { stopStars(); $$(".card.lit").forEach((c) => c.classList.remove("lit")); } else scheduleStar();
+    await frame();
+  }
+  function setMay(v) { S.may = v; put("h1-may", v); applyFlags(); renderDock(); }
+  async function setLang(v) {
+    S.lang = v; put("h1-lang", v);
+    const u = new URL(location.href); u.searchParams.set("lang", v); history.replaceState(null, "", u);
+    const go = () => { applyFlags(); renderAll(); };
+    if (document.startViewTransition && S.fx === "on") await document.startViewTransition(go).finished.catch(() => {});
+    else go();
+  }
+  async function refresh() {
+    applyState("loading");
+    await wait(650);
+    applyState("ok");
+    pulse($("#live i"));
+    toast(LL().refreshed);
+  }
+  function pulse(el) {
+    if (!el || !motionOK()) return Promise.resolve();
+    const a = el.animate([{ transform: "scale(.6)", opacity: 0.9 }, { transform: "scale(1.6)", opacity: 0 }], { duration: 700, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::after" });
+    return a.finished.catch(() => {});
+  }
+  // Rolling digits: each changed digit slides up from below (transform only), then the plain text returns.
+  async function roll(el, next) {
+    const prev = el.textContent;
+    if (!motionOK() || prev.length !== next.length) { el.textContent = next; return; }
+    el.innerHTML = [...next].map((ch, i) => (ch === prev[i] || !/\d/.test(ch)) ? esc(ch) : `<span class="roll"><span><span>${prev[i]}</span><span>${ch}</span></span></span>`).join("");
+    const spans = $$(".roll > span", el);
+    const dist = S.reduced ? null : "translateY(-50%)";
+    const anims = spans.map((s, i) => dist
+      ? s.animate([{ transform: "translateY(0)" }, { transform: dist }], { duration: 460, delay: i * 40, easing: "cubic-bezier(.3,1.35,.5,1)", fill: "forwards" })
+      : s.animate([{ opacity: 1 }, { opacity: 0.2 }], { duration: 160, fill: "forwards" }));
+    await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+    anims.forEach((a) => a.cancel());
+    el.textContent = next;
+  }
+  async function tick() {
+    S.usdSell += 30; S.usdChange += 30;
+    const el = $("#usd-sell"), chg = $("#usd-chg [data-chg]");
+    const p1 = roll(el, fmt(S.usdSell));
+    if (chg) roll(chg, "+" + fmt(Math.abs(S.usdChange)));
+    $("#pr-live").textContent = `USD ${T().prices.sell} ${fmt(S.usdSell)}`;
+    await Promise.all([p1, pulse($("#live i"))]);
+  }
+  async function press(el) {
+    el = el || $('[data-demo="press"]');
+    el.classList.add("is-pressed"); await wait(140); el.classList.remove("is-pressed"); await wait(360);
+  }
+
+  /* ---------- entrance (first visit, < 600 ms: sky, Today card, apps) ---------- */
+  async function entrance() {
+    html.classList.remove("pre-entrance");
+    if (S.fx === "off") return;
+    const fade = S.reduced;
+    const sky = $(".sky"), card = $("#today"), apps = $$(".app");
+    const A = [];
+    A.push(sky.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out", fill: "backwards" }));
+    A.push(card.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(18px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 90, easing: "cubic-bezier(.2,.9,.25,1.05)", fill: "backwards" }));
+    apps.forEach((a, i) => A.push(a.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 190, delay: 170 + i * 20, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" })));
+    const may = $(".may__btn");
+    if (may && !fade) A.push(may.animate([{ opacity: 0, transform: "translateY(8px) scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 240, delay: 260, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" }));
+    await Promise.all(A.map((a) => a.finished.catch(() => {})));
+  }
+
+  /* ---------- idle mode ---------- */
+  let idleT;
+  const IDLE_MS = 90000;
+  function setIdle(on) {
+    if (S.idle === on) return;
+    S.idle = on; html.classList.toggle("is-idle", on);
+    if (on) { stopStars(); document.getAnimations().forEach((a) => { if (a.effect && a.effect.target && !a.effect.target.closest(".idle-veil")) a.finish && a.finish(); }); }
+    else scheduleStar();
+  }
+  function poke() { if (S.idle && !forcedIdle) setIdle(false); clearTimeout(idleT); idleT = setTimeout(() => setIdle(true), IDLE_MS); }
+  let forcedIdle = false;
+
+  /* ---------- shooting star: night only, effects on, ≤ 1 per ~20 s, stops in idle ---------- */
+  let starT;
+  function stopStars() { clearTimeout(starT); starT = null; }
+  function scheduleStar(first) {
+    stopStars();
+    if (S.fx !== "on" || S.idle || S.reduced || PAGE !== "home") return;
+    starT = setTimeout(shootStar, first ? 7000 : 20000 + Math.random() * 12000);
+  }
+  function shootStar() {
+    starT = null;
+    if (slot !== "night" || document.hidden || !motionOK() || scrollY > 300) return scheduleStar();
+    const g = arcGeom(), el = $(".shoot");
+    // pick a lane that never crosses the glass card (no blur over moving content)
+    let x, y;
+    if (!g.phone && g.W - g.card.r > 260) { x = g.card.r + 40 + Math.random() * (g.W - g.card.r - 260); y = 90 + Math.random() * 120; }
+    else { x = 20 + Math.random() * (g.W * 0.4); y = 70 + Math.random() * Math.max(10, g.card.t - 170); }
+    const a = el.animate([
+      { opacity: 0, transform: `translate(${x}px, ${y}px) rotate(24deg) scaleX(.3)` },
+      { opacity: 1, offset: 0.25 },
+      { opacity: 0, transform: `translate(${x + 190}px, ${y + 85}px) rotate(24deg) scaleX(1)` },
+    ], { duration: 900, easing: "cubic-bezier(.3,.1,.6,1)" });
+    a.finished.catch(() => {}).then(() => scheduleStar());
+  }
+
+  /* ---------- jump bar current section ---------- */
+  let io;
+  function observeJump() {
+    if (io) io.disconnect();
+    const map = { top: "top", apps: "apps", markets: "markets", ai: "ai", overview: "markets", news: "news" };
+    io = new IntersectionObserver((es) => {
+      es.forEach((e) => { if (e.isIntersecting) $$("#jump a").forEach((a) => a.setAttribute("aria-current", a.dataset.jump === map[e.target.id] ? "true" : "false")); });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    ["top", "apps", "markets", "ai", "overview", "news"].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  }
+
+  /* ---------- events ---------- */
+  function bind() {
+    document.addEventListener("click", (e) => {
+      const ab = e.target.closest("[data-about]"); if (ab) { e.preventDefault(); openAbout(ab); return; }
+      const pi = e.target.closest("[data-pal]"); if (pi) { const it = palItems[+pi.dataset.pal]; palette(false).then(() => it.run()); return; }
+      const gt = e.target.closest(".group__toggle");
+      if (gt) { const open = gt.getAttribute("aria-expanded") !== "true"; gt.setAttribute("aria-expanded", open); document.getElementById(gt.getAttribute("aria-controls")).hidden = !open; return; }
+      const el = e.target.closest("[data-act]");
+      if (!el) {
+        const dock = $("#dock");
+        if (dock.classList.contains("is-open") && !e.target.closest("#dock, .jump__ctl")) toggleDock(false);
+        return;
+      }
+      const a = el.dataset.act;
+      if (a === "palette") palette(true);
+      else if (a === "lang") setLang(S.lang === "vi" ? "en" : "vi");
+      else if (a === "svc") { /* native anchor jump */ }
+      else if (a === "theme") { setTheme(el.dataset.v); const m = $("#thememenu"); if (m.matches(":popover-open")) m.hidePopover(); }
+      else if (a === "theme-menu") openPop("thememenu", el);
+      else if (a === "fx") setFx(S.fx === "on" ? "off" : "on");
+      else if (a === "may") setMay(S.may === "on" ? "off" : "on");
+      else if (a === "refresh") refresh();
+      else if (a === "top") { scrollTo({ top: 0, behavior: S.reduced || S.fx === "off" ? "auto" : "smooth" }); $(".brand").focus({ preventScroll: true }); }
+      else if (a === "donate") openPop("donate", el);
+      else if (a === "dock-collapse") { const d = $("#dock"); d.classList.toggle("is-collapsed"); const exp = !d.classList.contains("is-collapsed"); el.setAttribute("aria-expanded", exp); el.setAttribute("aria-label", exp ? T().controls.collapse : T().controls.expand); $(".tip", el).textContent = el.getAttribute("aria-label"); }
+      else if (a === "dock-open") toggleDock(!$("#dock").classList.contains("is-open"));
+      else if (a === "retry") refresh();
+      else if (a === "month") toast(LL().mockMonth);
+      else if (a === "may-x") { $("#mayhint").hidden = true; put("h1-may-hint", "seen"); $(".may__btn").focus(); }
+      else if (a === "may-hi") { const h = $("#mayhint"); h.hidden = !h.hidden; if (!h.hidden && motionOK() && !S.reduced) $(".may__btn").animate([{ transform: "translateY(0)" }, { transform: "translateY(-6px)" }, { transform: "translateY(0)" }], { duration: 520, easing: "cubic-bezier(.34,1.56,.64,1)" }); }
+    });
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(!$("#palette").open); return; }
+      if (e.key === "Escape" && $("#dock").classList.contains("is-open")) { toggleDock(false); $(".jump__ctl").focus(); }
+      if ($("#palette").open && e.target.id === "pal-q") {
+        if (e.key === "ArrowDown") { e.preventDefault(); palMove(1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); palMove(-1); }
+        else if (e.key === "Enter" && !e.isComposing && palItems[palSel]) { e.preventDefault(); const it = palItems[palSel]; palette(false).then(() => it.run()); }
+      }
+    });
+    document.addEventListener("input", (e) => { if (e.target.id === "pal-q") palRefresh(); });
+    $("#palette").addEventListener("close", () => html.classList.remove("pal-open"));
+    $("#palette").addEventListener("click", (e) => { if (e.target === e.currentTarget) palette(false); });
+    // hover light that follows the pointer (fine pointers, effects on)
+    const fine = mq("(hover: hover) and (pointer: fine)");
+    let lit = null;
+    document.addEventListener("pointermove", (e) => {
+      if (!fine.matches || S.fx !== "on") return;
+      const card = e.target.closest && e.target.closest(".card");
+      if (lit && lit !== card) lit.classList.remove("lit");
+      lit = card; if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", (e.clientX - r.left) + "px"); card.style.setProperty("--my", (e.clientY - r.top) + "px");
+      card.classList.add("lit");
+    }, { passive: true });
+    ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"].forEach((ev) => addEventListener(ev, poke, { passive: true, capture: true }));
+    // keep an open popover attached to its button while the page scrolls
+    addEventListener("scroll", () => { const o = $(".pop:popover-open"); if (!o) return; const own = o.id === "about" ? aboutOwner : $(`[aria-controls="${o.id}"]`); if (own) placePop(o, own); }, { passive: true });
+    let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawSky, 150); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stopStars(); else scheduleStar(); });
+    mq("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => { if (P.get("reduced") !== "1") { S.reduced = e.matches; applyFlags(); } });
+    bindPopovers();
+  }
+  function toggleDock(open) {
+    const d = $("#dock"), b = $(".jump__ctl");
+    d.classList.toggle("is-open", open);
+    if (b) b.setAttribute("aria-expanded", open);
+    if (open) { const f = $(".dock__seg [aria-checked='true']", d); if (f) f.focus(); }
+  }
+
+  /* ---------- 404 ---------- */
+  function render404() {
+    const t = T();
+    document.title = `404 · ${t.brand}`;
+    $("#nf").innerHTML = `<span class="lg__lens" aria-hidden="true"></span>
+      <img src="${Q.brandBase}${resolvedTheme() === "dark" ? "qn-mark.svg" : "qn-mark-on-light.svg"}" alt="QHome" width="96" height="96">
+      <p class="nf__code num">404</p><h1>${t.notFound.title}</h1><p>${t.notFound.body}</p>
+      <a class="btn press" href="./?lang=${S.lang}">${ic("home")}${LL().home}</a>`;
+  }
+
+  /* ---------- demo API (docs/mockups/README.md) ---------- */
+  window.demo = {
+    entrance: () => entrance(),
+    press: () => press(),
+    setTheme: (v) => setTheme(v),
+    tick: () => tick(),
+    palette: (open) => palette(open !== false),
+    effects: (on) => setFx(on === false ? "off" : "on"),
+    setState: async (n) => { applyState(n); await frame(); },
+    idle: async (on) => { forcedIdle = on !== false; setIdle(forcedIdle); await wait(S.fx === "on" ? 650 : 30); },
+  };
+
+  /* ---------- start ---------- */
+  applyFlags();
+  if (PAGE === "404") {
+    drawSky(); render404(); html.classList.remove("pre-entrance");
+    if (S.entrance && S.fx === "on") $("#nf").animate([{ opacity: 0, transform: S.reduced ? "none" : "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.9,.25,1)" });
+    return;
+  }
+  renderAll();
+  drawSky(); applyFlags();
+  bind();
+  setInterval(tickClock, 1000);
+  setInterval(drawSky, 5 * 60000); // sun and moon move a little every five minutes
+  poke();
+  if (S.entrance) entrance(); else html.classList.remove("pre-entrance");
+  scheduleStar(true);
+})();

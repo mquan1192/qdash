@@ -1,0 +1,3352 @@
+{
+  "name": "qdash D0 mockup H1 \"Bầu trời nhà mình\" (dark)",
+  "scope": "H1 tokens in docs/mockups/h1/style.css; glass = Today card, jump bar, dock, palette (same tint); sky stops of all six slots; #000/#fff stress backdrops",
+  "status": "PASS",
+  "publishEligibleUnderConfiguredGate": true,
+  "computedChecks": 215,
+  "failedChecks": 0,
+  "missing": [],
+  "results": [
+    {
+      "mode": "dark",
+      "id": "text-on-canvas",
+      "foreground": "text",
+      "background": "canvas",
+      "ratio": 17.144079,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "muted-on-canvas",
+      "foreground": "muted",
+      "background": "canvas",
+      "ratio": 8.779945,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "link-on-canvas",
+      "foreground": "link",
+      "background": "canvas",
+      "ratio": 11.839479,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "gold-ink-on-canvas",
+      "foreground": "goldInk",
+      "background": "canvas",
+      "ratio": 11.839479,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "up-on-canvas",
+      "foreground": "up",
+      "background": "canvas",
+      "ratio": 10.455042,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "down-on-canvas",
+      "foreground": "down",
+      "background": "canvas",
+      "ratio": 8.836115,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "slow-on-canvas",
+      "foreground": "slow",
+      "background": "canvas",
+      "ratio": 10.624059,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-up-on-canvas",
+      "foreground": "dotUp",
+      "background": "canvas",
+      "ratio": 8.937304,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-slow-on-canvas",
+      "foreground": "dotSlow",
+      "background": "canvas",
+      "ratio": 9.025378,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-down-on-canvas",
+      "foreground": "dotDown",
+      "background": "canvas",
+      "ratio": 6.986974,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "focus-on-canvas",
+      "foreground": "focus",
+      "background": "canvas",
+      "ratio": 9.357456,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "text-on-surface",
+      "foreground": "text",
+      "background": "surface",
+      "ratio": 15.077819,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "muted-on-surface",
+      "foreground": "muted",
+      "background": "surface",
+      "ratio": 7.721757,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "link-on-surface",
+      "foreground": "link",
+      "background": "surface",
+      "ratio": 10.412546,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "gold-ink-on-surface",
+      "foreground": "goldInk",
+      "background": "surface",
+      "ratio": 10.412546,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "up-on-surface",
+      "foreground": "up",
+      "background": "surface",
+      "ratio": 9.194966,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "down-on-surface",
+      "foreground": "down",
+      "background": "surface",
+      "ratio": 7.771157,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "slow-on-surface",
+      "foreground": "slow",
+      "background": "surface",
+      "ratio": 9.343613,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-up-on-surface",
+      "foreground": "dotUp",
+      "background": "surface",
+      "ratio": 7.860151,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-slow-on-surface",
+      "foreground": "dotSlow",
+      "background": "surface",
+      "ratio": 7.93761,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-down-on-surface",
+      "foreground": "dotDown",
+      "background": "surface",
+      "ratio": 6.144881,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "focus-on-surface",
+      "foreground": "focus",
+      "background": "surface",
+      "ratio": 8.229665,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "text-on-surface2",
+      "foreground": "text",
+      "background": "surface2",
+      "ratio": 13.740062,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "muted-on-surface2",
+      "foreground": "muted",
+      "background": "surface2",
+      "ratio": 7.036656,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "link-on-surface2",
+      "foreground": "link",
+      "background": "surface2",
+      "ratio": 9.488709,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "gold-ink-on-surface2",
+      "foreground": "goldInk",
+      "background": "surface2",
+      "ratio": 9.488709,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "up-on-surface2",
+      "foreground": "up",
+      "background": "surface2",
+      "ratio": 8.379157,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "down-on-surface2",
+      "foreground": "down",
+      "background": "surface2",
+      "ratio": 7.081673,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "slow-on-surface2",
+      "foreground": "slow",
+      "background": "surface2",
+      "ratio": 8.514615,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-up-on-surface2",
+      "foreground": "dotUp",
+      "background": "surface2",
+      "ratio": 7.162771,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-slow-on-surface2",
+      "foreground": "dotSlow",
+      "background": "surface2",
+      "ratio": 7.233358,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "dot-down-on-surface2",
+      "foreground": "dotDown",
+      "background": "surface2",
+      "ratio": 5.599686,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "focus-on-surface2",
+      "foreground": "focus",
+      "background": "surface2",
+      "ratio": 7.499501,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "focus-vs-halo",
+      "foreground": "focus",
+      "background": "halo",
+      "ratio": 9.357456,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "rain-pct-on-surface2",
+      "foreground": "rainP",
+      "background": "surface2",
+      "ratio": 8.279964,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "tooltip-toast-button",
+      "foreground": "tooltipText",
+      "background": "tooltipBg",
+      "ratio": 17.144079,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "calendar-today-light-end",
+      "foreground": "dayTodayText",
+      "background": "dayTodayA",
+      "ratio": 10.598721,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "calendar-today-dark-end",
+      "foreground": "dayTodayText",
+      "background": "dayTodayB",
+      "ratio": 6.616069,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "auspicious-badge-light-end",
+      "foreground": "goodBadgeText",
+      "background": "goodBadgeA",
+      "ratio": 11.281791,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "auspicious-badge-dark-end",
+      "foreground": "goodBadgeText",
+      "background": "goodBadgeB",
+      "ratio": 8.098205,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "offline-banner",
+      "foreground": "bannerText",
+      "background": "bannerBg",
+      "ratio": 10.809506,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price-tile-usd",
+      "foreground": "piUsd",
+      "background": "piUsdBg",
+      "ratio": 8.746714,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price-tile-sjc",
+      "foreground": "piSjc",
+      "background": "piSjcBg",
+      "ratio": 6.389404,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price-tile-petrol",
+      "foreground": "piPetrol",
+      "background": "piPetrolBg",
+      "ratio": 8.229042,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "glass-solid-fallback-text",
+      "foreground": "glassText",
+      "background": "glassSolid",
+      "ratio": 15.914607,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "glass-solid-fallback-muted",
+      "foreground": "glassMuted",
+      "background": "glassSolid",
+      "ratio": 10.460471,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "glass-solid-fallback-focus",
+      "foreground": "focus",
+      "background": "glassSolid",
+      "ratio": 8.315354,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-dawn-0",
+      "foreground": "ink_dawn",
+      "background": "sky_dawn_0",
+      "ratio": 10.252228,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-dawn-head",
+      "foreground": "ink_dawn",
+      "background": "sky_dawn_head",
+      "ratio": 8.284746,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-day-0",
+      "foreground": "ink_day",
+      "background": "sky_day_0",
+      "ratio": 6.095861,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-day-head",
+      "foreground": "ink_day",
+      "background": "sky_day_head",
+      "ratio": 6.684155,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-golden-0",
+      "foreground": "ink_golden",
+      "background": "sky_golden_0",
+      "ratio": 7.821637,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-golden-head",
+      "foreground": "ink_golden",
+      "background": "sky_golden_head",
+      "ratio": 6.383772,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-dusk-0",
+      "foreground": "ink_dusk",
+      "background": "sky_dusk_0",
+      "ratio": 16.830406,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-dusk-head",
+      "foreground": "ink_dusk",
+      "background": "sky_dusk_head",
+      "ratio": 15.432425,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-night-0",
+      "foreground": "ink_night",
+      "background": "sky_night_0",
+      "ratio": 19.688037,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-night-head",
+      "foreground": "ink_night",
+      "background": "sky_night_head",
+      "ratio": 19.314355,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-rain-0",
+      "foreground": "ink_rain",
+      "background": "sky_rain_0",
+      "ratio": 10.646975,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "brand-ink-on-sky-rain-head",
+      "foreground": "ink_rain",
+      "background": "sky_rain_head",
+      "ratio": 9.548186,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_0",
+        "compositedRgb": [
+          0.08258823529411766,
+          0.11254901960784314,
+          0.1995294117647059
+        ]
+      },
+      "ratio": 15.362007,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_0",
+        "compositedRgb": [
+          0.08258823529411766,
+          0.11254901960784314,
+          0.1995294117647059
+        ]
+      },
+      "ratio": 10.097254,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_0",
+        "compositedRgb": [
+          0.08258823529411766,
+          0.11254901960784314,
+          0.1995294117647059
+        ]
+      },
+      "ratio": 9.574203,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_0",
+        "compositedRgb": [
+          0.08258823529411766,
+          0.11254901960784314,
+          0.1995294117647059
+        ]
+      },
+      "ratio": 10.155646,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_1",
+        "compositedRgb": [
+          0.1784313725490196,
+          0.17882352941176471,
+          0.2658039215686275
+        ]
+      },
+      "ratio": 12.166536,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_1",
+        "compositedRgb": [
+          0.1784313725490196,
+          0.17882352941176471,
+          0.2658039215686275
+        ]
+      },
+      "ratio": 7.996911,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_1",
+        "compositedRgb": [
+          0.1784313725490196,
+          0.17882352941176471,
+          0.2658039215686275
+        ]
+      },
+      "ratio": 7.582661,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_1",
+        "compositedRgb": [
+          0.1784313725490196,
+          0.17882352941176471,
+          0.2658039215686275
+        ]
+      },
+      "ratio": 8.043157,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_2",
+        "compositedRgb": [
+          0.28650980392156866,
+          0.2379607843137255,
+          0.2464313725490196
+        ]
+      },
+      "ratio": 9.54419,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_2",
+        "compositedRgb": [
+          0.28650980392156866,
+          0.2379607843137255,
+          0.2464313725490196
+        ]
+      },
+      "ratio": 6.273276,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_2",
+        "compositedRgb": [
+          0.28650980392156866,
+          0.2379607843137255,
+          0.2464313725490196
+        ]
+      },
+      "ratio": 5.948312,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_2",
+        "compositedRgb": [
+          0.28650980392156866,
+          0.2379607843137255,
+          0.2464313725490196
+        ]
+      },
+      "ratio": 6.309554,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_0",
+        "compositedRgb": [
+          0.11827450980392157,
+          0.2104313725490196,
+          0.3137254901960784
+        ]
+      },
+      "ratio": 11.365115,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_0",
+        "compositedRgb": [
+          0.11827450980392157,
+          0.2104313725490196,
+          0.3137254901960784
+        ]
+      },
+      "ratio": 7.470147,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_0",
+        "compositedRgb": [
+          0.11827450980392157,
+          0.2104313725490196,
+          0.3137254901960784
+        ]
+      },
+      "ratio": 7.083184,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_0",
+        "compositedRgb": [
+          0.11827450980392157,
+          0.2104313725490196,
+          0.3137254901960784
+        ]
+      },
+      "ratio": 7.513346,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_1",
+        "compositedRgb": [
+          0.18250980392156863,
+          0.25019607843137254,
+          0.32494117647058823
+        ]
+      },
+      "ratio": 9.756388,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_1",
+        "compositedRgb": [
+          0.18250980392156863,
+          0.25019607843137254,
+          0.32494117647058823
+        ]
+      },
+      "ratio": 6.412751,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_1",
+        "compositedRgb": [
+          0.18250980392156863,
+          0.25019607843137254,
+          0.32494117647058823
+        ]
+      },
+      "ratio": 6.080563,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_1",
+        "compositedRgb": [
+          0.18250980392156863,
+          0.25019607843137254,
+          0.32494117647058823
+        ]
+      },
+      "ratio": 6.449836,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_2",
+        "compositedRgb": [
+          0.2579607843137255,
+          0.2909803921568628,
+          0.3371764705882353
+        ]
+      },
+      "ratio": 8.189597,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_2",
+        "compositedRgb": [
+          0.2579607843137255,
+          0.2909803921568628,
+          0.3371764705882353
+        ]
+      },
+      "ratio": 5.382919,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_2",
+        "compositedRgb": [
+          0.2579607843137255,
+          0.2909803921568628,
+          0.3371764705882353
+        ]
+      },
+      "ratio": 5.104077,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_2",
+        "compositedRgb": [
+          0.2579607843137255,
+          0.2909803921568628,
+          0.3371764705882353
+        ]
+      },
+      "ratio": 5.414048,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_0",
+        "compositedRgb": [
+          0.08972549019607844,
+          0.13090196078431374,
+          0.22705882352941176
+        ]
+      },
+      "ratio": 14.58856,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_0",
+        "compositedRgb": [
+          0.08972549019607844,
+          0.13090196078431374,
+          0.22705882352941176
+        ]
+      },
+      "ratio": 9.588877,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_0",
+        "compositedRgb": [
+          0.08972549019607844,
+          0.13090196078431374,
+          0.22705882352941176
+        ]
+      },
+      "ratio": 9.092161,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_0",
+        "compositedRgb": [
+          0.08972549019607844,
+          0.13090196078431374,
+          0.22705882352941176
+        ]
+      },
+      "ratio": 9.644328,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_1",
+        "compositedRgb": [
+          0.24266666666666667,
+          0.1930980392156863,
+          0.23929411764705882
+        ]
+      },
+      "ratio": 11.219661,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_1",
+        "compositedRgb": [
+          0.24266666666666667,
+          0.1930980392156863,
+          0.23929411764705882
+        ]
+      },
+      "ratio": 7.374542,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_1",
+        "compositedRgb": [
+          0.24266666666666667,
+          0.1930980392156863,
+          0.23929411764705882
+        ]
+      },
+      "ratio": 6.992532,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_1",
+        "compositedRgb": [
+          0.24266666666666667,
+          0.1930980392156863,
+          0.23929411764705882
+        ]
+      },
+      "ratio": 7.417189,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_2",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.2542745098039216,
+          0.2219607843137255
+        ]
+      },
+      "ratio": 9.086609,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_2",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.2542745098039216,
+          0.2219607843137255
+        ]
+      },
+      "ratio": 5.972514,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_2",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.2542745098039216,
+          0.2219607843137255
+        ]
+      },
+      "ratio": 5.66313,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_2",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.2542745098039216,
+          0.2219607843137255
+        ]
+      },
+      "ratio": 6.007052,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_0",
+        "compositedRgb": [
+          0.05607843137254902,
+          0.07686274509803921,
+          0.1424313725490196
+        ]
+      },
+      "ratio": 16.843254,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_0",
+        "compositedRgb": [
+          0.05607843137254902,
+          0.07686274509803921,
+          0.1424313725490196
+        ]
+      },
+      "ratio": 11.070859,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_0",
+        "compositedRgb": [
+          0.05607843137254902,
+          0.07686274509803921,
+          0.1424313725490196
+        ]
+      },
+      "ratio": 10.497374,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_0",
+        "compositedRgb": [
+          0.05607843137254902,
+          0.07686274509803921,
+          0.1424313725490196
+        ]
+      },
+      "ratio": 11.134881,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_1",
+        "compositedRgb": [
+          0.11113725490196079,
+          0.10949019607843138,
+          0.19749019607843138
+        ]
+      },
+      "ratio": 15.241084,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_1",
+        "compositedRgb": [
+          0.11113725490196079,
+          0.10949019607843138,
+          0.19749019607843138
+        ]
+      },
+      "ratio": 10.017773,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_1",
+        "compositedRgb": [
+          0.11113725490196079,
+          0.10949019607843138,
+          0.19749019607843138
+        ]
+      },
+      "ratio": 9.49884,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_1",
+        "compositedRgb": [
+          0.11113725490196079,
+          0.10949019607843138,
+          0.19749019607843138
+        ]
+      },
+      "ratio": 10.075705,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_2",
+        "compositedRgb": [
+          0.2538823529411765,
+          0.17882352941176471,
+          0.19137254901960785
+        ]
+      },
+      "ratio": 11.649316,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_2",
+        "compositedRgb": [
+          0.2538823529411765,
+          0.17882352941176471,
+          0.19137254901960785
+        ]
+      },
+      "ratio": 7.656949,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_2",
+        "compositedRgb": [
+          0.2538823529411765,
+          0.17882352941176471,
+          0.19137254901960785
+        ]
+      },
+      "ratio": 7.260309,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_2",
+        "compositedRgb": [
+          0.2538823529411765,
+          0.17882352941176471,
+          0.19137254901960785
+        ]
+      },
+      "ratio": 7.701228,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_0",
+        "compositedRgb": [
+          0.042823529411764705,
+          0.059529411764705886,
+          0.10980392156862745
+        ]
+      },
+      "ratio": 17.486929,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_0",
+        "compositedRgb": [
+          0.042823529411764705,
+          0.059529411764705886,
+          0.10980392156862745
+        ]
+      },
+      "ratio": 11.493938,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_0",
+        "compositedRgb": [
+          0.042823529411764705,
+          0.059529411764705886,
+          0.10980392156862745
+        ]
+      },
+      "ratio": 10.898538,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_0",
+        "compositedRgb": [
+          0.042823529411764705,
+          0.059529411764705886,
+          0.10980392156862745
+        ]
+      },
+      "ratio": 11.560407,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_1",
+        "compositedRgb": [
+          0.04996078431372549,
+          0.0727843137254902,
+          0.13631372549019607
+        ]
+      },
+      "ratio": 17.012764,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_1",
+        "compositedRgb": [
+          0.04996078431372549,
+          0.0727843137254902,
+          0.13631372549019607
+        ]
+      },
+      "ratio": 11.182276,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_1",
+        "compositedRgb": [
+          0.04996078431372549,
+          0.0727843137254902,
+          0.13631372549019607
+        ]
+      },
+      "ratio": 10.60302,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_1",
+        "compositedRgb": [
+          0.04996078431372549,
+          0.0727843137254902,
+          0.13631372549019607
+        ]
+      },
+      "ratio": 11.246942,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_2",
+        "compositedRgb": [
+          0.06729411764705882,
+          0.09419607843137255,
+          0.167921568627451
+        ]
+      },
+      "ratio": 16.173771,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_2",
+        "compositedRgb": [
+          0.06729411764705882,
+          0.09419607843137255,
+          0.167921568627451
+        ]
+      },
+      "ratio": 10.630816,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_2",
+        "compositedRgb": [
+          0.06729411764705882,
+          0.09419607843137255,
+          0.167921568627451
+        ]
+      },
+      "ratio": 10.080126,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_2",
+        "compositedRgb": [
+          0.06729411764705882,
+          0.09419607843137255,
+          0.167921568627451
+        ]
+      },
+      "ratio": 10.692293,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_0",
+        "compositedRgb": [
+          0.09176470588235294,
+          0.1135686274509804,
+          0.1607843137254902
+        ]
+      },
+      "ratio": 15.456686,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_0",
+        "compositedRgb": [
+          0.09176470588235294,
+          0.1135686274509804,
+          0.1607843137254902
+        ]
+      },
+      "ratio": 10.159485,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_0",
+        "compositedRgb": [
+          0.09176470588235294,
+          0.1135686274509804,
+          0.1607843137254902
+        ]
+      },
+      "ratio": 9.633211,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_0",
+        "compositedRgb": [
+          0.09176470588235294,
+          0.1135686274509804,
+          0.1607843137254902
+        ]
+      },
+      "ratio": 10.218237,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_1",
+        "compositedRgb": [
+          0.12541176470588236,
+          0.15027450980392157,
+          0.19850980392156864
+        ]
+      },
+      "ratio": 13.84316,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_1",
+        "compositedRgb": [
+          0.12541176470588236,
+          0.15027450980392157,
+          0.19850980392156864
+        ]
+      },
+      "ratio": 9.098935,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_1",
+        "compositedRgb": [
+          0.12541176470588236,
+          0.15027450980392157,
+          0.19850980392156864
+        ]
+      },
+      "ratio": 8.627599,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_1",
+        "compositedRgb": [
+          0.12541176470588236,
+          0.15027450980392157,
+          0.19850980392156864
+        ]
+      },
+      "ratio": 9.151553,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_2",
+        "compositedRgb": [
+          0.17333333333333334,
+          0.19819607843137255,
+          0.24541176470588233
+        ]
+      },
+      "ratio": 11.70053,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_2",
+        "compositedRgb": [
+          0.17333333333333334,
+          0.19819607843137255,
+          0.24541176470588233
+        ]
+      },
+      "ratio": 7.690611,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_2",
+        "compositedRgb": [
+          0.17333333333333334,
+          0.19819607843137255,
+          0.24541176470588233
+        ]
+      },
+      "ratio": 7.292228,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_2",
+        "compositedRgb": [
+          0.17333333333333334,
+          0.19819607843137255,
+          0.24541176470588233
+        ]
+      },
+      "ratio": 7.735085,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "canvas",
+        "compositedRgb": [
+          0.046901960784313725,
+          0.06156862745098039,
+          0.10164705882352942
+        ]
+      },
+      "ratio": 17.446784,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "canvas",
+        "compositedRgb": [
+          0.046901960784313725,
+          0.06156862745098039,
+          0.10164705882352942
+        ]
+      },
+      "ratio": 11.467552,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "canvas",
+        "compositedRgb": [
+          0.046901960784313725,
+          0.06156862745098039,
+          0.10164705882352942
+        ]
+      },
+      "ratio": 10.873518,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "canvas",
+        "compositedRgb": [
+          0.046901960784313725,
+          0.06156862745098039,
+          0.10164705882352942
+        ]
+      },
+      "ratio": 11.533867,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.060156862745098044,
+          0.07686274509803921,
+          0.12203921568627452
+        ]
+      },
+      "ratio": 16.905763,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.060156862745098044,
+          0.07686274509803921,
+          0.12203921568627452
+        ]
+      },
+      "ratio": 11.111946,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.060156862745098044,
+          0.07686274509803921,
+          0.12203921568627452
+        ]
+      },
+      "ratio": 10.536332,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.060156862745098044,
+          0.07686274509803921,
+          0.12203921568627452
+        ]
+      },
+      "ratio": 11.176205,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "black",
+        "compositedRgb": [
+          0.03772549019607843,
+          0.04933333333333333,
+          0.08125490196078432
+        ]
+      },
+      "ratio": 17.839696,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "black",
+        "compositedRgb": [
+          0.03772549019607843,
+          0.04933333333333333,
+          0.08125490196078432
+        ]
+      },
+      "ratio": 11.725808,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "black",
+        "compositedRgb": [
+          0.03772549019607843,
+          0.04933333333333333,
+          0.08125490196078432
+        ]
+      },
+      "ratio": 11.118396,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "black",
+        "compositedRgb": [
+          0.03772549019607843,
+          0.04933333333333333,
+          0.08125490196078432
+        ]
+      },
+      "ratio": 11.793617,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassText",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "white",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.30933333333333335,
+          0.34125490196078434
+        ]
+      },
+      "ratio": 7.517701,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassMuted",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "white",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.30933333333333335,
+          0.34125490196078434
+        ]
+      },
+      "ratio": 4.941291,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "tetN",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "white",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.30933333333333335,
+          0.34125490196078434
+        ]
+      },
+      "ratio": 4.685325,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-text-over-sky",
+      "foreground": "glassGold",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "white",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.30933333333333335,
+          0.34125490196078434
+        ]
+      },
+      "ratio": 4.969866,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_0",
+        "compositedRgb": [
+          0.08258823529411766,
+          0.11254901960784314,
+          0.1995294117647059
+        ]
+      },
+      "ratio": 8.026621,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_1",
+        "compositedRgb": [
+          0.1784313725490196,
+          0.17882352941176471,
+          0.2658039215686275
+        ]
+      },
+      "ratio": 6.356993,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_2",
+        "compositedRgb": [
+          0.28650980392156866,
+          0.2379607843137255,
+          0.2464313725490196
+        ]
+      },
+      "ratio": 4.986822,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_0",
+        "compositedRgb": [
+          0.11827450980392157,
+          0.2104313725490196,
+          0.3137254901960784
+        ]
+      },
+      "ratio": 5.938252,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_1",
+        "compositedRgb": [
+          0.18250980392156863,
+          0.25019607843137254,
+          0.32494117647058823
+        ]
+      },
+      "ratio": 5.097695,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_2",
+        "compositedRgb": [
+          0.2579607843137255,
+          0.2909803921568628,
+          0.3371764705882353
+        ]
+      },
+      "ratio": 4.27905,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_0",
+        "compositedRgb": [
+          0.08972549019607844,
+          0.13090196078431374,
+          0.22705882352941176
+        ]
+      },
+      "ratio": 7.622496,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_1",
+        "compositedRgb": [
+          0.24266666666666667,
+          0.1930980392156863,
+          0.23929411764705882
+        ]
+      },
+      "ratio": 5.862253,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_2",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.2542745098039216,
+          0.2219607843137255
+        ]
+      },
+      "ratio": 4.747737,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_0",
+        "compositedRgb": [
+          0.05607843137254902,
+          0.07686274509803921,
+          0.1424313725490196
+        ]
+      },
+      "ratio": 8.80057,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_1",
+        "compositedRgb": [
+          0.11113725490196079,
+          0.10949019607843138,
+          0.19749019607843138
+        ]
+      },
+      "ratio": 7.963439,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_2",
+        "compositedRgb": [
+          0.2538823529411765,
+          0.17882352941176471,
+          0.19137254901960785
+        ]
+      },
+      "ratio": 6.086746,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_0",
+        "compositedRgb": [
+          0.042823529411764705,
+          0.059529411764705886,
+          0.10980392156862745
+        ]
+      },
+      "ratio": 9.136889,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_1",
+        "compositedRgb": [
+          0.04996078431372549,
+          0.0727843137254902,
+          0.13631372549019607
+        ]
+      },
+      "ratio": 8.889139,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_2",
+        "compositedRgb": [
+          0.06729411764705882,
+          0.09419607843137255,
+          0.167921568627451
+        ]
+      },
+      "ratio": 8.450766,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_0",
+        "compositedRgb": [
+          0.09176470588235294,
+          0.1135686274509804,
+          0.1607843137254902
+        ]
+      },
+      "ratio": 8.07609,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_1",
+        "compositedRgb": [
+          0.12541176470588236,
+          0.15027450980392157,
+          0.19850980392156864
+        ]
+      },
+      "ratio": 7.233026,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_2",
+        "compositedRgb": [
+          0.17333333333333334,
+          0.19819607843137255,
+          0.24541176470588233
+        ]
+      },
+      "ratio": 6.113506,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "canvas",
+        "compositedRgb": [
+          0.046901960784313725,
+          0.06156862745098039,
+          0.10164705882352942
+        ]
+      },
+      "ratio": 9.115913,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.060156862745098044,
+          0.07686274509803921,
+          0.12203921568627452
+        ]
+      },
+      "ratio": 8.833231,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "black",
+        "compositedRgb": [
+          0.03772549019607843,
+          0.04933333333333333,
+          0.08125490196078432
+        ]
+      },
+      "ratio": 9.321209,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-focus-over-sky",
+      "foreground": "focus",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "white",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.30933333333333335,
+          0.34125490196078434
+        ]
+      },
+      "ratio": 3.927985,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_0",
+        "compositedRgb": [
+          0.08258823529411766,
+          0.11254901960784314,
+          0.1995294117647059
+        ]
+      },
+      "ratio": 9.805079,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_1",
+        "compositedRgb": [
+          0.1784313725490196,
+          0.17882352941176471,
+          0.2658039215686275
+        ]
+      },
+      "ratio": 7.765512,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dawn_2",
+        "compositedRgb": [
+          0.28650980392156866,
+          0.2379607843137255,
+          0.2464313725490196
+        ]
+      },
+      "ratio": 6.091752,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_0",
+        "compositedRgb": [
+          0.11827450980392157,
+          0.2104313725490196,
+          0.3137254901960784
+        ]
+      },
+      "ratio": 7.25399,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_1",
+        "compositedRgb": [
+          0.18250980392156863,
+          0.25019607843137254,
+          0.32494117647058823
+        ]
+      },
+      "ratio": 6.227192,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_day_2",
+        "compositedRgb": [
+          0.2579607843137255,
+          0.2909803921568628,
+          0.3371764705882353
+        ]
+      },
+      "ratio": 5.227159,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_0",
+        "compositedRgb": [
+          0.08972549019607844,
+          0.13090196078431374,
+          0.22705882352941176
+        ]
+      },
+      "ratio": 9.311413,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_1",
+        "compositedRgb": [
+          0.24266666666666667,
+          0.1930980392156863,
+          0.23929411764705882
+        ]
+      },
+      "ratio": 7.161152,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_golden_2",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.2542745098039216,
+          0.2219607843137255
+        ]
+      },
+      "ratio": 5.799693,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_0",
+        "compositedRgb": [
+          0.05607843137254902,
+          0.07686274509803921,
+          0.1424313725490196
+        ]
+      },
+      "ratio": 10.750512,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_1",
+        "compositedRgb": [
+          0.11113725490196079,
+          0.10949019607843138,
+          0.19749019607843138
+        ]
+      },
+      "ratio": 9.727898,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_dusk_2",
+        "compositedRgb": [
+          0.2538823529411765,
+          0.17882352941176471,
+          0.19137254901960785
+        ]
+      },
+      "ratio": 7.435387,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_0",
+        "compositedRgb": [
+          0.042823529411764705,
+          0.059529411764705886,
+          0.10980392156862745
+        ]
+      },
+      "ratio": 11.161349,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_1",
+        "compositedRgb": [
+          0.04996078431372549,
+          0.0727843137254902,
+          0.13631372549019607
+        ]
+      },
+      "ratio": 10.858705,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_night_2",
+        "compositedRgb": [
+          0.06729411764705882,
+          0.09419607843137255,
+          0.167921568627451
+        ]
+      },
+      "ratio": 10.323202,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_0",
+        "compositedRgb": [
+          0.09176470588235294,
+          0.1135686274509804,
+          0.1607843137254902
+        ]
+      },
+      "ratio": 9.86551,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_1",
+        "compositedRgb": [
+          0.12541176470588236,
+          0.15027450980392157,
+          0.19850980392156864
+        ]
+      },
+      "ratio": 8.835648,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "sky_rain_2",
+        "compositedRgb": [
+          0.17333333333333334,
+          0.19819607843137255,
+          0.24541176470588233
+        ]
+      },
+      "ratio": 7.468075,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "canvas",
+        "compositedRgb": [
+          0.046901960784313725,
+          0.06156862745098039,
+          0.10164705882352942
+        ]
+      },
+      "ratio": 11.135726,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.060156862745098044,
+          0.07686274509803921,
+          0.12203921568627452
+        ]
+      },
+      "ratio": 10.79041,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "black",
+        "compositedRgb": [
+          0.03772549019607843,
+          0.04933333333333333,
+          0.08125490196078432
+        ]
+      },
+      "ratio": 11.386509,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "today-card-aqi-dot",
+      "foreground": "aqiEdge",
+      "background": {
+        "surface": "glassTint",
+        "alpha": 0.74,
+        "backdrop": "white",
+        "compositedRgb": [
+          0.2977254901960784,
+          0.30933333333333335,
+          0.34125490196078434
+        ]
+      },
+      "ratio": 4.798309,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_dawn_0",
+        "compositedRgb": [
+          0.07607843137254902,
+          0.10164705882352942,
+          0.1783529411764706
+        ]
+      },
+      "ratio": 15.706956,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_dawn_1",
+        "compositedRgb": [
+          0.14243137254901964,
+          0.1475294117647059,
+          0.2242352941176471
+        ]
+      },
+      "ratio": 13.544665,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_dawn_2",
+        "compositedRgb": [
+          0.21725490196078437,
+          0.18847058823529414,
+          0.21082352941176474
+        ]
+      },
+      "ratio": 11.619596,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_day_0",
+        "compositedRgb": [
+          0.10078431372549021,
+          0.16941176470588237,
+          0.2574117647058824
+        ]
+      },
+      "ratio": 12.978665,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_day_1",
+        "compositedRgb": [
+          0.14525490196078433,
+          0.1969411764705883,
+          0.26517647058823535
+        ]
+      },
+      "ratio": 11.762393,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_day_2",
+        "compositedRgb": [
+          0.1974901960784314,
+          0.22517647058823534,
+          0.27364705882352947
+        ]
+      },
+      "ratio": 10.484807,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_golden_0",
+        "compositedRgb": [
+          0.08101960784313726,
+          0.1143529411764706,
+          0.1974117647058824
+        ]
+      },
+      "ratio": 15.194787,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_golden_1",
+        "compositedRgb": [
+          0.18690196078431376,
+          0.1574117647058824,
+          0.2058823529411765
+        ]
+      },
+      "ratio": 12.886553,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_golden_2",
+        "compositedRgb": [
+          0.2250196078431373,
+          0.19976470588235298,
+          0.1938823529411765
+        ]
+      },
+      "ratio": 11.259453,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_dusk_0",
+        "compositedRgb": [
+          0.05772549019607843,
+          0.07694117647058824,
+          0.1388235294117647
+        ]
+      },
+      "ratio": 16.699906,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_dusk_1",
+        "compositedRgb": [
+          0.09584313725490197,
+          0.0995294117647059,
+          0.17694117647058827
+        ]
+      },
+      "ratio": 15.627931,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_dusk_2",
+        "compositedRgb": [
+          0.1946666666666667,
+          0.1475294117647059,
+          0.1727058823529412
+        ]
+      },
+      "ratio": 13.219652,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_night_0",
+        "compositedRgb": [
+          0.048549019607843136,
+          0.06494117647058824,
+          0.11623529411764706
+        ]
+      },
+      "ratio": 17.14965,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_night_1",
+        "compositedRgb": [
+          0.05349019607843137,
+          0.07411764705882354,
+          0.13458823529411765
+        ]
+      },
+      "ratio": 16.816954,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_night_2",
+        "compositedRgb": [
+          0.06549019607843137,
+          0.08894117647058825,
+          0.15647058823529414
+        ]
+      },
+      "ratio": 16.247102,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_rain_0",
+        "compositedRgb": [
+          0.08243137254901961,
+          0.10235294117647059,
+          0.1515294117647059
+        ]
+      },
+      "ratio": 15.769175,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_rain_1",
+        "compositedRgb": [
+          0.10572549019607845,
+          0.12776470588235295,
+          0.17764705882352944
+        ]
+      },
+      "ratio": 14.695485,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "sky_rain_2",
+        "compositedRgb": [
+          0.13890196078431374,
+          0.16094117647058825,
+          0.21011764705882355
+        ]
+      },
+      "ratio": 13.214929,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "black",
+        "compositedRgb": [
+          0.04501960784313725,
+          0.05788235294117647,
+          0.09647058823529411
+        ]
+      },
+      "ratio": 17.407557,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "header-chip-over-sky",
+      "foreground": "chipText",
+      "background": {
+        "surface": "chipBg",
+        "alpha": 0.82,
+        "backdrop": "white",
+        "compositedRgb": [
+          0.2250196078431373,
+          0.23788235294117652,
+          0.27647058823529413
+        ]
+      },
+      "ratio": 9.901031,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price-up-pill",
+      "foreground": "up",
+      "background": {
+        "surface": "dotUp",
+        "alpha": 0.12,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.1003921568627451,
+          0.1868235294117647,
+          0.19592156862745097
+        ]
+      },
+      "ratio": 7.459193,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price-down-pill",
+      "foreground": "down",
+      "background": {
+        "surface": "dotDown",
+        "alpha": 0.11,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.1867843137254902,
+          0.1403921568627451,
+          0.17886274509803923
+        ]
+      },
+      "ratio": 6.719731,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "stale-badge",
+      "foreground": "slow",
+      "background": {
+        "surface": "dotSlow",
+        "alpha": 0.16,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.21866666666666668,
+          0.19058823529411764,
+          0.1687843137254902
+        ]
+      },
+      "ratio": 6.983389,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "good-activity-chips",
+      "foreground": "up",
+      "background": {
+        "surface": "dotUp",
+        "alpha": 0.12,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.1003921568627451,
+          0.1868235294117647,
+          0.19592156862745097
+        ]
+      },
+      "ratio": 7.459193,
+      "minimum": 4.5,
+      "pass": true
+    }
+  ],
+  "inputSha256": "79a7bea67c1115dd2c02424c268fe9b71db4c561e184a4482909c24c251bfd36",
+  "calculatedAtUTC": "2026-12-17T17:21:00.672982+00:00"
+}
