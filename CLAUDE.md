@@ -11,11 +11,11 @@ qdash is the new home page of QHome (`https://qhome.cloud/`): a single Rust bina
 5. **Wow, but cheap.** Every visible change meets the quality bar in [01-VISION](docs/brief/01-VISION.md) and the budgets in [06-BUDGETS](docs/brief/06-BUDGETS.md). A budget failure blocks the merge.
 6. **Two languages.** Vietnamese is the default and the reference; English is complete, never a fallback stub. See [05-ARCHITECTURE](docs/brief/05-ARCHITECTURE.md) § i18n and [08-GLOSSARY](docs/brief/08-GLOSSARY.md).
 
-## Roles
+## Roles and models
 
-The project starts with one LEAD session on Claude Opus 5.5, effort high. LEAD picks the model for each piece of work and opens helpers: Claude Fable 5.2 for architecture, research and every gate review; Claude Sonnet 5.5 for mechanical work. Details, and when to move up or down: [10-TEAM](docs/brief/10-TEAM.md). Every session reads `docs/STATUS.md` (kept by LEAD) before working.
+Sessions have no fixed names. Each session reads `docs/STATUS.md` and takes the coordinator or worker role as described in [10-TEAM](docs/brief/10-TEAM.md) § 1, and chooses the model tier for each task by § 3 (default Opus 5.5 high; Fable 5.2 for architecture, research and reviews; Sonnet 5.5 and Haiku 5.5 for routine work, through subagents). Record every model choice in STATUS.
 
-REVIEW works from a fresh context: it reads the PR, the brief, screenshots and measurements, not the BUILD transcript, and never edits product code. Use the Q Kit plugins enabled in `.claude/settings.json` (`q-design:web` for design and audits, `q-design:liquid-glass` for glass, `q-code:change`, `q-review:code`, `q-write:edit`, `q-research` for research questions).
+Reviews run with a fresh context: the reviewer reads the PR, the brief, screenshots and measurements, never edits product code. Use the Q Kit plugins enabled in `.claude/settings.json` (`q-design:web` for design and audits, `q-design:liquid-glass` for glass, `q-code:change`, `q-review:code`, `q-write:edit`, `q-research` for research questions).
 
 ## Working rules
 

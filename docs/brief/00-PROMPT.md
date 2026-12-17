@@ -1,55 +1,43 @@
 # 00. Prompts to run the project
 
-The owner (anh Quân) pastes these into Claude Code on the web, repository `mquan1192/qdash`. Every session reads [CLAUDE.md](../../CLAUDE.md), then this brief, then `docs/STATUS.md` if it exists.
+The project runs in a Claude cloud project on the repository `mquan1192/qdash`. Sessions may be created by the platform and have no role names; roles and model choice come from [10-TEAM](10-TEAM.md) and `docs/STATUS.md`. Start the project on **Claude Opus 5.5, effort high**.
 
-## 1. Start: LEAD (Claude Opus 5.5, effort high)
-
-```text
-You are LEAD of qdash (mquan1192/qdash). Read CLAUDE.md, then docs/brief/01 → 10, then docs/STATUS.md if it exists.
-
-Run the project to v1.0.0 following docs/brief/09-PHASES.md and the team rules in docs/brief/10-TEAM.md. You start on Opus 5.5 high and choose models yourself: Fable 5.2 subagents for architecture, research and every gate review; Sonnet 5.5 subagents for mechanical work; xhigh effort for the R0 architecture and the R2 effects pass. Record each choice in docs/STATUS.md.
-
-First:
-1. Create docs/STATUS.md.
-2. D0-A: have ARCH (Fable) answer the D0 research questions in docs/research/ and write docs/research/ARCHITECTURE-D0.md.
-3. D0-B: complete docs/brief/02-CONTRACT.md from the live site https://qhome.cloud/ (public pages only), then build the three mockups H1, H2, H3 with motion clips and contrast receipts; have REVIEW (Fable) score polish.
-4. Open the PRs, merge docs-only ones yourself, and stop at the D0 gate with a Vietnamese report: which direction you recommend and why.
-
-Keep going between gates without asking. Stop only at owner gates, or if a rule in CLAUDE.md would be broken.
-```
-
-## 2. Optional: long research session, ARCH (Claude Fable 5.2, effort high)
-
-Open only when LEAD asks for it in `docs/STATUS.md`.
+## 1. Start (paste once, at the beginning)
 
 ```text
-You are ARCH of qdash (mquan1192/qdash). Read CLAUDE.md, docs/brief/ and docs/STATUS.md.
-Your task: <task from STATUS.md, e.g. "answer RQ-04 and RQ-05 with measurements">.
-Write the result to docs/research/RQ-xx.md (options, evidence, decision, risks; VERIFIED/OBSERVED/INFERRED/UNKNOWN). Open a PR touching docs/research/ only, with a short Vietnamese summary, and stop. Never write product code.
+Project qdash, repository mquan1192/qdash.
+
+Read CLAUDE.md, then docs/brief/01 → 10, then docs/STATUS.md if it exists. Follow docs/brief/10-TEAM.md § 1 to decide your role (coordinator or worker) and § 3 to choose the model tier for every task. You may use Claude Fable 5.2 (T1), Opus 5.5 (T2, default), Sonnet 5.5 (T3) and Haiku 5.5 (T4) through subagents with the matching model; record every choice and its reason in docs/STATUS.md.
+
+Goal: run the project to v1.0.0 following docs/brief/09-PHASES.md. Between owner gates, keep going without asking. Stop only at an owner gate, when a rule in CLAUDE.md would be broken, or when a decision in "Owner decisions needed" blocks all remaining work.
+
+If this is the first session: create docs/STATUS.md, then
+1. D0-A: research questions marked D0 and docs/research/ARCHITECTURE-D0.md (T1);
+2. D0-B: complete docs/brief/02-CONTRACT.md from the public site https://qhome.cloud/, then mockups H1, H2, H3 with motion clips and contrast receipts (T2, with T3 for screenshots and checklists), polish scores by a fresh T1 review;
+3. stop at the D0 gate with a Vietnamese report: the three directions, scores, your recommendation.
+
+Write every report to the owner in Vietnamese; code, comments and brief files in English.
 ```
 
-## 3. Optional: second build stream, BUILD (Claude Opus 5.5, effort high)
-
-Open only when LEAD asks for it in `docs/STATUS.md`.
+## 2. Continue (a new session, or after the platform paused)
 
 ```text
-You are a BUILD session of qdash (mquan1192/qdash). Read CLAUDE.md, docs/brief/, docs/research/ and docs/STATUS.md.
-Your task and file scope: <from STATUS.md>. Work on branch <branch>, touch only those files, keep all checks and budgets green, open a PR with a Vietnamese report and screenshots, and stop. LEAD integrates and merges.
+Tiếp tục dự án qdash (mquan1192/qdash). Đọc CLAUDE.md, docs/brief/01 → 10, docs/STATUS.md; làm theo docs/brief/10-TEAM.md § 1 để nhận vai và § 3 để chọn model; làm tiếp từ dòng "Next" trong STATUS. Báo anh bằng tiếng Việt khi tới cổng duyệt.
 ```
 
-## 4. Owner follow-ups (paste into the LEAD session)
+## 3. Owner answers and requests
 
 | Situation | Prompt |
 |---|---|
 | Choose a direction at D0 | `Anh chọn hướng H1 (hoặc: H1 nhưng lấy phần số liệu của H2). Ghi vào docs/STATUS.md rồi chạy tiếp R0 → R2 theo 09-PHASES.` |
-| Ask for status | `Báo tình hình ngắn bằng tiếng Việt: bước hiện tại, việc đang chạy (model nào), chi phí ước tính theo STATUS.md, việc cần anh quyết.` |
+| Status | `Báo tình hình ngắn bằng tiếng Việt từ docs/STATUS.md: bước hiện tại, việc đang chạy và model của từng việc, tỉ lệ việc dùng Fable, việc cần anh quyết.` |
 | Change the look | `Anh muốn đổi: <mô tả>. Cập nhật brief nếu cần, làm trong PR riêng, chụp ảnh trước/sau.` |
-| Session stopped or new session | `Tiếp tục vai LEAD của qdash: đọc CLAUDE.md, docs/brief/, docs/STATUS.md rồi làm tiếp từ bước dở.` |
+| Too expensive | `Giảm chi phí: Fable chỉ dùng cho câu hỏi kiến trúc và review ở cổng; việc cơ học chuyển hết sang Sonnet; ghi thay đổi vào STATUS.` |
+| Quality not good enough | `Chưa đủ "wow": cho review T1 mới chấm lại theo 01-VISION § Quality bar, liệt kê 10 chi tiết cần nâng, làm tiếp tới khi điểm ≥ 8.` |
 | Approve v1.0.0 after the R2 demo | `Anh duyệt v1.0.0. Gắn tag v1.0.0 trên main, kiểm workflow release chạy xong (file, sha256, chữ ký), báo lại.` |
-| Too expensive | `Giảm chi phí: dùng Sonnet cho mọi việc cơ học, Fable chỉ ở cổng review; báo lại thay đổi trong STATUS.md.` |
 
 ## Rules every session keeps
 
 - Public repository: no secrets, no internal addresses.
 - Clean room: no code from gethomepage/homepage or any GPL project.
-- PR reports in Vietnamese; code, comments and brief files in English.
+- No deploy; the release is built by GitHub Actions from a tag.

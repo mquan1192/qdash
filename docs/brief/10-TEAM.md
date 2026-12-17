@@ -1,34 +1,79 @@
-# 10. Team: models, sessions and who does what
+# 10. Team: sessions, models and automatic model choice
 
-The project starts with **one LEAD session on Claude Opus 5.5, effort high**. LEAD runs the project to v1.0.0: it plans, splits the work, picks the right model for each piece, opens helpers, merges, and reports to the owner at the gates. The owner authorises LEAD to use Claude Fable 5.2 (costlier) for the roles below, and Claude Sonnet 5.5 for routine work.
+The project runs inside a Claude cloud project. The platform may create sessions by itself and gives them no role names, so **no session can rely on being called "LEAD" or anything else**. Roles live in `docs/STATUS.md`, and every session decides what to do and which model to use from this file and from STATUS.
 
-## Roles
+The owner authorises the use of Claude Fable 5.2 (costlier) and Claude Sonnet 5.5 / Haiku 5.5 (cheaper) as described here. Default: Claude Opus 5.5, effort high.
 
-| Role | Model and effort | Use for | How LEAD starts it |
+## 1. Every session, at start
+
+1. Read `CLAUDE.md`, this brief (01 → 10), then `docs/STATUS.md`.
+2. Note your own model and effort (from your system information). Write them in your first STATUS update.
+3. Decide your role from STATUS:
+   - **No STATUS.md, or the coordinator has not updated it for more than 2 hours** → you are the **coordinator**. Create or take over STATUS.md, write `Coordinator: <session date/time>, <model>`, and continue from the "Next" line.
+   - **A coordinator is active** → you are a **worker**. Take the first task in the queue that is `ready`, matches your model (table in § 3) and touches no file another `in progress` task touches. Mark it `in progress: <you>`. If none fits, say so in STATUS and stop.
+4. Before you stop, update STATUS: what you did, what is left, the next step, and anything the owner must decide.
+
+## 2. Coordinator duties
+
+- Keep `docs/STATUS.md` current (format in § 6): phase, task queue, who works on what, open questions, the next step.
+- Split each phase in [09-PHASES](09-PHASES.md) into tasks small enough for one PR, each with a file scope, a done-when, and a **model tier** (§ 3).
+- Do the work itself or hand pieces to **subagents with the right model** (`model: fable`, `model: sonnet`, `model: haiku` in the Agent tool). Subagents are the default way to use another model: they work inside your session, return a result, and need nothing from the owner.
+- Integrate, run all checks, merge, and stop at owner gates with a Vietnamese report.
+
+## 3. Choosing the model automatically
+
+Pick the tier by the task, not by habit. Write the choice and the reason in STATUS before starting.
+
+| Tier | Model and effort | Task types |
+|---|---|---|
+| **T1 Think** | Fable 5.2, high | Architecture and research questions (07-RESEARCH); choices that are costly to reverse (config format, crate layout, data model, release pipeline); security review; every gate review and polish score; a problem that failed twice at T2 |
+| **T2 Build** (default) | Opus 5.5, high | Rust code, templates, data jobs, CSS and JS, glass and motion, integration, fixing review findings, the coordinator's own work |
+| **T2+ Deep build** | Opus 5.5, xhigh | The R0 skeleton and its architecture-in-code; the R2 effects pass (sky, entrance, glass, micro-interactions); performance tuning against the budgets; tricky bugs before escalating to T1 |
+| **T3 Routine** | Sonnet 5.5, medium (high if it touches code) | Fully specified, checkable work: locale files and glossary entries, translations then checked by T1, tests from a written spec, screenshot and GIF runs, budget and lint scripts, icon export, docs and reports, the contract checklist, renames |
+| **T4 Scout** | Haiku 5.5, low | Read-only searches where only the answer matters: crate versions and licences, which file defines X, link checks |
+
+### Rules
+
+- **Start at T2.** Move up or down only for a reason you can write in one line.
+- **Up to T1** when: the decision is hard to undo; two honest attempts failed; the work is a review, a security question or a polish score; or the brief is ambiguous and a wrong guess is expensive.
+- **Down to T3/T4** when all are true: the task is fully specified, a test or script checks the result, it touches no file under active design, and a mistake is cheap to fix.
+- **Effort before model**: if the problem is depth (a hard bug, a subtle layout), raise effort to xhigh on the same model before switching to T1.
+- **Never review your own work at the same tier.** Gate reviews are T1 with a fresh context: give the reviewer only the PR, the brief, screenshots and measurements.
+- **Translations**: T3 drafts, T1 checks Vietnamese tone and terms against 08-GLOSSARY.
+- **If you are a worker on the wrong model** (e.g. you run on Sonnet and the only ready task is T1), do not do it. Either take another task that fits, or, if you can start subagents, run the task through a subagent of the right tier.
+- **Budget awareness**: T1 costs about twice T2. Keep T1 for thinking and judging, not for typing code. If a phase uses T1 for more than a third of its tasks, note why in STATUS.
+
+## 4. Parallel work
+
+- One writer per set of files. Every task in STATUS lists its file scope; a second task touching the same files waits.
+- Each task works on its own branch and opens a PR to `main`. The coordinator (or the worker, if the coordinator allows it in the task) merges after checks pass.
+- Reviews never edit product code; they write `docs/reviews/<step>-<n>.md`.
+
+## 5. When the owner opens or continues a session
+
+Whatever the owner pastes (see [00-PROMPT](00-PROMPT.md)), the session follows § 1. A message from the owner always wins over STATUS: if it changes the plan, update STATUS first.
+
+## 6. STATUS.md format
+
+```markdown
+# qdash status
+Updated: <YYYY-MM-DD HH:MM> by <model, role>
+Coordinator: <session start time, model> (last update <time>)
+Phase: <D0-A | D0-B | R0 | R1 | R2 | v1.0.0>
+Next: <one line>
+
+## Owner decisions needed
+- <question, options, recommendation> (or "none")
+
+## Tasks
+| ID | Task | Tier | Model used | Files | State | PR |
+|---|---|---|---|---|---|---|
+| T-001 | Answer RQ-01 | T1 | Fable 5.2 high | docs/research/RQ-01.md | done | #3 |
+
+## Model log
+| Date | Task | Tier chosen | Why |
 |---|---|---|---|
-| LEAD | Opus 5.5, high | Planning, task split, integration, merges, gate reports, final say on trade-offs | The owner opens it (00-PROMPT § 1) |
-| ARCH | Fable 5.2, high | D0 research and architecture, hard design decisions, anything stuck after two attempts | Subagent with `model: fable` for a focused question; a separate cloud session (00-PROMPT § 2) for long research |
-| REVIEW | Fable 5.2, high | Independent review at every gate and before each merge of R0–R2: correctness, security, budgets, polish score | Subagent with `model: fable`, fresh context, given only the PR, brief and evidence |
-| BUILD | Opus 5.5, high (xhigh for the R0 architecture and the R2 effects pass) | Core Rust code, templates, data jobs, effects, glass, motion | LEAD itself, or a separate session (00-PROMPT § 3) when two streams can run in parallel |
-| WORKER | Sonnet 5.5, medium or high | Mechanical work: locale files and glossary, test scaffolding, screenshot runs, budget scripts, docs, icon export, contract checklist | Subagent with `model: sonnet` |
-| SCOUT | Haiku 5.5 (optional) | Wide read-only searches (docs, crates, licences) where only the conclusion matters | Subagent with `model: haiku` |
 
-## How LEAD chooses
-
-- Start every task on Opus 5.5 high (LEAD or BUILD).
-- **Move up to Fable** when: the task is an architecture or design decision that is costly to reverse; a bug or design problem resists two attempts; the gate review is due; security is involved.
-- **Move down to Sonnet** when: the task is fully specified and mechanical, its result is checked by a test or a script, and it touches files no one else is editing.
-- **Raise effort to xhigh** (same model) before switching models when the problem is depth, not breadth.
-- Record each choice in `docs/STATUS.md` (task, model, effort, why, result) so the owner can see where tokens go.
-
-## Parallel work rules
-
-- One writer per set of files. Before starting a helper, LEAD writes its scope (files it may touch, done-when) in `docs/STATUS.md`.
-- Helpers work on their own branch and open a PR to `main`; LEAD integrates.
-- REVIEW never edits product code; it writes `docs/reviews/<step>-<n>.md`.
-- A separate cloud session is worth it only for work that runs hours on its own (long research, a second build stream). Short or dependent work stays in LEAD's session as subagents.
-- Cloud sessions cannot start other cloud sessions by themselves: when LEAD wants one, it writes the ready-to-paste prompt (from 00-PROMPT § 2–3, filled in) into `docs/STATUS.md` and asks the owner in the PR report.
-
-## STATUS.md
-
-LEAD keeps `docs/STATUS.md` current: phase, tasks (owner, model, state), open questions for the owner, last gate result, next step. Any new session reads it first.
+## Gate results
+- D0: <date, polish scores, owner choice>
+```
