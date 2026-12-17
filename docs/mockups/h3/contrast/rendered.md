@@ -12,10 +12,10 @@ Measured from real pixels: the text of each sampled element is made transparent,
 
 | Page | Elements with text | Sampled | Failures (median) | Lowest median | Worst-case warnings |
 |---|---:|---:|---:|---:|---:|
-| 390-light | 330 | 250 | 0 | 4.93 | 0 |
-| 390-dark | 330 | 250 | 0 | 6.55 | 1 |
-| 1440-light | 354 | 250 | 0 | 4.93 | 0 |
-| 1440-dark | 354 | 250 | 0 | 6.57 | 0 |
+| 390-light | 301 | 250 | 0 | 4.71 | 4 |
+| 390-dark | 301 | 250 | 0 | 6.01 | 3 |
+| 1440-light | 337 | 250 | 0 | 4.93 | 0 |
+| 1440-dark | 337 | 250 | 0 | 5.72 | 1 |
 
 ## Failures (median below threshold)
 
@@ -23,15 +23,32 @@ None.
 
 ## Worst-case warnings (median passes, 1st-percentile pixel fails)
 
+### 390-light
+
+| Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
+|---|---|---|---|---|---:|---:|---:|
+| `article#calendar > details.dd > p.src` | Tổng hợp từ QMystic theo Hiệp Kỷ Biện Ph | 12px / 400 | #5e554a | #ffffff | 7.30 | 1.21 | 4.5 |
+| `article#calendar > details.dd > dl > div:nth-of-type(5) > dd` | Ngũ hành Kim · nạp âm Hải Trung Kim | 13px / 400 | #1c1713 | #ffffff | 17.77 | 2.97 | 4.5 |
+| `article#calendar > details.dd > dl > div:nth-of-type(6) > dd` | Ngày mai 18/12 · Hắc đạo | 13px / 400 | #1c1713 | #ffffff | 17.77 | 3.09 | 4.5 |
+| `table.tr > tbody > tr.r-up:nth-of-type(3) > td.tr-ms:nth-of-type(2) > small` | ms | 12px / 400 | #5e554a | #f1ece3 | 6.20 | 4.32 | 4.5 |
+
 ### 390-dark
 
 | Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
 |---|---|---|---|---|---:|---:|---:|
-| `article#today > details.dd > dl > div:nth-of-type(1) > dt` | Hướng tốt | 12px / 400 | #b4ab9d | #1d1c18 | 7.51 | 3.37 | 4.5 |
+| `article#calendar > details.dd > p.src` | Tổng hợp từ QMystic theo Hiệp Kỷ Biện Ph | 12px / 400 | #b4ab9d | #1b1916 | 7.72 | 1.06 | 4.5 |
+| `article#calendar > details.dd > dl > div:nth-of-type(6) > dd` | Ngày mai 18/12 · Hắc đạo | 13px / 400 | #f4efe7 | #1b1916 | 15.32 | 1.63 | 4.5 |
+| `article#calendar > details.dd > dl > div:nth-of-type(5) > dd` | Ngũ hành Kim · nạp âm Hải Trung Kim | 13px / 400 | #f4efe7 | #1b1916 | 15.32 | 1.89 | 4.5 |
+
+### 1440-dark
+
+| Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
+|---|---|---|---|---|---:|---:|---:|
+| `article#calendar > details.dd > dl > div.dd-w:nth-of-type(4) > dd` | Hỷ thần Tây Bắc · Tài thần Đông Bắc · Ph | 13px / 400 | #f4efe7 | #141310 | 16.23 | 1.98 | 4.5 |
 
 ## Coverage notes
 
-- 390-light: 80 not sampled (cap), 109 hidden, 89 clipped, 0 transparent or gradient text
-- 390-dark: 80 not sampled (cap), 109 hidden, 89 clipped, 0 transparent or gradient text
-- 1440-light: 104 not sampled (cap), 115 hidden, 59 clipped, 0 transparent or gradient text
-- 1440-dark: 104 not sampled (cap), 115 hidden, 59 clipped, 0 transparent or gradient text
+- 390-light: 51 not sampled (cap), 201 hidden, 111 clipped, 0 transparent or gradient text
+- 390-dark: 51 not sampled (cap), 201 hidden, 111 clipped, 0 transparent or gradient text
+- 1440-light: 87 not sampled (cap), 196 hidden, 80 clipped, 0 transparent or gradient text
+- 1440-dark: 87 not sampled (cap), 196 hidden, 80 clipped, 0 transparent or gradient text

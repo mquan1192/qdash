@@ -1,9 +1,9 @@
 {
   "name": "qdash D0 mockup H3 \"Trạm điều khiển\" — light and dark (dark only)",
-  "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots, price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones).",
+  "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots (up, slow, down, unknown), price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones). T-013 adds: unknown status, incident banner, down-tile tint, price row tint, Today masthead sky tint per slot.",
   "status": "PASS",
   "publishEligibleUnderConfiguredGate": true,
-  "computedChecks": 187,
+  "computedChecks": 226,
   "failedChecks": 0,
   "missing": [],
   "results": [
@@ -1134,6 +1134,105 @@
     },
     {
       "mode": "dark",
+      "id": "status-unknown-text-on-surface",
+      "foreground": "unk",
+      "background": "surface",
+      "ratio": 7.009871,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-unknown-dot-on-surface",
+      "foreground": "unk",
+      "background": "surface",
+      "ratio": 7.009871,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-unknown-text-on-surface2",
+      "foreground": "unk",
+      "background": "surface2",
+      "ratio": 6.328128,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-unknown-dot-on-surface2",
+      "foreground": "unk",
+      "background": "surface2",
+      "ratio": 6.328128,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-unknown-text-on-inset",
+      "foreground": "unk",
+      "background": "inset",
+      "ratio": 7.424523,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-unknown-dot-on-inset",
+      "foreground": "unk",
+      "background": "inset",
+      "ratio": 7.424523,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-unknown-text-on-popbg",
+      "foreground": "unk",
+      "background": "popbg",
+      "ratio": 6.250873,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-unknown-dot-on-popbg",
+      "foreground": "unk",
+      "background": "popbg",
+      "ratio": 6.250873,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-up-text-on-popbg",
+      "foreground": "up",
+      "background": "popbg",
+      "ratio": 8.399194,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-slow-text-on-popbg",
+      "foreground": "slow",
+      "background": "popbg",
+      "ratio": 7.477527,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "status-down-text-on-popbg",
+      "foreground": "down",
+      "background": "popbg",
+      "ratio": 5.921331,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
       "id": "glass-dock-bar-palette: text",
       "foreground": "lgtext",
       "background": {
@@ -2034,7 +2133,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow golden over canvas (telemetry row, sky strip)",
+      "id": "sky glow golden over canvas (page glow behind the header and the Today masthead)",
       "foreground": "text",
       "background": {
         "surface": "sky-golden",
@@ -2052,7 +2151,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow golden over canvas (telemetry row, sky strip)",
+      "id": "sky glow golden over canvas (page glow behind the header and the Today masthead)",
       "foreground": "muted",
       "background": {
         "surface": "sky-golden",
@@ -2070,7 +2169,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow dawn over canvas (telemetry row, sky strip)",
+      "id": "sky glow dawn over canvas (page glow behind the header and the Today masthead)",
       "foreground": "text",
       "background": {
         "surface": "sky-dawn",
@@ -2088,7 +2187,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow dawn over canvas (telemetry row, sky strip)",
+      "id": "sky glow dawn over canvas (page glow behind the header and the Today masthead)",
       "foreground": "muted",
       "background": {
         "surface": "sky-dawn",
@@ -2106,7 +2205,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow day over canvas (telemetry row, sky strip)",
+      "id": "sky glow day over canvas (page glow behind the header and the Today masthead)",
       "foreground": "text",
       "background": {
         "surface": "sky-day",
@@ -2124,7 +2223,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow day over canvas (telemetry row, sky strip)",
+      "id": "sky glow day over canvas (page glow behind the header and the Today masthead)",
       "foreground": "muted",
       "background": {
         "surface": "sky-day",
@@ -2142,7 +2241,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow dusk over canvas (telemetry row, sky strip)",
+      "id": "sky glow dusk over canvas (page glow behind the header and the Today masthead)",
       "foreground": "text",
       "background": {
         "surface": "sky-dusk",
@@ -2160,7 +2259,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow dusk over canvas (telemetry row, sky strip)",
+      "id": "sky glow dusk over canvas (page glow behind the header and the Today masthead)",
       "foreground": "muted",
       "background": {
         "surface": "sky-dusk",
@@ -2178,7 +2277,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow night over canvas (telemetry row, sky strip)",
+      "id": "sky glow night over canvas (page glow behind the header and the Today masthead)",
       "foreground": "text",
       "background": {
         "surface": "sky-night",
@@ -2196,7 +2295,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow night over canvas (telemetry row, sky strip)",
+      "id": "sky glow night over canvas (page glow behind the header and the Today masthead)",
       "foreground": "muted",
       "background": {
         "surface": "sky-night",
@@ -2214,7 +2313,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow rain over canvas (telemetry row, sky strip)",
+      "id": "sky glow rain over canvas (page glow behind the header and the Today masthead)",
       "foreground": "text",
       "background": {
         "surface": "sky-rain",
@@ -2232,7 +2331,7 @@
     },
     {
       "mode": "dark",
-      "id": "sky glow rain over canvas (telemetry row, sky strip)",
+      "id": "sky glow rain over canvas (page glow behind the header and the Today masthead)",
       "foreground": "muted",
       "background": {
         "surface": "sky-rain",
@@ -2247,8 +2346,512 @@
       "ratio": 6.229975,
       "minimum": 4.5,
       "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "incident banner (down 9%) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "down",
+        "alpha": 0.09,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.18635294117647058,
+          0.13015686274509802,
+          0.1152156862745098
+        ]
+      },
+      "ratio": 13.479311,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "incident banner (down 9%) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "down",
+        "alpha": 0.09,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.18635294117647058,
+          0.13015686274509802,
+          0.1152156862745098
+        ]
+      },
+      "ratio": 6.797788,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "incident banner glyph and retry",
+      "foreground": "down",
+      "background": {
+        "surface": "down",
+        "alpha": 0.09,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.18635294117647058,
+          0.13015686274509802,
+          0.1152156862745098
+        ]
+      },
+      "ratio": 5.840764,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "down tile tint (down 7%) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "down",
+        "alpha": 0.07,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.16847058823529412,
+          0.12301960784313726,
+          0.10878431372549019
+        ]
+      },
+      "ratio": 13.910424,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "down tile tint (down 7%) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "down",
+        "alpha": 0.07,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.16847058823529412,
+          0.12301960784313726,
+          0.10878431372549019
+        ]
+      },
+      "ratio": 7.015203,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "down tile tint (down 7%) over surface",
+      "foreground": "down",
+      "background": {
+        "surface": "down",
+        "alpha": 0.07,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.16847058823529412,
+          0.12301960784313726,
+          0.10878431372549019
+        ]
+      },
+      "ratio": 6.027571,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price row tint on a live change (up 13%) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "up",
+        "alpha": 0.13,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.13952941176470587,
+          0.19286274509803922,
+          0.1556078431372549
+        ]
+      },
+      "ratio": 11.867021,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price row tint on a live change (up 13%) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "up",
+        "alpha": 0.13,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.13952941176470587,
+          0.19286274509803922,
+          0.1556078431372549
+        ]
+      },
+      "ratio": 5.984689,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price row tint on a live change (up 13%) over surface",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "up",
+        "alpha": 0.13,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.13952941176470587,
+          0.19286274509803922,
+          0.1556078431372549
+        ]
+      },
+      "ratio": 8.507394,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "price row tint on a live change (up 13%) over surface",
+      "foreground": "up",
+      "background": {
+        "surface": "up",
+        "alpha": 0.13,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.13952941176470587,
+          0.19286274509803922,
+          0.1556078431372549
+        ]
+      },
+      "ratio": 7.293936,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint golden (strongest alpha) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "sky-golden",
+        "alpha": 0.26,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.3230588235294118,
+          0.22549019607843138,
+          0.12501960784313726
+        ]
+      },
+      "ratio": 9.27513,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint golden (strongest alpha) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "sky-golden",
+        "alpha": 0.26,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.3230588235294118,
+          0.22549019607843138,
+          0.12501960784313726
+        ]
+      },
+      "ratio": 4.677566,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint golden (strongest alpha) over surface",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "sky-golden",
+        "alpha": 0.26,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.3230588235294118,
+          0.22549019607843138,
+          0.12501960784313726
+        ]
+      },
+      "ratio": 6.649283,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint dawn (strongest alpha) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "sky-dawn",
+        "alpha": 0.24,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.30635294117647055,
+          0.1968627450980392,
+          0.2067450980392157
+        ]
+      },
+      "ratio": 9.99561,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint dawn (strongest alpha) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "sky-dawn",
+        "alpha": 0.24,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.30635294117647055,
+          0.1968627450980392,
+          0.2067450980392157
+        ]
+      },
+      "ratio": 5.040913,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint dawn (strongest alpha) over surface",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "sky-dawn",
+        "alpha": 0.24,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.30635294117647055,
+          0.1968627450980392,
+          0.2067450980392157
+        ]
+      },
+      "ratio": 7.165791,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint day (strongest alpha) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "sky-day",
+        "alpha": 0.22,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.16023529411764706,
+          0.2058823529411765,
+          0.2743529411764706
+        ]
+      },
+      "ratio": 10.906506,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint day (strongest alpha) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "sky-day",
+        "alpha": 0.22,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.16023529411764706,
+          0.2058823529411765,
+          0.2743529411764706
+        ]
+      },
+      "ratio": 5.500289,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint day (strongest alpha) over surface",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "sky-day",
+        "alpha": 0.22,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.16023529411764706,
+          0.2058823529411765,
+          0.2743529411764706
+        ]
+      },
+      "ratio": 7.818807,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint dusk (strongest alpha) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "sky-dusk",
+        "alpha": 0.2,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.21803921568627452,
+          0.1647058823529412,
+          0.2415686274509804
+        ]
+      },
+      "ratio": 11.717972,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint dusk (strongest alpha) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "sky-dusk",
+        "alpha": 0.2,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.21803921568627452,
+          0.1647058823529412,
+          0.2415686274509804
+        ]
+      },
+      "ratio": 5.909522,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint dusk (strongest alpha) over surface",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "sky-dusk",
+        "alpha": 0.2,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.21803921568627452,
+          0.1647058823529412,
+          0.2415686274509804
+        ]
+      },
+      "ratio": 8.400541,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint night (strongest alpha) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "sky-night",
+        "alpha": 0.2,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.14745098039215687,
+          0.1568627450980392,
+          0.2415686274509804
+        ]
+      },
+      "ratio": 12.62617,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint night (strongest alpha) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "sky-night",
+        "alpha": 0.2,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.14745098039215687,
+          0.1568627450980392,
+          0.2415686274509804
+        ]
+      },
+      "ratio": 6.367538,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint night (strongest alpha) over surface",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "sky-night",
+        "alpha": 0.2,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.14745098039215687,
+          0.1568627450980392,
+          0.2415686274509804
+        ]
+      },
+      "ratio": 9.051623,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint rain (strongest alpha) over surface",
+      "foreground": "text",
+      "background": {
+        "surface": "sky-rain",
+        "alpha": 0.24,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.19341176470588234,
+          0.2062745098039216,
+          0.22556862745098039
+        ]
+      },
+      "ratio": 10.828777,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint rain (strongest alpha) over surface",
+      "foreground": "muted",
+      "background": {
+        "surface": "sky-rain",
+        "alpha": 0.24,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.19341176470588234,
+          0.2062745098039216,
+          0.22556862745098039
+        ]
+      },
+      "ratio": 5.46109,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "Today masthead sky tint rain (strongest alpha) over surface",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "sky-rain",
+        "alpha": 0.24,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.19341176470588234,
+          0.2062745098039216,
+          0.22556862745098039
+        ]
+      },
+      "ratio": 7.763083,
+      "minimum": 4.5,
+      "pass": true
     }
   ],
-  "inputSha256": "ee5116bcfec96aeb64840973ac4967cb030a2005bbe7496cb57336b618b77d33",
-  "calculatedAtUTC": "2026-12-17T17:26:22.102632+00:00"
+  "inputSha256": "cb67b66feba77ad3c72ca7d7ef0e96c3e400b5f5027d3374a995791a053a86bb",
+  "calculatedAtUTC": "2026-12-17T20:16:39.877568+00:00"
 }

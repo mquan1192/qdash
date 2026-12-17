@@ -225,6 +225,29 @@ async function shotsRun(browser, server) {
       await ctx.close();
     }
   });
+
+  // 6) services mixed (slow / down / unknown), viewport scrolled to the apps
+  for (const w of [390, 1440]) {
+    for (const theme of ['light', 'dark']) {
+      await step(`svc mixed ${w} ${theme}`, async () => {
+        const { ctx, page } = await openPage(browser, server, w, 'index.html', {
+          lang: 'vi', theme, svc: 'mixed', entrance: 0,
+        });
+        try {
+          await page.evaluate(() => {
+            const el = document.querySelector('[data-demo="press"]');
+            if (el) el.scrollIntoView({ block: 'center' });
+          });
+          await page.waitForTimeout(400);
+          const png = outShot(`svc-mixed-${w}-${theme}.png`);
+          await page.screenshot({ path: png, caret: 'hide' });
+          optimisePng(png);
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -618,6 +641,7 @@ function caption(rel) {
   if ((m = f.match(/^(\d+)-(light|dark)-(vi|en)-full\.webp$/))) return `Full page, ${m[1]} px, ${lt(m[2])}, ${m[3] === 'vi' ? 'Vietnamese' : 'English'}`;
   if ((m = f.match(/^(\d+)-(light|dark)-(vi|en)-fx-off\.png$/))) return `Viewport, ${m[1]} px, ${lt(m[2])}, ${m[3] === 'vi' ? 'Vietnamese' : 'English'}, effects switched off`;
   if ((m = f.match(/^(\d+)-(light|dark)-(vi|en)\.png$/))) return `Viewport, ${m[1]} px, ${lt(m[2])}, ${m[3] === 'vi' ? 'Vietnamese' : 'English'}`;
+  if ((m = f.match(/^svc-mixed-(\d+)-(light|dark)\.png$/))) return `Services: one slow, one down, one unknown, ${m[1]} px, ${lt(m[2])}`;
   if ((m = f.match(/^sky-(\w+)-1440\.png$/))) return `Sky slot "${m[1]}", 1440 px, theme auto`;
   if ((m = f.match(/^state-offline-page-1440-(light|dark)\.png$/))) return `Offline state with the page-level banner, 1440 px, ${m[1]}`;
   if ((m = f.match(/^state-(\w+)-(light|dark)\.png$/))) return `Price card in state "${m[1]}", 1440 px, ${m[2]}`;

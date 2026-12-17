@@ -1,6 +1,6 @@
 {
  "name": "qdash D0 mockup H3 \"Trạm điều khiển\" — light and dark",
- "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots, price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones).",
+ "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots (up, slow, down, unknown), price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones). T-013 adds: unknown status, incident banner, down-tile tint, price row tint, Today masthead sky tint per slot.",
  "modes": {
   "dark": {
    "canvas": "#0E0D0B",
@@ -51,7 +51,8 @@
    "skywin-night-2": "#1A1F36",
    "skywin-rain-0": "#181D25",
    "skywin-rain-1": "#222932",
-   "skywin-rain-2": "#282F38"
+   "skywin-rain-2": "#282F38",
+   "unk": "#A9A39A"
   },
   "light": {
    "canvas": "#F1ECE3",
@@ -102,7 +103,8 @@
    "skywin-night-2": "#EEF0FA",
    "skywin-rain-0": "#E6EBF1",
    "skywin-rain-1": "#E6EBF1",
-   "skywin-rain-2": "#F1F3F6"
+   "skywin-rain-2": "#F1F3F6",
+   "unk": "#67625B"
   }
  },
  "checks": [
@@ -855,6 +857,72 @@
    "foreground": "sun",
    "background": "skywin-rain-2",
    "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-surface",
+   "foreground": "unk",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-surface",
+   "foreground": "unk",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-surface2",
+   "foreground": "unk",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-surface2",
+   "foreground": "unk",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-inset",
+   "foreground": "unk",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-inset",
+   "foreground": "unk",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-popbg",
+   "foreground": "unk",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-popbg",
+   "foreground": "unk",
+   "background": "popbg",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-up-text-on-popbg",
+   "foreground": "up",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-text-on-popbg",
+   "foreground": "slow",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-text-on-popbg",
+   "foreground": "down",
+   "background": "popbg",
+   "minimum": 4.5
   }
  ],
  "composites": [
@@ -966,7 +1034,7 @@
    "minimum": 3.0
   },
   {
-   "id": "sky glow golden over canvas (telemetry row, sky strip)",
+   "id": "sky glow golden over canvas (page glow behind the header and the Today masthead)",
    "surface": "sky-golden",
    "alpha": 0.26,
    "backdrops": [
@@ -979,7 +1047,7 @@
    "minimum": 4.5
   },
   {
-   "id": "sky glow dawn over canvas (telemetry row, sky strip)",
+   "id": "sky glow dawn over canvas (page glow behind the header and the Today masthead)",
    "surface": "sky-dawn",
    "alpha": 0.24,
    "backdrops": [
@@ -992,7 +1060,7 @@
    "minimum": 4.5
   },
   {
-   "id": "sky glow day over canvas (telemetry row, sky strip)",
+   "id": "sky glow day over canvas (page glow behind the header and the Today masthead)",
    "surface": "sky-day",
    "alpha": 0.22,
    "backdrops": [
@@ -1005,7 +1073,7 @@
    "minimum": 4.5
   },
   {
-   "id": "sky glow dusk over canvas (telemetry row, sky strip)",
+   "id": "sky glow dusk over canvas (page glow behind the header and the Today masthead)",
    "surface": "sky-dusk",
    "alpha": 0.2,
    "backdrops": [
@@ -1018,7 +1086,7 @@
    "minimum": 4.5
   },
   {
-   "id": "sky glow night over canvas (telemetry row, sky strip)",
+   "id": "sky glow night over canvas (page glow behind the header and the Today masthead)",
    "surface": "sky-night",
    "alpha": 0.2,
    "backdrops": [
@@ -1031,7 +1099,7 @@
    "minimum": 4.5
   },
   {
-   "id": "sky glow rain over canvas (telemetry row, sky strip)",
+   "id": "sky glow rain over canvas (page glow behind the header and the Today masthead)",
    "surface": "sky-rain",
    "alpha": 0.24,
    "backdrops": [
@@ -1040,6 +1108,144 @@
    "foregrounds": [
     "text",
     "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "incident banner (down 9%) over surface",
+   "surface": "down",
+   "alpha": 0.09,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "incident banner glyph and retry",
+   "surface": "down",
+   "alpha": 0.09,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "down"
+   ],
+   "minimum": 3.0
+  },
+  {
+   "id": "down tile tint (down 7%) over surface",
+   "surface": "down",
+   "alpha": 0.07,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "down"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "price row tint on a live change (up 13%) over surface",
+   "surface": "up",
+   "alpha": 0.13,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext",
+    "up"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint golden (strongest alpha) over surface",
+   "surface": "sky-golden",
+   "alpha": 0.26,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint dawn (strongest alpha) over surface",
+   "surface": "sky-dawn",
+   "alpha": 0.24,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint day (strongest alpha) over surface",
+   "surface": "sky-day",
+   "alpha": 0.22,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint dusk (strongest alpha) over surface",
+   "surface": "sky-dusk",
+   "alpha": 0.2,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint night (strongest alpha) over surface",
+   "surface": "sky-night",
+   "alpha": 0.2,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint rain (strongest alpha) over surface",
+   "surface": "sky-rain",
+   "alpha": 0.24,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
    ],
    "minimum": 4.5
   }
