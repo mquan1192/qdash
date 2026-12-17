@@ -6,6 +6,7 @@ Next: fix pass on H1–H3 from review D0-1 → re-capture → fresh T1 review D0
 
 ## Owner decisions needed
 - (non-blocking) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
+- (non-blocking, wording) Service status words: the glossary says "Đang hoạt động / Chậm / Ngừng"; the mockups use the warmer "Nhanh / Hơi chậm / Đang ngừng / Chưa rõ" on cards (glossary terms in tooltips). Recommendation: keep the warm words on cards, glossary terms in details; owner confirms.
 - (for the home operator, in the D0 report) The config file will be `/etc/qdash/qdash.toml` (RQ-02).
 - (for the home operator, in the D0 report) The CSP uses a script hash (RQ-06): Cloudflare features that inject scripts into HTML (JS detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation) must stay off for qhome.cloud, or qdash switches to the tested nonce variant.
 - (R0, non-blocking) Real icon files for QMystic, QLaw, the brokers and the QN brand: add them to this repo (recommended, self-hosted) or load by URL.
