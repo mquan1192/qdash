@@ -1,0 +1,31 @@
+# 06. Budgets and how to measure them
+
+These are merge gates from R0 on. A PR that breaks one does not merge; raising a budget needs the owner's approval.
+
+| Budget | Limit | Measured by |
+|---|---|---|
+| JavaScript shipped (compressed) | ≤ 60 KB on first load | `xtask budget` over the built assets |
+| CSS shipped (compressed) | ≤ 40 KB | same |
+| Fonts | ≤ 2 files on first load, subset, ≤ 80 KB total | same |
+| HTML first response | ≤ 60 KB compressed | same |
+| LCP | < 1.0 s on a simulated 4G phone; < 0.5 s desktop | Playwright + Lighthouse CI (RQ-07) |
+| CLS | < 0.05, and 0 after the entrance | same |
+| INP | < 100 ms for card press, theme switch, palette | Playwright trace |
+| Server RSS | ≤ 40 MB steady, ≤ 80 MB peak | `/proc` in an integration test |
+| Server response | p95 < 20 ms for `/` with warm cache | load test in CI |
+| Idle GPU | ≈ the same page with effects off (± 5 %) | `gpu-scenarios` (Chromium, see below) |
+| Infinite animations | 0 without user interaction | test: `document.getAnimations()` after 3 s idle |
+| Glass surfaces per view | ≤ 3 | test counts elements with `backdrop-filter` in the viewport |
+| Accessibility | axe: 0 serious/critical; keyboard path through every action | Playwright + axe |
+| Contrast | text ≥ 4.5:1, large text and UI ≥ 3:1, both themes | q-design:web contrast gate |
+
+## Effects rules
+
+- Animate `transform` and `opacity` only; no layout-triggering properties in animations.
+- Scroll effects use CSS scroll-driven animations; View Transitions for theme and language changes; both behind `@supports`, with a complete page without them.
+- No `will-change` left on permanently; no `backdrop-filter` over moving content.
+- `prefers-reduced-motion: reduce` → fades only; effects switch off → no decorative motion at all; idle mode → everything stops.
+
+## GPU scenarios
+
+Port the idea (not code) of the current `tools/gpu-scenarios.cjs`: open the page in Chromium with GPU process metrics, record 10 s for each of: idle top, idle scrolled, hover sweep over cards, theme switch, effects off. Compare to the effects-off baseline. Store the numbers in the PR report.
