@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QHome · Bản tin buổi sáng (H2 mockup)</title>
+<meta name="description" content="QHome: the family's home page. Mockup H2, Morning paper.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F4EFE5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14110F" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../shared/brand/qn-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../shared/brand/qn-favicon.svg">
+<link rel="alternate" hreflang="vi" href="?lang=vi">
+<link rel="alternate" hreflang="en" href="?lang=en">
+<link rel="preload" href="../shared/fonts/be-vietnam-pro-vietnamese-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/data.js"></script>
+<script>
+  // Before first paint: theme, language, motion mode and the entrance flag (no flash, no layout jump).
+  (function () {
+    var C = window.QD.common, q = new URLSearchParams(location.search), h = document.documentElement;
+    function get(k) { try { return localStorage.getItem("qh2." + k); } catch (e) { return null; } }
+    var now = Date.parse(q.get("now") || C.now) || Date.parse(C.now);
+    var d = new Date(now + 7 * 36e5), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+    function hm(s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; }
+    var mode = q.get("theme") || get("theme") || "auto";
+    var dark = mode === "dark" || (mode !== "light" && (m < hm(C.sun.rise) || m >= hm(C.sun.set)));
+    h.dataset.theme = dark ? "dark" : "light";
+    var lang = q.get("lang") || get("lang") || "vi";
+    h.lang = lang === "en" ? "en" : "vi";
+    var fx = (q.get("fx") || get("fx") || "on") !== "off";
+    var reduced = q.get("reduced") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    h.dataset.motion = !fx ? "off" : reduced ? "reduced" : "full";
+    var ent = q.get("entrance"), today = new Date(now + 7 * 36e5).toISOString().slice(0, 10);
+    if (fx && (ent === "1" || (ent === null && get("entered") !== today))) h.setAttribute("data-entering", "");
+  })();
+</script>
+</head>
+<body>
+<a class="skip" id="skip" href="#main"></a>
+<div class="offline" id="offline" role="status" hidden></div>
+<header class="topbar" id="topbar" data-enter="1"></header>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<header class="masthead" id="masthead" data-enter="1"></header>
+<div class="page" id="page">
+  <aside class="rail" id="apps" aria-labelledby="apps-h" data-enter="3"></aside>
+  <main id="main" tabindex="-1">
+    <section class="sec sec--hero" id="overview" aria-labelledby="overview-h" data-enter="2"></section>
+    <section class="sec" id="markets" aria-labelledby="markets-h" data-enter="2"></section>
+    <section class="sec" id="news" aria-labelledby="news-h" data-enter="3"></section>
+    <section class="sec" id="ai" aria-labelledby="ai-h" data-enter="3"></section>
+  </main>
+</div>
+<footer class="colophon" id="footer" data-enter="3"></footer>
+<nav class="secbar glass" id="secbar"></nav>
+<div class="dock glass" id="dock" role="toolbar"></div>
+<dialog class="palette glass" id="palette" data-demo="palette"></dialog>
+<div class="idle" id="idle" hidden></div>
+<div id="pops"></div>
+<div class="sr-only" id="live" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
