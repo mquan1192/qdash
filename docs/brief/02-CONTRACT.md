@@ -2,6 +2,8 @@
 
 Everything here must exist in qdash v1.0, in both languages. Layout and look are free. At D0, BUILD opens the live page `https://qhome.cloud/` (public) at 390 and 1440 px, completes this list with anything missing, and keeps it as the checklist for R1. A missing item blocks v1.0.
 
+Completed at D0 on 17/12/2026 from the live page (Homepage 2.7.0, build 335): rows A10–A17, B1a, B1b, B2a, B3a, B8a and the notes under C and D were added; A3, A4, A8, A9, B3, B4, B7 were made precise. Group order on the live page: Tổng quan (with AI), Thị trường, Ứng dụng, Tin tức.
+
 Names in quotes are the current Vietnamese labels; the English label comes from [08-GLOSSARY](08-GLOSSARY.md).
 
 ## A. Header and global controls
@@ -10,26 +12,39 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 |---|---|---|
 | A1 | Clock (seconds) and full date, Vietnamese locale | two datetime widgets |
 | A2 | Greeting / brand "QHome" with the QN logo (gold and silver) | greeting widget + brand layer |
-| A3 | Web search (Google, new tab) | search widget |
-| A4 | Theme: Light / Dark / Auto (follows system), remembered | control dock |
+| A3 | Web search (Google, new tab); the live widget also has a search-engine picker ("Công cụ tìm kiếm") | search widget |
+| A4 | Theme: Light / Dark / Auto, remembered. Clarification: on the live page Auto is labelled "Tự động, theo mặt trời" and follows sunrise/sunset in Ho Chi Minh City, not the system setting (see STATUS § Owner decisions) | control dock |
 | A5 | "Hiệu ứng" switch: all decorative motion on/off, remembered | control dock |
 | A6 | Idle mode: after inactivity, motion stops and the page dims; any input wakes it | `initIdle` |
 | A7 | Freshness: every live number shows its age; stale data is marked | `initFreshness` |
-| A8 | Phone: section navigation bar (jump to groups), safe areas respected | mobile nav |
-| A9 | Footer: version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`) | footer |
+| A8 | Phone: section navigation bar (jump to groups), safe areas respected; search opens from a "Mở tìm kiếm" button | mobile nav |
+| A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`) | footer |
+| A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group | `qhome-service-status` |
+| A11 | Skip link "Bỏ qua tới nội dung" to the first group | skip link |
+| A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Nuôi admin bằng một ly bia" (A9) | `qhome-control-dock` |
+| A13 | "bé Mây" mascot switch, remembered (the mascot itself: 04-DESIGN-DIRECTIONS § identity) | dock `may` on/off |
+| A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form) | `qhome-jump` |
+| A15 | Group headers are buttons that collapse / expand their group | group header |
+| A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only | `qhome-card-tooltip` |
+| A17 | Head: favicon and apple-touch icon (QN mark), web app manifest, `description`; today the page sends `robots: noindex, nofollow` (keep unless the owner says otherwise) | `<head>` |
 
 ## B. Overview ("Tổng quan")
 
 | ID | Item | Source (public) |
 |---|---|---|
 | B1 | "Lịch": lunar date, can chi, good/bad day, Vietnamese public holidays, upcoming events | `https://qhome.cloud/khk/api/lich-ngay` (QMystic), holiday ICS from the feed server |
+| B1a | Month grid: solar date with the lunar day under it ("1/11" on the first of a lunar month), previous / next month, "Hôm nay" button, today highlighted, "Mở lịch" link | calendar widget |
+| B1b | Day details (about popover today; may become a panel): lunar year, can chi of day / month / year (by solar term), hoàng đạo / hắc đạo, "Hợp" and "Kỵ" activities, meaning, "Trực" of the day, directions (Hỷ thần, Tài thần, Phúc thần), ngũ hành and nạp âm, tomorrow's good/bad day, and the source note ("Thông tin tổng hợp từ KHK … chỉ để tham khảo văn hóa") | QMystic API |
 | B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase, season | generated weather feed (see RQ-03) |
-| B3 | "Dự báo mưa TP.HCM": Windy rain map (ECMWF) | iframe `https://www.windy.com/10.7769/106.7009` |
-| B4 | TradingView ticker: gold, crude oil, USD, Bitcoin | `https://feeds.qhome.cloud/tradingview-ticker-lite.html` |
+| B2a | Header sky strip ("celestial strip"): sun or moon on a day arc with progress; next event ("Mặt trời lặn 17:34" / "Mặt trời mọc ngày mai 06:04"); moon phase and sky ("Trăng thượng huyền · Nhiều mây"); TP.HCM temperature, feels-like, humidity, wind; AQI with category ("AQI 74 Trung bình"); details on tap/focus | celestial strip |
+| B3 | "Dự báo mưa TP.HCM": Windy rain map (ECMWF) | iframe `https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`, link `https://www.windy.com/10.7769/106.7009` |
+| B3a | Native rain summary above the map: next-6-hours sentence ("Ít khả năng mưa trong 6 giờ tới"), 3 days with high / low / rain %, hourly rain bars, a screen-reader sentence for the whole forecast, "Mở Windy" link, "Thử lại" when the map fails | weather feed |
+| B4 | TradingView ticker: gold, crude oil, USD, Bitcoin; "Mở TradingView" link (`https://www.tradingview.com/`), "Thử lại" on failure | `https://feeds.qhome.cloud/tradingview-ticker-lite.html` |
 | B5 | "AI" links: ChatGPT, Gemini, Copilot, Claude, Grok | `chatgpt.com`, `gemini.google.com`, `copilot.microsoft.com`, `claude.ai`, `grok.com` |
 | B6 | "Thị trường": broker links VPBS, VCBS, VPS | `neoinvest.vpbanks.com.vn`, `invest.vcbs.com.vn`, `smartone.vps.com.vn` |
-| B7 | "Đu đỉnh": latest video status of the YouTube channel | generated feed; link `https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos` |
+| B7 | "Đu đỉnh": latest video status of the YouTube channel ("Mới nhất · 8 ngày trước"); pulses once when a new video appears (remembered per browser) | generated feed; link `https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos` |
 | B8 | "Giá trong nước": USD sell rate, SJC gold bar, E10 RON 95-V petrol | generated feed (see RQ-03) |
+| B8a | Per price: buy and sell where they exist, change with arrow (USD and gold vs start of day; petrol vs the previous price adjustment, with its date), unit ("đ", "tr" per lượng, "đ/lít"), a source line (Vietcombank cash rate; SJC bar listed by PNJ; Petrolimex Region 1), a link to the source page, and the update time of the card | `vietcombank.com.vn` rate page, `pnj.com.vn/site/gia-vang`, `giaxanghomnay.com` |
 
 ## C. Apps ("Ứng dụng")
 
@@ -47,7 +62,9 @@ Each card: icon, name, one-line description, link, live status (up / slow / down
 | C8 | Chứng khoán | Báo cáo hằng ngày | `https://qhome.cloud/chung-khoan/` | the link |
 | C9 | Luật Việt | QLaw: tra cứu luật Việt Nam | `https://qhome.cloud/luat/` | `/luat/healthz` |
 
-Icons: QMystic `https://qhome.cloud/khk/yinyang.svg` (its yin-yang core turns on hover when effects are on), QLaw `https://qhome.cloud/luat/static/icons/favicon.svg` (static; the animated `logo.svg` must not be used on the card, it cost 15 % CPU), others from homarr-labs/dashboard-icons or the app's own icon.
+Every app card also has the "about" popover (A16) with a short description list (for example QMystic: chart, choosing days, divination, feng shui, prayers, dictionary). The status dot must never collide with the subtitle (03 § Lesson 6).
+
+Icons: QMystic `https://qhome.cloud/khk/yinyang.svg` (its yin-yang core turns on hover when effects are on), QLaw `https://qhome.cloud/luat/static/icons/favicon.svg` (static; the animated `logo.svg` must not be used on the card, it cost 15 % CPU), others from homarr-labs/dashboard-icons or the app's own icon. Live icons on 17/12/2026: Mật khẩu `https://qhome.cloud/khk/assets/icons/bitwarden.svg`, Ảnh `https://qhome.cloud/khk/assets/icons/immich.svg`, Kế hoạch `https://wd.qhome.cloud/icon.svg`, Chứng khoán `https://qhome.cloud/khk/assets/icons/chung-khoan.svg`, brand `https://qhome.cloud/khk/assets/brand/qn-dock-96.png` and `favicon-180.png`; Lưu trữ, Nhạc, Phim and the AI / Đu đỉnh links from dashboard-icons. qdash self-hosts every icon (no runtime CDN).
 
 ## D. News ("Tin tức")
 
@@ -55,6 +72,8 @@ Icons: QMystic `https://qhome.cloud/khk/yinyang.svg` (its yin-yang core turns on
 |---|---|---|
 | D1 | "Tin Trong Nước" (VnExpress headlines) | `https://feeds.qhome.cloud/news_domestic.html` (generated) |
 | D2 | "Tin Thế Giới" (Google News headlines) | `https://feeds.qhome.cloud/news_world.html` (generated) |
+
+Each news card shows "Cập nhật lúc HH:MM", a source link ("Mở VnExpress" `https://vnexpress.net/`, "Mở Google News" `https://news.google.com/`) and "Thử lại" on failure.
 
 In qdash, headlines should be rendered natively from the feed data (JSON), not in an iframe, if the feed job can emit JSON (decide in R0).
 

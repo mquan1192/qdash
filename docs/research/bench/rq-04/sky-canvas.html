@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RQ-04 sky: canvas drawn once</title>
+<!-- Same job as the production theme bootstrap: set the slot and theme before first paint.
+     __NONCE__ is replaced by csp-check.cjs; as a static file the attribute is inert. -->
+<script nonce="__NONCE__">
+(function(){var q=new URLSearchParams(location.search),d=document.documentElement.dataset;
+d.sky=q.get('slot')||'noon';d.theme=q.get('theme')||'light'})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style nonce="__NONCE__">
+/* Technique 3: one canvas, drawn once on load, on resize and on a theme change.
+   The page background shows until the script below has run. */
+</style>
+<script src="shared.js" defer></script>
+</head>
+<body>
+<div class="hero">
+  <canvas class="sky" aria-hidden="true"></canvas>
+  <script nonce="__NONCE__">
+  (function () {
+    var canvas = document.querySelector('canvas.sky');
+    var ctx = canvas.getContext('2d', { alpha: false });
+    var root = document.documentElement;
+    var cap = +new URLSearchParams(location.search).get('dpr') || Infinity; // ?dpr=1 caps the backing store
+    var STARS = [[52,64.4,1.17,0.61],[85.6,51.2,0.75,0.78],[21.7,66.4,1.09,0.84],[13.1,19.2,0.92,1],[43.7,8.3,1.33,0.67],[88.3,50.7,0.93,0.62],[71.6,38.7,0.83,0.58],[46.3,37.3,1.17,0.9],[35.7,30.5,0.93,0.61],[11.3,9,0.91,0.81],[0.4,19.4,1.09,0.5],[44.4,13.4,1.4,0.56],[52.6,33.8,0.92,0.72],[22.6,67,0.78,0.91],[21.4,64.9,1.29,0.99],[49.1,42.7,0.9,0.66],[28.9,42.1,1.19,0.85],[95.1,37.4,1.19,0.55],[73,14.9,0.95,0.48],[72.7,64.4,1.1,0.74],[40.3,0.9,1.22,0.73],[38.5,21,0.88,0.92],[50.8,40.6,1.07,0.74],[29.7,1.7,1.37,0.65],[34.6,53.3,0.7,0.8],[30,2.6,1.26,0.63],[38.2,37,0.81,0.56],[67.9,38.4,1.34,0.88],[63.5,0.4,1.03,0.89],[45.6,59.8,0.7,0.99],[37.7,35.3,1.37,0.48],[99.6,10.8,0.68,0.61],[13.5,53.4,1.15,0.53],[91.8,26.7,0.76,0.82],[2.4,2.9,0.98,0.89],[32.9,24,0.6,0.84]];
+    var PUFFS = [[18,30,22,7,0.85],[26,27,14,8,0.9],[11,32,12,5,0.7],[58,44,26,8,0.8],[66,41,15,9,0.9],[49,46,13,5,0.7],[72,46,12,5,0.65],[88,24,18,6,0.75],[93,22,10,6,0.8],[82,26,10,4,0.6]];
+    var MOON = new Path2D('M50 0A50 50 0 1 0 80 90A50 50 0 0 1 50 0Z');
+    var lastW = 0, lastH = 0;
+
+    function ellipse(cx, cy, rx, ry, stops) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(rx, ry);
+      var grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      for (var i = 0; i < stops.length; i++) grad.addColorStop(stops[i][0], stops[i][1]);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function draw() {
+      var style = getComputedStyle(root);
+      var v = function (name) { return style.getPropertyValue(name).trim(); };
+      var rgb = function (name, alpha) { return 'rgb(' + v(name) + ' / ' + alpha + ')'; };
+      var dpr = Math.min(window.devicePixelRatio || 1, cap);
+      var w = canvas.clientWidth, h = canvas.clientHeight, vmin = Math.min(w, h) / 100;
+      lastW = w; lastH = h;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, v('--sky-0')); sky.addColorStop(0.55, v('--sky-1')); sky.addColorStop(1, v('--sky-2'));
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      ellipse(0.5 * w, 1.05 * h, 0.8 * w, 0.45 * h, [[0, rgb('--glow-rgb', v('--glow-a'))], [1, rgb('--glow-rgb', 0)]]);
+      ellipse(0.72 * w, 0.2 * h, 34 * vmin, 34 * vmin, [[0, rgb('--halo-rgb', v('--halo-a'))], [1, rgb('--halo-rgb', 0)]]);
+
+      if (root.dataset.sky === 'night') {
+        ctx.save();
+        ctx.translate(0.72 * w - 5 * vmin, 0.2 * h - 5 * vmin);
+        ctx.scale(vmin / 10, vmin / 10);
+        ctx.fillStyle = v('--disc-0');
+        ctx.fill(MOON);
+        ctx.restore();
+        for (var i = 0; i < STARS.length; i++) {
+          var s = STARS[i];
+          ctx.fillStyle = 'rgb(255 255 255 / ' + s[3] + ')';
+          ctx.beginPath();
+          ctx.arc(s[0] * w / 100, s[1] * h / 100, s[2], 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        ellipse(0.72 * w, 0.2 * h, 6 * vmin, 6 * vmin, [[0, v('--disc-0')], [1, v('--disc-1')]]);
+      }
+      for (var j = 0; j < PUFFS.length; j++) {
+        var p = PUFFS[j];
+        ellipse(p[0] * w / 100, p[1] * h / 100, p[2] * vmin, p[3] * vmin,
+          [[0, rgb('--puff-rgb', 0.95 * p[4])], [0.45, rgb('--puff-rgb', 0.6 * p[4])], [1, rgb('--puff-rgb', 0)]]);
+      }
+    }
+
+    draw(); // synchronous, right after the element: the best case for a canvas sky
+    (window.__sky = window.__sky || {}).draw = draw;
+    // Redraw only when the box really changed (the observer also fires once on observe).
+    new ResizeObserver(function () {
+      if (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH) requestAnimationFrame(draw);
+    }).observe(canvas);
+  })();
+  </script>
+  <section class="today"><h1>Hôm nay</h1><p>Thứ Năm, 17/12/2026 · 28° · 08:30:15</p></section>
+</div>
+<main>
+  <div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p>Ứng dụng, thị trường và tin tức nằm dưới bầu trời. Đoạn này chỉ để trang có nội dung thật.</p>
+</main>
+</body>
+</html>

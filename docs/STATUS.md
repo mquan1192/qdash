@@ -1,0 +1,49 @@
+# qdash status
+Updated: 2026-12-17 17:10 UTC by Opus 5.5, coordinator
+Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 17:10 UTC)
+Phase: D0-A and D0-B (in parallel)
+Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (T3) → polish review (T1).
+
+## Owner decisions needed
+- (non-blocking) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
+
+## Tasks
+| ID | Task | Tier | Model used | Files | State | PR |
+|---|---|---|---|---|---|---|
+| T-001 | Create STATUS.md, plan D0 | T2 | Opus 5.5 | docs/STATUS.md | done | — |
+| T-002 | RQ-01 templates, RQ-02 config, RQ-10 i18n, RQ-13 fonts | T1 | Fable 5.2 high | docs/research/RQ-01.md, RQ-02.md, RQ-10.md, RQ-13.md | in progress | — |
+| T-003 | RQ-03 live data, RQ-08 health, RQ-12 routing | T1 | Fable 5.2 high | docs/research/RQ-03.md, RQ-08.md, RQ-12.md | in progress | — |
+| T-004 | RQ-04 sky drawing (measured), RQ-06 CSP | T1 | Fable 5.2 high | docs/research/RQ-04.md, RQ-06.md, docs/research/bench/ | in progress | — |
+| T-005 | ARCHITECTURE-D0.md from the RQ answers | T1 | Fable 5.2 high | docs/research/ARCHITECTURE-D0.md | ready after T-002..T-004 | — |
+| T-006 | Complete 02-CONTRACT from https://qhome.cloud/ | T2 | Opus 5.5 | docs/brief/02-CONTRACT.md | done (13 rows added, 7 made precise) | — |
+| T-007 | Shared mockup kit: content (vi/en), icons, fonts, demo contract | T2 | Opus 5.5 | docs/mockups/shared/, docs/mockups/README.md | done | — |
+| T-008 | Mockup H1 "Bầu trời nhà mình" | T2 | Opus 5.5 high | docs/mockups/h1/ | in progress: subagent | — |
+| T-009 | Mockup H2 "Bản tin buổi sáng" | T2 | Opus 5.5 high | docs/mockups/h2/ | in progress: subagent | — |
+| T-010 | Mockup H3 "Trạm điều khiển" | T2 | Opus 5.5 high | docs/mockups/h3/ | in progress: subagent | — |
+| T-011a | Capture and rendered-contrast scripts | T3 | Sonnet 5.5 high | docs/mockups/tools/ | in progress: subagent | — |
+| T-011b | Run captures and contrast for H1–H3 | T3 | Sonnet 5.5 medium | docs/mockups/*/shots/, clips/, contrast/ | ready after T-008..T-011a | — |
+| T-012 | Polish review and scores, fresh context | T1 | Fable 5.2 high | docs/reviews/D0-1.md | ready after T-011 | — |
+| T-013 | Fix review findings until every score ≥ 8 | T2 | Opus 5.5 | docs/mockups/ | waiting | — |
+| T-014 | D0 gate report (Vietnamese) | T2 | Opus 5.5 | docs/reports/D0.md | waiting | — |
+
+## Decisions and assumptions
+| Date | Decision / Assumption | Why | How to undo |
+|---|---|---|---|
+| 2026-12-17 | D0 work goes on one branch `claude/project-thread-fzj5tw` and one PR (D0 is one step) | The platform session may push only to this branch; D0 is docs and mockups only | Split into `d0/...` branches later |
+| 2026-12-17 | Mockups are static HTML/CSS/JS under `docs/mockups/`, viewable from a file or any static server, no build | Cheapest to review; no product code before the direction is chosen | Delete the folder after R0 |
+| 2026-12-17 | Assumption: theme Auto follows the sun in Ho Chi Minh City, system setting as fallback (as on the live page) | Users know it; brief said "system" | Switch Auto to `prefers-color-scheme` only |
+| 2026-12-17 | Mockup icons: real ones for third-party apps (dashboard-icons, Apache-2.0) and the owner's QN kit; drawn stand-ins for QMystic, QLaw and brokers | Those files are on qhome.cloud, unreachable from the container | R1 self-hosts the real files |
+| 2026-12-17 | Live-site facts come from the public page through a browser on the owner's computer (the cloud container cannot reach qhome.cloud) | Network policy of the container | — |
+
+## Model log
+| Date | Task | Tier chosen | Why |
+|---|---|---|---|
+| 2026-12-17 | T-002..T-005 research | T1 | 07-RESEARCH D0 questions; choices costly to reverse |
+| 2026-12-17 | T-006 contract | T2 | Needs judgement on the live page; coordinator work |
+| 2026-12-17 | T-007..T-010 mockups | T2 | CSS, motion, design craft (default tier) |
+| 2026-12-17 | T-011a capture scripts | T3 (high, touches code) | Fully specified; tested against a fake page |
+| 2026-12-17 | T-011b capture runs | T3 | Mechanical runs of a checked script |
+| 2026-12-17 | T-012 polish scores | T1 | Gate review, fresh context, never same tier as the builder |
+
+## Gate results
+- D0: pending

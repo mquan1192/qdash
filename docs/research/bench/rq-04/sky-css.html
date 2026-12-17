@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RQ-04 sky: CSS gradients</title>
+<!-- Same job as the production theme bootstrap: set the slot and theme before first paint.
+     __NONCE__ is replaced by csp-check.cjs; as a static file the attribute is inert. -->
+<script nonce="__NONCE__">
+(function(){var q=new URLSearchParams(location.search),d=document.documentElement.dataset;
+d.sky=q.get('slot')||'noon';d.theme=q.get('theme')||'light'})();
+</script>
+<link rel="stylesheet" href="shared.css">
+<style nonce="__NONCE__">
+/* Technique 1: CSS gradients on plain elements. No script draws anything. */
+.sky{background:
+  radial-gradient(34vmin 34vmin at 72% 20%,rgb(var(--halo-rgb)/var(--halo-a)),rgb(var(--halo-rgb)/0)),
+  radial-gradient(80% 45% at 50% 105%,rgb(var(--glow-rgb)/var(--glow-a)),rgb(var(--glow-rgb)/0)),
+  linear-gradient(180deg,var(--sky-0),var(--sky-1) 55%,var(--sky-2))}
+.sky i{position:absolute;border-radius:50%}
+/* Sun: a disc with a radial gradient. */
+.orb{left:calc(72% - 6vmin);top:calc(20% - 6vmin);width:12vmin;height:12vmin;
+  background:radial-gradient(closest-side,var(--disc-0),var(--disc-1))}
+/* Moon: a crescent from one inset shadow on a transparent disc. */
+html[data-sky=night] .orb{left:calc(72% - 5vmin);top:calc(20% - 5vmin);width:10vmin;height:10vmin;
+  background:none;box-shadow:inset 3vmin -1vmin 0 0 var(--disc-0)}
+/* Stars: one 1 px element, 36 unblurred shadows. */
+.stars{left:0;top:0;width:1px;height:1px;display:none;box-shadow:
+    52vw 64.4vh 0 0.67px rgb(255 255 255/0.61),
+    85.6vw 51.2vh 0 0.25px rgb(255 255 255/0.78),
+    21.7vw 66.4vh 0 0.59px rgb(255 255 255/0.84),
+    13.1vw 19.2vh 0 0.42px rgb(255 255 255/1),
+    43.7vw 8.3vh 0 0.83px rgb(255 255 255/0.67),
+    88.3vw 50.7vh 0 0.43px rgb(255 255 255/0.62),
+    71.6vw 38.7vh 0 0.33px rgb(255 255 255/0.58),
+    46.3vw 37.3vh 0 0.67px rgb(255 255 255/0.9),
+    35.7vw 30.5vh 0 0.43px rgb(255 255 255/0.61),
+    11.3vw 9vh 0 0.41px rgb(255 255 255/0.81),
+    0.4vw 19.4vh 0 0.59px rgb(255 255 255/0.5),
+    44.4vw 13.4vh 0 0.90px rgb(255 255 255/0.56),
+    52.6vw 33.8vh 0 0.42px rgb(255 255 255/0.72),
+    22.6vw 67vh 0 0.28px rgb(255 255 255/0.91),
+    21.4vw 64.9vh 0 0.79px rgb(255 255 255/0.99),
+    49.1vw 42.7vh 0 0.40px rgb(255 255 255/0.66),
+    28.9vw 42.1vh 0 0.69px rgb(255 255 255/0.85),
+    95.1vw 37.4vh 0 0.69px rgb(255 255 255/0.55),
+    73vw 14.9vh 0 0.45px rgb(255 255 255/0.48),
+    72.7vw 64.4vh 0 0.60px rgb(255 255 255/0.74),
+    40.3vw 0.9vh 0 0.72px rgb(255 255 255/0.73),
+    38.5vw 21vh 0 0.38px rgb(255 255 255/0.92),
+    50.8vw 40.6vh 0 0.57px rgb(255 255 255/0.74),
+    29.7vw 1.7vh 0 0.87px rgb(255 255 255/0.65),
+    34.6vw 53.3vh 0 0.20px rgb(255 255 255/0.8),
+    30vw 2.6vh 0 0.76px rgb(255 255 255/0.63),
+    38.2vw 37vh 0 0.31px rgb(255 255 255/0.56),
+    67.9vw 38.4vh 0 0.84px rgb(255 255 255/0.88),
+    63.5vw 0.4vh 0 0.53px rgb(255 255 255/0.89),
+    45.6vw 59.8vh 0 0.20px rgb(255 255 255/0.99),
+    37.7vw 35.3vh 0 0.87px rgb(255 255 255/0.48),
+    99.6vw 10.8vh 0 0.18px rgb(255 255 255/0.61),
+    13.5vw 53.4vh 0 0.65px rgb(255 255 255/0.53),
+    91.8vw 26.7vh 0 0.26px rgb(255 255 255/0.82),
+    2.4vw 2.9vh 0 0.48px rgb(255 255 255/0.89),
+    32.9vw 24vh 0 0.10px rgb(255 255 255/0.84)}
+html[data-sky=night] .stars{display:block}
+/* Clouds: ten soft ellipses; alpha is folded into the gradient, no opacity or filter. */
+.puff{background:radial-gradient(closest-side,rgb(var(--puff-rgb)/calc(.95*var(--a))),
+  rgb(var(--puff-rgb)/calc(.6*var(--a))) 45%,rgb(var(--puff-rgb)/0))}
+.p1{left:calc(18% - 22vmin);top:calc(30% - 7vmin);width:44vmin;height:14vmin;--a:0.85}
+.p2{left:calc(26% - 14vmin);top:calc(27% - 8vmin);width:28vmin;height:16vmin;--a:0.9}
+.p3{left:calc(11% - 12vmin);top:calc(32% - 5vmin);width:24vmin;height:10vmin;--a:0.7}
+.p4{left:calc(58% - 26vmin);top:calc(44% - 8vmin);width:52vmin;height:16vmin;--a:0.8}
+.p5{left:calc(66% - 15vmin);top:calc(41% - 9vmin);width:30vmin;height:18vmin;--a:0.9}
+.p6{left:calc(49% - 13vmin);top:calc(46% - 5vmin);width:26vmin;height:10vmin;--a:0.7}
+.p7{left:calc(72% - 12vmin);top:calc(46% - 5vmin);width:24vmin;height:10vmin;--a:0.65}
+.p8{left:calc(88% - 18vmin);top:calc(24% - 6vmin);width:36vmin;height:12vmin;--a:0.75}
+.p9{left:calc(93% - 10vmin);top:calc(22% - 6vmin);width:20vmin;height:12vmin;--a:0.8}
+.p10{left:calc(82% - 10vmin);top:calc(26% - 4vmin);width:20vmin;height:8vmin;--a:0.6}
+</style>
+<script src="shared.js" defer></script>
+</head>
+<body>
+<div class="hero">
+  <div class="sky" aria-hidden="true">
+    <i class="orb"></i><i class="stars"></i>
+    <i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i><i class="puff p4"></i><i class="puff p5"></i><i class="puff p6"></i><i class="puff p7"></i><i class="puff p8"></i><i class="puff p9"></i><i class="puff p10"></i>
+  </div>
+  <section class="today"><h1>Hôm nay</h1><p>Thứ Năm, 17/12/2026 · 28° · 08:30:15</p></section>
+</div>
+<main>
+  <div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p>Ứng dụng, thị trường và tin tức nằm dưới bầu trời. Đoạn này chỉ để trang có nội dung thật.</p>
+</main>
+</body>
+</html>
