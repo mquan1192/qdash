@@ -356,6 +356,51 @@ async function measure(browser, server, w, theme) {
     };
   });
 
+  // Assertions added after review D0-2: tabular digits, real group collapse, touch target size.
+  const checks = await page.evaluate(async () => {
+    const out = {};
+    // 1) tabular numerals on the live number: "1111" and "0000" must have the same width.
+    const num = document.querySelector('[data-demo="number"]');
+    if (num) {
+      const probe = num.cloneNode(false);
+      probe.removeAttribute('id');
+      probe.style.cssText += ';position:absolute;visibility:hidden;white-space:nowrap;display:inline-block';
+      num.parentElement.appendChild(probe);
+      probe.textContent = '1111'; const w1 = probe.getBoundingClientRect().width;
+      probe.textContent = '0000'; const w0 = probe.getBoundingClientRect().width;
+      probe.remove();
+      out.tabularDigits = { w1111: Math.round(w1 * 10) / 10, w0000: Math.round(w0 * 10) / 10, pass: Math.abs(w1 - w0) < 0.5 };
+    } else out.tabularDigits = { pass: false, note: 'no [data-demo="number"]' };
+    // 2) collapsing a group must shrink the page.
+    const toggles = [...document.querySelectorAll('button[aria-expanded="true"][aria-controls]')].filter((b) => {
+      const t = document.getElementById(b.getAttribute('aria-controls'));
+      return t && t.getBoundingClientRect().height > 120 && !b.closest('dialog,[role=dialog],[popover]');
+    });
+    if (toggles.length) {
+      const b = toggles[0];
+      const before = document.documentElement.scrollHeight;
+      b.click();
+      await new Promise((r) => setTimeout(r, 450));
+      const after = document.documentElement.scrollHeight;
+      b.click();
+      await new Promise((r) => setTimeout(r, 450));
+      out.collapse = { toggle: b.getAttribute('aria-controls'), before, after, pass: after < before - 50 };
+    } else out.collapse = { pass: false, note: 'no group toggle with aria-controls found' };
+    // 3) touch targets (reported at every width; judged at phone widths).
+    const small = [];
+    let total = 0;
+    for (const el of document.querySelectorAll('a[href],button,[role=button],input,select,summary')) {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (!r.width || !r.height || cs.visibility === 'hidden' || el.closest('[hidden],[inert]')) continue;
+      if (el.closest('p,li') && cs.display === 'inline') continue; // inline links in prose are exempt
+      total += 1;
+      if (r.width < 44 || r.height < 44) small.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} ${Math.round(r.width)}x${Math.round(r.height)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}"`);
+    }
+    out.touchTargets = { total, under44: small.length, examples: small.slice(0, 15) };
+    return out;
+  });
+
   const weight = { html: 0, css: 0, js: 0, font: 0, image: 0, other: 0, total: 0, requests: 0 };
   const decoded = { html: 0, css: 0, js: 0, font: 0, image: 0, other: 0, total: 0 };
   for (const r of reqs.values()) {
@@ -382,6 +427,7 @@ async function measure(browser, server, w, theme) {
   return {
     consoleErrors: { count: errors.length, messages: errors.slice(0, 10) },
     ...dom,
+    checks,
     transferredBytes: weight,
     decodedBytes: decoded,
     demoCalls: demoMs,
