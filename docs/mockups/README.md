@@ -35,6 +35,7 @@ URL parameters, all optional:
 | `now` | ISO time, e.g. `2026-12-17T21:30:00+07:00` | `QD.common.now` |
 | `entrance` | `1` play the first-visit entrance, `0` render the final state at once | `1` |
 | `reduced` | `1` behave as `prefers-reduced-motion: reduce` | follows the browser |
+| `svc` | `up` (all services up), `mixed` (Ảnh slow at 820 ms, Phim down, Nhạc unknown: last check too old) | `up` |
 
 `window.demo` (all functions return a Promise that resolves when the motion has finished):
 
