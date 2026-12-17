@@ -7,7 +7,7 @@ qdash is the new home page of QHome (`https://qhome.cloud/`): a single Rust bina
 1. **Clean room.** Never copy code, templates, CSS, Tailwind classes or React components from `gethomepage/homepage` (GPL-3.0) or any other GPL project. This repository is Apache-2.0. Write everything yourself. If you looked at GPL code for an idea, write the idea down in your own words first and implement from that note.
 2. **No secrets, no private infrastructure.** This repository is public. Never commit tokens, keys, passwords, internal IP addresses, internal host names, reverse-proxy or hypervisor details. Operations knowledge lives in a private repository you cannot see; do not ask for it. Use only public URLs (`https://*.qhome.cloud/...`) and the sample config in `config/example/`.
 3. **No deploy.** You never deploy, never touch the home network and never edit other repositories. Your output is merged code and, at the end, a signed release built by GitHub Actions.
-4. **The owner decides at gates.** Stop and report at the gates named in [09-PHASES](docs/brief/09-PHASES.md). Between gates, keep going.
+4. **Run in one go.** Decide simple things yourself and record them ([10-TEAM](docs/brief/10-TEAM.md) § 7). Stop only at the owner gates in [09-PHASES](docs/brief/09-PHASES.md) or for the few questions § 7 reserves for the owner, batched.
 5. **Wow, but cheap.** Every visible change meets the quality bar in [01-VISION](docs/brief/01-VISION.md) and the budgets in [06-BUDGETS](docs/brief/06-BUDGETS.md). A budget failure blocks the merge.
 6. **Two languages.** Vietnamese is the default and the reference; English is complete, never a fallback stub. See [05-ARCHITECTURE](docs/brief/05-ARCHITECTURE.md) § i18n and [08-GLOSSARY](docs/brief/08-GLOSSARY.md).
 

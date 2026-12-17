@@ -53,6 +53,32 @@ Pick the tier by the task, not by habit. Write the choice and the reason in STAT
 
 Whatever the owner pastes (see [00-PROMPT](00-PROMPT.md)), the session follows § 1. A message from the owner always wins over STATUS: if it changes the plan, update STATUS first.
 
+## 7. Autonomy: decide simple things yourself, run in one go
+
+The owner wants the project to run without stopping for small questions. Decide, record, continue.
+
+**Decide yourself** (write one line in STATUS § Decisions: what, why, how to undo):
+- Libraries and crates under permissive licences (MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0, OFL for fonts); their patch and minor updates.
+- Names, file layout, module boundaries, test strategy, CI details.
+- Visual details inside the chosen direction: spacing, radii, shadows, timing curves, icon tweaks, micro-interactions, copy wording that follows 08-GLOSSARY.
+- Fixing review findings, splitting or reordering tasks, model tiers (§ 3), retrying flaky CI once, merging PRs whose checks are green.
+- Clarifying the brief when it is ambiguous, without changing scope (mark the edit "clarification").
+
+**Ask the owner** (only these; batch them, never one at a time):
+- The design direction (D0 gate) and v1.0.0 (R2 gate).
+- Removing or changing an item of 02-CONTRACT; raising a budget in 06-BUDGETS.
+- A GPL/AGPL/LGPL dependency, a paid service, a new external account or secret.
+- Weakening security (CSP exceptions beyond the brief, new third-party scripts).
+- Anything outside this repository (other repos, servers, DNS, deploy).
+
+**When unsure:** take the option that is easier to undo, write it in STATUS as `Assumption: ...`, and keep going. Put non-blocking questions in "Owner decisions needed"; stop only if every remaining task depends on the answer.
+
+**Repository automation (set up in R0):**
+- `.github/workflows/ci.yml` on every PR and push to `main`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, budget checks, Playwright + axe. The repository is public, so Actions are free.
+- Merge with `gh pr merge --auto --squash` (auto-merge is enabled): the PR merges itself when checks pass; head branches are deleted after merge.
+- Once CI is green on `main`, ask the owner (in the R0 report) to turn on a ruleset for `main` requiring the CI checks, if the session cannot do it itself.
+- Dependabot (or Renovate) for Cargo and Actions, weekly; patch and minor updates auto-merge when CI passes.
+
 ## 6. STATUS.md format
 
 ```markdown
@@ -69,6 +95,10 @@ Next: <one line>
 | ID | Task | Tier | Model used | Files | State | PR |
 |---|---|---|---|---|---|---|
 | T-001 | Answer RQ-01 | T1 | Fable 5.2 high | docs/research/RQ-01.md | done | #3 |
+
+## Decisions and assumptions
+| Date | Decision / Assumption | Why | How to undo |
+|---|---|---|---|
 
 ## Model log
 | Date | Task | Tier chosen | Why |
