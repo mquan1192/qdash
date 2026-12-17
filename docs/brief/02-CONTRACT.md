@@ -35,7 +35,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | B1 | "Lịch": lunar date, can chi, good/bad day, Vietnamese public holidays, upcoming events | `https://qhome.cloud/khk/api/lich-ngay` (QMystic), holiday ICS from the feed server |
 | B1a | Month grid: solar date with the lunar day under it ("1/11" on the first of a lunar month), previous / next month, "Hôm nay" button, today highlighted, "Mở lịch" link | calendar widget |
 | B1b | Day details (about popover today; may become a panel): lunar year, can chi of day / month / year (by solar term), hoàng đạo / hắc đạo, "Hợp" and "Kỵ" activities, meaning, "Trực" of the day, directions (Hỷ thần, Tài thần, Phúc thần), ngũ hành and nạp âm, tomorrow's good/bad day, and the source note ("Thông tin tổng hợp từ KHK … chỉ để tham khảo văn hóa") | QMystic API |
-| B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase, season | generated weather feed (see RQ-03) |
+| B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase, season | generated weather feed (see RQ-03); show the attribution link "Dữ liệu thời tiết: Open-Meteo.com" (CC BY 4.0 duty) |
 | B2a | Header sky strip ("celestial strip"): sun or moon on a day arc with progress; next event ("Mặt trời lặn 17:34" / "Mặt trời mọc ngày mai 06:04"); moon phase and sky ("Trăng thượng huyền · Nhiều mây"); TP.HCM temperature, feels-like, humidity, wind; AQI with category ("AQI 74 Trung bình"); details on tap/focus | celestial strip |
 | B3 | "Dự báo mưa TP.HCM": Windy rain map (ECMWF) | iframe `https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`, link `https://www.windy.com/10.7769/106.7009` |
 | B3a | Native rain summary above the map: next-6-hours sentence ("Ít khả năng mưa trong 6 giờ tới"), 3 days with high / low / rain %, hourly rain bars, a screen-reader sentence for the whole forecast, "Mở Windy" link, "Thử lại" when the map fails | weather feed |
@@ -70,7 +70,7 @@ Icons: QMystic `https://qhome.cloud/khk/yinyang.svg` (its yin-yang core turns on
 
 | ID | Item | Source |
 |---|---|---|
-| D1 | "Tin Trong Nước" (VnExpress headlines) | `https://feeds.qhome.cloud/news_domestic.html` (generated) |
+| D1 | "Tin Trong Nước" (headlines from VnExpress, Thanh Niên, Tuổi Trẻ, Dân trí and CafeF via a Google News search; see RQ-03) | `https://feeds.qhome.cloud/news_domestic.html` (generated) |
 | D2 | "Tin Thế Giới" (Google News headlines) | `https://feeds.qhome.cloud/news_world.html` (generated) |
 
 Each news card shows "Cập nhật lúc HH:MM", a source link ("Mở VnExpress" `https://vnexpress.net/`, "Mở Google News" `https://news.google.com/`) and "Thử lại" on failure.

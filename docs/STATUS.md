@@ -6,13 +6,14 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 
 ## Owner decisions needed
 - (non-blocking) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
+- (non-blocking, outside this repo) Feed jobs in the dashboard repo could also write plain `.json` with a schema number, and a check time in the Đu đỉnh file. qdash works without it (RQ-03). Recommendation: later, after R1.
 
 ## Tasks
 | ID | Task | Tier | Model used | Files | State | PR |
 |---|---|---|---|---|---|---|
 | T-001 | Create STATUS.md, plan D0 | T2 | Opus 5.5 | docs/STATUS.md | done | — |
 | T-002 | RQ-01 templates, RQ-02 config, RQ-10 i18n, RQ-13 fonts | T1 | Fable 5.2 high | docs/research/RQ-01.md, RQ-02.md, RQ-10.md, RQ-13.md | in progress | — |
-| T-003 | RQ-03 live data, RQ-08 health, RQ-12 routing | T1 | Fable 5.2 high | docs/research/RQ-03.md, RQ-08.md, RQ-12.md | in progress | — |
+| T-003 | RQ-03 live data, RQ-08 health, RQ-12 routing | T1 | Fable 5.2 high | docs/research/RQ-03.md, RQ-08.md, RQ-12.md | done | — |
 | T-004 | RQ-04 sky drawing (measured), RQ-06 CSP | T1 | Fable 5.2 high | docs/research/RQ-04.md, RQ-06.md, docs/research/bench/ | in progress | — |
 | T-005 | ARCHITECTURE-D0.md from the RQ answers | T1 | Fable 5.2 high | docs/research/ARCHITECTURE-D0.md | ready after T-002..T-004 | — |
 | T-006 | Complete 02-CONTRACT from https://qhome.cloud/ | T2 | Opus 5.5 | docs/brief/02-CONTRACT.md | done (13 rows added, 7 made precise) | — |
@@ -33,6 +34,7 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 | 2026-12-17 | Mockups are static HTML/CSS/JS under `docs/mockups/`, viewable from a file or any static server, no build | Cheapest to review; no product code before the direction is chosen | Delete the folder after R0 |
 | 2026-12-17 | Assumption: theme Auto follows the sun in Ho Chi Minh City, system setting as fallback (as on the live page) | Users know it; brief said "system" | Switch Auto to `prefers-color-scheme` only |
 | 2026-12-17 | Mockup icons: real ones for third-party apps (dashboard-icons, Apache-2.0) and the owner's QN kit; drawn stand-ins for QMystic, QLaw and brokers | Those files are on qhome.cloud, unreachable from the container | R1 self-hosts the real files |
+| 2026-12-17 | Clarification: contract B2 gets the Open-Meteo attribution, D1 lists the real news sources; glossary adds "Chưa rõ" / Unknown | From RQ-03 / RQ-08 | Revert the lines |
 | 2026-12-17 | Live-site facts come from the public page through a browser on the owner's computer (the cloud container cannot reach qhome.cloud) | Network policy of the container | — |
 
 ## Model log
