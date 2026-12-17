@@ -1,6 +1,6 @@
 {
  "name": "qdash D0 mockup H1 \"Bầu trời nhà mình\" (T-013 revision) (light)",
- "scope": "H1 tokens in docs/mockups/h1/style.css after T-013. Glass = Today card, phone section bar, dock, palette (same tint); the desktop jump bar is solid (glassSolid). Sky stops of all six slots; #000/#fff stress backdrops; combined file uses the lower alpha of the two themes for each glass composite. Focus ring is a pair (gold #ffd98a inside, dark halo #1a1206 outside): each background is checked against the ring that faces it with contrast (role focusCarrier = halo in light, gold in dark; focusOn_<sky stop> = the carrying ring for that stop), plus gold vs halo. Service status: dotUnk (unknown, dashed ring), down app card tint (dotDown 5 % in oklab over surface), status pills. Footer tint = s2 7 % over canvas (oklab), per slot.",
+ "scope": "H1 tokens in docs/mockups/h1/style.css after T-013. Glass = Today card, phone section bar, dock, palette (same tint); the desktop jump bar is solid (glassSolid). Sky stops of all six slots; #000/#fff stress backdrops; combined file uses the lower alpha of the two themes for each glass composite. Focus ring is a pair (gold #ffd98a inside, dark halo #1a1206 outside): each background is checked against the ring that faces it with contrast (role focusCarrier = halo in light, gold in dark; focusOn_<sky stop> = the carrying ring for that stop), plus gold vs halo. Service status: dotUnk (unknown, dashed ring), down app card tint (dotDown 5 % in oklab over surface), status pills. Footer tint = s2 7 % over canvas (oklab), per slot. Fix pass 2: incident row (incBg = dotDown 8 % in oklab over surface), the one-second wash behind a changed price (dotUp 17 % / dotDown 15 % alpha over surface), the control-sheet switch (glassSolid knob on the up track); the sheet itself uses the glass tint already checked for the palette.",
  "requiredRoles": [
   "canvas",
   "surface",
@@ -41,7 +41,12 @@
   "sealA",
   "sealB",
   "sealText",
-  "downCard"
+  "downCard",
+  "incBg",
+  "kpiWashUp",
+  "kpiWashDown",
+  "switchKnob",
+  "switchOn"
  ],
  "modes": {
   "light": {
@@ -154,7 +159,12 @@
    "focusOn_rain_0": "#ffd98a",
    "focusOn_rain_1": "#ffd98a",
    "focusOn_rain_2": "#1a1206",
-   "focusOn_rain_head": "#ffd98a"
+   "focusOn_rain_head": "#ffd98a",
+   "incBg": "#fff0ed",
+   "kpiWashUp": "#d8ede2",
+   "kpiWashDown": "#f9e0de",
+   "switchKnob": "#fbfaf7",
+   "switchOn": "#11703e"
   }
  },
  "checks": [
@@ -828,6 +838,60 @@
    "id": "app-unknown-label",
    "foreground": "muted",
    "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "incident-title-on-incident-bg",
+   "foreground": "text",
+   "background": "incBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "incident-muted-on-incident-bg",
+   "foreground": "muted",
+   "background": "incBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "incident-down-mark-on-incident-bg",
+   "foreground": "dotDown",
+   "background": "incBg",
+   "minimum": 3
+  },
+  {
+   "id": "incident-focus-on-incident-bg",
+   "foreground": "focusCarrier",
+   "background": "incBg",
+   "minimum": 3
+  },
+  {
+   "id": "price-figure-on-up-wash",
+   "foreground": "text",
+   "background": "kpiWashUp",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-figure-on-down-wash",
+   "foreground": "text",
+   "background": "kpiWashDown",
+   "minimum": 4.5
+  },
+  {
+   "id": "stale-figure-on-up-wash",
+   "foreground": "muted",
+   "background": "kpiWashUp",
+   "minimum": 4.5
+  },
+  {
+   "id": "sheet-switch-knob-on-track",
+   "foreground": "switchKnob",
+   "background": "switchOn",
+   "minimum": 3
+  },
+  {
+   "id": "legend-word-on-canvas",
+   "foreground": "text",
+   "background": "canvas",
    "minimum": 4.5
   }
  ],

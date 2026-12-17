@@ -12,22 +12,22 @@ Measured from real pixels: the text of each sampled element is made transparent,
 
 | Page | Elements with text | Sampled | Failures (median) | Lowest median | Worst-case warnings |
 |---|---:|---:|---:|---:|---:|
-| 390-light | 177 | 177 | 0 | 5.30 | 0 |
-| 390-dark | 177 | 177 | 0 | 5.91 | 0 |
-| 1440-light | 185 | 185 | 0 | 5.30 | 0 |
-| 1440-dark | 185 | 185 | 0 | 5.91 | 0 |
-| sky-dawn-light | 185 | 185 | 0 | 5.23 | 0 |
-| sky-dawn-dark | 185 | 185 | 0 | 5.91 | 0 |
-| sky-day-light | 185 | 185 | 0 | 5.32 | 0 |
-| sky-day-dark | 185 | 185 | 0 | 5.49 | 0 |
-| sky-golden-light | 185 | 185 | 0 | 5.30 | 0 |
-| sky-golden-dark | 185 | 185 | 0 | 5.91 | 0 |
-| sky-dusk-light | 185 | 185 | 0 | 4.96 | 0 |
-| sky-dusk-dark | 185 | 185 | 0 | 5.91 | 0 |
-| sky-night-light | 185 | 185 | 0 | 4.78 | 0 |
-| sky-night-dark | 185 | 185 | 0 | 5.91 | 0 |
-| sky-rain-light | 185 | 185 | 0 | 5.06 | 0 |
-| sky-rain-dark | 185 | 185 | 0 | 5.91 | 0 |
+| 390-light | 179 | 179 | 0 | 5.30 | 1 |
+| 390-dark | 179 | 179 | 0 | 5.91 | 3 |
+| 1440-light | 191 | 191 | 0 | 5.30 | 0 |
+| 1440-dark | 191 | 191 | 0 | 5.91 | 0 |
+| sky-dawn-light | 191 | 191 | 0 | 5.23 | 0 |
+| sky-dawn-dark | 191 | 191 | 0 | 5.91 | 0 |
+| sky-day-light | 191 | 191 | 0 | 5.32 | 0 |
+| sky-day-dark | 191 | 191 | 0 | 5.49 | 0 |
+| sky-golden-light | 191 | 191 | 0 | 5.30 | 0 |
+| sky-golden-dark | 191 | 191 | 0 | 5.91 | 0 |
+| sky-dusk-light | 191 | 191 | 0 | 4.96 | 0 |
+| sky-dusk-dark | 191 | 191 | 0 | 5.91 | 0 |
+| sky-night-light | 191 | 191 | 0 | 4.78 | 0 |
+| sky-night-dark | 191 | 191 | 0 | 5.91 | 0 |
+| sky-rain-light | 191 | 191 | 0 | 5.06 | 0 |
+| sky-rain-dark | 191 | 191 | 0 | 5.91 | 0 |
 
 ## Failures (median below threshold)
 
@@ -35,23 +35,35 @@ None.
 
 ## Worst-case warnings (median passes, 1st-percentile pixel fails)
 
-None.
+### 390-light
+
+| Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
+|---|---|---|---|---|---:|---:|---:|
+| `div#ai-body > div.sc.sc--dd:nth-of-type(3) > h3.sc__h` | Đu đỉnh | 12px / 600 | #555964 | #f7f4ee | 6.37 | 1.75 | 4.5 |
+
+### 390-dark
+
+| Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
+|---|---|---|---|---|---:|---:|---:|
+| `div#prows > div.kpi:nth-of-type(1) > p.kpi__cap:nth-of-type(1) > span.sk` | Bán · đồng / USD | 12px / 500 | #a7aebd | #161b28 | 7.72 | 1.64 | 4.5 |
+| `div#ai-body > div.sc.sc--dd:nth-of-type(3) > h3.sc__h` | Đu đỉnh | 12px / 600 | #a7aebd | #1d2333 | 7.03 | 1.73 | 4.5 |
+| `h3#nd-h` | Tin trong nước | 16px / 600 | #eef0f5 | #161b28 | 15.07 | 2.26 | 4.5 |
 
 ## Coverage notes
 
-- 390-light: 119 hidden, 42 clipped, 0 transparent or gradient text
-- 390-dark: 119 hidden, 42 clipped, 0 transparent or gradient text
-- 1440-light: 124 hidden, 29 clipped, 0 transparent or gradient text
-- 1440-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-dawn-light: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-dawn-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-day-light: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-day-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-golden-light: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-golden-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-dusk-light: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-dusk-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-night-light: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-night-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-rain-light: 124 hidden, 29 clipped, 0 transparent or gradient text
-- sky-rain-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
+- 390-light: 130 hidden, 41 clipped, 0 transparent or gradient text
+- 390-dark: 130 hidden, 41 clipped, 0 transparent or gradient text
+- 1440-light: 125 hidden, 34 clipped, 0 transparent or gradient text
+- 1440-dark: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-dawn-light: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-dawn-dark: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-day-light: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-day-dark: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-golden-light: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-golden-dark: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-dusk-light: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-dusk-dark: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-night-light: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-night-dark: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-rain-light: 125 hidden, 34 clipped, 0 transparent or gradient text
+- sky-rain-dark: 125 hidden, 34 clipped, 0 transparent or gradient text

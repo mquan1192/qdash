@@ -1,9 +1,9 @@
 {
   "name": "qdash D0 mockup H1 \"Bầu trời nhà mình\" (T-013 revision) (light)",
-  "scope": "H1 tokens in docs/mockups/h1/style.css after T-013. Glass = Today card, phone section bar, dock, palette (same tint); the desktop jump bar is solid (glassSolid). Sky stops of all six slots; #000/#fff stress backdrops; combined file uses the lower alpha of the two themes for each glass composite. Focus ring is a pair (gold #ffd98a inside, dark halo #1a1206 outside): each background is checked against the ring that faces it with contrast (role focusCarrier = halo in light, gold in dark; focusOn_<sky stop> = the carrying ring for that stop), plus gold vs halo. Service status: dotUnk (unknown, dashed ring), down app card tint (dotDown 5 % in oklab over surface), status pills. Footer tint = s2 7 % over canvas (oklab), per slot.",
+  "scope": "H1 tokens in docs/mockups/h1/style.css after T-013. Glass = Today card, phone section bar, dock, palette (same tint); the desktop jump bar is solid (glassSolid). Sky stops of all six slots; #000/#fff stress backdrops; combined file uses the lower alpha of the two themes for each glass composite. Focus ring is a pair (gold #ffd98a inside, dark halo #1a1206 outside): each background is checked against the ring that faces it with contrast (role focusCarrier = halo in light, gold in dark; focusOn_<sky stop> = the carrying ring for that stop), plus gold vs halo. Service status: dotUnk (unknown, dashed ring), down app card tint (dotDown 5 % in oklab over surface), status pills. Footer tint = s2 7 % over canvas (oklab), per slot. Fix pass 2: incident row (incBg = dotDown 8 % in oklab over surface), the one-second wash behind a changed price (dotUp 17 % / dotDown 15 % alpha over surface), the control-sheet switch (glassSolid knob on the up track); the sheet itself uses the glass tint already checked for the palette.",
   "status": "PASS",
   "publishEligibleUnderConfiguredGate": true,
-  "computedChecks": 270,
+  "computedChecks": 279,
   "failedChecks": 0,
   "missing": [],
   "results": [
@@ -1012,6 +1012,87 @@
       "foreground": "muted",
       "background": "surface",
       "ratio": 7.001796,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "incident-title-on-incident-bg",
+      "foreground": "text",
+      "background": "incBg",
+      "ratio": 16.015866,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "incident-muted-on-incident-bg",
+      "foreground": "muted",
+      "background": "incBg",
+      "ratio": 6.314593,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "incident-down-mark-on-incident-bg",
+      "foreground": "dotDown",
+      "background": "incBg",
+      "ratio": 4.357226,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "incident-focus-on-incident-bg",
+      "foreground": "focusCarrier",
+      "background": "incBg",
+      "ratio": 16.714627,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "price-figure-on-up-wash",
+      "foreground": "text",
+      "background": "kpiWashUp",
+      "ratio": 14.487539,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "price-figure-on-down-wash",
+      "foreground": "text",
+      "background": "kpiWashDown",
+      "ratio": 14.160554,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "stale-figure-on-up-wash",
+      "foreground": "muted",
+      "background": "kpiWashUp",
+      "ratio": 5.712018,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "sheet-switch-knob-on-track",
+      "foreground": "switchKnob",
+      "background": "switchOn",
+      "ratio": 5.898212,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "legend-word-on-canvas",
+      "foreground": "text",
+      "background": "canvas",
+      "ratio": 15.603769,
       "minimum": 4.5,
       "pass": true
     },
@@ -3860,6 +3941,6 @@
       "pass": true
     }
   ],
-  "inputSha256": "df0654bb25ff6b2e99cbd5adbe8c3de418144e03516a96b131d00d8fef615eb1",
-  "calculatedAtUTC": "2026-12-17T20:17:00.586252+00:00"
+  "inputSha256": "e28ba840e8ec32195b8c9aede3b22dd23c1fd6c716c2cdb7bd5f061dc0a0ebf9",
+  "calculatedAtUTC": "2026-12-17T21:14:52.119401+00:00"
 }
