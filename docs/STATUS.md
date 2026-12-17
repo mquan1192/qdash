@@ -2,7 +2,7 @@
 Updated: 2026-12-17 20:00 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 20:00 UTC)
 Phase: D0-B (D0-A done)
-Next: fix pass on H1–H3 from review D0-1 → re-capture → fresh T1 review D0-2 → D0 report and gate.
+Next: fresh T1 review D0-3 (after fix pass 2) → fix if any direction < 8 or has a blocking finding → D0 report and gate.
 
 ## Owner decisions needed
 - (non-blocking) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
@@ -30,9 +30,9 @@ Next: fix pass on H1–H3 from review D0-1 → re-capture → fresh T1 review D0
 | T-011a | Capture and rendered-contrast scripts | T3 | Sonnet 5.5 high | docs/mockups/tools/ | done (tested on a fake page) | — |
 | T-011b | Run captures and contrast for H1–H3 | T3 → done by coordinator | Opus 5.5 (one script run each; no subagent needed) | docs/mockups/*/shots/, clips/, contrast/ | done: 0 failed steps × 3 | — |
 | T-012 | Polish review and scores, fresh context | T1 | Fable 5.2 high | docs/reviews/D0-1.md | done: H1 7.6, H2 6.8, H3 7.2 (none ≥ 8) | — |
-| T-013 | Fix review findings until every score ≥ 8 (pass 1: 3 subagents, one per direction) | T2 | Opus 5.5 high | docs/mockups/h1/, h2/, h3/ | pass 1 done, re-captured | — |
+| T-013 | Fix review findings until every score ≥ 8 (pass 1: 3 subagents, one per direction) | T2 | Opus 5.5 high | docs/mockups/h1/, h2/, h3/ | pass 1 and pass 2 done, all re-captured (capture checks pass) | — |
 | T-013s | Shared fix S1: one variable WOFF2 (26.6 KB, tnum) for all mockups; `svc=mixed` demo state | T2 | Opus 5.5 | docs/mockups/shared/, README | done | — |
-| T-015 | Fresh polish re-review after fixes | T1 | Fable 5.2 high | docs/reviews/D0-2.md | in progress: subagent | — |
+| T-015 | Fresh polish re-review after fixes | T1 | Fable 5.2 high | docs/reviews/D0-2.md (done: H1 7.8, H2 8.0, H3 7.6), D0-3.md | D0-3 in progress: subagent | — |
 | T-014 | D0 gate report (Vietnamese) | T2 | Opus 5.5 | docs/reports/D0.md | waiting | — |
 
 ## Decisions and assumptions
@@ -60,6 +60,8 @@ Next: fix pass on H1–H3 from review D0-1 → re-capture → fresh T1 review D0
 | 2026-12-17 | T-011b capture runs | T3 | Mechanical runs of a checked script |
 | 2026-12-17 | T-011b capture runs | T2 (coordinator) | Three script runs; a subagent would cost more than the run |
 | 2026-12-17 | T-012 polish scores | T1 | Gate review, fresh context, never same tier as the builder |
+| 2026-12-17 | T-013 fix passes 1 and 2 | T2 | Design and code fixes from review findings, one subagent per direction |
+| 2026-12-17 | T-015 reviews D0-2, D0-3 | T1 | Fresh-context gate re-review, different tier from the fixers |
 
 ## Gate results
 - D0: pending
