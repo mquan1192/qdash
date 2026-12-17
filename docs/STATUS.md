@@ -1,6 +1,6 @@
 # qdash status
-Updated: 2026-12-17 17:10 UTC by Opus 5.5, coordinator
-Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 17:10 UTC)
+Updated: 2026-12-17 18:10 UTC by Opus 5.5, coordinator
+Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 18:10 UTC)
 Phase: D0-A and D0-B (in parallel)
 Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (T3) → polish review (T1).
 
@@ -19,12 +19,12 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 | T-005 | ARCHITECTURE-D0.md from the RQ answers | T1 | Fable 5.2 high | docs/research/ARCHITECTURE-D0.md | ready after T-002..T-004 | — |
 | T-006 | Complete 02-CONTRACT from https://qhome.cloud/ | T2 | Opus 5.5 | docs/brief/02-CONTRACT.md | done (13 rows added, 7 made precise) | — |
 | T-007 | Shared mockup kit: content (vi/en), icons, fonts, demo contract | T2 | Opus 5.5 | docs/mockups/shared/, docs/mockups/README.md | done | — |
-| T-008 | Mockup H1 "Bầu trời nhà mình" | T2 | Opus 5.5 high | docs/mockups/h1/ | in progress: subagent | — |
-| T-009 | Mockup H2 "Bản tin buổi sáng" | T2 | Opus 5.5 high | docs/mockups/h2/ | in progress: subagent | — |
-| T-010 | Mockup H3 "Trạm điều khiển" | T2 | Opus 5.5 high | docs/mockups/h3/ | in progress: subagent | — |
+| T-008 | Mockup H1 "Bầu trời nhà mình" | T2 | Opus 5.5 high | docs/mockups/h1/ | done (gate exit 0; rendered contrast 0 failures) | — |
+| T-009 | Mockup H2 "Bản tin buổi sáng" | T2 | Opus 5.5 high | docs/mockups/h2/ | done (gate exit 0; rendered contrast 0 failures) | — |
+| T-010 | Mockup H3 "Trạm điều khiển" | T2 | Opus 5.5 high | docs/mockups/h3/ | done (gate exit 0; rendered contrast 0 failures) | — |
 | T-011a | Capture and rendered-contrast scripts | T3 | Sonnet 5.5 high | docs/mockups/tools/ | done (tested on a fake page) | — |
-| T-011b | Run captures and contrast for H1–H3 | T3 | Sonnet 5.5 medium | docs/mockups/*/shots/, clips/, contrast/ | ready after T-008..T-011a | — |
-| T-012 | Polish review and scores, fresh context | T1 | Fable 5.2 high | docs/reviews/D0-1.md | ready after T-011 | — |
+| T-011b | Run captures and contrast for H1–H3 | T3 → done by coordinator | Opus 5.5 (one script run each; no subagent needed) | docs/mockups/*/shots/, clips/, contrast/ | done: 0 failed steps × 3 | — |
+| T-012 | Polish review and scores, fresh context | T1 | Fable 5.2 high | docs/reviews/D0-1.md | in progress: subagent | — |
 | T-013 | Fix review findings until every score ≥ 8 | T2 | Opus 5.5 | docs/mockups/ | waiting | — |
 | T-014 | D0 gate report (Vietnamese) | T2 | Opus 5.5 | docs/reports/D0.md | waiting | — |
 
@@ -38,6 +38,8 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 | 2026-12-17 | Clarification: contract B2 gets the Open-Meteo attribution, D1 lists the real news sources; glossary adds "Chưa rõ" / Unknown | From RQ-03 / RQ-08 | Revert the lines |
 | 2026-12-17 | Clarification: Unicode-3.0 (`unicode-ident`, `tinystr`) counts as permissive under 10-TEAM § 7 | Same terms as MIT-style; needed by every proc-macro | Replace the crates (not practical) |
 | 2026-12-17 | Tết Đinh Mùi = 6/2/2027 (Vietnamese calendar, UTC+7); ICU's Chinese calendar says 7/2, so qdash never uses ICU for lunar dates | Checked: thuvienphapluat.vn, vtcnews.vn, cafef.vn (search 2026-12-17) | — |
+| 2026-12-17 | Screenshots and clips are committed once, after the review fixes; `rendered.json` (1.6 MB) is not committed | Keep the public repo small (≈ 15 MB per capture run) | Commit them per run |
+| 2026-12-17 | Strings the mockups keep locally (about texts, labels) move to Fluent files in R0, not to shared/data.js | The mockups are throw-away | — |
 | 2026-12-17 | Live-site facts come from the public page through a browser on the owner's computer (the cloud container cannot reach qhome.cloud) | Network policy of the container | — |
 
 ## Model log
@@ -48,6 +50,7 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 | 2026-12-17 | T-007..T-010 mockups | T2 | CSS, motion, design craft (default tier) |
 | 2026-12-17 | T-011a capture scripts | T3 (high, touches code) | Fully specified; tested against a fake page |
 | 2026-12-17 | T-011b capture runs | T3 | Mechanical runs of a checked script |
+| 2026-12-17 | T-011b capture runs | T2 (coordinator) | Three script runs; a subagent would cost more than the run |
 | 2026-12-17 | T-012 polish scores | T1 | Gate review, fresh context, never same tier as the builder |
 
 ## Gate results
