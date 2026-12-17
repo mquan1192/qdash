@@ -8,7 +8,7 @@
      __NONCE__ is replaced by csp-check.cjs; as a static file the attribute is inert. -->
 <script nonce="__NONCE__">
 (function(){var q=new URLSearchParams(location.search),d=document.documentElement.dataset;
-d.sky=q.get('slot')||'noon';d.theme=q.get('theme')||'light'})();
+d.sky=q.get('slot')||'noon';d.theme=q.get('theme')||'light';d.clouds=q.get('clouds')||'gradient';d.bg=q.get('bg')||'layers'})();
 </script>
 <link rel="stylesheet" href="shared.css">
 <style nonce="__NONCE__">
@@ -76,6 +76,16 @@ html[data-sky=night] .stars{display:block}
 .p8{left:calc(88% - 18vmin);top:calc(24% - 6vmin);width:36vmin;height:12vmin;--a:0.75}
 .p9{left:calc(93% - 10vmin);top:calc(22% - 6vmin);width:20vmin;height:12vmin;--a:0.8}
 .p10{left:calc(82% - 10vmin);top:calc(26% - 4vmin);width:20vmin;height:8vmin;--a:0.6}
+/* ?bg=bounded: the halo and the horizon glow get their own boxes instead of being
+   full-size background layers, so their shaders only run where they are visible. */
+html[data-bg=bounded] .sky{background:linear-gradient(180deg,var(--sky-0),var(--sky-1) 55%,var(--sky-2))}
+html[data-bg=bounded] .sky::before,html[data-bg=bounded] .sky::after{content:"";position:absolute}
+html[data-bg=bounded] .sky::before{left:calc(72% - 34vmin);top:calc(20% - 34vmin);width:68vmin;height:68vmin;
+  background:radial-gradient(closest-side,rgb(var(--halo-rgb)/var(--halo-a)),rgb(var(--halo-rgb)/0))}
+html[data-bg=bounded] .sky::after{left:-30%;top:60%;width:160%;height:90%;
+  background:radial-gradient(closest-side,rgb(var(--glow-rgb)/var(--glow-a)),rgb(var(--glow-rgb)/0))}
+/* ?clouds=blur: the tempting way (solid ellipses + filter: blur), measured as a warning. */
+html[data-clouds=blur] .puff{background:rgb(var(--puff-rgb)/calc(.8*var(--a)));scale:.72;filter:blur(2.4vmin)}
 </style>
 <script src="shared.js" defer></script>
 </head>

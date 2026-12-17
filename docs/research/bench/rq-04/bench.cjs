@@ -3,7 +3,12 @@
 //
 //   node bench.cjs                      all configurations, 5 runs each, writes results.json
 //   node bench.cjs --runs 1 --only css  quick check; --only filters by configuration id
+//                                       (comma-separated substrings)
 //   node bench.cjs --out /tmp/x.json    write somewhere else
+// results.json is the first batch (every configuration except css-bounded, which was
+// added after it). results-batch2.json is a second, smaller batch that compares the
+// CSS and SVG variants inside one round-robin:
+//   --only css-noon,css-night-phone,css-night-desktop,svg-noon,svg-night-phone,svg-night-desktop,bounded,night-star-desktop
 //
 // Needs Playwright with its Chromium (`require('playwright')`); nothing else.
 // Each run starts a fresh browser, so process memory is comparable between runs.
@@ -11,7 +16,13 @@
 //   load   navigate, wait for load + 2 frames + 1 s
 //   star   (star configurations only) one shooting-star flight
 //   idle   5 s without input
-//   theme  light -> dark -> light; numbers are reported per switch
+//   theme  light -> dark -> light; numbers are reported per switch.
+//          themeToPixelsMs is wall time from the switch to the frame that shows it.
+// One extra untimed pass per configuration reads the compositor's layer list.
+//
+// The browser is started with --force-device-scale-factor. Playwright's
+// deviceScaleFactor alone only changes devicePixelRatio and screenshots in
+// headless Chromium; tiles are still rastered at 1x, which hides the real cost.
 // Linux only for the /proc readings (CPU ticks, PSS); they are skipped elsewhere.
 
 'use strict';
@@ -27,7 +38,7 @@ const arg = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 const RUNS = +arg('runs', 5);
-const ONLY = arg('only', '');
+const ONLY = arg('only', '').split(',');
 const OUT = path.resolve(arg('out', path.join(__dirname, 'results.json')));
 const IDLE_MS = 5000;
 
@@ -44,12 +55,17 @@ for (const view of Object.keys(VIEWPORTS)) {
   }
   // A canvas whose backing store is capped at 1 device pixel per CSS pixel.
   CONFIGS.push({ id: `canvas-dpr1-night-${view}`, tech: 'canvas', slot: 'night', view, query: '&dpr=1' });
+  // The same CSS sky with clouds made by filter: blur() instead of gradients.
+  CONFIGS.push({ id: `css-blur-noon-${view}`, tech: 'css', slot: 'noon', view, query: '&clouds=blur' });
+  // The same CSS sky with the halo and the horizon glow in their own boxes.
+  for (const slot of ['noon', 'night']) CONFIGS.push({ id: `css-bounded-${slot}-${view}`, tech: 'css', slot, view, query: '&bg=bounded' });
 }
 
 const TRACE_CATEGORIES = [
   'devtools.timeline',
   'disabled-by-default-devtools.timeline',
   'disabled-by-default-devtools.timeline.frame',
+  'blink.user_timing', // for the performance.mark() that starts a theme switch
 ];
 
 // ---------------------------------------------------------------- static server
@@ -143,9 +159,8 @@ function summarize(events, rendererPid) {
   const composite = group.compositor + group.viz;
   return {
     paint, raster, composite, prc: paint + raster + composite,
-    commit: n('Commit'), style: n('UpdateLayoutTree'), layout: n('Layout'),
     main: group.main, cpu: group.main + group.workers + composite,
-    frames, mainFrames,
+    frames,
   };
 }
 
@@ -162,11 +177,16 @@ function procStat(pid) {
   }
 }
 
+const round = (value) => Math.round(value * 100) / 100;
 const twoFrames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 // ---------------------------------------------------------------- one run
+const launch = (config) => chromium.launch({
+  args: ['--force-device-scale-factor=' + VIEWPORTS[config.view].deviceScaleFactor],
+});
+
 async function runOnce(config, origin) {
-  const browser = await chromium.launch();
+  const browser = await launch(config);
   try {
     const browserSession = await browser.newBrowserCDPSession();
     const context = await browser.newContext(VIEWPORTS[config.view]);
@@ -175,14 +195,6 @@ async function runOnce(config, origin) {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await session.send('Performance.enable');
-    let layers = [];
-    let peakLayers = 0;
-    session.on('LayerTree.layerTreeDidChange', (event) => {
-      if (!event.layers) return;
-      layers = event.layers;
-      peakLayers = Math.max(peakLayers, layers.length);
-    });
-    await session.send('LayerTree.enable');
 
     const url = `${origin}/sky-${config.tech}.html?slot=${config.slot}&theme=light${config.query}`;
     const out = {};
@@ -206,25 +218,17 @@ async function runOnce(config, origin) {
     const metrics = Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
     out.loadScriptMs = metrics.ScriptDuration * 1000;
     out.domNodes = metrics.Nodes;
-    out.jsHeapMb = metrics.JSHeapUsedSize / 1048576;
-    out.layers = layers.length;
-    out.layersDrawing = layers.filter((l) => l.drawsContent).length;
-    // Same estimate as the DevTools Layers panel: 4 bytes per pixel of every drawing layer.
-    out.layerMemMb = layers.filter((l) => l.drawsContent).reduce((sum, l) => sum + l.width * l.height * 4, 0) / 1048576;
     out.rendererPssMb = procStat(rendererPid).pssMb;
     out.gpuProcPssMb = procStat(gpuPid).pssMb;
 
     // ---- one shooting-star flight (about 0.9 s), then the page must be quiet again
     if (config.star) {
-      peakLayers = 0;
       const star = await traced(session, async () => {
         await page.waitForTimeout(200);
         await page.evaluate(() => window.__sky.fireStar().then(() => undefined));
         await page.waitForTimeout(300);
       });
       Object.assign(out, prefix('star', summarize(star.events, rendererPid)));
-      out.starPeakLayers = peakLayers;
-      out.starLayersAfter = layers.length;
     }
 
     // ---- idle
@@ -240,6 +244,7 @@ async function runOnce(config, origin) {
       for (const next of ['dark', 'light']) {
         times.push(await page.evaluate((value) => new Promise((resolve) => {
           const channel = new MessageChannel();
+          performance.mark('sky-theme');
           const start = performance.now();
           window.__sky.setTheme(value);
           // The message task runs right after the frame that renders the change.
@@ -253,10 +258,72 @@ async function runOnce(config, origin) {
     const themeSum = summarize(theme.events, rendererPid);
     for (const key of Object.keys(themeSum)) themeSum[key] /= 2;
     Object.assign(out, prefix('theme', themeSum));
+    // Main-thread time until the frame with the change has been committed.
     out.themeToFrameMs = (theme.result[0] + theme.result[1]) / 2;
+    // Wall time: mark -> next tree activation (raster done) -> next drawn frame.
+    const timeline = theme.events.filter((e) => e.pid === rendererPid).sort((a, b) => a.ts - b.ts);
+    const toPixels = [];
+    timeline.forEach((event, index) => {
+      if (event.name !== 'sky-theme') return;
+      const activated = timeline.findIndex((e, i) => i > index && e.name === 'ActivateLayerTree');
+      const drawn = timeline.find((e, i) => activated > 0 && i > activated && e.name === 'DrawFrame');
+      if (drawn) toPixels.push((drawn.ts - event.ts) / 1000);
+    });
+    out.themeToPixelsMs = toPixels.length === 2 ? (toPixels[0] + toPixels[1]) / 2 : NaN;
 
     if (errors.length) throw new Error(`${config.id}: page errors: ${errors.join('; ')}`);
     return out;
+  } finally {
+    await browser.close();
+  }
+}
+
+// Untimed pass: the compositor's own layer list (cc snapshots in the trace), at
+// rest, at the peak of a star flight and after it. Deterministic, so run once.
+async function census(config, origin) {
+  const browser = await launch(config);
+  try {
+    const context = await browser.newContext(VIEWPORTS[config.view]);
+    const page = await context.newPage();
+    const session = await context.newCDPSession(page);
+    const events = [];
+    session.on('Tracing.dataCollected', (chunk) => { for (const event of chunk.value) events.push(event); });
+    await session.send('Tracing.start', {
+      transferMode: 'ReportEvents',
+      traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline.layers'], excludedCategories: ['*'] },
+    });
+    await page.goto(`${origin}/sky-${config.tech}.html?slot=${config.slot}&theme=light${config.query}`, { waitUntil: 'load' });
+    await page.evaluate(twoFrames);
+    await page.waitForTimeout(500);
+    if (config.star) await page.evaluate(() => window.__sky.fireStar().then(() => undefined));
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { document.body.dataset.census = '1'; }); // forces one last frame and snapshot
+    await page.evaluate(twoFrames);
+    const canvasBytes = await page.evaluate(() => {
+      const canvas = document.querySelector('canvas');
+      return canvas ? canvas.width * canvas.height * 4 : 0;
+    });
+    const complete = new Promise((resolve) => session.once('Tracing.tracingComplete', resolve));
+    await session.send('Tracing.end');
+    await complete;
+
+    const rendererPid = events.find((e) => e.name === 'ParseHTML').pid;
+    const snapshots = events
+      .filter((e) => e.pid === rendererPid && e.name.startsWith('LayerTreeHostImpl') && e.args && e.args.snapshot)
+      .sort((a, b) => a.ts - b.ts)
+      .map((e) => e.args.snapshot.active_tree.layers);
+    const describe = (layers) => layers.filter((l) => l.draws_content).map((l) =>
+      `${l.layer_name.replace(/^Layout\w+ (\([^)]*\) )?/, '')} ${l.bounds.width}x${l.bounds.height} ${l.id.split('/')[0].replace('cc::', '')}`);
+    const counts = snapshots.map((layers) => layers.filter((l) => l.draws_content).length);
+    const last = snapshots[snapshots.length - 1]; // at rest; for star configurations, after the flight
+    return {
+      drawingLayers: counts[counts.length - 1],
+      drawingLayersPeak: Math.max(...counts),
+      layerList: describe(last),
+      // cc's own accounting of tile memory per layer; a canvas keeps its pixels outside of it.
+      tileMemMb: round(last.reduce((sum, l) => sum + (l.gpu_memory_usage || 0), 0) / 1048576),
+      canvasBackingMb: round(canvasBytes / 1048576),
+    };
   } finally {
     await browser.close();
   }
@@ -268,7 +335,6 @@ function prefix(name, values) {
   return result;
 }
 
-const round = (value) => Math.round(value * 100) / 100;
 function median(values) {
   const sorted = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
   if (!sorted.length) return null;
@@ -278,11 +344,11 @@ function median(values) {
 
 // ---------------------------------------------------------------- main
 (async () => {
-  const configs = CONFIGS.filter((c) => c.id.includes(ONLY));
+  const configs = CONFIGS.filter((c) => ONLY.some((part) => c.id.includes(part)));
   const server = await serve();
   const origin = `http://127.0.0.1:${server.address().port}`;
 
-  const probe = await chromium.launch();
+  const probe = await launch(configs[0]);
   const info = await (await probe.newBrowserCDPSession()).send('SystemInfo.getInfo');
   const environment = {
     date: new Date().toISOString(),
@@ -307,12 +373,15 @@ function median(values) {
       process.stderr.write(`run ${run + 1}/${RUNS} ${config.id}\n`);
     }
   }
+  const layers = {};
+  for (const config of configs) layers[config.id] = await census(config, origin);
   server.close();
 
   const results = {};
   for (const config of configs) {
     const keys = Object.keys(raw[config.id][0]);
     results[config.id] = {
+      layers: layers[config.id],
       median: Object.fromEntries(keys.map((k) => [k, median(raw[config.id].map((r) => r[k]))])),
       runs: Object.fromEntries(keys.map((k) => [k, raw[config.id].map((r) => round(r[k]))])),
     };
@@ -323,8 +392,10 @@ function median(values) {
     protocol: { runs: RUNS, idleMs: IDLE_MS, viewports: VIEWPORTS, traceCategories: TRACE_CATEGORIES },
     results,
   };
-  // One line per metric array keeps the file small and diffable.
-  const json = JSON.stringify(document, null, 1).replace(/\[\n\s+([^\[\]{}]*?)\n\s+\]/g, (m, body) => '[' + body.replace(/\s*\n\s*/g, ' ') + ']');
+  // One line per array and per flat object keeps the file small and diffable.
+  const json = JSON.stringify(document, null, 1)
+    .replace(/\[\n\s+([^\[\]{}]*?)\n\s+\]/g, (m, body) => '[' + body.replace(/\s*\n\s*/g, ' ') + ']')
+    .replace(/\{\n\s+([^\[\]{}]*?)\n\s+\}/g, (m, body) => '{ ' + body.replace(/\s*\n\s*/g, ' ') + ' }');
   fs.writeFileSync(OUT, json + '\n');
   process.stderr.write(`wrote ${OUT}\n`);
 })().catch((error) => {

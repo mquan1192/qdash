@@ -8,7 +8,7 @@
      __NONCE__ is replaced by csp-check.cjs; as a static file the attribute is inert. -->
 <script nonce="__NONCE__">
 (function(){var q=new URLSearchParams(location.search),d=document.documentElement.dataset;
-d.sky=q.get('slot')||'noon';d.theme=q.get('theme')||'light'})();
+d.sky=q.get('slot')||'noon';d.theme=q.get('theme')||'light';d.clouds=q.get('clouds')||'gradient';d.bg=q.get('bg')||'layers'})();
 </script>
 <link rel="stylesheet" href="shared.css">
 <style nonce="__NONCE__">

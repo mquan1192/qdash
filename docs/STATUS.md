@@ -7,6 +7,7 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 ## Owner decisions needed
 - (non-blocking) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
 - (for the home operator, in the D0 report) The config file will be `/etc/qdash/qdash.toml` (RQ-02).
+- (for the home operator, in the D0 report) The CSP uses a script hash (RQ-06): Cloudflare features that inject scripts into HTML (JS detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation) must stay off for qhome.cloud, or qdash switches to the tested nonce variant.
 - (non-blocking, outside this repo) Feed jobs in the dashboard repo could also write plain `.json` with a schema number, and a check time in the Đu đỉnh file. qdash works without it (RQ-03). Recommendation: later, after R1.
 
 ## Tasks
@@ -15,8 +16,8 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 | T-001 | Create STATUS.md, plan D0 | T2 | Opus 5.5 | docs/STATUS.md | done | — |
 | T-002 | RQ-01 templates, RQ-02 config, RQ-10 i18n, RQ-13 fonts | T1 | Fable 5.2 high | docs/research/RQ-01.md, RQ-02.md, RQ-10.md, RQ-13.md | done | — |
 | T-003 | RQ-03 live data, RQ-08 health, RQ-12 routing | T1 | Fable 5.2 high | docs/research/RQ-03.md, RQ-08.md, RQ-12.md | done | — |
-| T-004 | RQ-04 sky drawing (measured), RQ-06 CSP | T1 | Fable 5.2 high | docs/research/RQ-04.md, RQ-06.md, docs/research/bench/ | in progress | — |
-| T-005 | ARCHITECTURE-D0.md from the RQ answers | T1 | Fable 5.2 high | docs/research/ARCHITECTURE-D0.md | ready after T-002..T-004 | — |
+| T-004 | RQ-04 sky drawing (measured), RQ-06 CSP | T1 | Fable 5.2 high | docs/research/RQ-04.md, RQ-06.md, docs/research/bench/ | done | — |
+| T-005 | ARCHITECTURE-D0.md from the RQ answers | T1 | Fable 5.2 high | docs/research/ARCHITECTURE-D0.md | in progress: subagent | — |
 | T-006 | Complete 02-CONTRACT from https://qhome.cloud/ | T2 | Opus 5.5 | docs/brief/02-CONTRACT.md | done (13 rows added, 7 made precise) | — |
 | T-007 | Shared mockup kit: content (vi/en), icons, fonts, demo contract | T2 | Opus 5.5 | docs/mockups/shared/, docs/mockups/README.md | done | — |
 | T-008 | Mockup H1 "Bầu trời nhà mình" | T2 | Opus 5.5 high | docs/mockups/h1/ | done (gate exit 0; rendered contrast 0 failures) | — |
