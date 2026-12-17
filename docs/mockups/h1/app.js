@@ -29,6 +29,8 @@
     t0: Date.parse(P.get("now") || C.now) || Date.parse(C.now),
     start: Date.now(),
     idle: false,
+    svc: P.get("svc") === "mixed" ? "mixed" : "up",
+    month: 0, // calendar offset from December 2026 (-1 … +1 in the mockup)
     usdSell: C.prices.usd.sell, usdChange: C.prices.usd.change,
   };
   if (!["ok", "loading", "stale", "error", "empty", "offline"].includes(S.state)) S.state = "ok";
@@ -43,7 +45,14 @@
   const L = {
     vi: {
       cal: "Lịch & mưa", good: "Hợp", bad: "Kỵ", truc: "Trực", dirs: "Hướng tốt", elem: "Ngũ hành", tomorrow: "Ngày mai",
-      legendGood: "Ngày hoàng đạo", legendEv: "Ngày lễ, sự kiện", mockMonth: "Bản mẫu chỉ có tháng 12/2026",
+      legendGood: "Ngày hoàng đạo", legendEv: "Ngày lễ, sự kiện", mockMonth: "Bản mẫu có từ tháng 11/2026 đến tháng 1/2027",
+      month: (m, y) => `Tháng ${m}, ${y}`, shortcuts: "AI & lối tắt", latestVideo: "Video mới nhất",
+      vsAdjust: "so với kỳ trước", freshRule: "Số liệu quá 30 phút được đánh dấu “Cũ”.", lastCheck: "Kiểm tra lần cuối",
+      tooOld: "quá cũ, chưa rõ trạng thái", unknown: "Chưa rõ", product: "Phần mềm",
+      legend: { up: "hoạt động", slow: "chậm", down: "ngừng", unknown: "chưa rõ" },
+      offlineRetry: "Thử kết nối lại", lost: "Có thể anh tìm:", release: "Ghi chú phát hành",
+      sub: { pass: "Két mật khẩu", files: "Tệp & chia sẻ", photos: "Album gia đình", music: "Thư viện nhạc", films: "Phim tại nhà", plans: "Việc & sự kiện", astro: "Chọn ngày tốt", stocks: "Báo cáo ngày", law: "Tra cứu luật" },
+      name: {},
       home: "Về trang chủ", tvNote: "Chỗ của dải giá TradingView · số minh họa", windyNote: "Bản đồ mưa Windy (ECMWF)",
       refreshed: "Đã làm mới dữ liệu", hourly: "Khả năng mưa theo giờ", resp: "Phản hồi", ms: "{n} ms",
       lunarYear: "Năm âm lịch", source: "Nguồn", countdownTo: "Đếm ngược", close: "Đóng", status: "Trạng thái",
@@ -51,9 +60,7 @@
         today: "Giờ, ngày dương và âm, can chi, ngày tốt xấu từ QMystic, thời tiết TP.HCM lúc này và ngày lễ sắp tới.",
         prices: "Tỷ giá USD, vàng miếng SJC và xăng E10 RON 95-V. Mỗi dòng ghi nguồn; tăng giảm so với đầu ngày, xăng so với kỳ điều chỉnh trước.",
         world: "Vàng, dầu thô, chỉ số USD và Bitcoin từ TradingView. Bản mẫu dùng số minh họa.",
-        ai: "Lối tắt tới các trợ lý AI: ChatGPT, Gemini, Copilot, Claude, Grok.",
-        brokers: "Mở nhanh bảng giá và đặt lệnh của các công ty chứng khoán.",
-        dudinh: "Kênh YouTube Đu đỉnh: video mới nhất và số ngày từ lúc đăng. Chấm sáng một lần khi có video mới.",
+        shortcuts: "Trợ lý AI (ChatGPT, Gemini, Copilot, Claude, Grok), bảng giá của các công ty chứng khoán và kênh YouTube Đu đỉnh với tuổi của video mới nhất.",
         calendar: "Lịch tháng với ngày âm dưới mỗi ngày dương; chấm vàng là ngày hoàng đạo. Chi tiết ngày lấy từ QMystic.",
         rain: "Dự báo mưa TP.HCM: tóm tắt 6 giờ tới, ba ngày và từng khung giờ; bản đồ Windy mô hình ECMWF.",
         newsDom: "Tin mới từ VnExpress, cập nhật mỗi 15 phút.",
@@ -62,7 +69,14 @@
     },
     en: {
       cal: "Calendar & rain", good: "Good for", bad: "Avoid", truc: "Day officer", dirs: "Good directions", elem: "Element", tomorrow: "Tomorrow",
-      legendGood: "Auspicious day", legendEv: "Holiday or event", mockMonth: "The mockup only has December 2026",
+      legendGood: "Auspicious day", legendEv: "Holiday or event", mockMonth: "The mockup has November 2026 to January 2027",
+      month: (m, y) => new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }), shortcuts: "AI & shortcuts", latestVideo: "Latest video",
+      vsAdjust: "since the last adjustment", freshRule: "Figures older than 30 minutes are marked “Stale”.", lastCheck: "Last check",
+      tooOld: "too old to tell", unknown: "Unknown", product: "Software",
+      legend: { up: "up", slow: "slow", down: "down", unknown: "unknown" },
+      offlineRetry: "Reconnect", lost: "Maybe you were looking for:", release: "Release notes",
+      sub: { pass: "Password vault", files: "Files & sharing", photos: "Family albums", music: "Music library", films: "Home cinema", plans: "Tasks & events", astro: "Choosing days", stocks: "Daily report", law: "Law search" },
+      name: { law: "VN law" },
       home: "Back home", tvNote: "TradingView ticker goes here · sample values", windyNote: "Windy rain map (ECMWF)",
       refreshed: "Data refreshed", hourly: "Chance of rain by hour", resp: "Response", ms: "{n} ms",
       lunarYear: "Lunar year", source: "Source", countdownTo: "Countdown", close: "Close", status: "Status",
@@ -70,9 +84,7 @@
         today: "Time, solar and lunar date, can chi, good and bad days from QMystic, Ho Chi Minh City weather now and the next holidays.",
         prices: "USD rate, SJC gold bar and E10 RON 95-V petrol. Each line names its source; change since this morning, petrol since the last adjustment.",
         world: "Gold, crude oil, the USD index and Bitcoin from TradingView. The mockup shows sample values.",
-        ai: "Shortcuts to AI assistants: ChatGPT, Gemini, Copilot, Claude, Grok.",
-        brokers: "Quick links to the brokers' trading boards.",
-        dudinh: "The Đu đỉnh YouTube channel: latest video and its age. The dot pulses once when a new video appears.",
+        shortcuts: "AI assistants (ChatGPT, Gemini, Copilot, Claude, Grok), the brokers' trading boards and the Đu đỉnh YouTube channel with the age of its latest video.",
         calendar: "Month view with the lunar day under each solar day; a gold dot marks an auspicious day. Day details come from QMystic.",
         rain: "Rain forecast for Ho Chi Minh City: next 6 hours, three days and by hour; Windy map with the ECMWF model.",
         newsDom: "Latest headlines from VnExpress, refreshed every 15 minutes.",
@@ -111,11 +123,10 @@
     news: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
     home: '<path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/><path d="M10 19v-5h4v5"/>',
     cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>',
-    alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.2"/>',
     empty: '<rect x="4" y="6" width="16" height="12" rx="2.5"/><path d="M8 12h8" stroke-dasharray="2 2.5"/>',
     offline: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M9 16a4.5 4.5 0 0 1 6 0M12 19.5v.1M3 3l18 18"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
-    star: '<path d="M12 3.5l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 15.9l-5 2.8 1.2-5.6L4 9.3l5.6-.6z"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 16.6v.2"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
   };
   const ic = (n, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -209,7 +220,7 @@
       d += `M${bx - bw} ${H}L${bx - bw * 0.55} ${H - bh}h${bw * 1.1}L${bx + bw} ${H}Z`;
       d += `M${bx - bw * 1.25} ${H - bh * 0.7}h${bw * 0.9}v${5 * sc}h${-bw * 0.9}Z`; // helipad
       const star = `<g transform="translate(${lx} ${H - lh - 7 * sc})"><circle r="${9 * sc}" fill="#ffd56a" opacity=".22"/><path d="M0 ${-5 * sc}L${1.3 * sc} ${-1.3 * sc}L${5 * sc} 0L${1.3 * sc} ${1.3 * sc}L0 ${5 * sc}L${-1.3 * sc} ${1.3 * sc}L${-5 * sc} 0L${-1.3 * sc} ${-1.3 * sc}Z" fill="#ffd56a"/></g>`;
-      return `<path class="city-near" d="${d}"/>${wins}${star}`;
+      return `<path class="city-near" d="${d}"/><g class="wins">${wins}</g>${star}`;
     }
     return `<path class="city-far" d="${d}"/>`;
   }
@@ -274,18 +285,40 @@
 
   /* ---------- render ---------- */
   const svcName = (id) => T().services.items[id];
+  const tileName = (id) => LL().name[id] || svcName(id)[0];
+
+  /* ---------- service status (svc=mixed: Ảnh slow 820 ms, Phim down, Nhạc unknown) ---------- */
+  const MIXED = { photos: { s: "slow", ms: 820 }, films: { s: "down", last: "17:11" }, music: { s: "unknown", last: "15:04" } };
+  const svcStat = (s) => (S.svc === "mixed" && MIXED[s.id]) || { s: "up", ms: s.ms };
+  const statLabel = (st) => (st === "unknown" ? LL().unknown : T().services[st]);
+  // Status is shape + colour: up = disc, slow = diamond, down = square with a cross, unknown = dashed ring.
+  const SHAPE = {
+    up: '<circle cx="6" cy="6" r="5" class="sh-up"/>',
+    slow: '<path d="M6 .5 11.5 6 6 11.5.5 6z" class="sh-slow"/>',
+    down: '<rect x=".8" y=".8" width="10.4" height="10.4" rx="2.6" class="sh-down"/><path d="m4.1 4.1 3.8 3.8m0-3.8L4.1 7.9" class="sh-x"/>',
+    unknown: '<circle cx="6" cy="6" r="4.3" class="sh-unk"/>',
+  };
+  const shape = (st) => `<svg class="sh" viewBox="0 0 12 12" aria-hidden="true">${SHAPE[st]}</svg>`;
+  function svcSummary() {
+    const n = { up: 0, slow: 0, down: 0, unknown: 0 };
+    C.services.forEach((s) => n[svcStat(s).s]++);
+    const worst = ["down", "unknown", "slow", "up"].find((k) => n[k]);
+    return { n, running: n.up + n.slow, all: C.services.length, worst };
+  }
   const host = (u) => u.replace(/^https?:\/\//, "").replace(/\/$/, "");
   function aboutBtn(key, label) { return `<button class="about" type="button" data-about="${key}" aria-expanded="false" aria-label="${esc(tt(T().controls.about, { x: label }))}">${ic("info")}</button>`; }
 
   function renderTopbar() {
-    const t = T(), n = C.services.length;
-    const sum = tt(t.services.summary, { up: n, all: n });
-    const list = C.services.map((s) => `${svcName(s.id)[0]}: ${t.services.up}`).join(", ");
+    const t = T(), v = svcSummary();
+    const sum = tt(t.services.summary, { up: v.running, all: v.all });
+    const list = C.services.map((s) => `${svcName(s.id)[0]}: ${statLabel(svcStat(s).s)}`).join(", ");
+    // The jump bar sits between the brand and the chips in the DOM so focus follows the screen (fixed position, z by .hero).
     $("#topbar").innerHTML = `
       <a class="brand" href="#top" aria-label="QHome"><img src="${Q.brandBase}qn-mark-small.svg" alt="" width="36" height="36"><span>${t.brand}</span></a>
+      <nav class="jump lg" id="jump"></nav>
       <div class="topbar__end">
         <button class="chip chip--search press" type="button" data-act="palette" aria-label="${esc(t.controls.searchHint)}" aria-keyshortcuts="Control+K Meta+K">${ic("search")}<span>${t.controls.search}</span><kbd>Ctrl K</kbd></button>
-        <a class="chip press" href="#apps" data-act="svc" aria-label="${esc(sum + ". " + list)}"><i class="sdot"></i><span class="long">${sum}</span><span class="short num">${n}/${n}</span></a>
+        <a class="chip press" href="#apps" data-act="svc" data-s="${v.worst}" aria-label="${esc(sum + ". " + list)}">${shape(v.worst)}<span class="long">${sum}</span><span class="short">${v.running}/${v.all}</span></a>
         <button class="chip chip--icon press" type="button" data-act="lang" aria-label="${esc(t.controls.lang)}" lang="${S.lang === "vi" ? "en" : "vi"}"><span style="font-weight:600;font-size:13px">${t.controls.langCode}</span></button>
       </div>`;
   }
@@ -312,9 +345,10 @@
         <div>
           <p class="clock num" aria-live="off"><time id="clock"></time><span class="sec" id="sec"></span></p>
           <p class="date">${t.dateLong}</p>
-          <p class="lunar">${td.lunar} <span class="dim">· ${td.year}</span></p>
-          <p class="canchi">${td.canchi}</p>
-          <div class="badges"><span class="badge badge--good">${ic("star")}${td.dayKind}</span><span class="badge">${esc(td.truc.split(":")[0])}</span></div>
+          <div class="lunarrow">
+            <p class="seal" title="${esc(td.dayKind)}"><span>${td.dayKind.replace(" ", "</span> <span>")}</span></p>
+            <div class="lunarrow__txt"><p class="lunar">${td.lunar}</p><p class="canchi">${td.canchi}</p><p class="truc">${esc(td.truc.split(":")[0])}</p></div>
+          </div>
         </div>
         <div class="wx">
           <div class="wx__now">${weatherGlyph(night)}<div><div class="wx__t num">${W.tempC}°</div><div class="wx__sky">${w.sky} · ${w.city}</div></div></div>
@@ -331,21 +365,25 @@
     tickClock();
   }
 
+  // bé Mây, drawn for this mockup. mood "lost" (404): eyes to the side, a small worried mouth.
+  function mayCloud(mood) {
+    const lost = mood === "lost", ex = lost ? -2.2 : 0;
+    return `<svg viewBox="0 0 76 60" aria-hidden="true">
+      <path d="M16 52h42a13 13 0 0 0 2-25.8A18 18 0 0 0 25.6 22 14.5 14.5 0 0 0 16 52z" fill="#fff"/>
+      <path d="M16 52h42a13 13 0 0 0 12.6-9.8C67 45 63 46.5 58 46.5H16A14.4 14.4 0 0 1 2.4 37 14.5 14.5 0 0 0 16 52z" fill="#dbe5f3"/>
+      <circle cx="${31 + ex}" cy="37" r="2.6" fill="#1d2433"/><circle cx="${45 + ex}" cy="37" r="2.6" fill="#1d2433"/>
+      <circle cx="${31.8 + ex}" cy="36.1" r=".8" fill="#fff"/><circle cx="${45.8 + ex}" cy="36.1" r=".8" fill="#fff"/>
+      <ellipse cx="25" cy="42" rx="3.4" ry="2" fill="#ffb3b3" opacity=".75"/><ellipse cx="51" cy="42" rx="3.4" ry="2" fill="#ffb3b3" opacity=".75"/>
+      <path d="${lost ? "M35.5 44q2.5-2 5 0" : "M35 42.5q3 2.6 6 0"}" stroke="#1d2433" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <g transform="rotate(-14 40 18)"><path d="M26 22c2-9 9-15 18-14 6 .6 10 4 12 9l-4 3c-2-3-4-5-8-5" fill="#d23a2f"/><rect x="24" y="19" width="30" height="7" rx="3.5" fill="#fff6ee"/><circle cx="54" cy="21" r="4" fill="#fff6ee"/></g>
+    </svg>`;
+  }
   function renderMay() {
     const t = T(), seen = get("h1-may-hint") === "seen";
+    // Anchored to the Today card: the cloud sits on its top edge, the hint points at the cloud from the left.
     $("#may").innerHTML = `
-      <div class="may__hint" id="mayhint" role="status" ${seen ? "hidden" : ""}>${t.may.hint}<button class="may__x" type="button" data-act="may-x" aria-label="${esc(LL().close)}">${ic("x")}</button></div>
-      <button class="may__btn press" type="button" data-act="may-hi" aria-label="${esc(t.controls.may)}">
-        <svg viewBox="0 0 76 60" aria-hidden="true">
-          <path d="M16 52h42a13 13 0 0 0 2-25.8A18 18 0 0 0 25.6 22 14.5 14.5 0 0 0 16 52z" fill="#fff"/>
-          <path d="M16 52h42a13 13 0 0 0 12.6-9.8C67 45 63 46.5 58 46.5H16A14.4 14.4 0 0 1 2.4 37 14.5 14.5 0 0 0 16 52z" fill="#dbe5f3"/>
-          <circle cx="31" cy="37" r="2.6" fill="#1d2433"/><circle cx="45" cy="37" r="2.6" fill="#1d2433"/>
-          <circle cx="31.8" cy="36.1" r=".8" fill="#fff"/><circle cx="45.8" cy="36.1" r=".8" fill="#fff"/>
-          <ellipse cx="25" cy="42" rx="3.4" ry="2" fill="#ffb3b3" opacity=".75"/><ellipse cx="51" cy="42" rx="3.4" ry="2" fill="#ffb3b3" opacity=".75"/>
-          <path d="M35 42.5q3 2.6 6 0" stroke="#1d2433" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-          <g transform="rotate(-14 40 18)"><path d="M26 22c2-9 9-15 18-14 6 .6 10 4 12 9l-4 3c-2-3-4-5-8-5" fill="#d23a2f"/><rect x="24" y="19" width="30" height="7" rx="3.5" fill="#fff6ee"/><circle cx="54" cy="21" r="4" fill="#fff6ee"/></g>
-        </svg>
-      </button>`;
+      <div class="may__hint" id="mayhint" role="status" ${seen ? "hidden" : ""}><span class="prose">${t.may.hint}</span><button class="may__x" type="button" data-act="may-x" aria-label="${esc(LL().close)}">${ic("x")}</button></div>
+      <button class="may__btn press" type="button" data-act="may-hi" aria-label="${esc(t.controls.may)}">${mayCloud()}</button>`;
   }
 
   function renderJump() {
@@ -377,108 +415,137 @@
       ${b("refresh", "refresh", c.refresh)}
       ${b("top", "up", c.top)}
       ${b("donate", "beer", c.donate, null, 'aria-haspopup="dialog" aria-controls="donate"')}`;
-    $("#thememenu").innerHTML = ["light", "dark", "auto"].map((k) => `<button type="button" role="menuitemradio" data-act="theme" data-v="${k}" aria-checked="${S.themePref === k}">${ic(k === "light" ? "sun" : k === "dark" ? "moon" : "auto")}${k === "auto" ? c.autoHint : c[k]}</button>`).join("");
+    $("#thememenu").innerHTML = ["light", "dark", "auto"].map((k) => `<button type="button" role="menuitemradio" data-act="theme" data-v="${k}" aria-checked="${S.themePref === k}">${ic(k === "light" ? "sun" : k === "dark" ? "moon" : "auto")}${k === "auto" ? c.autoHint : c[k]}${ic("check", "ico ck")}</button>`).join("");
     $("#thememenu").setAttribute("aria-label", c.theme);
   }
 
+  // Collapsed groups are remembered like theme and effects (S4).
+  const collapsed = () => { try { return JSON.parse(get("h1-groups") || "[]"); } catch (e) { return []; } };
   function groupHead(id, title, meta = "") {
-    return `<div class="group__head"><h2><button class="group__toggle" type="button" aria-expanded="true" aria-controls="${id}-body">${ic("chevd")}<span>${title}</span></button></h2>${meta}</div>`;
+    const open = !collapsed().includes(id);
+    return `<div class="group__head"><h2><button class="group__toggle" type="button" aria-expanded="${open}" aria-controls="${id}-body">${ic("chevd")}<span>${title}</span></button></h2><span class="group__rule" aria-hidden="true"></span>${meta}</div>`;
   }
 
   function appCard(s, i) {
-    const t = T(), [name, sub] = svcName(s.id), st = "up";
+    const t = T(), [name, sub] = svcName(s.id), v = svcStat(s), st = v.s;
     const full = /bitwarden|chung-khoan|standin/.test(s.icon);
-    return `<li class="card app press" ${i === 0 ? 'data-demo="press"' : ""} style="--app:${s.color}">
-      <a class="app__link" href="${s.url}" target="_blank" rel="noopener">
+    // One line under the name: what the app is when it is up, what is wrong when it is not (product name lives in the about popover).
+    const line = st === "up" ? `<span class="app__sub">${LL().sub[s.id]}</span>`
+      : `<span class="app__st">${statLabel(st)}${st === "slow" ? ` · <span class="num">${tt(LL().ms, { n: v.ms })}</span>` : ""}</span>`;
+    return `<li class="card app press" data-s="${st}" ${i === 0 ? 'data-demo="press"' : ""} style="--app:${s.color}">
+      <a class="app__link" href="${s.url}" target="_blank" rel="noopener" title="${esc(name + " · " + sub)}">
         <span class="app__icon"><img class="${full ? "full" : ""}" src="${Q.iconBase}${s.icon}" alt="" width="40" height="40" loading="lazy" decoding="async">
-          <span class="stat" data-s="${st}" title="${esc(t.services[st])}"><i></i></span></span>
-        <span class="app__name">${name}</span><span class="app__sub">${sub}</span>
-        <span class="sr">, ${t.services[st]}</span>
+          <span class="stat" data-s="${st}">${shape(st)}</span></span>
+        <span class="app__name">${tileName(s.id)}</span>${line}
+        ${st === "up" ? `<span class="sr">, ${t.services.up}</span>` : ""}
       </a>${aboutBtn("app:" + s.id, name)}</li>`;
   }
+  function svcLegend() {
+    const v = svcSummary(), L2 = LL();
+    return `<span class="group__meta svc-legend" aria-label="${esc(tt(T().services.summary, { up: v.running, all: v.all }))}">` +
+      ["up", "slow", "down", "unknown"].filter((k) => v.n[k]).map((k) => `<span data-s="${k}">${shape(k)}<span class="num">${v.n[k]}</span> ${L2.legend[k]}</span>`).join("") + "</span>";
+  }
 
+  // Price rows share one grid (subgrid) so the columns line up; text sits in .sk spans so the loading
+  // skeleton paints bars on the real line boxes and the card keeps its exact height (B2).
   function priceRows() {
-    const t = T(), pr = t.prices, c = C.prices;
-    const chg = (v, digits, unitNote) => {
-      if (!v) return `<span class="pchg flat sk">${pr.unchanged}</span>`;
-      const up = v > 0, tri = up ? '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 9 8H1z"/></svg>' : '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 8.5 1 2h8z"/></svg>';
-      return `<span class="pchg ${up ? "up" : "down"} sk" title="${esc(unitNote)}">${tri}<span class="num" data-chg>${up ? "+" : "−"}${fmt(Math.abs(v), digits)}</span><span class="sr"> ${esc(unitNote)}</span></span>`;
+    const t = T(), pr = t.prices, c = C.prices, L2 = LL();
+    const sk = (x) => `<span class="sk">${x}</span>`;
+    const tri = (up) => `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="${up ? "M5 1.5 9 8H1z" : "M5 8.5 1 2h8z"}"/></svg>`;
+    const chg = (v, digits, words, id = "") => {
+      const pill = !v ? `<span class="pchg flat">${sk(pr.unchanged)}</span>`
+        : `<span class="pchg ${v > 0 ? "up" : "down"}" ${id ? `id="${id}"` : ""}><span class="sk">${tri(v > 0)}<span class="num" data-chg>${v > 0 ? "+" : "−"}${fmt(Math.abs(v), digits)}</span></span></span>`;
+      return `<div class="pchgw">${pill}<small>${sk(words)}</small></div>`;
     };
-    const row = (cls, abbr, name, note, href, buy, sell, change) => `
+    const row = (cls, abbr, name, note, href, buy, sell, change) => {
+      const [src, ...unit] = note.split(" · ");
+      return `
       <div class="prow">
-        <div class="pname"><span class="pi pi--${cls}" aria-hidden="true">${abbr}</span><span><b class="sk">${name}</b><a href="${href}" target="_blank" rel="noopener" class="sk">${note}</a></span></div>
-        <div class="pval pval--buy num sk ${buy == null ? "pval--muted" : ""}"><span class="sr">${pr.buy} </span>${buy == null ? "—" : buy}</div>
-        <div class="pval num sk"><span class="sr">${pr.sell} </span>${sell}</div>
+        <span class="pi pi--${cls}" aria-hidden="true">${abbr}</span>
+        <div class="pname"><b>${sk(name)}</b><a href="${href}" target="_blank" rel="noopener">${sk(src)}</a><span class="punit">${sk(unit.join(" · "))}</span></div>
+        <div class="pval pval--buy num ${buy == null ? "pval--muted" : ""}"><span class="sr">${pr.buy} </span>${sk(buy == null ? "—" : buy)}</div>
+        <div class="pval pval--sell num"><span class="sr">${pr.sell} </span>${sk(sell)}</div>
         ${change}
       </div>`;
+    };
     const usdSell = `<span data-demo="number" id="usd-sell">${fmt(S.usdSell)}</span>`;
-    return `<div class="prow prow__hd" aria-hidden="true"><span></span><span class="buy">${pr.buy}</span><span>${pr.sell}</span><span></span></div>` +
-      row("usd", "$", pr.usd, pr.usdNote, C.links.usdSrc, fmt(c.usd.buy), usdSell, chg(S.usdChange, 0, pr.vsStart).replace('<span class="pchg', '<span id="usd-chg" class="pchg')) +
+    return `<div class="prow prow__hd" aria-hidden="true"><span></span><span></span><span class="buy">${pr.buy}</span><span>${pr.sell}</span><span></span></div>` +
+      row("usd", "$", pr.usd, pr.usdNote, C.links.usdSrc, fmt(c.usd.buy), usdSell, chg(S.usdChange, 0, pr.vsStart, "usd-chg")) +
       row("sjc", "SJC", pr.sjc, pr.sjcNote, C.links.sjcSrc, fmt(c.sjc.buy, 1), fmt(c.sjc.sell, 1), chg(c.sjc.change, 1, pr.vsStart)) +
-      row("petrol", "E10", pr.petrol, tt(pr.petrolNote, { d: c.petrol.since }), C.links.petrolSrc, null, fmt(c.petrol.sell), chg(c.petrol.change, 0, tt(pr.petrolNote, { d: c.petrol.since })));
+      row("petrol", "E10", pr.petrol, tt(pr.petrolNote, { d: c.petrol.since }), C.links.petrolSrc, null, fmt(c.petrol.sell), chg(c.petrol.change, 0, L2.vsAdjust));
+  }
+
+  /* ---------- month grid (Nov 2026 … Jan 2027; lunar months start 10/10, 9/11, 9/12/2026, 8/1 and 6/2/2027) ---------- */
+  const LUNAR_STARTS = [[Date.UTC(2026, 9, 10), 9], [Date.UTC(2026, 10, 9), 10], [Date.UTC(2026, 11, 9), 11], [Date.UTC(2027, 0, 8), 12], [Date.UTC(2027, 1, 6), 1]];
+  function monthGrid(off) {
+    if (!off) return C.calendar.grid;
+    const y = 2026 + (off > 0 ? 1 : 0), m = off > 0 ? 1 : 11, first = Date.UTC(y, m - 1, 1), start = first - new Date(first).getUTCDay() * 864e5;
+    return Array.from({ length: 42 }, (_, i) => {
+      const t = start + i * 864e5, dt = new Date(t), d = dt.getUTCDate(), mm = dt.getUTCMonth() + 1;
+      const [s0, lm] = LUNAR_STARTS.filter(([a]) => a <= t).pop(), ld = Math.round((t - s0) / 864e5) + 1;
+      return { y: dt.getUTCFullYear(), m: mm, d, lunar: ld === 1 ? `1/${lm}` : String(ld), inMonth: mm === m, today: false, goodDay: false };
+    });
+  }
+  function renderMonth() {
+    const t = T(), L2 = LL(), off = S.month, grid = monthGrid(off);
+    const evDays = { "12-25": 1, "1-1": 1, "2-6": 1 };
+    const wd = t.weekdaysShort.map((d) => `<div class="wd" aria-hidden="true">${d}</div>`).join("");
+    const days = grid.map((d, i) => {
+      const cls = ["day", d.inMonth ? "" : "out", d.today ? "is-today" : "", d.goodDay ? "good" : "", evDays[d.m + "-" + d.d] ? "ev" : "", i % 7 === 0 ? "sun" : ""].join(" ");
+      const lab = `${d.d}/${d.m}, ${S.lang === "vi" ? "âm" : "lunar"} ${d.lunar}${d.goodDay ? ", " + L2.legendGood : ""}`;
+      return `<div class="${cls}" role="gridcell" aria-label="${esc(lab)}" ${d.today ? 'aria-current="date"' : ""}><span class="s" aria-hidden="true">${d.d}</span><span class="l ${d.lunar.includes("/") ? "m1" : ""}" aria-hidden="true">${d.lunar}</span></div>`;
+    });
+    const rows = []; for (let r = 0; r < 6; r++) rows.push(`<div role="row" style="display:contents">${days.slice(r * 7, r * 7 + 7).join("")}</div>`);
+    $("#cal-h").textContent = off ? L2.month(off > 0 ? 1 : 11, off > 0 ? 2027 : 2026) : t.monthTitle;
+    $("#month").innerHTML = `<div role="row" style="display:contents">${wd}</div>${rows.join("")}`;
   }
 
   function renderMain() {
     const t = T(), c = C, L2 = LL(), g = t.groups;
     const apps = c.services.map(appCard).join("");
     const tick = c.ticker.map((k) => `<li><b>${t.ticker.names[k.sym]}</b><div class="v num">${fmt(k.v, k.v > 1000 ? 0 : 2)}</div><div class="c num ${k.ch >= 0 ? "up" : "down"}">${k.ch >= 0 ? "+" : "−"}${fmt(Math.abs(k.ch), 2)}%</div></li>`).join("");
-    const linkTiles = (arr) => arr.map((a) => `<a class="tile press" href="${a.url}" target="_blank" rel="noopener"><img src="${Q.iconBase}${a.icon}" alt="" width="34" height="34" loading="lazy" class="${/openai|grok/.test(a.icon) ? "invert-dark" : ""}">${a.name}</a>`).join("");
-    const wd = t.weekdaysShort.map((d) => `<div class="wd" aria-hidden="true">${d}</div>`).join("");
-    const evDays = { "12-25": 1, "1-1": 1 };
-    const days = c.calendar.grid.map((d, i) => {
-      const cls = ["day", d.inMonth ? "" : "out", d.today ? "is-today" : "", d.goodDay ? "good" : "", evDays[d.m + "-" + d.d] ? "ev" : "", i % 7 === 0 ? "sun" : ""].join(" ");
-      const lab = `${d.d}/${d.m}, ${S.lang === "vi" ? "âm" : "lunar"} ${d.lunar}${d.goodDay ? ", " + L2.legendGood : ""}`;
-      return `<div class="${cls}" role="gridcell" aria-label="${esc(lab)}" ${d.today ? 'aria-current="date"' : ""}><span class="s num" aria-hidden="true">${d.d}</span><span class="l num ${d.lunar.includes("/") ? "m1" : ""}" aria-hidden="true">${d.lunar}</span></div>`;
-    });
-    const rows = []; for (let r = 0; r < 6; r++) rows.push(`<div role="row" style="display:contents">${days.slice(r * 7, r * 7 + 7).join("")}</div>`);
+    const linkTiles = (arr) => arr.map((a) => `<a class="tile press" href="${a.url}" target="_blank" rel="noopener"><img src="${Q.iconBase}${a.icon}" alt="" width="26" height="26" loading="lazy" class="${/openai|grok/.test(a.icon) ? "invert-dark" : ""}"><span>${a.name}</span></a>`).join("");
     const td = t.today, w = t.weather;
-    const rdays = c.weather.days.map((d, i) => `<li><b>${w.days[i]}</b><span class="t num">${d.hi}° / ${d.lo}°</span><br><span class="p num">${tt(w.rainPct, { p: d.rain })}</span></li>`).join("");
-    const bars = c.weather.hourly.map((h) => `<li><span class="num">${h.p}%</span><span class="bt"><i style="--p:${Math.max(0.06, h.p / 40)}"></i></span><span class="num">${h.h}</span></li>`).join("");
-    const news = (items) => items.map((h, i) => `<li><a href="${i % 2 ? c.links.vnexpress : c.links.vnexpress}" target="_blank" rel="noopener"><span class="num">${pad(i + 1)}</span><span>${esc(h)}</span></a></li>`).join("");
-    const pr = t.prices, st = t.states;
+    const rdays = c.weather.days.map((d, i) => `<li><b>${w.days[i]}</b><span class="t">${d.hi}° / ${d.lo}°</span><br><span class="p">${tt(w.rainPct, { p: d.rain })}</span></li>`).join("");
+    const bars = c.weather.hourly.map((h) => `<li><span>${h.p}%</span><span class="bt"><i style="--p:${Math.max(0.06, h.p / 40)}"></i></span><span>${h.h}</span></li>`).join("");
+    const news = (items, href) => items.map((h, i) => `<li><a href="${href}" target="_blank" rel="noopener"><span>${pad(i + 1)}</span><span class="prose">${esc(h)}</span></a></li>`).join("");
+    const pr = t.prices;
     $("#main").innerHTML = `
     <section class="group wrap" id="apps" aria-labelledby="apps-h">
-      ${groupHead("apps", `<span id="apps-h">${g.apps}</span>`, `<span class="group__meta">${tt(t.services.summary, { up: 9, all: 9 })}</span>`)}
+      ${groupHead("apps", `<span id="apps-h">${g.apps}</span>`, svcLegend())}
       <ul class="apps" id="apps-body">${apps}</ul>
     </section>
 
     <section class="group wrap" id="markets" aria-labelledby="mkt-h">
       ${groupHead("markets", `<span id="mkt-h">${g.markets}</span>`)}
-      <div id="markets-body">
-        <div class="mkt">
-          <article class="card prices" data-demo="price-card" aria-labelledby="pr-h" aria-busy="false">
-            <div class="card__head"><h3 id="pr-h">${pr.title}</h3>
-              <span class="stale-badge" id="stale" hidden>${ic("alert")}${tt(st.staleAge, { n: 12 })}</span>
-              ${aboutBtn("prices", pr.title)}</div>
-            <div class="pbody">
-              <div id="prows">${priceRows()}</div>
-              <div class="pstate" id="pstate" hidden></div>
-            </div>
-            <div class="card__foot"><span class="live" id="live"><i aria-hidden="true"></i><span class="num" id="upd">${tt(pr.updated, { t: c.prices.updated })}</span></span><span class="sr" id="pr-live" aria-live="polite"></span></div>
-          </article>
-          <div class="mkt__side">
-            <article class="card" aria-labelledby="w-h">
-              <div class="card__head"><h3 id="w-h">${t.ticker.title}</h3><span class="meta">${t.ticker.note}</span>${aboutBtn("world", t.ticker.title)}</div>
-              <ul class="tick">${tick}</ul>
-              <p class="ph-note">${L2.tvNote}</p>
-              <div class="card__foot"><a class="lnk" href="${c.links.tradingview}" target="_blank" rel="noopener">${t.ticker.open}${ic("ext")}</a></div>
-            </article>
-            <article class="card" aria-labelledby="dd-h">
-              <div class="card__head"><h3 id="dd-h">${t.duDinh.title}</h3>${aboutBtn("dudinh", t.duDinh.title)}</div>
-              <a class="dd press" href="${c.duDinh.url}" target="_blank" rel="noopener"><img src="${Q.iconBase}youtube.svg" alt="" width="44" height="32"><span><b>YouTube · ${t.duDinh.title}</b><span class="num">${tt(t.duDinh.latest, { n: c.duDinh.daysAgo })}</span></span></a>
-            </article>
+      <div class="mkt" id="markets-body">
+        <article class="card prices" data-demo="price-card" aria-labelledby="pr-h" aria-busy="false">
+          <div class="card__head"><h3 id="pr-h">${pr.title}</h3>
+            <span class="sbadge" id="pbadge" hidden></span>
+            ${aboutBtn("prices", pr.title)}</div>
+          <div class="pbody">
+            <div class="pgrid" id="prows">${priceRows()}</div>
+            <div class="pstate" id="pstate" hidden></div>
           </div>
-        </div>
-        <div class="mkt__bottom">
-          <article class="card" id="ai" aria-labelledby="ai-h">
-            <div class="card__head"><h3 id="ai-h">${t.ai.title}</h3>${aboutBtn("ai", t.ai.title)}</div>
-            <div class="tiles">${linkTiles(c.ai)}</div>
-          </article>
-          <article class="card" aria-labelledby="br-h">
-            <div class="card__head"><h3 id="br-h">${t.brokers.title}</h3>${aboutBtn("brokers", t.brokers.title)}</div>
-            <div class="tiles">${linkTiles(c.brokers)}</div>
-          </article>
-        </div>
+          <div class="card__foot"><span class="live" id="live"><i aria-hidden="true"></i><span id="upd"></span></span><span class="sr" id="pr-live" aria-live="polite"></span></div>
+        </article>
+        <article class="card world" aria-labelledby="w-h">
+          <div class="card__head"><h3 id="w-h">${t.ticker.title}</h3><span class="meta">${t.ticker.note}</span>${aboutBtn("world", t.ticker.title)}</div>
+          <ul class="tick">${tick}</ul>
+          <p class="ph-note">${L2.tvNote}</p>
+          <div class="card__foot"><a class="lnk" href="${c.links.tradingview}" target="_blank" rel="noopener">${t.ticker.open}${ic("ext")}</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="group wrap" id="ai" aria-labelledby="ai-h">
+      ${groupHead("ai", `<span id="ai-h">${L2.shortcuts}</span>`)}
+      <div class="card shortcuts" id="ai-body">
+        <div class="sc"><h3 class="sc__h">${t.ai.title}</h3><div class="sc__tiles">${linkTiles(c.ai)}</div></div>
+        <div class="sc"><h3 class="sc__h">${t.brokers.title}</h3><div class="sc__tiles">${linkTiles(c.brokers)}</div></div>
+        <div class="sc sc--dd"><h3 class="sc__h">${t.duDinh.title}</h3>
+          <a class="tile tile--dd press" href="${c.duDinh.url}" target="_blank" rel="noopener"><img src="${Q.iconBase}youtube.svg" alt="" width="30" height="22"><span><b>${L2.latestVideo}</b><span>${tt(t.duDinh.latest, { n: c.duDinh.daysAgo }).split(" · ").pop()}</span></span></a></div>
+        ${aboutBtn("shortcuts", L2.shortcuts)}
       </div>
     </section>
 
@@ -487,9 +554,9 @@
       <div class="calrow" id="overview-body">
         <article class="card" aria-labelledby="cal-h">
           <div class="card__head"><h3 id="cal-h">${t.monthTitle}</h3>
-            <div class="cal__nav"><button class="icobtn" type="button" data-act="month" aria-label="${esc(td.prevMonth)}">${ic("chevl")}</button><button class="pill press" type="button" data-act="month">${td.todayBtn}</button><button class="icobtn" type="button" data-act="month" aria-label="${esc(td.nextMonth)}">${ic("chev")}</button></div>
+            <div class="cal__nav"><button class="icobtn" type="button" data-act="month" data-d="-1" aria-label="${esc(td.prevMonth)}">${ic("chevl")}</button><button class="pill press" type="button" data-act="month" data-d="0">${td.todayBtn}</button><button class="icobtn" type="button" data-act="month" data-d="1" aria-label="${esc(td.nextMonth)}">${ic("chev")}</button></div>
             ${aboutBtn("calendar", t.monthTitle)}</div>
-          <div class="month" role="grid" aria-labelledby="cal-h"><div role="row" style="display:contents">${wd}</div>${rows.join("")}</div>
+          <div class="month" id="month" role="grid" aria-labelledby="cal-h"></div>
           <div class="legend"><span><i aria-hidden="true"></i>${L2.legendGood}</span><span><i class="ev" aria-hidden="true"></i>${L2.legendEv}</span></div>
           <dl class="details">
             <div><dt class="sr">${L2.truc}</dt><dd>${td.truc}</dd></div>
@@ -498,7 +565,7 @@
             <div><dt>${L2.dirs}</dt><dd>${td.directions}</dd></div>
             <div><dt class="sr">${L2.elem}</dt><dd>${td.element}</dd></div>
             <div><dt class="sr">${L2.tomorrow}</dt><dd>${td.tomorrow}</dd></div>
-            <div class="wide"><dd class="small" style="color:var(--muted);font-size:12.5px">${td.source}</dd></div>
+            <div class="wide"><dd class="src prose">${td.source}</dd></div>
           </dl>
           <div class="card__foot"><a class="lnk" href="https://qhome.cloud/khk/" target="_blank" rel="noopener">${td.openCalendar}${ic("ext")}</a></div>
         </article>
@@ -509,7 +576,7 @@
           <ul class="rdays" aria-hidden="true">${rdays}</ul>
           <ul class="bars" aria-label="${esc(L2.hourly)}">${bars}</ul>
           <div class="windy" role="img" aria-label="${esc(L2.windyNote)}"><b class="pin">${w.city}</b><span>${L2.windyNote}</span></div>
-          <div class="card__foot"><a class="lnk" href="${c.links.windy}" target="_blank" rel="noopener">${w.openWindy}${ic("ext")}</a><span class="num" style="margin-left:auto">${tt(pr.updated, { t: c.prices.updated })}</span></div>
+          <div class="card__foot"><a class="lnk" href="${c.links.windy}" target="_blank" rel="noopener">${w.openWindy}${ic("ext")}</a><span style="margin-left:auto">${tt(pr.updated, { t: c.prices.updated })}</span></div>
         </article>
       </div>
     </section>
@@ -518,26 +585,28 @@
       ${groupHead("news", `<span id="news-h">${g.news}</span>`)}
       <div class="newsrow" id="news-body">
         <article class="card news" aria-labelledby="nd-h">
-          <div class="card__head"><h3 id="nd-h">${t.news.domestic}</h3><span class="meta num">${tt(t.news.updated, { t: "17:05" })}</span>${aboutBtn("newsDom", t.news.domestic)}</div>
-          <ol>${news(t.news.domesticItems)}</ol>
+          <div class="card__head"><h3 id="nd-h">${t.news.domestic}</h3><span class="meta">${tt(t.news.updated, { t: "17:05" })}</span>${aboutBtn("newsDom", t.news.domestic)}</div>
+          <ol>${news(t.news.domesticItems, c.links.vnexpress)}</ol>
           <div class="card__foot"><a class="lnk" href="${c.links.vnexpress}" target="_blank" rel="noopener">${t.news.openVne}${ic("ext")}</a></div>
         </article>
         <article class="card news" aria-labelledby="nw-h">
-          <div class="card__head"><h3 id="nw-h">${t.news.world}</h3><span class="meta num">${tt(t.news.updated, { t: "17:05" })}</span>${aboutBtn("newsWorld", t.news.world)}</div>
-          <ol>${news(t.news.worldItems).replaceAll(c.links.vnexpress, c.links.gnews)}</ol>
+          <div class="card__head"><h3 id="nw-h">${t.news.world}</h3><span class="meta">${tt(t.news.updated, { t: "17:05" })}</span>${aboutBtn("newsWorld", t.news.world)}</div>
+          <ol>${news(t.news.worldItems, c.links.gnews)}</ol>
           <div class="card__foot"><a class="lnk" href="${c.links.gnews}" target="_blank" rel="noopener">${t.news.openGn}${ic("ext")}</a></div>
         </article>
       </div>
     </section>`;
+    $$(".group__toggle").forEach((b) => { document.getElementById(b.getAttribute("aria-controls")).hidden = b.getAttribute("aria-expanded") !== "true"; });
+    renderMonth();
     $("#foot").innerHTML = `<div class="wrap"><img class="mk" src="${Q.brandBase}qn-mark-small.svg" alt="" width="28" height="28">
-      <span>${t.footer.line} · <span class="num">${tt(t.footer.build, { b: c.version.build })}</span> · ${c.version.app}</span>
+      <span>${t.footer.line} · ${tt(t.footer.build, { b: c.version.build })} · <a class="lnk" href="${c.links.github}/qdash/releases" target="_blank" rel="noopener" title="${esc(L2.release)}">${c.version.app}</a></span>
       <nav aria-label="QHome"><a class="lnk" href="${c.links.github}" target="_blank" rel="noopener">GitHub${ic("ext")}</a>
-      <button class="lnk" type="button" data-act="donate">${t.controls.donate}</button>
-      <span class="beer">${ic("beer")}<img data-src="${c.links.beer}" alt="${esc(t.controls.donate)}" width="40" height="40" onerror="this.remove()"></span></nav></div>`;
-    // remote images load only when the footer comes near (they may fail offline; the box keeps its size)
+      <button class="lnk" type="button" data-act="donate" aria-haspopup="dialog" aria-controls="donate">${t.controls.donate}</button>
+      <span class="beer">${ic("beer")}<img data-src="${c.links.beer}" alt="" width="40" height="40" onload="this.classList.add('ok')" onerror="this.remove()"></span></nav></div>`;
+    // remote images load only when the footer comes near (they may fail offline; the box keeps its size and shows the drawn glass)
     const fio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { $$("img[data-src]", e.target).forEach((i) => { i.src = i.dataset.src; i.removeAttribute("data-src"); }); fio.disconnect(); } }), { rootMargin: "200px" });
     fio.observe($("#foot"));
-    $("#offline").innerHTML = `${ic("offline")}<span>${t.states.offline}</span>`;
+    $("#offline").innerHTML = `${ic("offline")}<span>${t.states.offline}</span><button class="banner__btn" type="button" data-act="retry">${ic("refresh")}<span>${L2.offlineRetry}</span></button>`;
     $("#idle span").textContent = t.controls.idle;
     $(".skip").textContent = t.skip;
     applyState(S.state, true);
@@ -561,18 +630,21 @@
   }
 
   /* ---------- states of the price card ---------- */
+  // Freshness rule of the sample: fresh under 30 min (ok: 17:00 at 17:12), stale beyond (stale/offline: 16:27, 45 min).
   function applyState(name, silent) {
     S.state = name; html.dataset.state = name;
     const t = T(), st = t.states, box = $("#pstate"); if (!box) return;
-    const card = $('[data-demo="price-card"]');
+    const card = $('[data-demo="price-card"]'), badge = $("#pbadge");
     $("#offline").hidden = name !== "offline";
-    $("#stale").hidden = !(name === "stale" || name === "offline");
+    const kind = { stale: "slow", offline: "slow", error: "down" }[name];
+    badge.hidden = !kind;
+    if (kind) { badge.dataset.s = kind; badge.innerHTML = shape(kind) + (name === "error" ? st.error : tt(st.staleAge, { n: 45 })); }
     card.setAttribute("aria-busy", name === "loading" ? "true" : "false");
     box.hidden = !(name === "error" || name === "empty");
-    if (name === "error") box.innerHTML = `${ic("alert")}<p>${st.error}</p><button class="btn press" type="button" data-act="retry">${ic("refresh")}${st.retry}</button>`;
+    if (name === "error") box.innerHTML = `${ic("offline")}<p>${st.error}</p><button class="btn btn--ghost press" type="button" data-act="retry">${ic("refresh")}${st.retry}</button>`;
     if (name === "empty") box.innerHTML = `${ic("empty")}<p>${st.empty}</p><button class="btn btn--ghost press" type="button" data-act="retry">${ic("refresh")}${t.controls.refresh}</button>`;
-    $("#upd").textContent = name === "loading" ? st.loading : tt(t.prices.updated, { t: C.prices.updated });
-    if (!silent) $("#pr-live").textContent = name === "ok" ? "" : (name === "loading" ? st.loading : name === "error" ? st.error : name === "empty" ? st.empty : tt(st.staleAge, { n: 12 }));
+    $("#upd").textContent = name === "loading" ? st.loading : tt(t.prices.updated, { t: name === "stale" || name === "offline" ? "16:27" : C.prices.updated });
+    if (!silent) $("#pr-live").textContent = name === "ok" ? "" : (name === "loading" ? st.loading : name === "error" ? st.error : name === "empty" ? st.empty : tt(st.staleAge, { n: 45 }));
   }
 
   /* ---------- popovers ---------- */
@@ -587,15 +659,18 @@
   function aboutContent(key) {
     const t = T(), L2 = LL();
     if (key.startsWith("app:")) {
-      const s = C.services.find((x) => x.id === key.slice(4)), [name, sub] = svcName(s.id);
-      return `<h3>${name}</h3><p>${sub}</p><dl><dt>${L2.status}</dt><dd>${t.services.up}</dd><dt>${L2.resp}</dt><dd class="num">${tt(L2.ms, { n: s.ms })}</dd><dt>URL</dt><dd>${host(s.url)}</dd></dl>`;
+      const s = C.services.find((x) => x.id === key.slice(4)), [name, sub] = svcName(s.id), v = svcStat(s);
+      const [prod, what] = sub.includes(": ") ? sub.split(": ") : ["", sub];
+      const extra = v.s === "up" || v.s === "slow" ? `<dt>${L2.resp}</dt><dd>${tt(L2.ms, { n: v.ms })}</dd>`
+        : `<dt>${L2.lastCheck}</dt><dd>${v.last}${v.s === "unknown" ? ` · ${L2.tooOld}` : ""}</dd>`;
+      return `<h3>${name}</h3><p class="prose">${what.charAt(0).toUpperCase() + what.slice(1)}</p><dl>${prod ? `<dt>${L2.product}</dt><dd>${prod}</dd>` : ""}<dt>${L2.status}</dt><dd class="pop__st" data-s="${v.s}">${shape(v.s)}${statLabel(v.s)}</dd>${extra}<dt>URL</dt><dd>${host(s.url)}</dd></dl>`;
     }
     if (key === "today") {
       const w = t.weather;
-      return `<h3>${t.today.title}</h3><p>${L2.about.today}</p><dl><dt>${w.city}</dt><dd>${w.season} · ${w.moon}</dd><dt>${t.today.title}</dt><dd class="num">${tt(w.sunrise, { t: C.sun.rise })} · ${tt(w.sunset, { t: C.sun.set })}</dd><dt>${L2.lunarYear}</dt><dd>${t.today.year}</dd></dl><p class="small">${t.today.source}</p>`;
+      return `<h3>${t.today.title}</h3><p class="prose">${L2.about.today}</p><dl><dt>${w.city}</dt><dd>${w.season} · ${w.moon}</dd><dt>${t.today.title}</dt><dd class="num">${tt(w.sunrise, { t: C.sun.rise })} · ${tt(w.sunset, { t: C.sun.set })}</dd><dt>${L2.lunarYear}</dt><dd>${t.today.year}</dd></dl><p class="small">${t.today.source}</p>`;
     }
-    const titles = { prices: t.prices.title, world: t.ticker.title, ai: t.ai.title, brokers: t.brokers.title, dudinh: t.duDinh.title, calendar: t.monthTitle, rain: t.weather.rainTitle, newsDom: t.news.domestic, newsWorld: t.news.world };
-    return `<h3>${titles[key]}</h3><p>${L2.about[key]}</p>`;
+    const titles = { prices: t.prices.title, world: t.ticker.title, shortcuts: L2.shortcuts, calendar: t.monthTitle, rain: t.weather.rainTitle, newsDom: t.news.domestic, newsWorld: t.news.world };
+    return `<h3>${titles[key]}</h3><p class="prose">${L2.about[key]}</p>${key === "prices" ? `<p class="small prose">${L2.freshRule}</p>` : ""}`;
   }
   function openAbout(btn) {
     const pop = $("#about");
@@ -625,7 +700,7 @@
       pop.setAttribute("aria-label", c.donate);
     }
     pop.showPopover(); placePop(pop, btn); btn.setAttribute("aria-expanded", "true");
-    const first = pop.querySelector('[aria-checked="true"], button'); (first || pop).focus({ preventScroll: true });
+    const first = pop.querySelector('[aria-checked="true"]') || pop.querySelector("button"); (first || pop).focus({ preventScroll: true });
   }
 
   /* ---------- toast ---------- */
@@ -678,11 +753,20 @@
   }
 
   /* ---------- actions ---------- */
+  // Theme change as a sky event: the new theme fades in over the old one (no grey middle frame), then the city's
+  // windows light up (to dark) or the dock icon turns (to light). Opacity and transform only.
   async function setTheme(v) {
+    const was = html.dataset.theme;
     S.themePref = v; put("h1-theme", v);
     const go = () => { applyFlags(); renderDock(); };
     if (document.startViewTransition && S.fx === "on") { const vt = document.startViewTransition(go); await vt.finished.catch(() => {}); }
     else { go(); await frame(); }
+    if (!motionOK() || html.dataset.theme === was) return;
+    const wins = $(".sky .wins"), btn = $(".dock__theme .ico");
+    const A = [];
+    if (wins && html.dataset.theme === "dark") A.push(wins.animate([{ opacity: 0 }, { opacity: 1 }], { duration: S.reduced ? 200 : 520, easing: "ease-out" }));
+    if (btn && !S.reduced) A.push(btn.animate([{ transform: "rotate(-90deg) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)" }));
+    await Promise.all(A.map((a) => a.finished.catch(() => {})));
   }
   async function setFx(v) {
     S.fx = v; put("h1-fx", v); applyFlags(); renderDock();
@@ -745,9 +829,16 @@
     const A = [];
     A.push(sky.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out", fill: "backwards" }));
     A.push(card.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(18px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 90, easing: "cubic-bezier(.2,.9,.25,1.05)", fill: "backwards" }));
-    apps.forEach((a, i) => A.push(a.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 190, delay: 170 + i * 20, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" })));
-    const may = $(".may__btn");
-    if (may && !fade) A.push(may.animate([{ opacity: 0, transform: "translateY(8px) scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 240, delay: 260, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" }));
+    // third beat: tiles staggered by row (then lightly by column), so the phone grid arrives row by row
+    const tops = [...new Set(apps.map((a) => a.offsetTop))].sort((x, y) => x - y);
+    apps.forEach((a, i) => {
+      const row = tops.indexOf(a.offsetTop), col = apps.filter((b, j) => j < i && b.offsetTop === a.offsetTop).length;
+      A.push(a.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 190, delay: 170 + row * 60 + col * (tops.length > 1 ? 14 : 20), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+    });
+    // bé Mây arrives once, onto the Today card's edge; its hint follows from the cloud
+    const may = $(".may__btn"), hint = $("#mayhint:not([hidden])");
+    if (may) A.push(may.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translate(18px, -10px) scale(.85)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 230, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" }));
+    if (hint) A.push(hint.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateX(8px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: 340, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
     await Promise.all(A.map((a) => a.finished.catch(() => {})));
   }
 
@@ -777,7 +868,7 @@
     const g = arcGeom(), el = $(".shoot");
     // pick a lane that never crosses the glass card (no blur over moving content)
     let x, y;
-    if (!g.phone && g.W - g.card.r > 260) { x = g.card.r + 40 + Math.random() * (g.W - g.card.r - 260); y = 90 + Math.random() * 120; }
+    if (!g.phone && g.W - g.card.r > 260) { x = g.card.r + 40 + Math.random() * (g.W - g.card.r - 300); y = 96 + Math.random() * 50; }
     else { x = 20 + Math.random() * (g.W * 0.4); y = 70 + Math.random() * Math.max(10, g.card.t - 170); }
     const a = el.animate([
       { opacity: 0, transform: `translate(${x}px, ${y}px) rotate(24deg) scaleX(.3)` },
@@ -787,16 +878,17 @@
     a.finished.catch(() => {}).then(() => scheduleStar());
   }
 
-  /* ---------- jump bar current section ---------- */
-  let io;
-  function observeJump() {
-    if (io) io.disconnect();
-    const map = { top: "top", apps: "apps", markets: "markets", ai: "ai", overview: "markets", news: "news" };
-    io = new IntersectionObserver((es) => {
-      es.forEach((e) => { if (e.isIntersecting) $$("#jump a").forEach((a) => a.setAttribute("aria-current", a.dataset.jump === map[e.target.id] ? "true" : "false")); });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    ["top", "apps", "markets", "ai", "overview", "news"].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  /* ---------- jump bar current section: the last target whose top has passed 40 % of the viewport, in document order ---------- */
+  let spyRaf = 0;
+  function spy() {
+    spyRaf = 0;
+    const ids = ["top", "apps", "markets", "ai", "news"], line = innerHeight * 0.4;
+    let cur = "top";
+    if (scrollY > 8) ids.forEach((id) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) cur = id; });
+    if (scrollY > 8 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = "news";
+    $$("#jump a").forEach((a) => a.setAttribute("aria-current", a.dataset.jump === cur ? "true" : "false"));
   }
+  function observeJump() { spy(); }
 
   /* ---------- events ---------- */
   function bind() {
@@ -804,7 +896,12 @@
       const ab = e.target.closest("[data-about]"); if (ab) { e.preventDefault(); openAbout(ab); return; }
       const pi = e.target.closest("[data-pal]"); if (pi) { const it = palItems[+pi.dataset.pal]; palette(false).then(() => it.run()); return; }
       const gt = e.target.closest(".group__toggle");
-      if (gt) { const open = gt.getAttribute("aria-expanded") !== "true"; gt.setAttribute("aria-expanded", open); document.getElementById(gt.getAttribute("aria-controls")).hidden = !open; return; }
+      if (gt) {
+        const open = gt.getAttribute("aria-expanded") !== "true", id = gt.getAttribute("aria-controls").replace(/-body$/, "");
+        gt.setAttribute("aria-expanded", open); document.getElementById(id + "-body").hidden = !open;
+        put("h1-groups", JSON.stringify(collapsed().filter((x) => x !== id).concat(open ? [] : [id])));
+        return;
+      }
       const el = e.target.closest("[data-act]");
       if (!el) {
         const dock = $("#dock");
@@ -825,7 +922,10 @@
       else if (a === "dock-collapse") { const d = $("#dock"); d.classList.toggle("is-collapsed"); const exp = !d.classList.contains("is-collapsed"); el.setAttribute("aria-expanded", exp); el.setAttribute("aria-label", exp ? T().controls.collapse : T().controls.expand); $(".tip", el).textContent = el.getAttribute("aria-label"); }
       else if (a === "dock-open") toggleDock(!$("#dock").classList.contains("is-open"));
       else if (a === "retry") refresh();
-      else if (a === "month") toast(LL().mockMonth);
+      else if (a === "month") {
+        const d = +el.dataset.d, next = d ? S.month + d : 0;
+        if (next < -1 || next > 1) toast(LL().mockMonth); else { S.month = next; renderMonth(); }
+      }
       else if (a === "may-x") { $("#mayhint").hidden = true; put("h1-may-hint", "seen"); $(".may__btn").focus(); }
       else if (a === "may-hi") { const h = $("#mayhint"); h.hidden = !h.hidden; if (!h.hidden && motionOK() && !S.reduced) $(".may__btn").animate([{ transform: "translateY(0)" }, { transform: "translateY(-6px)" }, { transform: "translateY(0)" }], { duration: 520, easing: "cubic-bezier(.34,1.56,.64,1)" }); }
     });
@@ -835,6 +935,7 @@
       if ($("#palette").open && e.target.id === "pal-q") {
         if (e.key === "ArrowDown") { e.preventDefault(); palMove(1); }
         else if (e.key === "ArrowUp") { e.preventDefault(); palMove(-1); }
+        else if (e.key === "Tab") { e.preventDefault(); palMove(e.shiftKey ? -1 : 1); } // S3: focus stays in the input
         else if (e.key === "Enter" && !e.isComposing && palItems[palSel]) { e.preventDefault(); const it = palItems[palSel]; palette(false).then(() => it.run()); }
       }
     });
@@ -854,6 +955,7 @@
       card.classList.add("lit");
     }, { passive: true });
     ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"].forEach((ev) => addEventListener(ev, poke, { passive: true, capture: true }));
+    addEventListener("scroll", () => { if (!spyRaf) spyRaf = requestAnimationFrame(spy); }, { passive: true });
     // keep an open popover attached to its button while the page scrolls
     addEventListener("scroll", () => { const o = $(".pop:popover-open"); if (!o) return; const own = o.id === "about" ? aboutOwner : $(`[aria-controls="${o.id}"]`); if (own) placePop(o, own); }, { passive: true });
     let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawSky, 150); });
@@ -869,13 +971,20 @@
   }
 
   /* ---------- 404 ---------- */
+  // 404: bé Mây lost among the clouds, the way home, the language switch and the six most-used apps as exits.
   function render404() {
-    const t = T();
+    const t = T(), L2 = LL(), other = S.lang === "vi" ? "en" : "vi";
     document.title = `404 · ${t.brand}`;
+    const exits = ["pass", "files", "photos", "music", "films", "plans"].map((id) => {
+      const s = C.services.find((x) => x.id === id);
+      return `<li><a class="tile press" href="${s.url}" rel="noopener"><img src="${Q.iconBase}${s.icon}" alt="" width="26" height="26"><span>${tileName(id)}</span></a></li>`;
+    }).join("");
     $("#nf").innerHTML = `<span class="lg__lens" aria-hidden="true"></span>
-      <img src="${Q.brandBase}${resolvedTheme() === "dark" ? "qn-mark.svg" : "qn-mark-on-light.svg"}" alt="QHome" width="96" height="96">
-      <p class="nf__code num">404</p><h1>${t.notFound.title}</h1><p>${t.notFound.body}</p>
-      <a class="btn press" href="./?lang=${S.lang}">${ic("home")}${LL().home}</a>`;
+      <div class="nf__may" aria-hidden="true">${mayCloud("lost")}<svg class="nf__q" viewBox="0 0 24 24">${IC.help}</svg></div>
+      <p class="nf__code">404</p><h1>${t.notFound.title}</h1><p class="nf__body">${t.notFound.body}</p>
+      <div class="nf__acts"><a class="btn press" href="./?lang=${S.lang}">${ic("home")}${L2.home}</a><a class="btn btn--ghost press" href="?lang=${other}" lang="${other}">${ic("globe")}${t.controls.lang}</a></div>
+      <p class="nf__lost">${L2.lost}</p><ul class="nf__apps">${exits}</ul>`;
+    html.lang = S.lang;
   }
 
   /* ---------- demo API (docs/mockups/README.md) ---------- */

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../shared/brand/qn-favicon.svg">
 <link rel="alternate" hreflang="vi" href="?lang=vi">
 <link rel="alternate" hreflang="en" href="?lang=en">
-<link rel="preload" href="../shared/fonts/be-vietnam-pro-vietnamese-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/fonts/be-vietnam-pro-qdash-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>
 /* Set theme, effects and slot flags before first paint so nothing flashes. app.js refines them. */
@@ -20,7 +20,7 @@
 var th=p.get("theme")||(s&&s.getItem("h1-theme"))||"auto";if(th!=="light"&&th!=="dark"){var n=p.get("now"),k={dawn:"06:10",day:"11:40",golden:"17:12",dusk:"17:58",night:"21:30",rain:"15:20"}[p.get("sky")],t=n?new Date(n):new Date("2026-12-17T"+(k||"17:12")+":00+07:00"),m=(t.getUTCHours()+7)%24*60+t.getUTCMinutes();th=(m<363||m>=1054)?"dark":"light"}
 d.dataset.theme=th;d.dataset.fx=p.get("fx")||(s&&s.getItem("h1-fx"))||"on";if(p.get("entrance")!=="0")d.classList.add("pre-entrance")})();
 </script>
-<style>.pre-entrance .sky,.pre-entrance .today,.pre-entrance .app{opacity:0}</style>
+<style>.pre-entrance .sky,.pre-entrance .today,.pre-entrance .app,.pre-entrance .may{opacity:0}</style>
 </head>
 <body>
 <a class="skip" href="#main" data-t="skip"></a>
@@ -30,12 +30,13 @@ d.dataset.theme=th;d.dataset.fx=p.get("fx")||(s&&s.getItem("h1-fx"))||"on";if(p.
   <div class="sky" aria-hidden="true"><svg class="sky__svg"></svg><span class="shoot"></span></div>
   <div class="topbar wrap" id="topbar"></div>
   <div class="hero__body wrap">
-    <section class="today lg" id="today" aria-labelledby="today-h"></section>
-    <div class="may" id="may"></div>
+    <div class="today-wrap">
+      <section class="today lg" id="today" aria-labelledby="today-h"></section>
+      <div class="may" id="may"></div>
+    </div>
   </div>
 </header>
 
-<nav class="jump lg" id="jump"></nav>
 <aside class="dock lg" id="dock"></aside>
 
 <main id="main" tabindex="-1"></main>

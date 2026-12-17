@@ -12,22 +12,22 @@ Measured from real pixels: the text of each sampled element is made transparent,
 
 | Page | Elements with text | Sampled | Failures (median) | Lowest median | Worst-case warnings |
 |---|---:|---:|---:|---:|---:|
-| 390-light | 172 | 172 | 0 | 5.32 | 0 |
-| 390-dark | 172 | 172 | 0 | 6.12 | 0 |
-| 1440-light | 177 | 177 | 0 | 5.32 | 0 |
-| 1440-dark | 177 | 177 | 0 | 6.22 | 0 |
-| sky-dawn-light | 177 | 177 | 0 | 5.32 | 0 |
-| sky-dawn-dark | 177 | 177 | 0 | 6.15 | 0 |
-| sky-day-light | 177 | 177 | 0 | 5.32 | 0 |
-| sky-day-dark | 177 | 177 | 0 | 5.44 | 0 |
-| sky-golden-light | 177 | 177 | 0 | 5.32 | 0 |
-| sky-golden-dark | 177 | 177 | 0 | 6.22 | 0 |
-| sky-dusk-light | 177 | 177 | 0 | 5.32 | 0 |
-| sky-dusk-dark | 177 | 177 | 0 | 6.72 | 0 |
-| sky-night-light | 177 | 177 | 0 | 5.18 | 0 |
-| sky-night-dark | 177 | 177 | 0 | 6.72 | 0 |
-| sky-rain-light | 177 | 177 | 0 | 5.32 | 0 |
-| sky-rain-dark | 177 | 177 | 0 | 6.72 | 0 |
+| 390-light | 177 | 177 | 0 | 5.30 | 0 |
+| 390-dark | 177 | 177 | 0 | 5.91 | 0 |
+| 1440-light | 185 | 185 | 0 | 5.30 | 0 |
+| 1440-dark | 185 | 185 | 0 | 5.91 | 0 |
+| sky-dawn-light | 185 | 185 | 0 | 5.23 | 0 |
+| sky-dawn-dark | 185 | 185 | 0 | 5.91 | 0 |
+| sky-day-light | 185 | 185 | 0 | 5.32 | 0 |
+| sky-day-dark | 185 | 185 | 0 | 5.49 | 0 |
+| sky-golden-light | 185 | 185 | 0 | 5.30 | 0 |
+| sky-golden-dark | 185 | 185 | 0 | 5.91 | 0 |
+| sky-dusk-light | 185 | 185 | 0 | 4.96 | 0 |
+| sky-dusk-dark | 185 | 185 | 0 | 5.91 | 0 |
+| sky-night-light | 185 | 185 | 0 | 4.78 | 0 |
+| sky-night-dark | 185 | 185 | 0 | 5.91 | 0 |
+| sky-rain-light | 185 | 185 | 0 | 5.06 | 0 |
+| sky-rain-dark | 185 | 185 | 0 | 5.91 | 0 |
 
 ## Failures (median below threshold)
 
@@ -39,19 +39,19 @@ None.
 
 ## Coverage notes
 
-- 390-light: 122 hidden, 38 clipped, 0 transparent or gradient text
-- 390-dark: 122 hidden, 38 clipped, 0 transparent or gradient text
-- 1440-light: 124 hidden, 31 clipped, 0 transparent or gradient text
-- 1440-dark: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-dawn-light: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-dawn-dark: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-day-light: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-day-dark: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-golden-light: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-golden-dark: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-dusk-light: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-dusk-dark: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-night-light: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-night-dark: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-rain-light: 124 hidden, 31 clipped, 0 transparent or gradient text
-- sky-rain-dark: 124 hidden, 31 clipped, 0 transparent or gradient text
+- 390-light: 119 hidden, 42 clipped, 0 transparent or gradient text
+- 390-dark: 119 hidden, 42 clipped, 0 transparent or gradient text
+- 1440-light: 124 hidden, 29 clipped, 0 transparent or gradient text
+- 1440-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-dawn-light: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-dawn-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-day-light: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-day-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-golden-light: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-golden-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-dusk-light: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-dusk-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-night-light: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-night-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-rain-light: 124 hidden, 29 clipped, 0 transparent or gradient text
+- sky-rain-dark: 124 hidden, 29 clipped, 0 transparent or gradient text
