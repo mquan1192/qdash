@@ -371,20 +371,29 @@ async function measure(browser, server, w, theme) {
       probe.remove();
       out.tabularDigits = { w1111: Math.round(w1 * 10) / 10, w0000: Math.round(w0 * 10) / 10, pass: Math.abs(w1 - w0) < 0.5 };
     } else out.tabularDigits = { pass: false, note: 'no [data-demo="number"]' };
-    // 2) collapsing a group must shrink the page.
+    // 2) collapsing a group must shrink the page or the group itself.
     const toggles = [...document.querySelectorAll('button[aria-expanded="true"][aria-controls]')].filter((b) => {
       const t = document.getElementById(b.getAttribute('aria-controls'));
       return t && t.getBoundingClientRect().height > 120 && !b.closest('dialog,[role=dialog],[popover]');
     });
     if (toggles.length) {
       const b = toggles[0];
+      // The group is the nearest section holding both the toggle and its body. A sticky side rail
+      // can shrink without shortening the page, so the group's own height counts too.
+      const body = document.getElementById(b.getAttribute('aria-controls'));
+      let group = b.parentElement;
+      while (group && !group.contains(body)) group = group.parentElement;
+      group = (group && group.closest('section,aside,[data-group]')) || group;
       const before = document.documentElement.scrollHeight;
+      const gBefore = group ? Math.round(group.getBoundingClientRect().height) : 0;
       b.click();
       await new Promise((r) => setTimeout(r, 450));
       const after = document.documentElement.scrollHeight;
+      const gAfter = group ? Math.round(group.getBoundingClientRect().height) : 0;
       b.click();
       await new Promise((r) => setTimeout(r, 450));
-      out.collapse = { toggle: b.getAttribute('aria-controls'), before, after, pass: after < before - 50 };
+      out.collapse = { toggle: b.getAttribute('aria-controls'), before, after, groupBefore: gBefore, groupAfter: gAfter,
+        pass: after < before - 50 || gAfter < gBefore - 50 };
     } else out.collapse = { pass: false, note: 'no group toggle with aria-controls found' };
     // 3) touch targets (reported at every width; judged at phone widths).
     const small = [];

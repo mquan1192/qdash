@@ -1,6 +1,6 @@
 {
  "name": "qdash D0 mockup H3 \"Trạm điều khiển\" — light and dark",
- "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots (up, slow, down, unknown), price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones). T-013 adds: unknown status, incident banner, down-tile tint, price row tint, Today masthead sky tint per slot.",
+ "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots (up, slow, down, unknown), price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones). T-013 adds: unknown status, incident banner, down-tile tint, price row tint, Today masthead sky tint per slot. T-013 pass 2 adds: offline banner status line (muted), phone control sheet tiles (press tint over the glass) and the switch ring.",
  "modes": {
   "dark": {
    "canvas": "#0E0D0B",
@@ -52,7 +52,8 @@
    "skywin-rain-0": "#181D25",
    "skywin-rain-1": "#222932",
    "skywin-rain-2": "#282F38",
-   "unk": "#A9A39A"
+   "unk": "#A9A39A",
+   "lgpress": "#FFF0DC"
   },
   "light": {
    "canvas": "#F1ECE3",
@@ -104,7 +105,8 @@
    "skywin-rain-0": "#E6EBF1",
    "skywin-rain-1": "#E6EBF1",
    "skywin-rain-2": "#F1F3F6",
-   "unk": "#67625B"
+   "unk": "#67625B",
+   "lgpress": "#462D14"
   }
  },
  "checks": [
@@ -923,6 +925,18 @@
    "foreground": "down",
    "background": "popbg",
    "minimum": 4.5
+  },
+  {
+   "id": "sheet switch off: ring and knob (muted) on the solid sheet",
+   "foreground": "muted",
+   "background": "lgsolid",
+   "minimum": 3.0
+  },
+  {
+   "id": "sheet switch on: knob (on-gold) on the gold track",
+   "foreground": "ongold",
+   "background": "goldfill",
+   "minimum": 3.0
   }
  ],
  "composites": [
@@ -1244,6 +1258,33 @@
    ],
    "foregrounds": [
     "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "offline banner status line (muted) over the slow 12% tint",
+   "surface": "slow",
+   "alpha": 0.12,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+   "surface": "lgpress",
+   "alpha": 0.1,
+   "backdrops": [
+    "lgsolid",
+    "lgtint"
+   ],
+   "foregrounds": [
+    "lgtext",
     "muted",
     "goldtext"
    ],

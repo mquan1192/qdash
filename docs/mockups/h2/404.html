@@ -26,6 +26,7 @@
   .nf__app img { width: 36px; height: 36px; padding: 6px; border-radius: var(--r-tile); background: var(--tile); box-shadow: inset 0 0 0 1px var(--hair); }
   @media (hover: hover) { .nf__app:hover { border-color: var(--rule-ink); } }
   .nf__app:active { transform: translateY(1px); }
+  .nf-mast .ear--r{justify-content:flex-end}
   .nf__date, .nf__body { font-variant-numeric: proportional-nums lining-nums; }
   .nf__date { grid-column: 1 / -1; margin-top: 36px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9375rem; }
   .nf .may__svg { width: 84px; height: 66px; }
@@ -38,16 +39,18 @@
     .nf__app { display: flex; height: 100%; flex-direction: column; justify-content: center; gap: 6px; min-height: 96px; padding: 12px 6px; text-align: center; }
     .nf__app img { width: 48px; height: 48px; padding: 8px; }
     .masthead { margin-top: 0; }
-    .mast { padding-right: 0; justify-items: center; }
+    .mast { padding-right: 0; grid-template-columns: 1fr auto; justify-items: start; }
+    .nf-mast .ear--r { display: flex; }
+    .lang { height: 44px; }
   }
 </style>
 <script src="../shared/data.js"></script>
 </head>
 <body>
 <a class="skip" href="#nf" id="skip"></a>
-<header class="masthead"><div class="mast"><div class="ear ear--l"></div>
+<header class="masthead nf-mast"><div class="mast"><div class="ear ear--l"></div>
   <p class="mast__brand"><a href="./" id="home-logo"><img class="th-light" src="../shared/brand/qn-home-on-light.svg" alt="QHome" width="232" height="58"><img class="th-dark" src="../shared/brand/qn-home.svg" alt="QHome" width="232" height="58"></a></p>
-  <div class="ear ear--r"></div></div>
+  <div class="ear ear--r"><button class="lang" type="button" id="lang"></button></div></div>
   <div class="rule2" aria-hidden="true"><span class="rule2__star"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9.6 20.5 9.8 15.2 13.6 17.2 20 12 16.1 6.8 20 8.8 13.6 3.5 9.8 10.1 9.6z"/></svg></span></div>
 </header>
 <main class="nf" id="nf" tabindex="-1">
@@ -73,10 +76,12 @@
     function hm(s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; }
     var mode = q.get("theme") || get("theme") || "auto";
     h.dataset.theme = mode === "dark" || (mode !== "light" && (m < hm(C.sun.rise) || m >= hm(C.sun.set))) ? "dark" : "light";
-    var lang = (q.get("lang") || get("lang")) === "en" ? "en" : "vi", L = QD[lang];
+    var lang = (q.get("lang") || get("lang")) === "en" ? "en" : "vi";
     var fx = (q.get("fx") || get("fx") || "on") !== "off";
     var reduced = q.get("reduced") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
     h.dataset.motion = !fx ? "off" : reduced ? "reduced" : "full";
+    function render() {
+    var L = QD[lang];
     h.lang = lang;
     var keep = new URLSearchParams();
     ["lang", "theme", "fx"].forEach(function (k) { if (q.get(k)) keep.set(k, q.get(k)); });
@@ -92,6 +97,7 @@
     // The three most-used apps, so a lost visitor is one tap from where they were going.
     document.getElementById("go-h").textContent = lang === "vi" ? "Hoặc mở thẳng" : "Or go straight to";
     var go = document.getElementById("go");
+    go.textContent = "";
     ["pass", "photos", "films"].forEach(function (id) {
       var a = C.services.filter(function (x) { return x.id === id; })[0], nm = L.services.items[id][0];
       var li = document.createElement("li"), link = document.createElement("a"), img = document.createElement("img");
@@ -101,6 +107,20 @@
       li.appendChild(link); go.appendChild(li);
     });
     document.title = "404 · " + L.notFound.title + " · QHome";
+    var sw = document.getElementById("lang");
+    sw.textContent = L.controls.langCode;
+    sw.setAttribute("aria-label", L.controls.lang);
+    sw.lang = lang === "vi" ? "en" : "vi";
+    }
+    render();
+    // Language switch, as on the home page: remembered, and kept in the address for links back home.
+    document.getElementById("lang").addEventListener("click", function () {
+      lang = lang === "vi" ? "en" : "vi";
+      try { localStorage.setItem("qh2.lang", lang); } catch (e) { /* storage blocked */ }
+      var u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u);
+      q = u.searchParams;
+      render();
+    });
   })();
 </script>
 </body>

@@ -38,6 +38,8 @@
       qrAlt: "Mã QR ủng hộ QHome", imgFail: "Ảnh chưa tải được (ngoại tuyến?)", home: "Về trang chủ",
       noMatch: "Không tìm thấy", keySel: "chọn", keyOpen: "mở", keyClose: "đóng", release: "Ghi chú phát hành", closeHint: "Đóng lời nhắc",
       e404: "Mã 404 · không có trang này", searchOpen: "Mở tìm kiếm", refreshed: "Đã làm mới dữ liệu lúc {t}", more: "Thêm",
+      close: "Đóng", short: { refresh: "Làm mới", top: "Lên đầu" }, reconnect: "Thử kết nối lại",
+      stillOffline: "Kiểm tra lúc {t}: vẫn chưa có mạng", checkingNet: "Đang kiểm tra kết nối…",
       about: {
         today: "Giờ, ngày dương và âm lịch, can chi, ngày hoàng đạo hay hắc đạo và đếm ngược tới Tết. Dữ liệu lịch từ QMystic.",
         weather: "Thời tiết TP.HCM lúc này: nhiệt độ, cảm giác, độ ẩm, gió, chất lượng không khí, đường đi của mặt trời và pha trăng.",
@@ -46,7 +48,7 @@
         ai: "Lối tắt tới các trợ lý AI, mở trong thẻ mới.",
         board: "Trạm kiểm tra từng ứng dụng mỗi 60 giây. Mỗi vạch là một lần kiểm tra, cao theo độ trễ; trạm chỉ giữ 30 lần gần nhất trong bộ nhớ, không lưu lịch sử. Số liệu mẫu.",
         ticker: "Giá thế giới từ TradingView: vàng, dầu thô, chỉ số USD, Bitcoin. Bản mẫu hiện số minh hoạ.",
-        prices: "Giá mua, bán và mức thay đổi của USD (Vietcombank), vàng miếng SJC (PNJ) và xăng E10 RON 95-V (Petrolimex Vùng 1).",
+        prices: "Giá mua, bán và mức thay đổi của USD (Vietcombank), vàng miếng SJC (PNJ) và xăng E10 RON 95-V (Petrolimex Vùng 1). Quá 30 phút chưa cập nhật thì thẻ hiện nhãn “Cũ”.",
         brokers: "Mở bảng giá và đặt lệnh tại các công ty chứng khoán.",
         dudinh: "Video mới nhất của kênh Đu đỉnh trên YouTube; chấm sáng lên một lần khi có video mới.",
         newsD: "Tiêu đề mới từ VnExpress, cập nhật mỗi 30 phút.", newsW: "Tiêu đề thế giới từ Google News, cập nhật mỗi 30 phút.",
@@ -81,6 +83,8 @@
       qrAlt: "QHome donation QR code", imgFail: "Image not loaded (offline?)", home: "Back home",
       noMatch: "No matches", keySel: "select", keyOpen: "open", keyClose: "close", release: "Release notes", closeHint: "Close the hint",
       e404: "Code 404 · no such page", searchOpen: "Open search", refreshed: "Data refreshed at {t}", more: "More",
+      close: "Close", short: { refresh: "Refresh", top: "Back to top" }, reconnect: "Try to reconnect",
+      stillOffline: "Checked at {t}: still offline", checkingNet: "Checking the connection…",
       about: {
         today: "Time, solar and lunar dates, can chi, auspicious or inauspicious day and the countdown to Tết. Calendar data from QMystic.",
         weather: "Ho Chi Minh City now: temperature, feels-like, humidity, wind, air quality, the sun's path and the moon phase.",
@@ -89,7 +93,7 @@
         ai: "Shortcuts to AI assistants, opening in a new tab.",
         board: "The station checks every app each 60 seconds. Each bar is one check, as tall as its latency; only the last 30 are kept in memory, no history is stored. Sample data.",
         ticker: "World prices from TradingView: gold, crude oil, USD index, Bitcoin. The mockup shows sample values.",
-        prices: "Buy, sell and change for USD (Vietcombank), SJC gold bars (PNJ) and E10 RON 95-V petrol (Petrolimex Region 1).",
+        prices: "Buy, sell and change for USD (Vietcombank), SJC gold bars (PNJ) and E10 RON 95-V petrol (Petrolimex Region 1). Figures not updated for 30 minutes are marked “Stale”.",
         brokers: "Open the price board and place orders at the brokers.",
         dudinh: "Latest video of the Đu đỉnh YouTube channel; the dot lights up once when a new video appears.",
         newsD: "Fresh headlines from VnExpress, updated every 30 minutes.", newsW: "World headlines from Google News, updated every 30 minutes.",
@@ -203,7 +207,8 @@
   const about = (title, body, extra = "") => {
     const id = "ab-" + (++popN);
     return `<button class="about" type="button" popovertarget="${id}" style="anchor-name:--${id}" aria-label="${esc(t(L().controls.about, { x: title }))}">${ic("info")}</button>
-      <div id="${id}" class="pop" popover style="position-anchor:--${id}"><p class="pop-t">${esc(title)}</p><p>${esc(body)}</p>${extra}</div>`;
+      <div id="${id}" class="pop" popover style="position-anchor:--${id}"><p class="pop-t">${esc(title)}</p><p>${esc(body)}</p>${extra}
+        <button class="pop-x" type="button" popovertarget="${id}" popovertargetaction="hide" aria-label="${esc(XL().close)}">${ic("close")}</button></div>`;
   };
   const stripTags = (s) => String(s).replace(/<[^>]+>/g, "");
   const panel = (id, cls, title, aboutText, body, meta = "", attrs = "") => `
@@ -273,6 +278,9 @@
     const w = L().weather, isDay = MIN >= RISE && MIN < SET;
     return { isDay, text: isDay ? t(w.sunset, { t: C.sun.set }) : MIN < RISE ? t(w.sunrise, { t: C.sun.rise }) : t(w.sunriseTomorrow, { t: C.sun.riseTomorrow }) };
   }
+  /* the clock: tabular digits, the colons drawn a little tighter so "17:12" reads as one figure */
+  const clockHTML = (k) => `${pad(k.h)}<span class="cc">:</span>${pad(k.m)}<span class="ss"><span class="cc">:</span>${pad(k.s)}</span>`;
+  const dateHTML = (s) => { const i = s.indexOf(", "); return i < 0 ? `<span>${esc(s)}</span>` : `<span>${esc(s.slice(0, i + 1))}</span> <span>${esc(s.slice(i + 2))}</span>`; };
   function renderToday() {
     const l = L(), x = XL(), d = l.today, w = l.weather, cg = C.calendar.grid.find((g) => g.today);
     const tet = d.events[d.events.length - 1], soon = d.events[0];
@@ -290,8 +298,8 @@
       <div class="mast">
         <div class="m-now">
           <p class="greet">${esc(l.greeting[greetKey])}</p>
-          <p class="clock"><time id="clock" datetime="${pad(k.h)}:${pad(k.m)}">${pad(k.h)}:${pad(k.m)}<span class="ss">:${pad(k.s)}</span></time></p>
-          <p class="solar">${esc(l.dateLong)}</p>
+          <p class="clock"><time id="clock" datetime="${pad(k.h)}:${pad(k.m)}">${clockHTML(k)}</time></p>
+          <p class="solar">${dateHTML(l.dateLong)}</p>
           <p class="skyline">${ic(ne.isDay ? "sun" : "moon")}<span>${esc(ne.text)}</span><span class="sep-dot" aria-hidden="true">·</span><span>${esc(w.city)} <b>${C.weather.tempC}°C</b></span></p>
         </div>
         <div class="m-lunar">
@@ -520,12 +528,13 @@
     if (v === 0) return `<span class="chg c-flat">${esc(p.unchanged)}</span>`;
     return `<span class="chg c-${v > 0 ? "up" : "down"}">${tri(v > 0 ? "up" : "down")}${fmt(Math.abs(v), digits)}</span>${note ? `<small>${esc(note)}</small>` : ""}`;
   };
-  function priceRows() {
-    const l = L(), p = l.prices, x = XL(), c = C.prices;
+  /* sizer = an invisible copy that holds the card at the height of the real table in every state */
+  function priceRows(sizer = false) {
+    const l = L(), p = l.prices, x = XL(), c = C.prices, id = (v) => (sizer ? "" : v);
     const src = (note, href) => { const i = note.indexOf(" · "); return `${ext(href, esc(note.slice(0, i)) + ic("ext"), "src-l")}<span class="unit">${esc(note.slice(i + 3))}</span>`; };
     return `<table class="prices"><thead><tr><th scope="col"><span class="sr">${esc(p.title)}</span></th><th scope="col">${esc(p.buy)}</th><th scope="col">${esc(p.sell)}</th><th scope="col">${esc(x.change)}</th></tr></thead><tbody>
-      <tr id="usd-row"><th scope="row"><span class="pn">${esc(p.usd)}</span><span class="pnote">${src(p.usdNote, C.links.usdSrc)}</span></th><td>${fmt(S.usd.buy)}</td>
-        <td class="strong">${roll(fmt(S.usd.sell), 'data-demo="number" id="usd-sell"')}</td><td id="usd-chg">${chg(S.usd.change, 0, p.vsStart)}</td></tr>
+      <tr ${id('id="usd-row"')}><th scope="row"><span class="pn">${esc(p.usd)}</span><span class="pnote">${src(p.usdNote, C.links.usdSrc)}</span></th><td>${fmt(S.usd.buy)}</td>
+        <td class="strong">${roll(fmt(S.usd.sell), id('data-demo="number" id="usd-sell"'))}</td><td ${id('id="usd-chg"')}>${chg(S.usd.change, 0, p.vsStart)}</td></tr>
       <tr><th scope="row"><span class="pn">${esc(p.sjc)}</span><span class="pnote">${src(p.sjcNote, C.links.sjcSrc)}</span></th><td>${fmt(c.sjc.buy, 1)}</td><td class="strong">${roll(fmt(c.sjc.sell, 1))}</td><td>${chg(c.sjc.change, 1)}</td></tr>
       <tr><th scope="row"><span class="pn">${esc(p.petrol)}</span><span class="pnote">${src(t(p.petrolNote, { d: c.petrol.since }), C.links.petrolSrc)}</span></th><td><span class="muted" aria-label="—">—</span></td><td class="strong">${roll(fmt(c.petrol.sell))}</td><td>${chg(c.petrol.change, 0)}</td></tr>
       </tbody></table>`;
@@ -536,23 +545,25 @@
     return `<table class="prices is-sk" aria-hidden="true"><thead><tr><th></th><th>${esc(p.buy)}</th><th>${esc(p.sell)}</th><th>${esc(XL().change)}</th></tr></thead><tbody>${row}${row}${row}</tbody></table>`;
   }
   function priceBody() {
-    const s = L().states, st = S.state;
-    if (st === "loading") return `${skeleton()}<p class="sr">${esc(s.loading)}</p>`;
-    if (st === "error") return `<div class="state-box">${ic("offline", "st-ic err")}<p class="st-t">${esc(s.error)}</p><button class="btn btn-s" type="button" data-act="retry">${ic("refresh")}${esc(s.retry)}</button></div>`;
-    if (st === "empty") return `<div class="state-box">${ic("chart", "st-ic")}<p class="st-t">${esc(s.empty)}</p><button class="btn btn-s" type="button" data-act="retry">${ic("refresh")}${esc(s.retry)}</button></div>`;
+    const s = L().states, st = S.state, sizer = `<div class="p-sizer" aria-hidden="true" inert>${priceRows(true)}</div>`;
+    if (st === "loading") return `${skeleton()}<p class="sr">${esc(s.loading)}</p>${sizer}`;
+    if (st === "error") return `<div class="state-box">${ic("offline", "st-ic err")}<p class="st-t">${esc(s.error)}</p><button class="btn btn-s" type="button" data-act="retry">${ic("refresh")}${esc(s.retry)}</button></div>${sizer}`;
+    if (st === "empty") return `<div class="state-box">${ic("chart", "st-ic")}<p class="st-t">${esc(s.empty)}</p><button class="btn btn-s" type="button" data-act="retry">${ic("refresh")}${esc(s.retry)}</button></div>${sizer}`;
     return priceRows();
   }
+  /* freshness: figures count as fresh for 30 minutes; the stale sample is older than that (saved at 16:27) */
+  const STALE_MIN = 45;
   function priceMeta() {
     const s = L().states, p = L().prices, st = S.state;
     if (st === "loading") return `<span class="tag">${esc(s.loading)}</span>`;
-    if (st === "stale" || st === "offline") return `<span class="badge b-stale">${glyph("slow")}${esc(t(s.staleAge, { n: 12 }))}</span>`;
+    if (st === "stale" || st === "offline") return `<span class="badge b-stale" title="${esc(t(p.updated, { t: hm(MIN - STALE_MIN) }))}">${glyph("slow")}${esc(t(s.staleAge, { n: STALE_MIN }))}</span>`;
     if (st === "error") return `<span class="badge b-down">${glyph("down")}${esc(s.error)}</span>`;
     if (st === "empty") return "";
     return `<span class="fresh"><span class="pulse-dot" id="fresh-dot">${glyph("up")}</span><span id="upd">${esc(t(p.updated, { t: S.updated }))}</span></span>`;
   }
   function renderPrices() {
     const x = XL(), p = L().prices;
-    return panel("prices", "p-prices", esc(p.title), x.about.prices, `<div class="pbody" id="pbody" aria-busy="${S.state === "loading"}">${priceBody()}</div>`, priceMeta(), `data-demo="price-card" data-state="${S.state}"`);
+    return panel("prices", "p-prices", esc(p.title), x.about.prices, `<div class="pbody" id="pbody">${priceBody()}</div>`, priceMeta(), `data-demo="price-card" data-state="${S.state}" aria-busy="${S.state === "loading"}"`);
   }
   function renderBrokers() {
     const l = L(), x = XL();
@@ -581,24 +592,29 @@
       <img class="foot-mark on-dark" src="${QD.brandBase}qn-mark.svg" alt="" width="56" height="56"><img class="foot-mark on-light" src="${QD.brandBase}qn-mark-on-light.svg" alt="" width="56" height="56">
       <div class="foot-t"><p><strong>${esc(l.footer.line)}</strong></p>
       <p class="muted">${esc(t(l.footer.build, { b: C.version.build }))} · ${ext(C.links.github, `${esc(C.version.app)} · ${esc(x.release)}`)} · ${ext(C.links.github, "GitHub")}</p></div>
-      <button class="btn foot-beer" type="button" popovertarget="pop-donate"><span class="beer">${ic("beer")}<img src="${C.links.beer}" alt="" width="22" height="22" loading="lazy" data-fallback></span>${esc(l.controls.donate)}</button></div>`;
+      <button class="btn foot-beer" type="button" popovertarget="pop-donate"><span class="beer">${ic("beer")}<img data-src="${C.links.beer}" alt="" width="22" height="22" loading="lazy" data-fallback></span>${esc(l.controls.donate)}</button></div>`;
   }
+  /* the dock: a collapsed QN mark on wide screens (icon buttons with tips); on the phone the same controls form a
+     labelled sheet above the section bar (title and close, theme, two switches, three actions, the donation row) */
   function renderDock() {
     const l = L(), c = l.controls, x = XL(), pref = root.dataset.pref, open = store.get("dock") === "open";
     const seg = [["light", "sun", c.light], ["dark", "moon", c.dark], ["auto", "auto", c.autoHint]];
+    const sw = '<span class="dk-sw" aria-hidden="true"></span>';
     $("#dock-root").innerHTML = `<div class="dock lg ${open ? "" : "closed"}" id="dock" role="group" aria-label="${esc(x.dock)}"><span class="lg__lens" aria-hidden="true"></span>
       <button class="dk dk-qn" type="button" data-act="dock" aria-expanded="${open}" aria-controls="dock-items" aria-label="${esc(open ? c.collapse : c.expand)}" data-tip="${esc(open ? c.collapse : c.expand)}">
         <img class="on-dark" src="${QD.brandBase}qn-mark-small.svg" alt="" width="26" height="26"><img class="on-light" src="${QD.brandBase}qn-mark-small-on-light.svg" alt="" width="26" height="26"></button>
       <div class="dk-items" id="dock-items">
+        <p class="dk-head"><span class="dk-h" aria-hidden="true">${esc(x.dock)}</span><button class="dk dk-x" type="button" data-act="sheet-close" aria-label="${esc(x.close)}">${ic("close")}</button></p>
+        <span class="dk-cap" aria-hidden="true">${esc(c.theme)}</span>
         <div class="seg" role="radiogroup" aria-label="${esc(c.theme)}">${seg.map(([k, i, lab]) => `<button class="dk" type="button" role="radio" aria-checked="${pref === k}" data-act="theme" data-v="${k}" aria-label="${esc(lab)}" data-tip="${esc(lab)}">${ic(i)}<span class="dk-l">${esc(c[k])}</span></button>`).join("")}</div>
         <span class="sep" aria-hidden="true"></span>
-        <button class="dk" type="button" data-act="fx" aria-pressed="${root.dataset.fx === "on"}" aria-label="${esc(c.effects)}" data-tip="${esc(c.effects)}">${ic("fx")}<span class="dk-l">${esc(c.effects)}</span></button>
-        <button class="dk" type="button" data-act="may" aria-pressed="${S.may}" aria-label="${esc(c.may)}" data-tip="${esc(c.may)}">${ic("cloud")}<span class="dk-l">${esc(c.may)}</span></button>
+        <button class="dk dk-tg" type="button" data-act="fx" aria-pressed="${root.dataset.fx === "on"}" aria-label="${esc(c.effects)}" data-tip="${esc(c.effects)}">${ic("fx")}<span class="dk-l">${esc(c.effects)}</span>${sw}</button>
+        <button class="dk dk-tg" type="button" data-act="may" aria-pressed="${S.may}" aria-label="${esc(c.may)}" data-tip="${esc(c.may)}">${ic("cloud")}<span class="dk-l">${esc(c.may)}</span>${sw}</button>
         <span class="sep" aria-hidden="true"></span>
         <button class="dk" type="button" data-act="palette" aria-label="${esc(c.searchHint)}" data-tip="${esc(c.searchHint)}">${ic("search")}<span class="dk-l">${esc(c.search)}</span></button>
-        <button class="dk" type="button" data-act="refresh" aria-label="${esc(c.refresh)}" data-tip="${esc(c.refresh)}">${ic("refresh")}<span class="dk-l">${esc(c.refresh)}</span></button>
-        <button class="dk" type="button" data-act="top" aria-label="${esc(c.top)}" data-tip="${esc(c.top)}">${ic("up")}<span class="dk-l">${esc(c.top)}</span></button>
-        <button class="dk dk-beer" type="button" popovertarget="pop-donate" aria-label="${esc(c.donate)}" data-tip="${esc(c.donate)}">${ic("beer")}<span class="dk-l">${esc(c.donate)}</span></button>
+        <button class="dk" type="button" data-act="refresh" aria-label="${esc(c.refresh)}" data-tip="${esc(c.refresh)}">${ic("refresh")}<span class="dk-l">${esc(x.short.refresh)}</span></button>
+        <button class="dk" type="button" data-act="top" aria-label="${esc(c.top)}" data-tip="${esc(c.top)}">${ic("up")}<span class="dk-l">${esc(x.short.top)}</span></button>
+        <button class="dk dk-beer" type="button" popovertarget="pop-donate" aria-label="${esc(c.donate)}" data-tip="${esc(c.donate)}">${ic("beer")}<span class="dk-l">${esc(c.donate)}</span>${ic("right", "dk-go")}</button>
       </div></div>`;
     $("#pop-donate").innerHTML = `<p class="pop-t">${esc(c.donate)}</p><p>${esc(x.donateBody)}</p>
       <div class="qr"><img src="${C.links.donateQR}" alt="${esc(x.qrAlt)}" width="176" height="176" loading="lazy" data-fallback><span class="qr-fb">${esc(x.imgFail)}</span></div>`;
@@ -691,12 +707,14 @@
 
   /* ---------- theme, effects, language, state ---------- */
   const autoTheme = () => (MIN < RISE || MIN >= SET ? "dark" : "light");
+  /* the favicon follows the theme on the page (the QN mark drawn for dark or for light) */
+  const favicon = (theme) => { const f = $('link[rel="icon"]'); if (f) f.href = QD.brandBase + (theme === "dark" ? "qn-mark-small.svg" : "qn-mark-small-on-light.svg"); };
   function setTheme(pref, persist = true) {
     const theme = pref === "auto" ? autoTheme() : pref;
     const apply = () => {
       root.dataset.pref = pref; root.dataset.theme = theme;
       $$('[data-act="theme"]').forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === pref)));
-      $('meta[name="theme-color"]').content = theme === "dark" ? "#0E0D0B" : "#F1ECE3";
+      $('meta[name="theme-color"]').content = theme === "dark" ? "#0E0D0B" : "#F1ECE3"; favicon(theme);
     };
     if (persist) store.set("theme", pref);
     if (document.startViewTransition && fxOn() && root.dataset.theme !== theme) {
@@ -721,13 +739,23 @@
   function applyState() {
     const card = $('[data-demo="price-card"]'); if (!card) return;
     card.dataset.state = S.state;
-    $("#pbody").innerHTML = priceBody(); $("#pbody").setAttribute("aria-busy", String(S.state === "loading"));
+    $("#pbody").innerHTML = priceBody(); card.setAttribute("aria-busy", String(S.state === "loading"));
     $(".pmeta", card).innerHTML = priceMeta();
     const off = $("#offline");
-    if (S.state === "offline") { off.innerHTML = `${ic("offline")}<span>${esc(L().states.offline)}</span>`; off.hidden = false; } else off.hidden = true;
+    if (S.state === "offline") {
+      off.innerHTML = `${ic("offline")}<p><b>${esc(L().states.offline)}</b><span id="off-sub" class="muted"></span></p>
+        <button class="btn btn-s" type="button" data-act="reconnect">${ic("refresh")}<span>${esc(XL().reconnect)}</span></button>`;
+      off.hidden = false;
+    } else off.hidden = true;
+  }
+  /* what the price card now shows, said once to assistive technology */
+  function announceState() {
+    const s = L().states, p = L().prices, st = S.state;
+    $("#live").textContent = `${p.title}: ${st === "loading" ? s.loading : st === "error" ? s.error : st === "empty" ? s.empty
+      : st === "offline" ? s.offline : st === "stale" ? t(s.staleAge, { n: STALE_MIN }) : t(p.updated, { t: S.updated })}`;
   }
   function setState(name) {
-    S.state = STATES.includes(name) ? name : "ok"; applyState();
+    S.state = STATES.includes(name) ? name : "ok"; applyState(); announceState();
     if (!fxOn()) return Promise.resolve();
     return animate($("#pbody"), [{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
   }
@@ -765,6 +793,17 @@
       $("span", btn).textContent = L().states.retry; btn.disabled = false;
       $("#live").textContent = sub.textContent;
       pulse($("#inc-dot")).then(res);
+    }, 700));
+  }
+
+  function reconnect(btn) {
+    const x = XL(); if (btn.disabled) return Promise.resolve();
+    btn.disabled = true; $("span", btn).textContent = x.checkingNet;
+    return new Promise((res) => setTimeout(() => {
+      if (navigator.onLine && P.get("state") !== "offline") { setState("ok"); res(); return; }
+      const k = clockNow(), sub = $("#off-sub"); if (sub) sub.textContent = t(x.stillOffline, { t: `${pad(k.h)}:${pad(k.m)}:${pad(k.s)}` });
+      $("span", btn).textContent = x.reconnect; btn.disabled = false;
+      $("#live").textContent = sub ? sub.textContent : ""; res();
     }, 700));
   }
 
@@ -838,14 +877,16 @@
     else if (a === "tip") { $("#may-tip").hidden = true; store.set("tip", "x"); }
     else if (a === "refresh" || a === "retry") refresh();
     else if (a === "recheck") recheck(b);
+    else if (a === "reconnect") reconnect(b);
     else if (a === "top") { scrollTo({ top: 0, behavior: fxOn() && !reduced() ? "smooth" : "auto" }); $("#main").focus({ preventScroll: true }); }
     else if (a === "dock") {
       const d = $("#dock"), open = d.classList.contains("closed"); d.classList.toggle("closed", !open); store.set("dock", open ? "open" : "closed");
       const c = L().controls; b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-label", open ? c.collapse : c.expand); b.dataset.tip = open ? c.collapse : c.expand;
       if (open && fxOn()) animate($("#dock-items"), [{ opacity: 0, transform: "translateX(6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
-    } else if (a === "sheet") {
+    } else if (a === "sheet-close") closeSheet(true);
+    else if (a === "sheet") {
       const d = $("#dock"), open = !root.classList.contains("sheet-open"); root.classList.toggle("sheet-open", open); b.setAttribute("aria-expanded", String(open));
-      if (open) { if (fxOn()) animate(d, reduced() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }); const f = $("#dock .dk-items .dk"); if (f) f.focus(); }
+      if (open) { if (fxOn()) animate(d, reduced() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }); const f = $('#dock .seg [aria-checked="true"]') || $("#dock .seg .dk"); if (f) f.focus(); }
     } else if (a === "group") {
       const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open));
       store.set("grp-" + b.dataset.key, open ? "open" : "closed");
@@ -889,7 +930,7 @@
   /* popover positioning fallback (browsers without CSS anchor positioning) */
   const anchorCSS = CSS.supports && CSS.supports("position-area: bottom");
   document.addEventListener("toggle", (e) => {
-    const pop = e.target; if (!pop.classList || !pop.classList.contains("pop") || e.newState !== "open" || anchorCSS) return;
+    const pop = e.target; if (!pop.classList || !pop.classList.contains("pop") || e.newState !== "open" || anchorCSS || narrow.matches) return;
     const btn = $(`[popovertarget="${pop.id}"]`); if (!btn) return;
     const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     let x = Math.min(Math.max(8, r.right - w), innerWidth - w - 8), y = r.bottom + 8;
@@ -898,7 +939,10 @@
   }, true);
 
   /* images that may fail offline get a designed box */
-  function bindFallbacks() { $$("img[data-fallback]").forEach((img) => { img.addEventListener("error", () => img.classList.add("failed"), { once: true }); if (img.complete && !img.naturalWidth && img.loading !== "lazy") img.classList.add("failed"); }); }
+  /* the footer's remote image loads only when the footer comes near (native lazy loading starts ~3,000 px early) */
+  const lazyIO = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.src = e.target.dataset.src; lazyIO.unobserve(e.target); } }), { rootMargin: "300px" }) : null;
+  function bindFallbacks() {
+    $$("img[data-src]").forEach((img) => (lazyIO ? lazyIO.observe(img) : (img.src = img.dataset.src))); $$("img[data-fallback]").forEach((img) => { img.addEventListener("error", () => img.classList.add("failed"), { once: true }); if (img.complete && !img.naturalWidth && img.loading !== "lazy") img.classList.add("failed"); }); }
 
   /* scroll spy: in document order, the last target whose top has passed the line under the sticky header wins;
      at the top of the page the first one; at the very bottom the last one. Collapsed or hidden targets are skipped. */
@@ -918,7 +962,7 @@
   /* clock: plain text update once a second (no animation) */
   function clockLoop() {
     const k = clockNow(), el = $("#clock");
-    if (el) { el.innerHTML = `${pad(k.h)}:${pad(k.m)}<span class="ss">:${pad(k.s)}</span>`; el.setAttribute("datetime", `${pad(k.h)}:${pad(k.m)}:${pad(k.s)}`); }
+    if (el) { el.innerHTML = clockHTML(k); el.setAttribute("datetime", `${pad(k.h)}:${pad(k.m)}:${pad(k.s)}`); }
     setTimeout(clockLoop, 1000 - ((performance.now() - T0 + BASE.getMilliseconds()) % 1000));
   }
 
@@ -956,6 +1000,7 @@
     return;
   }
   root.dataset.svc = MODE;
+  favicon(root.dataset.theme); $('meta[name="theme-color"]').content = root.dataset.theme === "dark" ? "#0E0D0B" : "#F1ECE3";
   S.state = STATES.includes(P.get("state")) ? P.get("state") : "ok";
   renderAll();
   clockLoop(); armIdle();

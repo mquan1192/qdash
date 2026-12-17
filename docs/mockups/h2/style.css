@@ -39,10 +39,12 @@
   --r-ctl:8px;--r-box:6px;--r-tile:11px;--r-dlg:16px;
   --pad:clamp(16px,3.2vw,44px);
   --top-h:52px;
+  --off-h:48px;            /* offline bar; --off is set while it shows */
   --ease:cubic-bezier(.2,.75,.25,1);
   --t-fast:140ms;--t-mid:220ms;
   --safe-b:env(safe-area-inset-bottom,0px);
 }
+@media not print {
 [data-theme=dark] {
   color-scheme:dark;
   --paper:#14110F;         --surface:#211C18;
@@ -77,13 +79,18 @@
   --stale-bg:#3A2E1A;--stale-text:#F5C770;--bar:#7FAEE6;--hair:rgb(255 236 205 / .08);--line-d:rgb(255 236 205 / .08);
   --may-body:#E9EEF4;--may-line:#8FA2B8;
 }
+}
 
 /* ---------- base ---------- */
 *,*::before,*::after{box-sizing:border-box}
+html:has(#offline:not([hidden])){--off:var(--off-h)}
 html {
-  -webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--top-h) + 16px);background:var(--paper);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--paper);
   font-variant-numeric:tabular-nums lining-nums; /* every time, price and count lines up (S5); prose opts out below */
 }
+/* Jumps and focus keep content clear of the sticky top bar. A margin on the content, not padding on the page:
+   with scroll-padding, focusing a link inside the sticky bar itself made Chromium scroll the page. */
+.page,.page *,.colophon *{scroll-margin-top:calc(var(--top-h) + var(--off,0px) + 16px)}
 body {
   margin:0;background:var(--paper);color:var(--ink);position:relative;
   font:400 1rem/1.6 var(--font);font-kerning:normal;
@@ -117,12 +124,19 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 }
 .skip:focus-visible{transform:none}
 
+/* offline: a fixed bar under the sticky top bar (the top bar keeps its place, the page moves down by its height) */
 .offline {
-  position:relative;z-index:31;
-  display:flex;align-items:center;justify-content:center;gap:10px;padding:9px var(--pad);
-  background:var(--ink);color:var(--paper);font-size:.9375rem;font-weight:500;
+  position:fixed;z-index:31;left:0;right:0;top:var(--top-h);height:var(--off-h);
+  display:flex;align-items:center;justify-content:center;gap:12px;padding:0 var(--pad);
+  background:var(--ink);color:var(--paper);font-size:.9375rem;font-weight:500;white-space:nowrap;
 }
 .offline[hidden]{display:none}
+.offline > .ico{flex:none}
+.offline__t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.offline__b{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;flex:none;border-radius:999px;border:1.5px solid currentColor;font-weight:600;font-size:.875rem}
+.offline__b .ico{width:16px;height:16px}
+.offline__b:focus-visible{outline-color:currentColor;box-shadow:none}
+.topbar{margin-bottom:var(--off,0px)}
 
 /* ---------- status marks: shape + colour (up dot, slow half, down square, unknown dashed ring) ---------- */
 .mk{width:10px;height:10px;flex:none;fill:currentColor;color:var(--dot-up)}
@@ -139,8 +153,8 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 .topbar__in{max-width:1440px;height:100%;margin:0 auto;padding:0 var(--pad);display:flex;align-items:center;gap:20px}
 .topbar__mark{width:22px;flex:none;border-radius:4px}
 .topbar__mark img{width:22px;height:22px}
-.jump{display:flex;gap:2px;margin-left:-6px}
-.jump a{padding:6px 10px;border-radius:var(--r-ctl);font-size:.9375rem;font-weight:500;color:var(--muted)}
+.jump{display:flex;gap:2px;margin-left:-6px;flex:none}
+.jump a{white-space:nowrap;padding:6px 10px;border-radius:var(--r-ctl);font-size:.9375rem;font-weight:500;color:var(--muted)}
 .jump a:hover{color:var(--ink)}
 .jump a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent-deco);border-radius:0}
 .topbar__tools{margin-left:auto;display:flex;align-items:center;gap:8px}
@@ -199,7 +213,7 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 }
 .rule2__star{position:absolute;left:50%;top:-8px;translate:-50% 0;color:var(--accent-deco);line-height:0;z-index:2}
 .rule2__star .ico{width:18px;height:18px;fill:currentColor;stroke-width:1}
-.band{position:relative;height:36px;overflow:hidden;border-radius:2px;background:linear-gradient(to bottom,var(--b1),var(--b2));
+.band{position:relative;height:clamp(36px,2.2vw + 14px,64px);overflow:hidden;border-radius:2px;background:linear-gradient(to bottom,var(--b1),var(--b2));
   --b1:#BBD6EC;--b2:#E4EEF0;--sun:#F6C445;--sun-glow:rgb(246 196 69 / .3);--city:rgb(40 60 80 / .2);--win:#FFD27A;--win-o:0}
 .band[data-sky=dawn]{--b1:#E7C3C8;--b2:#F6DFCF;--sun:#F2A65E;--sun-glow:rgb(242 166 94 / .3);--city:rgb(70 40 50 / .22)}
 .band[data-sky=golden]{--b1:#EFB777;--b2:#F8E0BA;--sun:#F08A2C;--sun-glow:rgb(240 138 44 / .32);--city:rgb(90 45 20 / .28)}
@@ -228,17 +242,25 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 .band__city-fill{fill:var(--city)}
 .band__win{fill:var(--win);opacity:var(--win-o)}
 
-/* ---------- page: main column + side column (apps, calendar, rain) ---------- */
+/* ---------- page: one grid, no wrappers. The source order is the phone order; wider layouts place the same items
+   with grid areas and focus follows the rows (reading-flow): date, weather, apps, coming up, markets, rain, calendar,
+   news, AI. Desktop: the apps rail stays in view while the paper scrolls. ---------- */
 .page {
   max-width:1440px;margin:0 auto;padding:22px var(--pad) 48px;
-  display:grid;grid-template-columns:minmax(0,1fr) 324px;column-gap:44px;align-items:start;
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,22.5%,340px) 324px;column-gap:40px;align-items:start;
+  grid-template-areas:"ov wx apps" "upc wx apps" "mk mk apps" "rain cal apps" "news news apps" "ai ai apps" ". . apps";
+  grid-template-rows:repeat(6,auto) 1fr; /* the last row absorbs the rail when the groups are collapsed */
+  reading-flow:grid-rows;
 }
-.col-main{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,31%,340px);column-gap:40px;align-items:start}
-#overview{grid-column:1;grid-row:1;container-type:inline-size;min-width:0}
-.upc{grid-column:1;grid-row:2;container-type:inline-size;min-width:0}
-.hero-side{grid-column:2;grid-row:1 / span 2;align-self:stretch;min-width:0;border-left:1px solid var(--rule);padding:2px 0 0 30px}
-#markets,#news,#ai{grid-column:1 / -1;margin-top:48px}
-.col-side{display:grid;gap:22px;min-width:0}
+#overview{grid-area:ov;container-type:inline-size;min-width:0}
+.upc{grid-area:upc;container-type:inline-size;min-width:0}
+.hero-side{grid-area:wx;align-self:stretch;min-width:0;border-left:1px solid var(--rule);padding:2px 0 0 30px}
+#apps{grid-area:apps;min-width:0}
+#markets{grid-area:mk} #rain{grid-area:rain} #cal{grid-area:cal} #news{grid-area:news} #ai{grid-area:ai}
+#markets,#rain,#cal,#news,#ai{margin-top:48px;min-width:0}
+@media (min-width: 1180px) and (min-height: 700px) {
+  #apps{position:sticky;top:calc(var(--top-h) + var(--off,0px) + 16px)}
+}
 
 .box{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-box);box-shadow:var(--rim),var(--shadow)}
 [data-theme=dark] .box{border-color:var(--line-d)}
@@ -284,14 +306,16 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 .app__link{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;padding:7px 40px 7px 12px;border-radius:var(--r-ctl);position:relative;min-height:56px}
 /* the app's own colour as a 2 px edge, and a lift that drops on press (opacity and transform only) */
 .app__link::before{content:"";position:absolute;left:3px;top:12px;bottom:12px;width:2px;border-radius:2px;background:var(--app);opacity:0;transform:scaleY(.4)}
-.app__link::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--tile);box-shadow:var(--lift);opacity:0}
+.app__link::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--tile);opacity:0}
+.app::after{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;box-shadow:var(--lift);opacity:0;pointer-events:none}
 @media (hover: hover) {
   .app__link:hover::before{opacity:1;transform:none}
-  .app__link:hover::after{opacity:1}
+  .app__link:hover::after,.app:has(> .app__link:hover)::after{opacity:1}
 }
-.app.is-pressed .app__link::after,.app:active .app__link::after{opacity:.55;box-shadow:none}
+.app:active .app__link::after{opacity:1}
+.app:active::after{opacity:0}
 [data-motion=full] .app__link::before{transition:opacity var(--t-mid) ease-out,transform var(--t-mid) var(--ease)}
-[data-motion=full] .app__link::after{transition:opacity var(--t-fast) ease-out}
+[data-motion=full] :is(.app__link,.app)::after{transition:opacity var(--t-fast) ease-out}
 .app__icon{position:relative;width:40px;height:40px;display:grid;place-items:center;border-radius:var(--r-tile);background:var(--tile);box-shadow:inset 0 0 0 1px var(--hair),0 1px 2px var(--tile-shadow)}
 [data-theme=dark] .app__icon{box-shadow:inset 0 0 0 1px var(--hair),inset 0 1px 0 var(--hair)}
 .app__icon img{width:26px;height:26px}
@@ -348,8 +372,6 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 /* wrap-safe separators: each item carries its dot; a line start pushes it out of the clip */
 .dateline__in{display:flex;flex-wrap:wrap;align-items:center;row-gap:4px;margin-left:-22px}
 .dateline__in > span::before{content:"·";display:inline-block;width:22px;text-align:center;color:var(--soft);font-weight:400}
-.dateline__in > .dateline__st{display:inline-flex;align-items:center;margin-left:-10px}
-.dateline__in > .dateline__st::before{content:"";width:32px}
 .dateline__lunar{font-weight:700}
 .dateline--sub{margin-top:2px;padding-top:0;border:0;font-size:1rem;font-weight:400;color:var(--muted)}
 .stamp{display:inline-flex;align-items:center;height:28px;white-space:nowrap;padding:0 10px;border-radius:4px;border:1.5px solid var(--seal);color:var(--seal);font-size:.8125rem;font-weight:700;line-height:1}
@@ -359,6 +381,7 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 .daydet summary::-webkit-details-marker{display:none}
 .daydet summary .chev{width:16px;height:16px}
 .daydet[open] summary .chev{transform:rotate(180deg)}
+.daydet:not([open]) > :not(summary){display:none} /* closed: its content takes no box */
 .daydet__list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin-top:8px;padding:14px 16px;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-box)}
 .daydet__list .wide{grid-column:1 / -1}
 .daydet dt{font-size:.8125rem;font-weight:700;color:var(--muted)}
@@ -385,29 +408,30 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 .wx__aqi{display:inline-flex;align-items:center;gap:6px}
 .aqi-dot{width:8px;height:8px;border-radius:50%;background:var(--aqi)}
 
-/* coming up: a list on narrow columns, three ruled columns when there is room */
+/* coming up: ruled rows on narrow columns (count, name, date), three ruled columns when there is room */
 .upc{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
 .upc__h{font-size:.8125rem;font-weight:700;color:var(--muted);margin-bottom:2px}
-.evs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.ev{padding:0 12px;border-left:1px solid var(--rule);min-width:0}
-.ev:first-child{padding-left:0;border-left:0}
+.evs{display:grid}
+.ev{display:grid;grid-template-columns:5.75rem minmax(0,1fr) auto;align-items:baseline;column-gap:10px;padding:4px 0;border-top:1px solid var(--rule);min-width:0}
+.ev:first-child{border-top:0}
+.ev__date{text-align:right;white-space:nowrap}
 .ev__top{display:flex;align-items:baseline;gap:5px}
 .ev__n{font-size:1.75rem;font-weight:700;line-height:1.2;letter-spacing:-.03em}
 .ev__u{font-size:.8125rem;font-weight:600;color:var(--muted)}
-.ev__name{display:block;font-weight:600;font-size:.875rem;line-height:1.4}
-.ev__date{display:block;color:var(--muted);font-weight:400}
-.ev__dot{display:none}
+.ev__name{display:block;font-weight:600;font-size:.875rem;line-height:1.4;text-wrap:balance}
+.ev__date{display:block;color:var(--muted);font-size:.875rem;line-height:1.4}
 .ev--tet .ev__n,.ev--tet .ev__name,.ev--tet .ev__u{color:var(--seal)}
 @container (min-width: 520px) {
-  .upc__in{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-items:start}
-  .upc__h{padding-top:8px;min-width:4.5rem}
-  .ev{padding:0 14px}
-  .ev:first-child{padding-left:14px;border-left:1px solid var(--rule)}
-  .ev__date{display:inline}
-  .ev__dot{display:inline}
+  .upc__h{margin-bottom:4px}
+  .evs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ev{display:block;padding:0 14px;border-top:0;border-left:1px solid var(--rule)}
+  .ev:first-child{padding-left:0;border-left:0}
+  .ev__name{text-wrap:nowrap}
+  .ev__date{text-align:left}
 }
 
-/* bé Mây: the little cloud lives in the weather block; its first-visit hint is an in-flow row under it */
+/* bé Mây: the little cloud lives in the weather block. Its first-visit hint floats above it, over the decorative sky
+   band (takes no space, so closing it moves nothing); on the phone it is a row under the weather, below the apps. */
 .may{margin-left:auto}
 .may[hidden]{display:none}
 .may__btn{width:64px;height:52px;border-radius:16px;display:grid;place-items:center}
@@ -421,12 +445,13 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 [data-theme=dark] .may__svg{filter:drop-shadow(0 4px 10px rgb(0 0 0 / .5))}
 [data-motion=full] .may__svg{transition:transform var(--t-mid) var(--ease)}
 @media (hover: hover){[data-motion=full] .may__btn:hover .may__svg{transform:translateY(-2px)}}
+.wx{position:relative}
 .may-tip {
-  position:relative;margin:10px 0 4px;padding:10px 42px 11px 14px;border-radius:12px;
+  position:absolute;z-index:3;left:0;right:-6px;bottom:calc(100% + 10px);margin:0;padding:10px 42px 11px 14px;border-radius:12px;
   background:var(--surface);border:1px solid var(--rule);box-shadow:var(--rim),var(--shadow);
   font-size:.875rem;line-height:1.55;text-wrap:pretty;
 }
-.may-tip::before{content:"";position:absolute;top:-6px;right:28px;width:10px;height:10px;background:var(--surface);border-left:1px solid var(--rule);border-top:1px solid var(--rule);transform:rotate(45deg);border-top-left-radius:2px}
+.may-tip::before{content:"";position:absolute;bottom:-6px;right:32px;width:10px;height:10px;background:var(--surface);border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);transform:rotate(45deg);border-bottom-right-radius:2px}
 .may-tip[hidden]{display:none}
 .may-tip .kbd{font-size:.75rem;margin:0 1px}
 .may__x{position:absolute;top:5px;right:5px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
@@ -461,7 +486,17 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 .tlink:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- rain box ---------- */
-.rain{padding:14px 16px 16px}
+.rain{padding:14px 16px 16px;container-type:inline-size}
+@container (min-width: 520px) {
+  .rain__in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-items:start;
+    grid-template-areas:"h h" "s s" "d c" "d b" "w w"}
+  .rain__in > .box__head{grid-area:h}
+  .rain__in > .rain__sum{grid-area:s}
+  .rain__in > .rain__cap{grid-area:c;margin-top:12px}
+  .rain__in > .bars{grid-area:b}
+  .rain__in > .rd{grid-area:d;margin-top:14px}
+  .rain__in > .windy{grid-area:w}
+}
 .rain__sum{margin-top:4px;font-size:1.0625rem;font-weight:600;line-height:1.45;text-wrap:balance}
 .rd{margin-top:10px;border-top:1px solid var(--rule)}
 .rd li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:.9375rem;align-items:baseline}
@@ -626,8 +661,8 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 
 /* ---------- control dock (A12): a glass panel under the top-bar button on desktop, a bottom sheet below 900 px ---------- */
 .sheet {
-  position:fixed;inset:calc(var(--top-h) + 8px) max(var(--pad),calc((100vw - 1440px) / 2 + var(--pad))) auto auto;margin:0;
-  width:360px;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--top-h) - 24px);
+  position:fixed;inset:calc(var(--top-h) + var(--off,0px) + 8px) max(var(--pad),calc((100vw - 1440px) / 2 + var(--pad))) auto auto;margin:0;
+  width:360px;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--top-h) - var(--off,0px) - 24px);
   padding:8px 14px 16px;border-radius:18px;overflow:auto;overscroll-behavior:contain;
   display:none;flex-direction:column;gap:12px;color:var(--ink);
 }
@@ -702,17 +737,17 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 
 /* ================= tablet (no side rail): the paper in one column ================= */
 @media (max-width: 1179px) {
-  .page{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:44px;reading-flow:grid-order}
-  .page{grid-auto-flow:row dense}
-  .col-main,.col-side{display:contents}
-  #apps,#markets,#news,#ai,.upc{grid-column:1 / -1;grid-row:auto}
-  #markets,#news,#ai{margin-top:0}
-  #overview{grid-column:1;grid-row:auto;order:1} .upc{order:1;margin-top:-20px} .hero-side{grid-column:2;grid-row:auto;order:1;padding-left:24px} #apps{order:2} #markets{order:3} #cal,#rain{order:4} #news{order:5} #ai{order:6}
+  .page{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:44px;
+    grid-template-areas:"ov wx" "upc upc" "apps apps" "mk mk" "rain cal" "news news" "ai ai";grid-template-rows:none}
+  #markets,#rain,#cal,#news,#ai{margin-top:0}
+  .upc{margin-top:-20px} .hero-side{padding-left:24px}
   .apps-box{background:none;border:0;box-shadow:none;padding:0;border-radius:0}
   .apps__head{border-top:3px solid var(--rule-ink);border-bottom:0;padding:10px 0 0;margin-bottom:16px}
   .apps__title{font-size:1.5rem;letter-spacing:-.015em}
   .apps{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  .app{background:var(--surface);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--rim),var(--shadow)}
+  .app{background:var(--surface);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--rim)}
+  .app::after{box-shadow:var(--shadow);opacity:1}
+  .app:active::after{opacity:.15}
   [data-theme=dark] .app{border-color:var(--line-d)}
   .app + .app::before{display:none}
   .app__link{border-radius:11px;padding:10px 40px 10px 12px;min-height:64px}
@@ -731,6 +766,14 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
   .ear__year{display:none}
 }
 
+/* ================= small laptops and tablets in landscape: a compact service chip, so the jump links never wrap ================= */
+@media (max-width: 1099px) {
+  .chip{padding:0 12px}
+  .chip__long{display:none}
+  .chip__short{display:inline;font-weight:600}
+  .tb-search{min-width:0}
+}
+
 /* ================= compact top (< 900): section bar + control sheet replace the jump links and dock ================= */
 @media (max-width: 899px) {
   .jump{display:none}
@@ -746,7 +789,7 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
   .sh-b{min-height:56px;padding:8px 12px}
   [data-motion=full] .sheet:not([open]){opacity:1;transform:translateY(100%)}
   @starting-style{[data-motion=full] .sheet[open]{opacity:1;transform:translateY(100%)}}
-  .topbar{height:60px}
+  :root{--top-h:60px}
   .topbar__in{gap:12px}
   .tb-search,.chip,.lang{height:44px}
   .secbar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--safe-b));z-index:40;max-width:560px;margin:0 auto;padding:4px;border-radius:18px;justify-content:space-between}
@@ -759,9 +802,15 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 
 /* ================= phone (< 720): the morning paper in your hand ================= */
 @media (max-width: 719px) {
-  html{scroll-padding-top:12px}
-  .page{display:flex;flex-direction:column;align-items:stretch;gap:40px;padding-top:20px;padding-bottom:24px;reading-flow:flex-visual}
-  .hero-side{order:3;border-left:0;padding:14px 0 0;border-top:1px solid var(--rule)} .upc{order:4;margin-top:-14px} #markets{order:5} #rain{order:6} #news{order:7} #cal{order:8} #ai{order:9}
+  .page,.page *,.colophon *{scroll-margin-top:calc(var(--off,0px) + 12px)}
+  :root{--off-h:52px}
+  body{padding-top:var(--off,0px)}
+  .offline{top:0;gap:10px;padding:0 12px 0 16px;font-size:.875rem}
+  .offline__more{display:none}
+  .offline__b{height:44px;padding:0 14px}
+  .offline__b .ico{display:none}
+  .page{display:flex;flex-direction:column;align-items:stretch;gap:40px;padding-top:20px;padding-bottom:24px;reading-flow:normal}
+  .hero-side{border-left:0;padding:14px 0 0;border-top:1px solid var(--rule)} .upc{margin-top:-14px}
   .topbar{position:relative;height:auto;border:0;background:transparent}
   .topbar__in{height:64px;gap:6px;padding-top:env(safe-area-inset-top,0px)}
   .topbar__mark,.chip{display:none}
@@ -776,11 +825,12 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
   .band{height:30px}
   .headdate{gap:14px}
   .dateline:not(.dateline--sub){font-size:1.0625rem;margin-top:12px;padding-top:10px}
-  .dateline__in > .dateline__st{display:none}
   .hero__kick .stamp--kick{display:inline-flex;margin-left:auto}
   .dateline--sub{font-size:.9375rem}
   .daydet__list{grid-template-columns:1fr}
   .wx__temp{font-size:2.75rem}
+  .may-tip{position:relative;inset:auto;margin:10px 0 4px}
+  .may-tip::before{bottom:auto;top:-6px;right:28px;border:0;border-left:1px solid var(--rule);border-top:1px solid var(--rule);border-radius:0 0 0 0;border-top-left-radius:2px}
   .sec__title{font-size:1.375rem}
   .apps__title{font-size:1.375rem}
   .sec__head,.apps__head{margin-bottom:14px}
@@ -798,8 +848,17 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
   .app__name{font-size:.875rem;line-height:1.3;text-wrap:balance;max-width:100%}
   .app__sub,.app__st-x{display:none}
   .app__st{height:18px;padding:0 7px 0 5px;font-size:.6875rem}
-  .app .about{top:3px;right:3px;translate:none;width:30px;height:30px}
+  .app .about{top:0;right:0;translate:none;margin:0}
   .app .about .ico{width:16px;height:16px}
+  /* every control on the phone is at least 44 x 44 px to touch (the glyphs keep their size) */
+  .about,.ibtn,.may__x{width:44px;height:44px}
+  .about{margin-block:-6px}
+  .mast__brand a,.sec__toggle,.daydet summary,.apps__sum,.tlink,.tbtn,.kn__note a,.colophon__links a,.colophon__links button{min-height:44px}
+  .sec__toggle,.daydet summary,.apps__sum,.kn__note a{display:inline-flex;align-items:center}
+  .kn__note a{padding:0}
+  .sec__toggle,.daydet summary,.apps__sum{margin-block:-7px} /* the larger target, not a taller page */
+  .secbar__a{min-width:44px}
+  .may-tip{padding-right:52px}
   /* key numbers: stacked, each a row with the figure on the left and its facts on the right */
   .kp{padding:14px 16px 6px}
   .kp .box__head{flex-wrap:wrap;row-gap:4px}
@@ -851,6 +910,14 @@ main:focus,h2:focus,[tabindex="-1"]:focus{outline:none;box-shadow:none}
 @media print {
   .topbar,.secbar,.sheet,.may,.may-tip,.idle,.about,.skip,.sky,.band,.windy__map{display:none !important}
   body{--paper:#FFFFFF;--ink:#000000;background:var(--paper);color:var(--ink)}
+  /* from the dark theme too: light wordmark and logos, no inverted icons, no dark-only lines */
+  [data-theme=dark] .th-dark{display:none !important}
+  [data-theme=dark] .th-light{display:block !important}
+  [data-theme=dark] img.mono{filter:none}
+  [data-theme=dark] .box{border-color:var(--rule)}
+  .offline{display:none !important}
+  body{padding-top:0}
+  #apps{position:static}
   .page{display:block}
   .box,.app{box-shadow:none}
 }

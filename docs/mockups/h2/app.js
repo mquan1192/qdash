@@ -32,7 +32,7 @@
       donateNote: "Quét mã để mời admin một ly", jump: "Đi tới mục", status: "Tình trạng",
       seal: ["Hoàng", "đạo"], days: "ngày", clock: "Giờ TP.HCM", cal: "Lịch", dock: "Điều khiển nhanh",
       mayTouch: "Chào anh! Chạm kính lúp ở góc trên để tìm nhanh mọi thứ nhé.",
-      tetEar: "Tết còn {n} ngày", ago: "{n} phút trước", ok: "ổn",
+      tetEar: "Tết còn {n} ngày", ago: "{n} phút trước", ok: "ổn", reconnect: "Thử kết nối lại",
       st: { up: "Đang hoạt động", slow: "Chậm", down: "Ngừng", unknown: "Chưa rõ" },
       stTag: { slow: "{ms} ms", down: "từ {t}", unknown: "" },
       stLong: {
@@ -64,7 +64,7 @@
       donateNote: "Scan the code to buy the admin a drink", jump: "Go to section", status: "Status",
       seal: ["Auspicious", "day"], days: "days", clock: "Ho Chi Minh City time", cal: "Calendar", dock: "Quick controls",
       mayTouch: "Hi! Tap the magnifier at the top to find anything fast.",
-      tetEar: "Tết in {n} days", ago: "{n} min ago", ok: "fine",
+      tetEar: "Tết in {n} days", ago: "{n} min ago", ok: "fine", reconnect: "Reconnect",
       st: { up: "Up", slow: "Slow", down: "Down", unknown: "Unknown" },
       stTag: { slow: "{ms} ms", down: "since {t}", unknown: "" },
       stLong: {
@@ -244,7 +244,8 @@
   }
 
   /* ---------- top bar: jump links, search, services chip, language, phone controls ---------- */
-  const JUMPS = [["apps", "apps"], ["overview", "overview"], ["markets", "markets"], ["news", "news"], ["ai", "ai"]];
+  // Same order as the page: the date first, then the apps (beside it on desktop, under it on the phone).
+  const JUMPS = [["overview", "overview"], ["apps", "apps"], ["markets", "markets"], ["news", "news"], ["ai", "ai"]];
   const jumpLabel = (k) => (k === "news" ? L().jumpNews : L().groups[k]);
   function chipLabel() {
     const l = L(), x = X();
@@ -325,7 +326,7 @@
         <img class="th-light" src="${BR}qn-home-on-light.svg" alt="${esc(l.brand)}" width="232" height="58">
         <img class="th-dark" src="${BR}qn-home.svg" alt="${esc(l.brand)}" width="232" height="58"></a></h1>
       <div class="ear ear--r">
-        <div class="seal" id="seal" aria-hidden="true"><span>${esc(x.seal[0])}</span><span>${esc(x.seal[1])}</span></div>
+        <div class="seal" id="seal"><span>${esc(x.seal[0])}</span><span>${esc(x.seal[1])}</span></div>
         <p class="ear__sub ear__sub--r">${esc(l.today.lunarShort)}<span class="ear__year"> · ${esc(l.today.year)}</span><br>${tetEar}</p>
       </div>
     </div>
@@ -364,12 +365,12 @@
     const [, weekday, dayNum, rest] = dm;
     const events = td.events.map((e, i) => `<li class="ev${i === td.events.length - 1 ? " ev--tet" : ""}">
         <span class="ev__top" aria-hidden="true"><span class="ev__n">${e.days}</span><span class="ev__u">${esc(x.days)}</span></span>
-        <span class="ev__name">${esc(e.name)} <span class="ev__date"><span class="ev__dot">· </span>${esc(e.date)}</span></span>
+        <span class="ev__name">${esc(e.name)}</span><span class="ev__date">${esc(e.date)}</span>
         <span class="sr-only">${esc(QD.t(td.countdown, { n: e.days }))}</span></li>`).join("");
     $("#overview").innerHTML = `<h2 class="sr-only" id="overview-h">${esc(l.groups.overview)}</h2>
       <div class="hero__kick"><p class="kicker" id="greet">${esc(l.greeting[greetKey()])}</p>${about("hero", td.title, `<p>${esc(x.about.hero)}</p><p class="pop__src">${esc(td.source)}</p>`)}<span class="stamp stamp--kick">${esc(td.dayKind)}</span></div>
       <p class="headdate"><span class="headdate__n" aria-hidden="true">${esc(dayNum)}</span><span class="headdate__t" aria-hidden="true"><span class="headdate__wd">${esc(weekday)}</span><span class="headdate__rest">${esc(rest)}</span></span><span class="sr-only">${esc(l.dateLong)}</span></p>
-      <p class="dateline"><span class="dateline__in"><span class="dateline__lunar">${esc(td.lunar)}</span><span class="dateline__yr">${esc(td.year)}</span><span class="dateline__st"><span class="stamp">${esc(td.dayKind)}</span></span></span></p>
+      <p class="dateline"><span class="dateline__in"><span class="dateline__lunar">${esc(td.lunar)}</span><span class="dateline__yr">${esc(td.year)}</span></span></p>
       <p class="dateline dateline--sub">${esc(td.canchi)}</p>
       <details class="daydet"><summary>${esc(x.dayDetail)}${ico("chev", "chev")}</summary>
         <dl class="daydet__list">
@@ -460,7 +461,7 @@
     const maxP = 30;
     const bars = wd.hourly.map((h) => `<li><span class="bar" style="--p:${Math.min(1, h.p / maxP).toFixed(3)}"></span><span class="bar__p">${h.p}%</span><span class="bar__h">${esc(h.h)}</span></li>`).join("");
     const days = wd.days.map((d, i) => `<li><span class="rd__name">${esc(w.days[i])}</span><span class="rd__t">${d.hi}° <span class="lo">${d.lo}°</span></span><span class="rd__p">${esc(QD.t(w.rainPct, { p: d.rain }))}</span></li>`).join("");
-    $("#rain").innerHTML = `<div class="box__head"><h2 class="box__title" id="rain-h">${esc(w.rainTitle)}</h2>${about("rain", w.rainTitle, `<p>${esc(x.about.rain)}</p>`)}</div>
+    $("#rain").innerHTML = `<div class="rain__in"><div class="box__head"><h2 class="box__title" id="rain-h">${esc(w.rainTitle)}</h2>${about("rain", w.rainTitle, `<p>${esc(x.about.rain)}</p>`)}</div>
       <p class="rain__sum">${esc(w.rainSummary)}</p>
       <p class="sr-only">${esc(w.srForecast)}</p>
       <ul class="rd" role="list" aria-hidden="true">${days}</ul>
@@ -469,7 +470,7 @@
       <a class="windy" href="${esc(C.links.windy)}" rel="noopener" target="_blank">
         <span class="windy__map" aria-hidden="true"><span class="windy__pin"></span></span>
         <span class="windy__cap"><span>${esc(x.windy)}</span><span class="windy__note">${esc(x.windyNote)}</span></span>
-        <span class="windy__open">${esc(w.openWindy)}${ico("ext")}</span></a>`;
+        <span class="windy__open">${esc(w.openWindy)}${ico("ext")}</span></a></div>`;
   }
 
   /* ---------- markets: key numbers (designed states), ticker strip, brokers, Đu đỉnh ---------- */
@@ -488,10 +489,14 @@
       col("sjc", pr.sjc, p.sjc.sell, 1, u.sjc, p.sjc.buy, ch(p.sjc.change, u.sjc), pr.sjcNote, C.links.sjcSrc) +
       col("petrol", pr.petrol, p.petrol.sell, 0, u.petrol, null, ch(p.petrol.change, u.petrol), QD.t(pr.petrolNote, { d: p.petrol.since }), C.links.petrolSrc);
   }
+  // Freshness: "ok" is the 17:00 snapshot (12 minutes old, inside the 30-minute window); the stale and offline
+  // samples are 45 minutes old, so the badge age and the time beside it agree. Loading shows no time.
+  const STALE_MIN = 45;
+  const isOld = () => S.state === "stale" || S.state === "offline";
   function priceState() {
     const l = L(), st = l.states, s = S.state;
-    const badge = s === "stale" || s === "offline"
-      ? `<span class="badge badge--stale">${ico("warn")}${esc(QD.t(st.staleAge, { n: 12 }))}</span>` : "";
+    const badge = isOld()
+      ? `<span class="badge badge--stale">${ico("warn")}${esc(QD.t(st.staleAge, { n: STALE_MIN }))}</span>` : "";
     let over = "";
     if (s === "error") over = `<div class="kp__over" role="alert">${ico("warn", "big")}<p>${esc(st.error)}</p><button class="btn" type="button" data-act="retry">${ico("refresh")}${esc(st.retry)}</button></div>`;
     if (s === "empty") over = `<div class="kp__over"><p class="kp__dash" aria-hidden="true">—</p><p>${esc(st.empty)}</p><button class="btn btn--ghost" type="button" data-act="retry">${ico("refresh")}${esc(l.controls.refresh)}</button></div>`;
@@ -506,9 +511,12 @@
     $(".kp__badge", card).innerHTML = badge + (S.state === "loading" ? `<span class="badge">${esc(l.states.loading)}</span>` : "");
     $(".kp__cols", card).innerHTML = priceCols();
     $(".kp__over-slot", card).innerHTML = over;
-    $(".kp__upd", card).textContent = QD.t(l.prices.updated, { t: S.updated });
-    $("#offline").hidden = S.state !== "offline";
-    $("#offline").innerHTML = `${ico("off")}<span>${esc(l.states.offline)}</span>`;
+    $(".kp__upd", card).textContent = S.state === "loading" ? "" : QD.t(l.prices.updated, { t: isOld() ? hhmm(nowMs() - STALE_MIN * 6e4) : S.updated });
+    // Page-level offline bar: fixed under the top bar (top of the screen on the phone), with a retry.
+    const off = $("#offline"), [o1, o2] = l.states.offline.split(" · ");
+    off.hidden = S.state !== "offline";
+    off.innerHTML = `${ico("off")}<span class="offline__t">${esc(o1)}${o2 ? `<span class="offline__more"> · ${esc(o2)}</span>` : ""}</span>
+      <button class="offline__b" type="button" data-act="reconnect">${ico("refresh")}<span>${esc(X().reconnect)}</span></button>`;
   }
   function renderMarkets() {
     const l = L(), x = X(), tk = l.ticker;
@@ -519,7 +527,7 @@
     }).join("");
     const pill = (b) => `<a class="pill lit" href="${esc(b.url)}" rel="noopener" target="_blank"><img src="${IC + b.icon}" alt="" width="22" height="22">${esc(b.name)}</a>`;
     $("#markets").innerHTML = secHead("markets", l.groups.markets) + `<div class="sec__body" ${bodyAttr("markets")}>
-      <article class="box kp lit" id="prices" data-demo="price-card" aria-labelledby="prices-h">
+      <article class="box kp lit" id="prices" data-demo="price-card" aria-labelledby="prices-h" tabindex="-1">
         <div class="box__head"><h3 class="box__title" id="prices-h">${esc(l.prices.title)}</h3>
           <span class="kp__badge"></span>
           <span class="kp__live"><span class="pulse" id="pulse" aria-hidden="true"></span><span class="kp__upd"></span></span>
@@ -719,7 +727,7 @@
   function setThemeMode(mode, animate) {
     S.themeMode = mode; store.set("theme", mode);
     const resolved = mode === "auto" ? autoTheme() : mode;
-    const apply = () => { html.dataset.theme = resolved; $$('[data-act^="theme-"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.act === "theme-" + mode))); };
+    const apply = () => { html.dataset.theme = resolved; themeColor(); $$('[data-act^="theme-"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.act === "theme-" + mode))); };
     if (animate && motion() !== "off" && document.startViewTransition && html.dataset.theme !== resolved) {
       const vt = document.startViewTransition(apply);
       return vt.finished.catch(() => {});
@@ -727,6 +735,8 @@
     apply();
     return Promise.resolve();
   }
+  // Browser chrome colour (address bar, task switcher) follows the chosen theme, not the OS setting.
+  function themeColor() { $('meta[name="theme-color"]').content = html.dataset.theme === "dark" ? "#14110F" : "#F4EFE5"; }
   function setFx(on) {
     S.fx = on; store.set("fx", on ? "on" : "off"); applyMotion();
     syncToggles();
@@ -807,14 +817,22 @@
   }
 
   /* ---------- press, entrance, idle ---------- */
+  // A physical press on an app: it lifts (tile and shadow), sinks (scale, the shadow drops away), comes back up and
+  // returns to rest. Opacity and transform only; the shadow is its own layer (.app::after).
   function press(el) {
     el = el || $('[data-demo="press"]');
     if (!el || motion() === "off") return Promise.resolve();
-    const kf = motion() === "full"
-      ? [{ transform: "scale(1)" }, { transform: "scale(.97)", offset: 0.35 }, { transform: "scale(1)" }]
-      : [{ opacity: 1 }, { opacity: 0.7, offset: 0.35 }, { opacity: 1 }];
-    el.classList.add("is-pressed");
-    return el.animate(kf, { duration: 360, easing: "cubic-bezier(.3,.7,.3,1)" }).finished.then(() => el.classList.remove("is-pressed"));
+    const o = { duration: 520, easing: "cubic-bezier(.3,.7,.3,1)" };
+    const rest = +getComputedStyle(el, "::after").opacity || 0;
+    const tile = $(".app__link", el);
+    const anims = [
+      el.animate(motion() === "full"
+        ? [{ transform: "none" }, { transform: "none", offset: 0.2 }, { transform: "scale(.97)", offset: 0.45 }, { transform: "none", offset: 0.75 }, { transform: "none" }]
+        : [{ opacity: 1 }, { opacity: 0.7, offset: 0.45 }, { opacity: 1 }], o),
+      el.animate([{ opacity: rest }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.75 }, { opacity: rest }], { ...o, pseudoElement: "::after" }),
+    ];
+    if (tile) anims.push(tile.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { ...o, pseudoElement: "::after" }));
+    return Promise.all(anims.map((a) => a.finished)).then(() => {});
   }
   function entrance() {
     const m = motion();
@@ -861,7 +879,8 @@
     if (!el) return;
     const tgl = $(`[aria-controls="${id}-body"]`);
     if (tgl && tgl.getAttribute("aria-expanded") === "false") toggleSec(tgl);
-    el.scrollIntoView({ behavior: motion() === "full" ? "smooth" : "auto", block: "start" });
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ behavior: motion() === "full" ? "smooth" : "auto", block: "start" });
     const h = $("h2", el) || el;
     if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
     h.focus({ preventScroll: true });
@@ -886,20 +905,26 @@
     $("#pops").innerHTML = pops.join("");
     $("#sky").dataset.sky = skyNow();
     stillIcons();
-    observeSections();
+    themeColor();
+    setCurrent(currentSection());
   }
 
-  /* ---------- current section (aria-current on jump links and the section bar) ---------- */
-  let io;
+  /* ---------- current section (aria-current on the jump links and the section bar) ----------
+     The section whose top has passed 35 % of the viewport; at the bottom of the page the last one wins (AI is short
+     and never reaches that line). The desktop apps rail stays in view beside everything, so it is not a candidate. */
+  const mqRail = matchMedia("(min-width: 1180px)");
   const setCurrent = (id) => $$("[data-jump]").forEach((a) => { if (a.dataset.jump === id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
-  function observeSections() {
-    if (io) io.disconnect();
-    io = new IntersectionObserver((ents) => {
-      ents.forEach((e) => { if (e.isIntersecting) setCurrent(e.target.id); });
-    }, { rootMargin: "-30% 0px -60% 0px" });
-    JUMPS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
-    if (scrollY < 40) setCurrent("overview");
+  function currentSection() {
+    const ids = JUMPS.map(([id]) => id).filter((id) => !(id === "apps" && mqRail.matches));
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) return ids[ids.length - 1];
+    let cur = ids[0];
+    ids.forEach((id) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= innerHeight * 0.35) cur = id; });
+    return cur;
   }
+  let curRaf = 0;
+  function trackCurrent() { if (!curRaf) curRaf = requestAnimationFrame(() => { curRaf = 0; setCurrent(currentSection()); }); }
+  addEventListener("scroll", trackCurrent, { passive: true });
+  addEventListener("resize", trackCurrent);
 
   /* ---------- events ---------- */
   document.addEventListener("click", (e) => {
@@ -928,7 +953,10 @@
     else if (act === "donate") { const opener = inSheet ? sheetReturn : a; closeSheet().then(() => { const p = $("#pop-donate"); p.showPopover({ source: opener && opener.isConnected ? opener : undefined }); }); }
     else if (act === "sheet") sheet(true);
     else if (act === "sheet-close") sheet(false);
-    else if (act === "retry") { setState("loading").then(() => wait(700)).then(() => setState("ok")); }
+    else if (act === "retry" || act === "reconnect") {
+      // the button goes away with the state it belongs to: focus moves to the card that now holds fresh figures
+      setState("loading").then(() => wait(700)).then(() => setState("ok")).then(() => $("#prices").focus({ preventScroll: true }));
+    }
     else if (act === "cal-prev") { S.month = S.month === 1 ? 12 : 11; renderCalBody(); }
     else if (act === "cal-next") { S.month = S.month === 11 ? 12 : 1; renderCalBody(); }
     else if (act === "cal-today") { S.month = 12; renderCalBody(); }

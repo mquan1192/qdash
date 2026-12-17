@@ -6,8 +6,7 @@
 <title>QHome · Bản tin buổi sáng (H2 mockup)</title>
 <meta name="description" content="QHome: the family's home page. Mockup H2, Morning paper.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F4EFE5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14110F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4EFE5">
 <link rel="icon" href="../shared/brand/qn-favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../shared/brand/qn-favicon.svg">
 <link rel="alternate" hreflang="vi" href="?lang=vi">
@@ -27,6 +26,7 @@
     var mode = q.get("theme") || get("theme") || "auto";
     var dark = mode === "dark" || (mode !== "light" && (m < hm(C.sun.rise) || m >= hm(C.sun.set)));
     h.dataset.theme = dark ? "dark" : "light";
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#14110F" : "#F4EFE5"; // the chosen theme, not the OS
     var lang = q.get("lang") || get("lang") || "vi";
     h.lang = lang === "en" ? "en" : "vi";
     var fx = (q.get("fx") || get("fx") || "on") !== "off";
@@ -39,24 +39,22 @@
 </head>
 <body>
 <a class="skip" id="skip" href="#main"></a>
-<div class="offline" id="offline" role="status" hidden></div>
 <header class="topbar" id="topbar" data-enter="1"></header>
+<div class="offline" id="offline" role="status" hidden></div>
 <div class="sky" id="sky" aria-hidden="true"></div>
 <header class="masthead" id="masthead" data-enter="1"></header>
-<main class="page" id="main" tabindex="-1">
-  <div class="col-main">
-    <section class="sec sec--hero" id="overview" aria-labelledby="overview-h" data-enter="2"></section>
-    <div class="upc" id="upc" data-enter="2"></div>
-    <div class="hero-side" id="wxside" data-enter="2"></div>
-    <section class="sec" id="markets" aria-labelledby="markets-h" data-enter="2"></section>
-    <section class="sec" id="news" aria-labelledby="news-h" data-enter="3"></section>
-    <section class="sec" id="ai" aria-labelledby="ai-h" data-enter="3"></section>
-  </div>
-  <div class="col-side">
-    <section class="box apps-box" id="apps" aria-labelledby="apps-h" data-enter="2"></section>
-    <section class="box cal" id="cal" aria-labelledby="cal-h" data-enter="3"></section>
-    <section class="box rain" id="rain" aria-labelledby="rain-h" data-enter="3"></section>
-  </div>
+<!-- One grid, no wrappers: the source order is the phone order (date, apps, weather, coming up, markets, rain,
+     calendar, news, AI); wider layouts place the same items with grid areas and read them by rows (reading-flow). -->
+<main class="page" id="main">
+  <section class="sec sec--hero" id="overview" aria-labelledby="overview-h" data-enter="2"></section>
+  <section class="box apps-box" id="apps" aria-labelledby="apps-h" data-enter="2"></section>
+  <div class="hero-side" id="wxside" data-enter="2"></div>
+  <div class="upc" id="upc" data-enter="2"></div>
+  <section class="sec" id="markets" aria-labelledby="markets-h" data-enter="2"></section>
+  <section class="box rain" id="rain" aria-labelledby="rain-h" data-enter="3"></section>
+  <section class="box cal" id="cal" aria-labelledby="cal-h" data-enter="3"></section>
+  <section class="sec" id="news" aria-labelledby="news-h" data-enter="3"></section>
+  <section class="sec" id="ai" aria-labelledby="ai-h" data-enter="3"></section>
 </main>
 <footer class="colophon" id="footer" data-enter="3"></footer>
 <nav class="secbar glass" id="secbar"></nav>

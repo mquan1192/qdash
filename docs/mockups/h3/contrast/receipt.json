@@ -1,9 +1,9 @@
 {
   "name": "qdash D0 mockup H3 \"Trạm điều khiển\" — light and dark",
-  "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots (up, slow, down, unknown), price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones). T-013 adds: unknown status, incident banner, down-tile tint, price row tint, Today masthead sky tint per slot.",
+  "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots (up, slow, down, unknown), price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones). T-013 adds: unknown status, incident banner, down-tile tint, price row tint, Today masthead sky tint per slot. T-013 pass 2 adds: offline banner status line (muted), phone control sheet tiles (press tint over the glass) and the switch ring.",
   "status": "PASS",
   "publishEligibleUnderConfiguredGate": true,
-  "computedChecks": 452,
+  "computedChecks": 470,
   "failedChecks": 0,
   "missing": [],
   "results": [
@@ -1229,6 +1229,24 @@
       "background": "popbg",
       "ratio": 5.921331,
       "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "sheet switch off: ring and knob (muted) on the solid sheet",
+      "foreground": "muted",
+      "background": "lgsolid",
+      "ratio": 7.489976,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "sheet switch on: knob (on-gold) on the gold track",
+      "foreground": "ongold",
+      "background": "goldfill",
+      "ratio": 9.728449,
+      "minimum": 3.0,
       "pass": true
     },
     {
@@ -2852,6 +2870,132 @@
       "pass": true
     },
     {
+      "mode": "dark",
+      "id": "offline banner status line (muted) over the slow 12% tint",
+      "foreground": "muted",
+      "background": {
+        "surface": "slow",
+        "alpha": 0.12,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.2131764705882353,
+          0.1592156862745098,
+          0.11074509803921567
+        ]
+      },
+      "ratio": 6.220202,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "lgtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgsolid",
+        "compositedRgb": [
+          0.20588235294117646,
+          0.19294117647058823,
+          0.17450980392156865
+        ]
+      },
+      "ratio": 11.266371,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "muted",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgsolid",
+        "compositedRgb": [
+          0.20588235294117646,
+          0.19294117647058823,
+          0.17450980392156865
+        ]
+      },
+      "ratio": 5.681774,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgsolid",
+        "compositedRgb": [
+          0.20588235294117646,
+          0.19294117647058823,
+          0.17450980392156865
+        ]
+      },
+      "ratio": 8.076792,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "lgtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgtint",
+        "compositedRgb": [
+          0.20588235294117646,
+          0.19294117647058823,
+          0.17450980392156865
+        ]
+      },
+      "ratio": 11.266371,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "muted",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgtint",
+        "compositedRgb": [
+          0.20588235294117646,
+          0.19294117647058823,
+          0.17450980392156865
+        ]
+      },
+      "ratio": 5.681774,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgtint",
+        "compositedRgb": [
+          0.20588235294117646,
+          0.19294117647058823,
+          0.17450980392156865
+        ]
+      },
+      "ratio": 8.076792,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
       "mode": "light",
       "id": "text-on-canvas",
       "foreground": "text",
@@ -4073,6 +4217,24 @@
       "background": "popbg",
       "ratio": 5.781325,
       "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "sheet switch off: ring and knob (muted) on the solid sheet",
+      "foreground": "muted",
+      "background": "lgsolid",
+      "ratio": 7.191527,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "sheet switch on: knob (on-gold) on the gold track",
+      "foreground": "ongold",
+      "background": "goldfill",
+      "ratio": 10.465976,
+      "minimum": 3.0,
       "pass": true
     },
     {
@@ -5694,8 +5856,134 @@
       "ratio": 4.794944,
       "minimum": 4.5,
       "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "offline banner status line (muted) over the slow 12% tint",
+      "foreground": "muted",
+      "background": {
+        "surface": "slow",
+        "alpha": 0.12,
+        "backdrop": "surface",
+        "compositedRgb": [
+          0.9567058823529412,
+          0.9171764705882353,
+          0.88
+        ]
+      },
+      "ratio": 6.151711,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "lgtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgsolid",
+        "compositedRgb": [
+          0.9274509803921569,
+          0.9105882352941177,
+          0.8866666666666666
+        ]
+      },
+      "ratio": 14.600564,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "muted",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgsolid",
+        "compositedRgb": [
+          0.9274509803921569,
+          0.9105882352941177,
+          0.8866666666666666
+        ]
+      },
+      "ratio": 6.001,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgsolid",
+        "compositedRgb": [
+          0.9274509803921569,
+          0.9105882352941177,
+          0.8866666666666666
+        ]
+      },
+      "ratio": 5.057933,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "lgtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgtint",
+        "compositedRgb": [
+          0.9274509803921569,
+          0.9105882352941177,
+          0.8866666666666666
+        ]
+      },
+      "ratio": 14.600564,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "muted",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgtint",
+        "compositedRgb": [
+          0.9274509803921569,
+          0.9105882352941177,
+          0.8866666666666666
+        ]
+      },
+      "ratio": 6.001,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+      "foreground": "goldtext",
+      "background": {
+        "surface": "lgpress",
+        "alpha": 0.1,
+        "backdrop": "lgtint",
+        "compositedRgb": [
+          0.9274509803921569,
+          0.9105882352941177,
+          0.8866666666666666
+        ]
+      },
+      "ratio": 5.057933,
+      "minimum": 4.5,
+      "pass": true
     }
   ],
-  "inputSha256": "cb67b66feba77ad3c72ca7d7ef0e96c3e400b5f5027d3374a995791a053a86bb",
-  "calculatedAtUTC": "2026-12-17T20:16:39.877568+00:00"
+  "inputSha256": "22d5dc68136dcc903c909dc37bfb01bd1c5962d27a55364962d7e2b4b69077f9",
+  "calculatedAtUTC": "2026-12-17T21:15:20.414549+00:00"
 }

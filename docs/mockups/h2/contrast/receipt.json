@@ -1,9 +1,9 @@
 {
   "name": "QHome mockup H2 Bản tin buổi sáng (Morning paper)",
-  "scope": "H2 mockup tokens from h2/style.css: text, muted, links, status text and marks (up, slow, down, unknown), status pills, price colours, focus ring, stale badge, inverted controls, control-sheet switches, change-line washes (composited at their strongest), masthead over every sky tint (pre-composited at its strongest), and the glass surfaces (phone section bar, control sheet, command palette, popovers) over the real page backdrops (paper, surface, ink text scrolling beneath) and over #000/#fff. Blur and saturation are not modelled; the solid fallback is checked too. The sky band under the masthead is decorative (aria-hidden) and carries no text.",
+  "scope": "H2 mockup tokens from h2/style.css: text, muted, links, status text and marks (up, slow, down, unknown), status pills, price colours, focus ring, stale badge, inverted controls, control-sheet switches, change-line washes (composited at their strongest), masthead over every sky tint (pre-composited at its strongest), and the glass surfaces (phone section bar, control sheet, command palette, popovers) over the real page backdrops (paper, surface, ink text scrolling beneath) and over #000/#fff. Blur and saturation are not modelled; the solid fallback is checked too. The sky band under the masthead is decorative (aria-hidden) and carries no text; bé Mây's first-visit hint may float over it on a solid surface (text on surface). The offline bar and its retry button (label, 1.5 px outline and focus ring in the paper colour) sit on ink.",
   "status": "PASS",
   "publishEligibleUnderConfiguredGate": true,
-  "computedChecks": 432,
+  "computedChecks": 436,
   "failedChecks": 0,
   "missing": [],
   "results": [
@@ -562,6 +562,24 @@
       "foreground": "soft",
       "background": "paper",
       "ratio": 4.276154,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "offline-retry-label",
+      "foreground": "paper",
+      "background": "ink",
+      "ratio": 15.502626,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "light",
+      "id": "offline-retry-outline-and-focus",
+      "foreground": "paper",
+      "background": "ink",
+      "ratio": 15.502626,
       "minimum": 3.0,
       "pass": true
     },
@@ -3897,6 +3915,24 @@
     },
     {
       "mode": "dark",
+      "id": "offline-retry-label",
+      "foreground": "paper",
+      "background": "ink",
+      "ratio": 16.024369,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "offline-retry-outline-and-focus",
+      "foreground": "paper",
+      "background": "ink",
+      "ratio": 16.024369,
+      "minimum": 3.0,
+      "pass": true
+    },
+    {
+      "mode": "dark",
       "id": "masthead-sky-dawn",
       "foreground": "text",
       "background": {
@@ -6668,6 +6704,6 @@
       "pass": true
     }
   ],
-  "inputSha256": "fd0bd8b5e4d6f63340eb8358726001f9ab9dffb229ea88725e444596339e5a8c",
-  "calculatedAtUTC": "2026-12-17T20:27:51.194851+00:00"
+  "inputSha256": "87feae4237957892a91b8d0038c594fad4eeeebceab81ae0790d9dddb0836aaa",
+  "calculatedAtUTC": "2026-12-17T21:20:53.430950+00:00"
 }

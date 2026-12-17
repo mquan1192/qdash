@@ -12,10 +12,10 @@ Measured from real pixels: the text of each sampled element is made transparent,
 
 | Page | Elements with text | Sampled | Failures (median) | Lowest median | Worst-case warnings |
 |---|---:|---:|---:|---:|---:|
-| 390-light | 237 | 237 | 0 | 5.37 | 4 |
-| 390-dark | 237 | 237 | 0 | 7.42 | 4 |
-| 1440-light | 259 | 250 | 0 | 5.37 | 1 |
-| 1440-dark | 259 | 250 | 0 | 7.42 | 1 |
+| 390-light | 225 | 225 | 0 | 5.37 | 0 |
+| 390-dark | 225 | 225 | 0 | 7.42 | 0 |
+| 1440-light | 245 | 245 | 0 | 5.37 | 0 |
+| 1440-dark | 245 | 245 | 0 | 7.42 | 1 |
 
 ## Failures (median below threshold)
 
@@ -23,39 +23,15 @@ None.
 
 ## Worst-case warnings (median passes, 1st-percentile pixel fails)
 
-### 390-light
-
-| Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
-|---|---|---|---|---|---:|---:|---:|
-| `section#overview > details.daydet > dl.daydet__list > div:nth-of-type(1) > dt` | Hợp | 13px / 700 | #5b5148 | #f4efe5 | 6.74 | 2.29 | 4.5 |
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(3) > dd` | Trực Trừ · Bảo Quang: trừ cũ, đón mới | 15px / 400 | #1c1714 | #fffcf6 | 17.34 | 3.07 | 4.5 |
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(5) > dd` | Ngũ hành Kim · nạp âm Hải Trung Kim | 15px / 400 | #1c1714 | #fffcf6 | 17.34 | 4.27 | 4.5 |
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(6) > dd` | Ngày mai 18/12 · Hắc đạo | 15px / 400 | #1c1714 | #fffcf6 | 17.34 | 4.30 | 4.5 |
-
-### 390-dark
-
-| Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
-|---|---|---|---|---|---:|---:|---:|
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(3) > dd` | Trực Trừ · Bảo Quang: trừ cũ, đón mới | 15px / 400 | #f3ece1 | #211c18 | 14.38 | 1.17 | 4.5 |
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(5) > dd` | Ngũ hành Kim · nạp âm Hải Trung Kim | 15px / 400 | #f3ece1 | #211c18 | 14.38 | 1.31 | 4.5 |
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(6) > dd` | Ngày mai 18/12 · Hắc đạo | 15px / 400 | #f3ece1 | #211c18 | 14.38 | 1.38 | 4.5 |
-| `section#overview > details.daydet > dl.daydet__list > div:nth-of-type(1) > dt` | Hợp | 13px / 700 | #b9ad9c | #14110f | 8.52 | 1.68 | 4.5 |
-
-### 1440-light
-
-| Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
-|---|---|---|---|---|---:|---:|---:|
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(4) > dd` | Hỷ thần Tây Bắc · Tài thần Đông Bắc · Ph | 15px / 400 | #1c1714 | #f4efe5 | 15.50 | 1.00 | 4.5 |
-
 ### 1440-dark
 
 | Selector | Text | Size / weight | Text colour | Background | Median | Worst | Need |
 |---|---|---|---|---|---:|---:|---:|
-| `section#overview > details.daydet > dl.daydet__list > div.wide:nth-of-type(4) > dd` | Hỷ thần Tây Bắc · Tài thần Đông Bắc · Ph | 15px / 400 | #f3ece1 | #14110f | 16.02 | 1.11 | 4.5 |
+| `table.cal__grid > tbody > tr:nth-of-type(3) > td.c.good:nth-of-type(4) > span.c__d:nth-of-type(1)` | 16 | 15px / 500 | #f3ece1 | #211c18 | 14.38 | 2.31 | 4.5 |
 
 ## Coverage notes
 
-- 390-light: 58 hidden, 103 clipped, 0 transparent or gradient text
-- 390-dark: 58 hidden, 103 clipped, 0 transparent or gradient text
-- 1440-light: 9 not sampled (cap), 57 hidden, 83 clipped, 0 transparent or gradient text
-- 1440-dark: 9 not sampled (cap), 57 hidden, 83 clipped, 0 transparent or gradient text
+- 390-light: 56 hidden, 115 clipped, 0 transparent or gradient text
+- 390-dark: 56 hidden, 115 clipped, 0 transparent or gradient text
+- 1440-light: 58 hidden, 94 clipped, 0 transparent or gradient text
+- 1440-dark: 58 hidden, 94 clipped, 0 transparent or gradient text

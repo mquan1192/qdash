@@ -1,6 +1,6 @@
 {
  "name": "QHome mockup H2 Bản tin buổi sáng (Morning paper)",
- "scope": "H2 mockup tokens from h2/style.css: text, muted, links, status text and marks (up, slow, down, unknown), status pills, price colours, focus ring, stale badge, inverted controls, control-sheet switches, change-line washes (composited at their strongest), masthead over every sky tint (pre-composited at its strongest), and the glass surfaces (phone section bar, control sheet, command palette, popovers) over the real page backdrops (paper, surface, ink text scrolling beneath) and over #000/#fff. Blur and saturation are not modelled; the solid fallback is checked too. The sky band under the masthead is decorative (aria-hidden) and carries no text.",
+ "scope": "H2 mockup tokens from h2/style.css: text, muted, links, status text and marks (up, slow, down, unknown), status pills, price colours, focus ring, stale badge, inverted controls, control-sheet switches, change-line washes (composited at their strongest), masthead over every sky tint (pre-composited at its strongest), and the glass surfaces (phone section bar, control sheet, command palette, popovers) over the real page backdrops (paper, surface, ink text scrolling beneath) and over #000/#fff. Blur and saturation are not modelled; the solid fallback is checked too. The sky band under the masthead is decorative (aria-hidden) and carries no text; bé Mây's first-visit hint may float over it on a solid surface (text on surface). The offline bar and its retry button (label, 1.5 px outline and focus ring in the paper colour) sit on ink.",
  "requiredRoles": [
   "paper",
   "surface",
@@ -493,6 +493,18 @@
    "id": "separator-soft-on-paper",
    "foreground": "soft",
    "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "offline-retry-label",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 4.5
+  },
+  {
+   "id": "offline-retry-outline-and-focus",
+   "foreground": "paper",
+   "background": "ink",
    "minimum": 3
   }
  ],
