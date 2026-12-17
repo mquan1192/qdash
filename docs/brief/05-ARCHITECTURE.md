@@ -57,7 +57,7 @@ xtask/            build helpers: hashing, compression, budget checks
 3. It signs with minisign (key in Actions secrets) and uploads to the private release bucket (Cloudflare R2) under `qdash/vX.Y.Z/`, plus `channels/qdash.json` pointing to the latest version. It also attaches the files to the GitHub release.
 4. Deployment is done by the owner's home operator, outside this repository.
 
-Secrets the workflow expects (names only; the owner sets them): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`. The public key goes in `release/minisign.pub`. The workflow runs only on tags pushed to this repository, never on pull requests from forks.
+Secrets live in the GitHub **Environment `release`**, which only tags `v*` may use (names only; the owner sets them): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`. The release job declares `environment: release`; no other job may. The public key goes in `release/minisign.pub`. The workflow runs only on tags pushed to this repository, never on pull requests from forks. Upload with the S3 API of R2 (`https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`).
 
 ## Runtime contract (what the home operator expects)
 
