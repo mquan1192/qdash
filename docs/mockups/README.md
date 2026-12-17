@@ -18,7 +18,7 @@ Screenshots, motion clips and contrast receipts are in each direction's `shots/`
 ```text
 shared/      content (data.js, vi + en), fonts (Be Vietnam Pro, OFL), icons, QN brand kit
 h1/ h2/ h3/  one direction each: index.html, style.css, app.js, 404.html, contrast/, shots/, clips/
-tools/       capture.mjs (screenshots + clips), contrast-render.mjs (rendered contrast check)
+tools/       capture.mjs (screenshots, clips, metrics), contrast-render.mjs (rendered contrast check), lib.mjs (shared helpers)
 ```
 
 ## Demo contract (every direction implements it)

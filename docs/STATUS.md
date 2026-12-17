@@ -21,7 +21,7 @@ Next: collect RQ answers → ARCHITECTURE-D0 (T1); collect H1–H3 → capture (
 | T-008 | Mockup H1 "Bầu trời nhà mình" | T2 | Opus 5.5 high | docs/mockups/h1/ | in progress: subagent | — |
 | T-009 | Mockup H2 "Bản tin buổi sáng" | T2 | Opus 5.5 high | docs/mockups/h2/ | in progress: subagent | — |
 | T-010 | Mockup H3 "Trạm điều khiển" | T2 | Opus 5.5 high | docs/mockups/h3/ | in progress: subagent | — |
-| T-011a | Capture and rendered-contrast scripts | T3 | Sonnet 5.5 high | docs/mockups/tools/ | in progress: subagent | — |
+| T-011a | Capture and rendered-contrast scripts | T3 | Sonnet 5.5 high | docs/mockups/tools/ | done (tested on a fake page) | — |
 | T-011b | Run captures and contrast for H1–H3 | T3 | Sonnet 5.5 medium | docs/mockups/*/shots/, clips/, contrast/ | ready after T-008..T-011a | — |
 | T-012 | Polish review and scores, fresh context | T1 | Fable 5.2 high | docs/reviews/D0-1.md | ready after T-011 | — |
 | T-013 | Fix review findings until every score ≥ 8 | T2 | Opus 5.5 | docs/mockups/ | waiting | — |
