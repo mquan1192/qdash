@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, all six data adapters (R1-03 almanac, R1-04 holidays/occasions, R1-05 weather, R1-06 markets, R1-07 Đu đỉnh, R1-08 news). Running: R1-02 card kit. Next: UI cards R1-09..R1-17 on the kit.
+Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Running (wave 3): R1-09 Today, R1-10 calendar, R1-12 markets + Đu đỉnh, R1-16 bookmarks. Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -108,13 +108,17 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, all six data ad
 | T-032 | R0-1 fixes (M1, M2, terms, licences, CI, layout) | T2 | Opus 5.5 | web/, locales/, NOTICE, CI | done: 209 Rust, 106 browser tests | #2 |
 | T-033 | R1-00 payload shapes and fixtures | T2 | Opus 5.5 | docs/research/R1-PAYLOADS.md, tests/fixtures/upstream/ | done | #1 |
 | T-034 | R1-01 seams | T2+ | Opus 5.5 high | crates/*, web/, locales/ (split) | done: page unchanged, 222 tests, interfaces in R1-PLAN § 9 | #2 |
-| T-035 | R1-02 card kit | T2+ | Opus 5.5 | kit slice (R1-PLAN § 9) | running | #2 |
+| T-035 | R1-02 card kit | T2+ | Opus 5.5 | kit slice (R1-PLAN § 9) | done: six states, 316 Rust and 132 browser tests, contrast 182/0 | #2 |
 | T-036 | R1-03 almanac adapter | T2 | Opus 5.5 | sources/almanac.rs | done: 13 tests | #2 |
 | T-037 | R1-04 holidays and occasions | T2 | Opus 5.5 | sources/{holidays,occasions}.rs, ics.rs | done: 17 tests | #2 |
 | T-038 | R1-05 weather adapter | T3 high | Sonnet 5.5 | sources/weather.rs | done: 11 tests | #2 |
 | T-039 | R1-06 markets adapter | T3 high | Sonnet 5.5 | sources/markets.rs | done: 14 tests | #2 |
 | T-040 | R1-07 Đu đỉnh adapter | T2 | Opus 5.5 | sources/dudinh.rs | done: 18 tests, fuzzed Atom reader | #2 |
 | T-041 | R1-08 news adapter | T3 high | Sonnet 5.5 | sources/news.rs | done: 16 tests | #2 |
+| T-042 | R1-09 Today card, /api/today | T2 | Opus 5.5 | views/today.rs, routes/api/today.rs, today* | running | #2 |
+| T-043 | R1-10 calendar card, /api/calendar | T2 | Opus 5.5 | views/calendar.rs, qdash-data calendar.rs, calendar* | running | #2 |
+| T-044 | R1-12 markets group, price strip, large Đu đỉnh card | T2 | Opus 5.5 | views/markets.rs, routes/api/markets.rs, prices/strip/ticker/brokers/dudinh | running | #2 |
+| T-045 | R1-16 bookmarks as logo-only icons by category | T2 | Opus 5.5 | views/bookmarks.rs, bookmarks*, web/icons/bookmarks/ | running | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -145,6 +149,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, all six data ad
 | 2026-12-18 | T-034 R1-01 | T2+ | Core seams every R1 task builds on |
 | 2026-12-18 | T-039..T-041 adapters started early | T3 / T2 / T3 | Independent of the kit; markets and news fully specified, Atom parsing is security-sensitive |
 | 2026-12-18 | T-035..T-038 wave 1 | T2+ / T2 / T2 / T3 | Per R1-PLAN rows: kit is core; almanac and holidays need judgement (partial answers, lunar dates); weather is fully specified |
+| 2026-12-18 | T-042..T-045 R1-09, R1-10, R1-12, R1-16 | T2 | UI cards on the new kit with owner decisions to apply; one slice each, 10-TEAM § 3 default |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
