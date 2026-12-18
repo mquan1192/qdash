@@ -45,7 +45,27 @@ pub fn url(assets: &Assets, icon: &str) -> Option<String> {
         .iter()
         .chain(super::bookmarks::ICONS)
         .find(|(name, _)| *name == icon)
-        .map(|(_, file)| assets.url(file))
+        .map(|(_, file)| file_url(assets, file))
+}
+
+/// The sprite that `cargo xtask assets` builds from [`SPRITE_LIST`].
+pub const SPRITE: &str = "icons/sprite.svg";
+/// The icons in [`SPRITE`], one file per line relative to `icons/`.
+const SPRITE_LIST: &str = include_str!("../../../../web/icons/sprite.txt");
+
+/// The URL of an icon file under `web/`: its view in the sprite
+/// (`sprite.<hash>.svg#<stem>`) when the sprite holds it, so that all tiles
+/// share one request (R2-01); the file itself otherwise and in disk mode
+/// (which has no sprite).
+pub fn file_url(assets: &Assets, file: &str) -> String {
+    let in_sprite = assets.is_embedded()
+        && file
+            .strip_prefix("icons/")
+            .is_some_and(|name| SPRITE_LIST.lines().map(str::trim).any(|line| line == name));
+    match file.rsplit('/').next().and_then(|f| f.strip_suffix(".svg")) {
+        Some(stem) if in_sprite => format!("{}#{stem}", assets.url(SPRITE)),
+        _ => assets.url(file),
+    }
 }
 
 /// Black monochrome marks that would vanish on the dark theme's surfaces.
@@ -87,5 +107,43 @@ mod tests {
             Some("/assets/icons/bookmarks/perplexity.svg")
         );
         assert_eq!(url(&assets, "no-such-logo"), None);
+    }
+
+    #[test]
+    fn the_sprite_lists_every_svg_icon_of_the_tables() {
+        let mut tables: Vec<&str> = ICONS
+            .iter()
+            .chain(super::super::bookmarks::ICONS)
+            .map(|(_, file)| file.trim_start_matches("icons/"))
+            .filter(|file| file.ends_with(".svg"))
+            .collect();
+        tables.sort_unstable();
+        let mut listed: Vec<&str> = SPRITE_LIST
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .collect();
+        listed.sort_unstable();
+        assert_eq!(listed, tables, "web/icons/sprite.txt = the .svg icons");
+    }
+
+    #[test]
+    fn embedded_icons_point_into_the_sprite() {
+        let assets = crate::assets::load().expect("assets");
+        let openai = url(&assets, "openai").unwrap();
+        let perplexity = url(&assets, "perplexity").unwrap();
+        let png = url(&assets, "sftpgo").unwrap();
+        if !crate::assets::EMBEDDED {
+            // disk mode has no sprite
+            assert_eq!(openai, "/assets/icons/openai.svg");
+            assert_eq!(png, "/assets/icons/sftpgo.png");
+            return;
+        }
+        let sprite = assets.url(SPRITE);
+        assert!(sprite.starts_with("/assets/icons/sprite."), "{sprite}");
+        assert_eq!(openai, format!("{sprite}#openai"));
+        assert_eq!(perplexity, format!("{sprite}#perplexity"));
+        // not SVG, not in the sprite
+        assert!(png.starts_with("/assets/icons/sftpgo."), "{png}");
     }
 }

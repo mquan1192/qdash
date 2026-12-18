@@ -25,6 +25,17 @@ use tower::ServiceExt;
 const FIXTURE: &str = include_str!("../../../tests/fixtures/qdash.toml");
 const BOOKMARKS: &str = include_str!("../../../tests/fixtures/bookmarks.toml");
 
+/// `url` draws `icons/<file>.svg`: the file itself in disk mode, its view
+/// in the sprite when the assets are embedded (R2-01).
+fn is_icon(url: &str, file: &str) -> bool {
+    if qdash::assets::EMBEDDED {
+        let stem = file.rsplit('/').next().unwrap();
+        url.starts_with("/assets/icons/sprite.") && url.ends_with(&format!(".svg#{stem}"))
+    } else {
+        url == format!("/assets/icons/{file}.svg")
+    }
+}
+
 fn config() -> Config {
     let source = format!("{FIXTURE}\n{BOOKMARKS}\n");
     let loaded = qdash_config::load_str(&source, "fixture+bookmarks.toml").unwrap_or_else(|p| {
@@ -124,18 +135,10 @@ fn view_keeps_order_names_logos_and_initials() {
         let ai = &b.links[1];
         let perplexity = ai.items.iter().find(|l| l.name == "Perplexity").unwrap();
         let url = perplexity.icon.as_deref().expect("perplexity logo");
-        assert!(
-            url.starts_with("/assets/icons/bookmarks/perplexity."),
-            "{url}"
-        );
+        assert!(is_icon(url, "bookmarks/perplexity"), "{url}");
         let chatgpt = ai.items.iter().find(|l| l.name == "ChatGPT").unwrap();
-        assert!(
-            chatgpt
-                .icon
-                .as_deref()
-                .unwrap()
-                .starts_with("/assets/icons/openai.")
-        );
+        let url = chatgpt.icon.as_deref().unwrap();
+        assert!(is_icon(url, "openai"), "{url}");
         let deepseek = ai.items.iter().find(|l| l.name == "DeepSeek").unwrap();
         assert_eq!(deepseek.icon, None);
         assert_eq!(deepseek.initial, "D");

@@ -87,7 +87,7 @@ pub fn icon_url(assets: &Assets, icon: &str) -> Option<String> {
     ICONS
         .iter()
         .find(|(name, _)| *name == icon)
-        .map(|(_, file)| assets.url(file))
+        .map(|(_, file)| icons::file_url(assets, file))
         .or_else(|| icons::url(assets, icon))
 }
 

@@ -172,7 +172,8 @@ test.describe("with script", () => {
           }
         }
         // a real logo where one exists, the initial where none does
-        expect(all.find((l) => l.label === "Perplexity").img.src).toContain("/assets/icons/bookmarks/perplexity.");
+        // (its view in the icon sprite when the assets are embedded, R2-01)
+        expect(all.find((l) => l.label === "Perplexity").img.src).toMatch(/^\/assets\/icons\/(bookmarks\/perplexity\.|sprite\.[0-9a-f]{16}\.svg#perplexity$)/);
         expect(all.find((l) => l.label === "DeepSeek").initial).toBe("D");
         // no status dots
         await expect(card(page).locator(".dot, [data-state]")).toHaveCount(0);

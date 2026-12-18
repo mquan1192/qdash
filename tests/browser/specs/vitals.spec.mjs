@@ -5,6 +5,11 @@
 // one warm-up; CLS is a ratio and must pass every run. One JSON line per
 // test goes to target/budget/browser.jsonl for the job summary.
 //
+// Tripwires (not owner budgets): the phone LCP median also stays under
+// `lcp_phone_reserve_ms` (R2-PLAN § 2.2: room for the R2 art), and every run
+// finishes at most `first_load_requests` requests by load + 1 s (RQ-07:
+// counted from `Network.loadingFinished`, the document included).
+//
 // INP note (RQ-07 Risks): CI has no GPU, so an event's duration includes
 // SwiftShader paint time. The gate uses the full duration; the processing
 // time is reported beside it.
@@ -14,7 +19,7 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { BUDGETS, METHOD, PAGES, THEMES } from "../lib/fixture.mjs";
+import { BUDGETS, METHOD, PAGES, THEMES, TRIPWIRES } from "../lib/fixture.mjs";
 import { baseUrl, guard } from "../lib/page.mjs";
 import { ROOT } from "../lib/server.mjs";
 
@@ -74,6 +79,14 @@ async function fresh(browser, profile, theme) {
   const page = await context.newPage();
   await guard(page);
   const cdp = await context.newCDPSession(page);
+  // Request count: finish times and the load event, on the same CDP clock (s).
+  const finished = [];
+  let loaded = null;
+  cdp.on("Network.loadingFinished", (e) => finished.push(e.timestamp));
+  cdp.on("Page.loadEventFired", (e) => {
+    loaded ??= e.timestamp;
+  });
+  await cdp.send("Page.enable");
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
   if (phone) {
@@ -85,7 +98,8 @@ async function fresh(browser, profile, theme) {
       uploadThroughput: m.up_bps / 8,
     });
   }
-  return { context, page };
+  const requests = () => (loaded === null ? Infinity : finished.filter((t) => t <= loaded + 1).length);
+  return { context, page, requests };
 }
 
 const frames = (page) =>
@@ -113,13 +127,15 @@ for (const profile of ["phone", "desktop"]) {
       test(`vitals ${profile} ${p.path} ${theme}`, async ({ browser }, testInfo) => {
         const lcp = [];
         const lcpEls = new Set();
+        const requests = [];
         const cls = [];
+        const clsNodes = new Set();
         const after = [];
         const afterNodes = new Set();
         const inp = { theme: [], press: [], search: [], jump: [], group: [], more: [], calendar: [] };
         const procs = { theme: [], press: [], search: [], jump: [], group: [], more: [], calendar: [] };
         for (let run = 0; run <= RUNS; run++) {
-          const { context, page } = await fresh(browser, profile, theme);
+          const { context, page, requests: count } = await fresh(browser, profile, theme);
           try {
             await page.goto(new URL(p.path, baseUrl()).href, { waitUntil: "load" });
             await page.waitForTimeout(3000);
@@ -127,7 +143,9 @@ for (const profile of ["phone", "desktop"]) {
             if (run === 0) continue; // warm-up
             lcp.push(v.lcp);
             lcpEls.add(v.lcpEl);
+            requests.push(count());
             cls.push(v.shifts.reduce((s, e) => s + e.value, 0));
+            for (const e of v.shifts) for (const n of e.nodes) clsNodes.add(`${n} @${Math.round(e.at)}ms`);
 
             // After the entrance: scroll, theme switch, overlays, back; no shift at all.
             await page.waitForFunction(() => document.getAnimations().length === 0);
@@ -200,12 +218,14 @@ for (const profile of ["phone", "desktop"]) {
           }
         }
         const limit = phone ? BUDGETS.lcp_phone_ms : BUDGETS.lcp_desktop_ms;
+        const reserve = phone ? TRIPWIRES.lcp_phone_reserve_ms : null;
         const row = {
           profile,
           path: p.path,
           theme,
-          lcp_ms: { median: median(lcp), runs: lcp.map(Math.round), element: [...lcpEls], limit },
-          cls_load: { max: Math.max(...cls), runs: cls, limit: BUDGETS.cls_load },
+          lcp_ms: { median: median(lcp), runs: lcp.map(Math.round), element: [...lcpEls], limit, reserve },
+          requests: { max: Math.max(...requests), runs: requests, limit: TRIPWIRES.first_load_requests },
+          cls_load: { max: Math.max(...cls), runs: cls, limit: BUDGETS.cls_load, sources: [...clsNodes] },
           cls_after_entrance: { max: Math.max(...after), runs: after, limit: BUDGETS.cls_after_entrance, sources: [...afterNodes] },
           inp_ms: Object.fromEntries(
             Object.keys(inp).map((k) => [k, { median: median(inp[k]), runs: inp[k], processing_median: median(procs[k]), limit: BUDGETS.inp_ms }]),
@@ -216,7 +236,11 @@ for (const profile of ["phone", "desktop"]) {
         fs.appendFileSync(out, `${JSON.stringify(row)}\n`);
         testInfo.annotations.push({ type: "vitals", description: JSON.stringify(row) });
         expect.soft(row.lcp_ms.median, `LCP median, runs ${lcp.map(Math.round).join(" ")}`).toBeLessThan(limit);
-        expect.soft(row.cls_load.max, "CLS to load + 3 s, every run").toBeLessThan(BUDGETS.cls_load);
+        if (reserve !== null) {
+          expect.soft(row.lcp_ms.median, `LCP median within the reserve tripwire, runs ${lcp.map(Math.round).join(" ")}`).toBeLessThanOrEqual(reserve);
+        }
+        expect.soft(row.requests.max, `requests by load + 1 s, every run: ${requests.join(" ")}`).toBeLessThanOrEqual(TRIPWIRES.first_load_requests);
+        expect.soft(row.cls_load.max, `CLS to load + 3 s, every run; moved: ${row.cls_load.sources.join(", ")}`).toBeLessThan(BUDGETS.cls_load);
         expect.soft(row.cls_after_entrance.max, `CLS after the entrance, every run; moved: ${row.cls_after_entrance.sources.join(", ")}`).toBeLessThanOrEqual(BUDGETS.cls_after_entrance);
         for (const k of Object.keys(inp)) {
           expect.soft(row.inp_ms[k].median, `INP median of ${k}, runs ${inp[k].join(" ")}`).toBeLessThan(BUDGETS.inp_ms);

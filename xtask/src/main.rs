@@ -12,6 +12,7 @@ mod fonts;
 mod harness;
 mod lint;
 mod loadtest;
+mod sprite;
 
 const USAGE: &str = "\
 Usage: cargo xtask <command>
