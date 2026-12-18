@@ -172,9 +172,14 @@
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.015em;
-  white-space: nowrap;
+  /* Two lines at most: font metrics differ between devices, so a name that
+     fits on one line here may not fit there; never cut it with an ellipsis. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-wrap: balance;
   padding-block: 0.1em;
 }
 .tile--ai .tile__name,
