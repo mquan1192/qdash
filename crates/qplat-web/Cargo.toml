@@ -13,6 +13,20 @@ publish.workspace = true
 # never a qdash-* crate. Cargo warns about unused dependencies, so each task
 # adds the lines it needs.
 [dependencies]
+# R0-03: security headers, ops routes, client IP, CSP reports.
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tower.workspace = true
+# R0-04: i18n facade and formatters.
+fluent-bundle.workspace = true
+fluent-syntax.workspace = true
+unic-langid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+tower = { workspace = true, features = ["util"] }
 
 [lints]
 workspace = true
