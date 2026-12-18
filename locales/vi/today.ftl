@@ -66,7 +66,7 @@ today-sky = { $name ->
     [rain] Mưa
     [showers] Mưa rào
     [thunder] Dông
-   *[other] Chưa rõ trời
+   *[other] Chưa có thời tiết
 }
 # $label: "32°", "66%", "9 km/h".
 today-feels = Cảm giác { $label }
@@ -93,8 +93,8 @@ today-pm = Bụi mịn PM2.5 { $first } · PM10 { $second } µg/m³
 
 # Moon and season (computed). $name: phase key.
 today-moon = { $name ->
-    [new-moon] Trăng non
-    [waxing-crescent] Trăng lưỡi liềm
+    [new-moon] Trăng mới
+    [waxing-crescent] Trăng lưỡi liềm đầu tháng
     [first-quarter] Trăng thượng huyền
     [waxing-gibbous] Trăng gần tròn
     [full-moon] Trăng tròn

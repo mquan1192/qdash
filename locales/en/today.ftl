@@ -24,7 +24,7 @@ sun-rise = Sunrise { $time }
 sun-rise-tomorrow = Sunrise tomorrow { $time }
 today-sun-times = Sunrise { $first } · sunset { $second }
 today-more = Today's details
-today-about = Time, solar and lunar date, can chi, auspicious days from QMystic, { $place } weather and the coming holidays.
+today-about = Time, solar and lunar date, can chi, day quality from QMystic, { $place } weather and the coming holidays.
 today-about-sky = Sun, moon, solar term and season are computed by qdash.
 
 today-quality = { $name ->

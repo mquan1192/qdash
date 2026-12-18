@@ -1,4 +1,4 @@
-//! Footer (A9; task R1-17): "QHome Dashboard · Duy trì bởi … · Bản dựng N",
+//! Footer (A9; task R1-17): "QHome Dashboard · Người duy trì: … · Bản dựng N",
 //! the "Mã nguồn qdash" link, the version linking to the README (owner,
 //! 18/12/2026) and the donate popover, whose two images load only when it
 //! opens (`loading="lazy"` inside a closed popover). Also the section links
@@ -13,7 +13,7 @@ use super::{Inputs, Text, args, home, tag};
 pub struct Footer {
     /// "QHome Dashboard".
     pub brand: String,
-    /// "Duy trì bởi …" when the config names a maintainer.
+    /// "Người duy trì: …" when the config names a maintainer.
     pub maintained: Option<String>,
     /// "Bản dựng 1a2b3c4": the short commit, `dev` for a local build.
     pub build: String,

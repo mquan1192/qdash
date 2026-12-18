@@ -244,7 +244,7 @@ async fn the_footer_names_the_build_and_links_source_readme_and_donate() {
     let beer = donate.beer.as_ref().unwrap().get_ref().as_str();
     let version = env!("CARGO_PKG_VERSION");
     for (path, lang, by, build) in [
-        ("/", "vi", "Duy trì bởi mquan1192", "Bản dựng "),
+        ("/", "vi", "Người duy trì: mquan1192", "Bản dựng "),
         ("/en/", "en", "Maintained by mquan1192", "Build "),
     ] {
         let reply = call(&app, Method::GET, path).await;

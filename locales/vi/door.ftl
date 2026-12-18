@@ -35,7 +35,7 @@ status-with-latency = { $label } · { $ms } ms
 legend-up = phản hồi dưới { $ms } ms
 legend-slow = từ { $ms } ms
 legend-down = không phản hồi
-legend-unknown = chưa kiểm, hoặc quá { $s } giây không có kết quả
+legend-unknown = chưa kiểm tra, hoặc quá { $s } giây không có kết quả
 legend-every = Máy chủ kiểm tra mỗi { $s } giây
 # Title of the full legend; also read before the one-line legend.
 legend-title = Chú giải trạng thái

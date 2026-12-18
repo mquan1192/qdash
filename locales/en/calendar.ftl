@@ -92,7 +92,7 @@ cal-canchi = Day { $first }, month { $second }, year { $year }
 cal-day-quality = Day quality
 # $label: almanac-quality; $name: the day's god (almanac-god).
 cal-quality-line = { $label } ({ $name })
-cal-day-truc = Day officer
+cal-day-truc = Day officer (Trực)
 # $name: almanac-truc; $label: almanac-truc-meaning.
 cal-truc-line = { $name }: { $label }
 cal-truc-short = Trực { $name }
@@ -109,7 +109,7 @@ cal-day-term = Solar term
 cal-day-folk = Note
 cal-day-meaning = Meaning
 # The source line when QMystic's own note is not shown.
-cal-note = Compiled by QMystic from classical almanacs; for cultural reference only.
+cal-note = Compiled by QMystic; for cultural reference only.
 
 # Closed vocabularies of the almanac (R1-PAYLOADS § 2.1). $name is the stable
 # key of qdash_data::sources::almanac; the default branch never shows for a

@@ -5,7 +5,7 @@
 
 footer-brand = { -brand } Dashboard
 # $name: the maintainer from config.
-footer-maintained = Duy trì bởi { $name }
+footer-maintained = Người duy trì: { $name }
 # $label: the short commit of this build, or "dev".
 footer-build = Bản dựng { $label }
 footer-nav = Về qdash
