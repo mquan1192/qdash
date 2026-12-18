@@ -39,7 +39,16 @@ function observers() {
     }
   }).observe({ type: "largest-contentful-paint", buffered: true });
   new PerformanceObserver((list) => {
-    for (const e of list.getEntries()) if (!e.hadRecentInput) v.shifts.push({ value: e.value, at: e.startTime });
+    for (const e of list.getEntries()) {
+      if (e.hadRecentInput) continue;
+      // Which boxes moved, so a failing run names its cause.
+      const nodes = (e.sources || []).map((s) => {
+        const el = s.node && s.node.nodeType === 1 ? s.node : s.node && s.node.parentElement;
+        const id = el && el.closest("[id]");
+        return `${name(el)}${id ? `@#${id.id}` : ""} ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}`;
+      });
+      v.shifts.push({ value: e.value, at: e.startTime, nodes });
+    }
   }).observe({ type: "layout-shift", buffered: true });
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) {
@@ -106,6 +115,7 @@ for (const profile of ["phone", "desktop"]) {
         const lcpEls = new Set();
         const cls = [];
         const after = [];
+        const afterNodes = new Set();
         const inp = { theme: [], press: [], search: [], jump: [], group: [], more: [], calendar: [] };
         const procs = { theme: [], press: [], search: [], jump: [], group: [], more: [], calendar: [] };
         for (let run = 0; run <= RUNS; run++) {
@@ -184,6 +194,7 @@ for (const profile of ["phone", "desktop"]) {
             await frames(page);
             const later = await page.evaluate((n) => window.__qdVitals.shifts.slice(n), mark);
             after.push(later.reduce((s, e) => s + e.value, 0));
+            for (const e of later) for (const n of e.nodes) afterNodes.add(n);
           } finally {
             await context.close();
           }
@@ -195,7 +206,7 @@ for (const profile of ["phone", "desktop"]) {
           theme,
           lcp_ms: { median: median(lcp), runs: lcp.map(Math.round), element: [...lcpEls], limit },
           cls_load: { max: Math.max(...cls), runs: cls, limit: BUDGETS.cls_load },
-          cls_after_entrance: { max: Math.max(...after), runs: after, limit: BUDGETS.cls_after_entrance },
+          cls_after_entrance: { max: Math.max(...after), runs: after, limit: BUDGETS.cls_after_entrance, sources: [...afterNodes] },
           inp_ms: Object.fromEntries(
             Object.keys(inp).map((k) => [k, { median: median(inp[k]), runs: inp[k], processing_median: median(procs[k]), limit: BUDGETS.inp_ms }]),
           ),
@@ -206,7 +217,7 @@ for (const profile of ["phone", "desktop"]) {
         testInfo.annotations.push({ type: "vitals", description: JSON.stringify(row) });
         expect.soft(row.lcp_ms.median, `LCP median, runs ${lcp.map(Math.round).join(" ")}`).toBeLessThan(limit);
         expect.soft(row.cls_load.max, "CLS to load + 3 s, every run").toBeLessThan(BUDGETS.cls_load);
-        expect.soft(row.cls_after_entrance.max, "CLS after the entrance, every run").toBeLessThanOrEqual(BUDGETS.cls_after_entrance);
+        expect.soft(row.cls_after_entrance.max, `CLS after the entrance, every run; moved: ${row.cls_after_entrance.sources.join(", ")}`).toBeLessThanOrEqual(BUDGETS.cls_after_entrance);
         for (const k of Object.keys(inp)) {
           expect.soft(row.inp_ms[k].median, `INP median of ${k}, runs ${inp[k].join(" ")}`).toBeLessThan(BUDGETS.inp_ms);
         }
