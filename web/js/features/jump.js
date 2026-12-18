@@ -1,6 +1,7 @@
 // Jump bar (A8, A14; owner task R1-15): the current item follows the scroll
 // (the last section whose top has passed the line under the header;
-// "Tổng quan" at the very top), and a click scrolls smoothly, only under
+// "Tổng quan" at the very top; none while a group the bar does not list is
+// current, R1-1 m2), and a click scrolls smoothly, only under
 // data-motion="full". A keyboard press keeps the browser's own jump, so
 // focus moves on to the section as without script.
 
@@ -15,8 +16,12 @@ export function init({ nodes }) {
     }
   }
   if (!items.length) return undefined;
+  // groups the bar does not list (Lịch, Lối tắt): while one is current, no
+  // item is marked, so the bar never names a section that is not on screen
+  const listed = new Set(items.map((it) => it.el));
+  const others = [...document.querySelectorAll("main section.group[id]")].filter((el) => !listed.has(el));
 
-  let current = null;
+  let current; // undefined until the first mark: mark(null) still clears the markup's item
   const mark = (a) => {
     if (a === current) return;
     current = a;
@@ -47,7 +52,13 @@ export function init({ nodes }) {
         }
       }
     }
-    mark(best.a);
+    // an unlisted group whose top passed the line under the header after the best item's
+    const top = y0 + pad + 8;
+    const away = y0 > 0 && others.some((el) => {
+      const y = el.getBoundingClientRect().top + y0;
+      return y <= top && y > bestY;
+    });
+    mark(away ? null : best.a);
   };
   const onScroll = () => {
     if (!frame) frame = requestAnimationFrame(update);
