@@ -574,7 +574,11 @@ impl Hub {
         } else {
             tokio::spawn(std::future::pending::<()>())
         };
-        let generation = self.inner.started.fetch_add(1, Ordering::Relaxed) + 1;
+        let generation = self
+            .inner
+            .started
+            .fetch_add(1, Ordering::Relaxed)
+            .wrapping_add(1);
         jobs.insert(
             id,
             Job {
@@ -682,13 +686,7 @@ async fn run_job<S: Source>(
             zone,
             etag: slot.etag(),
         };
-        let result = tokio::select! {
-            r = source.fetch(&cx) => r,
-            () = clock.sleep(policy.fetch_limit) => Err(FetchError::new(
-                ErrorKind::Timeout,
-                format!("fetch took longer than {} s", policy.fetch_limit.as_secs()),
-            )),
-        };
+        let result = attempt(&source, cx, &clock, policy.fetch_limit).await;
         let now = clock.now();
         if let Some(saved) = slot.record(&*source, result, now) {
             let store = store.clone();
@@ -698,4 +696,57 @@ async fn run_job<S: Source>(
         let delay = policy.next_delay(slot.failures(), now, zone);
         clock.sleep(delay).await;
     }
+}
+
+/// Aborts a spawned task when dropped, so a fetch never outlives its job
+/// (a stopped job, a fetch limit that passed).
+struct AbortOnDrop<T>(JoinHandle<T>);
+
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// One `fetch`, in its own task: a panic in an adapter (a parser bug met by
+/// odd feed bytes) ends that attempt only. It is recorded as a `parse`
+/// failure, logged with the source id by [`Slot::record`], and retried on
+/// the usual steps; the job lives on (R1-21 M1).
+async fn attempt<S: Source>(
+    source: &Arc<S>,
+    cx: FetchCx,
+    clock: &SharedClock,
+    limit: Duration,
+) -> Result<Update<S::Value>, FetchError> {
+    let src = source.clone();
+    let mut task = AbortOnDrop(tokio::spawn(async move { src.fetch(&cx).await }));
+    tokio::select! {
+        joined = &mut task.0 => match joined {
+            Ok(result) => result,
+            Err(e) if e.is_panic() => Err(FetchError::new(
+                ErrorKind::Parse,
+                format!("fetch panicked: {}", panic_text(e.into_panic().as_ref())),
+            )),
+            Err(_) => Err(FetchError::new(ErrorKind::Parse, "fetch task was cancelled")),
+        },
+        () = clock.sleep(limit) => Err(FetchError::new(
+            ErrorKind::Timeout,
+            format!("fetch took longer than {} s", limit.as_secs()),
+        )),
+    }
+}
+
+/// The message of a panic, cut to 200 characters (a slicing panic quotes
+/// the string it met, which may be a whole feed field).
+fn panic_text(payload: &(dyn Any + Send)) -> String {
+    let text = payload
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("(no message)");
+    let mut cut: String = text.chars().take(200).collect();
+    if cut.len() < text.len() {
+        cut.push('…');
+    }
+    cut
 }
