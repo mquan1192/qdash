@@ -229,6 +229,27 @@ fn checks_drop_bad_events_and_keep_unknown_categories_as_other() {
     assert_eq!(d.unknown_categories, ["Lễ hội"]);
 }
 
+/// R1-21 m1: a hostile file cannot make the "log once" names large.
+#[test]
+fn unknown_categories_are_cut_and_capped() {
+    let huge = "é".repeat(100_000);
+    let many: Vec<String> = (0..40).map(|i| format!("Loại {i:02}")).collect();
+    let mut cats = vec![huge.clone()];
+    cats.extend(many);
+    let body = cal(&[event(
+        "20270101-tet-duong-lich@h",
+        "20270101",
+        "20270102",
+        "Tết Dương lịch",
+        &cats.join(","),
+    )]
+    .concat());
+    let d = holidays::decode(body.as_bytes(), TODAY).unwrap();
+    assert_eq!(d.unknown_categories.len(), 32);
+    assert!(d.unknown_categories.iter().all(|c| c.chars().count() <= 40));
+    assert!(d.unknown_categories.contains(&"é".repeat(40)));
+}
+
 #[test]
 fn old_and_empty_calendars_are_failed_updates() {
     for name in ["old.ics", "empty.ics"] {

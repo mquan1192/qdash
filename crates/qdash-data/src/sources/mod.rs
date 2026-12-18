@@ -16,6 +16,7 @@
 //!
 //! [`occasions`] has no slot: occasions are computed from config.
 
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use qdash_config::Config;
@@ -34,6 +35,38 @@ pub mod markets;
 pub mod news;
 pub mod occasions;
 pub mod weather;
+
+/// Names a source has already logged (an unknown category, an activity
+/// without a key), so that each is logged once. Bounded against a feed
+/// that changes the name on every read (R1-21 m1): a name is cut to
+/// [`LogOnce::CHARS`] characters, and after [`LogOnce::MAX`] names nothing
+/// more is remembered or logged.
+#[derive(Debug, Default)]
+pub(crate) struct LogOnce(BTreeSet<String>);
+
+impl LogOnce {
+    pub(crate) const MAX: usize = 32;
+    pub(crate) const CHARS: usize = 40;
+
+    pub(crate) const fn new() -> Self {
+        Self(BTreeSet::new())
+    }
+
+    /// `name` cut to [`LogOnce::CHARS`] characters, the first time it is
+    /// seen while there is room; `None` otherwise.
+    pub(crate) fn first(&mut self, name: &str) -> Option<String> {
+        if self.0.len() >= Self::MAX {
+            return None;
+        }
+        let cut = Self::cut(name);
+        self.0.insert(cut.clone()).then_some(cut)
+    }
+
+    /// The first [`LogOnce::CHARS`] characters of `name`.
+    pub(crate) fn cut(name: &str) -> String {
+        name.chars().take(Self::CHARS).collect()
+    }
+}
 
 /// The typed slot of every configured source; `None`: not in the config
 /// (its cards show their empty state).
@@ -220,5 +253,23 @@ where
 
     fn is_empty(&self, value: &V) -> bool {
         (self.empty)(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LogOnce;
+
+    #[test]
+    fn log_once_is_cut_and_capped() {
+        let mut seen = LogOnce::new();
+        let long = "ệ".repeat(1_000_000);
+        assert_eq!(seen.first(&long), Some("ệ".repeat(40)));
+        assert_eq!(seen.first(&long), None, "logged once");
+        for i in 1..LogOnce::MAX {
+            assert!(seen.first(&format!("name {i}")).is_some());
+        }
+        assert_eq!(seen.first("one more"), None, "full: nothing more");
+        assert!(seen.0.iter().map(String::len).sum::<usize>() < 32 * 40 * 4);
     }
 }

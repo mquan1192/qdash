@@ -23,8 +23,8 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use super::Setup;
 use super::occasions::{OccasionDay, jdn};
+use super::{LogOnce, Setup};
 use crate::clock::seconds_between;
 use crate::http::{ErrorKind, FetchError, Request};
 use crate::ics;
@@ -313,7 +313,12 @@ fn check(e: &ics::Event, unknown: &mut BTreeSet<String>) -> Option<Holiday> {
     }
     let kind = e.categories.iter().find_map(|c| Kind::of(c));
     if kind.is_none() {
-        unknown.extend(e.categories.iter().cloned());
+        // Cut and capped like the log that reads them (R1-21 m1).
+        for c in &e.categories {
+            if unknown.len() < LogOnce::MAX {
+                unknown.insert(LogOnce::cut(c));
+            }
+        }
     }
     Some(Holiday {
         id: id.to_owned(),
@@ -372,7 +377,7 @@ pub struct Adapter {
     policy: Policy,
     watch: Mutex<Watch>,
     /// Unknown categories already logged.
-    logged: Mutex<BTreeSet<String>>,
+    logged: Mutex<LogOnce>,
 }
 
 impl Adapter {
@@ -391,7 +396,7 @@ impl Adapter {
         }
         let mut logged = self.logged.lock().unwrap_or_else(|p| p.into_inner());
         for c in d.unknown_categories {
-            if logged.insert(c.clone()) {
+            if let Some(c) = logged.first(&c) {
                 log::warn!("source {ID}: unknown category {c:?}, shown as `other`");
             }
         }
@@ -440,7 +445,7 @@ pub fn adapter(setup: &Setup<'_>) -> impl Source<Value = Holidays> + use<> {
         url: setup.url.clone(),
         policy: setup.policy.clone(),
         watch: Mutex::new(Watch::default()),
-        logged: Mutex::new(BTreeSet::new()),
+        logged: Mutex::new(LogOnce::new()),
     }
 }
 

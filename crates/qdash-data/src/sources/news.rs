@@ -7,14 +7,13 @@
 //! fewer than [`MIN_PER_LIST`] valid items in a list is a failed update;
 //! more than [`PER_LIST`] are cut. Titles stay text: templates escape them.
 
-use std::collections::HashSet;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::Setup;
+use super::{LogOnce, Setup};
 use crate::http::{ErrorKind, FetchError};
 use crate::source::{Feed, Fetched, Source, check_as_of, parse_time};
 
@@ -208,14 +207,12 @@ fn web_url(u: &str) -> bool {
     !host.is_empty() && host != "[]"
 }
 
-/// Logs an unknown category the first time it is seen (bounded memory).
+/// Logs an unknown category the first time it is seen (bounded memory:
+/// [`LogOnce`]).
 fn unknown_category(name: &str) {
-    static SEEN: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
-    let mut seen = SEEN
-        .get_or_init(|| Mutex::new(HashSet::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    if seen.len() < 32 && seen.insert(name.to_owned()) {
-        log::warn!("news: item dropped, unknown category {:?}", clean(name, 40));
+    static SEEN: Mutex<LogOnce> = Mutex::new(LogOnce::new());
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(name) = seen.first(&clean(name, LogOnce::CHARS)) {
+        log::warn!("news: item dropped, unknown category {name:?}");
     }
 }

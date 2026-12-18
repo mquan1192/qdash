@@ -12,7 +12,6 @@
 //! the Han string (`tru`, `bao-quang`, `hai-trung-kim`, `dong-bac`,
 //! `at-suu`); the page words come from Fluent (`calendar.ftl`).
 
-use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
 
@@ -24,7 +23,7 @@ use qplat_astro::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::Setup;
+use super::{LogOnce, Setup};
 use crate::clock::{SharedClock, Zone};
 use crate::http::{ErrorKind, FetchError, Request};
 use crate::source::{FetchCx, Fetched, Policy, Source, Update};
@@ -207,7 +206,7 @@ struct Memo {
     /// The date of the last cross-check with `qplat-astro`.
     checked: Option<Date>,
     /// Activity phrases without a key, already logged.
-    unknown: BTreeSet<String>,
+    unknown: LogOnce,
 }
 
 struct HeldDay {
@@ -337,11 +336,10 @@ impl LichNgay {
         }
         let lists = [&almanac.good_for, &almanac.avoid];
         for a in lists.into_iter().flatten().flatten() {
-            if a.key.is_none() && memo.unknown.insert(a.vi.clone()) {
-                log::warn!(
-                    "source {ID}: activity without a key, shown in Vietnamese: {:?}",
-                    a.vi
-                );
+            if a.key.is_none()
+                && let Some(vi) = memo.unknown.first(&a.vi)
+            {
+                log::warn!("source {ID}: activity without a key, shown in Vietnamese: {vi:?}");
             }
         }
         if complete {
