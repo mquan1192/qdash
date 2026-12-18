@@ -192,8 +192,12 @@ async fn page_prints_every_link_logo_only_with_chips_hidden_for_script() {
         );
         assert_eq!(
             s.matches("aria-label=\"").count(),
-            61 + 1,
-            "{path}: names + toolbar"
+            61 + 2,
+            "{path}: names + toolbar + about button"
+        );
+        assert!(
+            s.contains("popovertarget=\"about-shortcuts\""),
+            "{path}: the card's about box (A16)"
         );
         assert_eq!(
             s.matches("<span class=\"bm__tip\" aria-hidden=\"true\">")

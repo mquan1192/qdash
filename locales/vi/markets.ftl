@@ -54,3 +54,8 @@ dudinh-open-channel = Mở kênh { $name }
 dudinh-warning = Chỉ để tham khảo, không phải lời khuyên đầu tư.
 dudinh-empty = Chưa đọc được video mới nhất.
 dudinh-about-age = Nhãn màu theo tuổi video: dưới 12 giờ là “Rất mới”, dưới 24 giờ “Mới”, dưới 48 giờ “Gần đây”, dưới 72 giờ “Vài ngày”, lâu hơn là “Đã lâu”. Video mới chớp sáng một lần trên máy này.
+
+## Brokers (B6)
+
+# About box of the brokers card.
+brokers-about = Đường vào trang giao dịch của các công ty chứng khoán. Chỉ là liên kết, qdash không đọc dữ liệu từ các trang này.

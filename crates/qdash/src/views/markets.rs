@@ -143,7 +143,18 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Markets {
             rows: rows(inp, &cx),
         }),
         ticker: ticker(inp, &cx),
-        brokers: link_groups(inp, lang, Section::Markets),
+        brokers: link_groups(inp, lang, Section::Markets)
+            .into_iter()
+            .map(|g| LinkGroup {
+                about: Some(About::new(
+                    &cx,
+                    format!("brokers-{}", g.id),
+                    g.title.clone(),
+                    vec![inp.i18n.t(l, "brokers-about")],
+                )),
+                ..g
+            })
+            .collect(),
         dudinh: tile(inp, lang, true),
     }
 }

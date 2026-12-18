@@ -10,7 +10,7 @@ use qdash_config::Lang;
 use qdash_config::model::Section;
 use qplat_web::assets::Assets;
 
-use super::kit::Group;
+use super::kit::{About, Cx, Group};
 use super::{Inputs, icons, initial, tag};
 
 /// Logos of bookmark sites, embedded under `web/icons/bookmarks/` (sources
@@ -34,6 +34,8 @@ pub struct Bookmarks {
     pub chips_label: String,
     /// The chip that shows every category.
     pub chip_all: String,
+    /// The card's about box (A16).
+    pub about: About,
 }
 
 /// One config category as a row of links.
@@ -42,6 +44,8 @@ pub struct LinkGroup {
     pub id: String,
     pub title: String,
     pub items: Vec<LinkItem>,
+    /// The row's about box (A16) when it is a card of its own (brokers).
+    pub about: Option<About>,
 }
 
 pub struct LinkItem {
@@ -55,8 +59,15 @@ pub struct LinkItem {
 /// Bookmarks get their own group, never the news heading (R0-1 m13).
 pub fn build(inp: &Inputs<'_>, lang: Lang) -> Bookmarks {
     let l = tag(lang);
+    let title = inp.i18n.t(l, "shortcuts-title");
     Bookmarks {
-        group: Group::new("shortcuts", inp.i18n.t(l, "shortcuts-title")),
+        about: About::new(
+            &Cx::of(inp, lang),
+            "shortcuts",
+            title.clone(),
+            vec![inp.i18n.t(l, "shortcuts-about")],
+        ),
+        group: Group::new("shortcuts", title),
         links: link_groups(inp, lang, Section::Bookmarks),
         chips_label: inp.i18n.t(l, "shortcuts-chips"),
         chip_all: inp.i18n.t(l, "shortcuts-all"),
@@ -106,6 +117,7 @@ pub fn link_groups(inp: &Inputs<'_>, lang: Lang, section: Section) -> Vec<LinkGr
                     }
                 })
                 .collect(),
+            about: None,
         })
         .collect()
 }

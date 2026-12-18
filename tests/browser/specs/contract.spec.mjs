@@ -344,7 +344,7 @@ const CUSTOM = {
     const out = [];
     const facts = await page.evaluate(() => {
       const sel = '[popovertarget^="about-"], [popovertarget="cal-day"]';
-      const missing = [...document.querySelectorAll(".today, .door, .tile, article.card")]
+      const missing = [...document.querySelectorAll(".today, .door, .tile, article.card, .card.brokers, .card.bm")]
         .filter((c) => !c.querySelector(sel))
         .map((c) => `${c.tagName.toLowerCase()}.${c.className.split(" ").slice(0, 2).join(".")}`);
       const all = [...document.querySelectorAll(sel)];
