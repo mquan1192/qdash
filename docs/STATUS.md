@@ -142,6 +142,9 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-062 | R2-L layout v3 (owner feedback on the R1 preview: 4 pages with snapping, Shortcut, Đu đỉnh zone, no dot/i, hints, price arrows, icons, seal, reveal, hover glow) | T2+ | Opus 5.5 | all product files (alone), tests | done 81da06c: 523 functional + 10 vitals pass locally; phone LCP cpu4 624–660 ms, cpu8 824–872 ms (borderline vs 850 reserve); CSS 19.1 KB, JS 10.7 KB, requests 27–29, CLS 0. No broker logo found (letter badges kept, web/icons/SOURCES.md). Not done: per-page parallax | #4 |
 | T-063 | R2-L2 one notch, one page: wheel paging on mandatory-snap screens (overview overflowed the snapport, a 120 px notch snapped back), pages fit the viewport, Today card empty band | T2 | Opus 5.5 | pages.css, jump.js or a pager feature, motion spec | running (wt10) | #4 |
 | T-064 | R2-02 seams (R2-PLAN § 3 row + § 3.1 amendment): scene/fx slots, config keys of § 2.4, registry stubs, CSS files, /sw.js stub, Playwright projects, QDASH_TEST_LIFE, tools/art split | T2+ | Opus 5.5 | shared files of R2-PLAN § 3 | done 843acd9: 0 px diff at 390/1440 both themes; 419 Rust + 523 browser pass; JS first load +118 B, CSS +0; phone LCP 692–724 ms. Choices: life_gap_s two numbers 30–3600 ascending; idle.after_min ≤ 1440; greeting ≤ 60 chars; duplicate landmark is an error; example gives every occasion its outfit and decoration, only Tết a greeting (rest R2-18). data-shell still to do in R2-06 (CSP hash) | #4 |
+| T-065 | R2-03 day scene v2 (world landmarks, river, sky slots, per-page regions) | T2+ | Opus 5.5 | tools/art/day.py, scene-day, actors-day, scene-day.css, sky.rs | running (wt12) | #4 |
+| T-066 | R2-04 night scene v2 (fields, pond, bridge, ducks, stars, moon phases, per-page regions) | T2+ | Opus 5.5 | tools/art/night.py, scene-night, actors-night, scene-night.css | running (wt13) | #4 |
+| T-067 | R2-05 occasions and mascot server side (goat from Tết 2027, outfits, decorations) | T2 | Opus 5.5 | occasions.rs, views/{occasion,mascot}.rs, mascot/deco partials, web/art, decos.py | running (wt14) | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
@@ -186,6 +189,9 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | 2026-12-18 | T-062 R2-L | T2+ | Cross-cutting layout and design change; owner-visible quality |
 | 2026-12-18 | T-063 R2-L2 | T2 | Interaction change with input edge cases (trackpad, zoom, nested scroll) and budget risk; not routine |
 | 2026-12-18 | T-064 R2-02 | T2+ | Shared seams every later R2 task builds on; mistakes multiply |
+| 2026-12-18 | T-065 R2-03 | T2+ | Owner-visible art with size caps and a byte-exact generator |
+| 2026-12-18 | T-066 R2-04 | T2+ | Owner-visible art on OLED, moon-phase correctness |
+| 2026-12-18 | T-067 R2-05 | T2 | Specified server logic and tests; art in an existing style |
 | 2026-12-18 | T-059 R2-00 | T1 | Research with measurements (10-TEAM § 3) |
 | 2026-12-18 | T-060 R2-01 | T2+ | Performance tuning across product files; default tier at higher effort |
 | 2026-12-18 | T-061 R2-21 | T3 | Specified shell tests and docs |
