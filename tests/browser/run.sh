@@ -8,6 +8,8 @@
 #   QDASH_VITALS=1 tests/browser/run.sh          then the timings (LCP, CLS, INP)
 #                                                on the release build
 #   QDASH_SKIP_BUILD=1 ...                       reuse the binaries already built
+#   QDASH_VITALS=only tests/browser/run.sh       the timings alone (CI runs the
+#                                                functional specs in shards)
 #
 # Needs Node 22 and the packages of package-lock.json (`npm ci` here; the
 # Chromium build that @playwright/test pins: `npx playwright install chromium`).
@@ -28,7 +30,7 @@ if [[ "${QDASH_SKIP_BUILD:-0}" != "1" ]]; then
   # Embedded assets, as a release ships them (dist/ is ignored by git).
   cargo xtask assets
   cargo build --locked -p qdash --features test-hooks
-  if [[ "$vitals" == "1" ]]; then
+  if [[ "$vitals" == "1" || "$vitals" == "only" ]]; then
     cargo build --release --locked -p qdash
   fi
 fi
@@ -39,8 +41,10 @@ if [[ ! -d node_modules ]]; then
 fi
 
 status=0
-QDASH_VITALS=0 QDASH_BIN="$CARGO_TARGET_DIR/debug/qdash" npx playwright test "$@" || status=$?
-if [[ "$vitals" == "1" ]]; then
+if [[ "$vitals" != "only" ]]; then
+  QDASH_VITALS=0 QDASH_BIN="$CARGO_TARGET_DIR/debug/qdash" npx playwright test "$@" || status=$?
+fi
+if [[ "$vitals" == "1" || "$vitals" == "only" ]]; then
   rm -f "$root/target/budget/browser.jsonl"
   QDASH_VITALS=1 QDASH_BIN="$CARGO_TARGET_DIR/release/qdash" npx playwright test || status=$?
 fi
