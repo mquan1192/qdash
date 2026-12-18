@@ -6,6 +6,8 @@ Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old build
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
+- (non-blocking, before v1.0.0) Should the GitHub Environment `release` require the owner as reviewer (one click per release)? Recommendation: yes (RQ-11).
+- (owner, before v1.0.0) Release setup: six secrets in Environment `release`, tag rule `v*`, R2 lifecycle rule (abort multipart after 1 day); see RQ-11.
 - (owner action) Merge PR #1 (D0 docs and mockups), or tell the coordinator to merge it.
 - (non-blocking) Group names: "QHome" / "Tiện ích" proposed in place of "Nhà làm" / "Selfhost".
 - (non-blocking) H3's 30-check service history kept in memory (lost on restart): build it or not.
@@ -45,6 +47,9 @@ Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old build
 ## Decisions and assumptions
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2026-12-18 | Budgets in CI: Playwright only (no Lighthouse); "simulated 4G" = 150 ms per request, 1.6 Mbit/s, CPU 4×; timings gate on the median of 5; limits in tests/budgets.json | RQ-07 | Change the profile in RQ-07 |
+| 2026-12-18 | Release: minisign Ed25519 gate, attestation optional; publish job alone in Environment `release`; R2 keeps newest 5 + channel version and its predecessor, aborts if > 3 deletions; host script keeps current + 2 | RQ-11, owner's cleanup request | Change N in the workflow |
+| 2026-12-18 | Font check verifies the committed WOFF2 against pinned hashes and reads tnum/HVAR with skrifa; no rebuild (RQ-13 prototype was not committed) | R0-06 | Commit a reproducible build script later |
 | 2026-12-18 | Config model uses `[[apps]]` with `kind = own/selfhost`, `[[bookmarks]]` with categories and `section`, `[dudinh]`, `[[embeds]]`, `[[occasions]]` (solar or lunar MM-DD) instead of ARCHITECTURE-D0 § 5 groups/cards | Owner's H1 v2 wishes; § 5's card `kind` clashed | Rename keys before v1.0.0 |
 | 2026-12-18 | Six data source ids: almanac, holidays, weather, markets, dudinh, news; Đu đỉnh read in feed mode until the channel id is known | RQ-03 | Native mode when the id is set |
 | 2026-12-18 | App short names use the owner's capitalised form ("Mật Khẩu", "Kế Hoạch") | Owner's wording 18/12 | Glossary update |
