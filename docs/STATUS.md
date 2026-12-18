@@ -1,13 +1,12 @@
 # qdash status
-Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
+Updated: 2026-12-18 15:50 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-20 (full suite 511 passed, 3 skipped; vitals 10/10 on a clean tree at e622784). CI browser job split into two functional shards and a vitals job (5231898). R1-22 gate review done: PASS WITH FIXES, 0 blocking, 3 major, 11 minor (docs/reviews/R1-1.md). R1-21 security review done: PASS WITH FIXES, 1 major (docs/reviews/R1-sec.md). R1-23 security fixes merged (477032c). CI vitals CLS after the entrance fixed (a0473ba: current jump item no longer bold). Running: R1-23 fixes of R1-1 (T2, worktree). Next: Vietnamese report and live preview; merge PR #2.
+Phase: R1 done (PR #2, merging). R1 gate: contract 176/176, both reviews PASS WITH FIXES with every major fixed (R1-23: f8bc179 UI, 477032c security, a0473ba CI layout shift); CI green at f8bc179 (397 Rust tests; browser 519 passed, 3 skipped; vitals 10/10). Report: docs/reports/R1.md; live preview Artifact for the owner. Next: R2 plan and build (no owner gate before the R2 demo).
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
 - (non-blocking, before v1.0.0) Should the GitHub Environment `release` require the owner as reviewer (one click per release)? Recommendation: yes (RQ-11).
 - (owner, before v1.0.0) Release setup: six secrets in Environment `release`, tag rule `v*`, R2 lifecycle rule (abort multipart after 1 day); see RQ-11.
-- (owner action) Merge PR #1 (D0 docs and mockups), or tell the coordinator to merge it.
 - (non-blocking) Group names: "QHome" / "Tiện ích" proposed in place of "Nhà làm" / "Selfhost".
 - (answered 18/12/2026, the six R1 questions in docs/reports/R0.md) 1) App tiles show the short name only; long description in the "i" button and a hover tooltip; status dot small and balanced with "i"; the status legend is one small line, full legend on hover/tap (R1-14). 2) Show ALL bookmarks (brokers, AI, tools) as compact logo-only icons, no status dot; the name stays as accessible name and tooltip (R1-16). Đu đỉnh gets its own large card showing the item and its warnings in full (R1-12). 3) Real logos, never letter badges; licence checked per logo, sources in web/icons/SOURCES.md. 4) Footer version links to the README (R1-17). 5) QMystic Hợp/Kỵ stay Vietnamese in English mode (R1-09/R1-10). 6) Search: Google only (R1-15).
 - (non-blocking) H3's 30-check service history kept in memory (lost on restart): build it or not.
@@ -15,12 +14,15 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-20 (full suite 511 
 - (non-blocking, wording) Service status words: the glossary says "Đang hoạt động / Chậm / Ngừng"; the mockups use the warmer "Nhanh / Hơi chậm / Đang ngừng / Chưa rõ" on cards (glossary terms in tooltips). Recommendation: keep the warm words on cards, glossary terms in details; owner confirms.
 - (for the home operator, in the D0 report) The config file will be `/etc/qdash/qdash.toml` (RQ-02).
 - (for the home operator, in the D0 report) The CSP uses a script hash (RQ-06): Cloudflare features that inject scripts into HTML (JS detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation) must stay off for qhome.cloud, or qdash switches to the tested nonce variant.
-- (R1, non-blocking, ask in the R1 report) Broker logos (VPBS, VCBS, VPS): no permissively licensed file exists (not in homarr-labs/dashboard-icons or simple-icons); the live site hotlinks each broker's favicon, which the CSP forbids. Options: A) a local icon folder on the server, outside the repo (`<data_dir>/icons/`), where the operator drops the three favicons (recommended: the public repo carries no file of unclear licence); B) owner confirms the files may be committed; C) keep the letter badges. Until answered: badges.
+- (R1, non-blocking, asked in docs/reports/R1.md) Broker logos (VPBS, VCBS, VPS): no permissively licensed file exists (not in homarr-labs/dashboard-icons or simple-icons); the live site hotlinks each broker's favicon, which the CSP forbids. Options: A) a local icon folder on the server, outside the repo (`<data_dir>/icons/`), where the operator drops the three favicons (recommended: the public repo carries no file of unclear licence); B) owner confirms the files may be committed; C) keep the letter badges. Until answered: badges.
 - (R1-14 note) Perplexity and other bookmark logos are looked up through `bookmarks::icon_url`; the door uses `icons::url`, so R1-14 moves the bookmark logo table into `icons.rs` if the door needs them.
 - (R0, non-blocking) Real icon files for QMystic, QLaw, the brokers and the QN brand: add them to this repo (recommended, self-hosted) or load by URL.
 - (after CI is green in R0) Turn on a `main` ruleset requiring CI.
 - (only if needed) QMystic: English fields in `lich-ngay`, or a month endpoint if the clean-room lunar function fails its checks (another repository).
 - (non-blocking, outside this repo) Feed jobs in the dashboard repo could also write plain `.json` with a schema number, and a check time in the Đu đỉnh file. qdash works without it (RQ-03). Recommendation: later, after R1.
+
+- (R1, non-blocking, asked in docs/reports/R1.md) Touch targets: keep the 24 px floor for the small "i" and legend (WCAG 2.2 AA), or widen hit areas in R2.
+- (R1, recorded) Jump bar: no "Lịch" item (does not fit at 360 px); nothing is marked while the calendar or Lối tắt group is current.
 
 ## Tasks
 | ID | Task | Tier | Model used | Files | State | PR |
@@ -132,7 +134,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-20 (full suite 511 
 | T-054 | R1-21 security review | T1 | Fable 5.2 | docs/reviews/R1-sec.md | done: PASS WITH FIXES; 0 blocking, M1 a panic in a feed parser stops the source for good (4 inputs), m1 unbounded log-once sets, m2 news link userinfo/backslash, m3 embed port bypass, m4 / not cached | #2 |
 | T-057 | R1-23 security fixes of R1-sec | T2 | Opus 5.5 | qdash-data (hub, ics, weather, news), embed check, lints | done (merged 477032c): panicking fetch = failed attempt, 4 parser panics fixed, fuzz-style test, no-panic lints in qdash-data, bounded log-once, news links without userinfo/backslash, origin compare drops :443, / and /en/ cached per second and data generation; 397 Rust tests. Kept http:// news links and no host allow list (contract D1, RQ-03) | #2 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
-| T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | running (worktree) | #2 |
+| T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
