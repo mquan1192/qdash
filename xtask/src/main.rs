@@ -9,6 +9,7 @@ mod assets;
 mod budget;
 mod ci;
 mod fonts;
+mod harness;
 mod lint;
 mod loadtest;
 
@@ -50,9 +51,4 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-/// The error every placeholder command returns until its task fills it.
-fn not_implemented(task: &str) -> Result<(), String> {
-    Err(format!("not implemented yet (task {task})"))
 }
