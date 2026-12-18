@@ -1,8 +1,7 @@
 # qdash status
-Updated: 2026-12-17 20:00 UTC by Opus 5.5, coordinator
-Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 20:00 UTC)
-Phase: D0-B (D0-A done)
-Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old builds) and R0-01 (workspace, CI) in parallel; then R0-02..R0-16 per ARCHITECTURE-D0 § 12.
+Updated: 2026-12-18 06:10 UTC by Opus 5.5, coordinator
+Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 06:10 UTC)
+Phase: R0. Done: R0-00a/b, 01, 02, 03, 04, 06, 07, 08, 09, 10, 11, 12, 15. Running: R0-05, R0-13, R0-14, security review of R0-03. Next: turn the unused-dependency lint back on, R0-16 review, Vietnamese report, live preview for the owner.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -60,6 +59,12 @@ Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old build
 | 2026-12-18 | Logging through a `Log` callback until R0-11 picks a crate; trusted_proxies and listen/data_dir changes need a restart | Small R0 surface | Hot reload later |
 | 2026-12-18 | qplat-astro has no dependencies; month can chi by lunar month (leap month repeats); dates before 1968 assume UTC+7 | Vietnamese almanac practice; R0-08 report | Add UTC+8 era if ever needed |
 | 2026-12-18 | Correction to RQ-10 / § 4.5: ICU's 7/2/2027 for Tết is not a time-zone effect (UTC+8 also gives 6/2); still never use ICU for the lunar calendar | R0-08 measurement | — |
+| 2026-12-18 | Page shell: group names "QHome" / "Tiện ích" used until the owner confirms; markets, calendar, news are "Sắp có" placeholders in R0 | R0-09; owner feedback 04 § H1 v2 | Rename in locales |
+| 2026-12-18 | Health: of two samples the lower latency counts; checker state stays "starting" while any app has no result | RQ-08, R0-12 | — |
+| 2026-12-18 | Test hooks are cargo feature `test-hooks` (QDASH_TEST_CHECKS, QDASH_TEST_NOW); never in release builds | § 9 | — |
+| 2026-12-18 | Popovers sit next to their button where CSS anchor positioning exists, else centred; about box is a bottom sheet on phones; about buttons hidden below 760 px (open point for R1) | R0-09 | — |
+| 2026-12-18 | Dark surfaces one step lighter than the mockup (owner: night cards stand out more); black brand icons inverted in dark | Owner feedback | — |
+| 2026-12-18 | Release ShellCheck runs at default severity, so info findings (SC2015) fail; scripts use explicit if | CI run on PR #1 | — |
 | 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turn on at the end of R0 |
 | 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
 | 2026-12-18 | Owner: H1, revised as H1 v2 (04 § Owner choice); mockup and review first, R0 waits | Owner's D0 answer | Owner chooses again |
@@ -77,6 +82,16 @@ Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old build
 | 2026-12-17 | Strings the mockups keep locally (about texts, labels) move to Fluent files in R0, not to shared/data.js | The mockups are throw-away | — |
 | 2026-12-17 | Clarification: A12 "control dock" may be a top-bar button that opens a control sheet (H2) instead of a floating dock; the contract fixes the controls, not their container | Layout is free (02-CONTRACT intro) | Restore a floating dock |
 | 2026-12-17 | Live-site facts come from the public page through a browser on the owner's computer (the cloud container cannot reach qhome.cloud) | Network policy of the container | — |
+| T-019 | R0-00a/b RQ-07 budgets in CI, RQ-11 signing and old-build cleanup | T1 | Fable 5.2 high | docs/research/RQ-07.md, RQ-11.md | done | #1 |
+| T-020 | R0-01 workspace, CI; R0-02 config; R0-03/04 web security, i18n; R0-08 astro | T2 | Opus 5.5 | Cargo.toml, crates/*, .github/workflows/ci.yml | done | #1 |
+| T-021 | R0-06 fonts | T3 | Sonnet 5.5 high | xtask/src/fonts.rs, web/fonts/ | done | #1 |
+| T-022 | R0-07 assets, R0-11 data core | T2+ | Opus 5.5 high | xtask/src/assets.rs, crates/qdash-data/ | done | #1 |
+| T-023 | R0-15 release workflow, prune scripts | T2 | Opus 5.5 | .github/workflows/release.yml, release/ | done (SC2015 fixed by coordinator) | #1 |
+| T-024 | R0-09/10/12 page shell, JS modules, app health | T2 | Opus 5.5 high | crates/qdash, web/, xtask/src/lint.rs | done (172 tests, budgets well under) | #1 |
+| T-025 | R0-05 locale content | T3 (+T1 check in R0-16) | Sonnet 5.5 | locales/ | running | #1 |
+| T-026 | R0-13 budget gates | T3 high | Sonnet 5.5 high | xtask/src/{budget,loadtest}.rs, ci.yml | running | #1 |
+| T-027 | R0-14 browser tests | T2 | Opus 5.5 | tests/browser/, ci.yml | running | #1 |
+| T-028 | Security review of R0-03 surface | T1 | Fable 5.2 high | docs/reviews/R0-sec.md | running | #1 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -90,6 +105,15 @@ Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old build
 | 2026-12-17 | T-012 polish scores | T1 | Gate review, fresh context, never same tier as the builder |
 | 2026-12-17 | T-013 fix passes 1 and 2 | T2 | Design and code fixes from review findings, one subagent per direction |
 | 2026-12-17 | T-015 reviews D0-2, D0-3 | T1 | Fresh-context gate re-review, different tier from the fixers |
+| 2026-12-18 | T-019 RQ-07, RQ-11 | T1 | Research before R0 (§ 3: research is T1) |
+| 2026-12-18 | T-020 core crates | T2 | Default tier; specs in ARCHITECTURE-D0 § 12 |
+| 2026-12-18 | T-021 fonts | T3 | Fully specified pin-and-check task |
+| 2026-12-18 | T-022 assets, data core | T2+ (high) | Core code every later step builds on |
+| 2026-12-18 | T-023 release | T2 | Security-sensitive scripts, needs judgement |
+| 2026-12-18 | T-024 page shell | T2 (high) | Design craft plus code |
+| 2026-12-18 | T-025 locale content, T-026 budgets | T3 | Specified by § 6 and RQ-07; T1 checks in R0-16 |
+| 2026-12-18 | T-027 browser tests | T2 | Many judgement calls on flaky-free checks |
+| 2026-12-18 | T-028 security review | T1 | Review in fresh context, different tier from the T2 builders |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
