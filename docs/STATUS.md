@@ -145,6 +145,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-065 | R2-03 day scene v2 (world landmarks, river, sky slots, per-page regions) | T2+ | Opus 5.5 | tools/art/day.py, scene-day, actors-day, scene-day.css, sky.rs | running (wt12) | #4 |
 | T-066 | R2-04 night scene v2 (fields, pond, bridge, ducks, stars, moon phases, per-page regions) | T2+ | Opus 5.5 | tools/art/night.py, scene-night, actors-night, scene-night.css | running (wt13) | #4 |
 | T-067 | R2-05 occasions and mascot server side (goat from Tết 2027, outfits, decorations) | T2 | Opus 5.5 | occasions.rs, views/{occasion,mascot}.rs, mascot/deco partials, web/art, decos.py | running (wt14) | #4 |
+| T-068 | R2-06 PWA (§ 2.6): worker, manifest, icons, precache, data-shell (boot.js change authorised by the coordinator) | T2 | Opus 5.5 | web/sw.js, features/pwa.js, manifest, routes/sw.rs, xtask assets precache, boot.js data-shell, pwa.spec | running (wt15) | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
@@ -192,6 +193,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | 2026-12-18 | T-065 R2-03 | T2+ | Owner-visible art with size caps and a byte-exact generator |
 | 2026-12-18 | T-066 R2-04 | T2+ | Owner-visible art on OLED, moon-phase correctness |
 | 2026-12-18 | T-067 R2-05 | T2 | Specified server logic and tests; art in an existing style |
+| 2026-12-19 | T-068 R2-06 | T2 | Specified by § 2.6 and RQ-09; CSP-sensitive but bounded |
 | 2026-12-18 | T-059 R2-00 | T1 | Research with measurements (10-TEAM § 3) |
 | 2026-12-18 | T-060 R2-01 | T2+ | Performance tuning across product files; default tier at higher effort |
 | 2026-12-18 | T-061 R2-21 | T3 | Specified shell tests and docs |
