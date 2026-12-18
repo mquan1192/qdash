@@ -6,7 +6,18 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 qdash does not contain code from gethomepage/homepage (GPL-3.0); it is an
 independent implementation.
 
-Third-party material, if added, is listed below with its licence.
-- Service icons may be loaded from homarr-labs/dashboard-icons (Apache-2.0).
+Third-party material shipped in the qdash binary and the release archive:
+
+- Service icons in web/icons/ from homarr-labs/dashboard-icons
+  (https://github.com/homarr-labs/dashboard-icons), Apache License 2.0:
+  immich.svg, jellyfin.svg, navidrome.svg, openai.svg, google-gemini.svg,
+  microsoft-copilot.svg, claude-ai.svg, grok.svg, youtube.svg, sftpgo.png, and
+  vaultwarden.svg (upstream bitwarden.svg).
+  Modified: navidrome.svg (spin animation removed), sftpgo.png (scaled down).
+  The marks belong to their owners and are used only to link to the services.
+  File-by-file sources: web/icons/SOURCES.md.
 - Be Vietnam Pro (web/fonts/): Copyright 2021 The Be Vietnam Pro Project Authors, SIL Open Font
   License 1.1 (web/fonts/OFL.txt). Modified: subset, weight axis limited to 400–700, tabular figures added.
+
+The QN brand marks, the QHome stocks logo, and the QMystic and QLaw icons in
+web/icons/ are the copyright holder's own.

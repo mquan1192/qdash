@@ -8,7 +8,8 @@
 //! - **registry parity**: the ids in `js/registry.js` equal the files in
 //!   `js/features/`, each entry imports its own file, `when` is a known
 //!   time; every `data-qd="…"` in the templates is a registered id, and every
-//!   registered id has markup or is marked `headless`;
+//!   registered id has markup or is marked `headless` or `stub` (a feature
+//!   whose task has not landed); a `stub` with markup is refused;
 //! - **imports**: every `from "…"`, `import "…"` and `import("…")` in
 //!   `js/` names an existing file with a double-quoted relative path;
 //! - **Trusted Types**: no HTML or code sink (`innerHTML`, `outerHTML`,
@@ -270,6 +271,8 @@ pub struct Entry {
     pub id: String,
     pub when: String,
     pub headless: bool,
+    /// `stub: true`: not built yet; `main.js` never starts it.
+    pub stub: bool,
     pub import: String,
 }
 
@@ -298,6 +301,7 @@ pub fn parse_registry(text: &str) -> Result<Vec<Entry>, String> {
             id: field("id").ok_or(format!("line {}: entry without id", i + 1))?,
             when: field("when").ok_or(format!("line {}: entry without when", i + 1))?,
             headless: line.contains("headless: true"),
+            stub: line.contains("stub: true"),
             import,
         });
     }
@@ -331,7 +335,13 @@ pub fn registry_problems(
                 e.id, e.import, e.id
             ));
         }
-        if !e.headless && !data_qd.contains(&e.id) {
+        if e.stub && data_qd.contains(&e.id) {
+            problems.push(format!(
+                "js/registry.js: {}: marked stub but data-qd=\"{}\" exists; drop the flag",
+                e.id, e.id
+            ));
+        }
+        if !e.headless && !e.stub && !data_qd.contains(&e.id) {
             problems.push(format!(
                 "js/registry.js: {}: no data-qd=\"{}\" in the templates and not headless",
                 e.id, e.id
@@ -518,12 +528,17 @@ mod tests {
   { id: "theme", when: "boot", load: () => import("./features/theme.js") },
   { id: "clock", when: "soon", load: () => import("./features/other.js") },
   { id: "idle", when: "idle", headless: true, load: () => import("./features/idle.js") },
+  { id: "news", when: "visible", stub: true, load: () => import("./features/news.js") },
+  { id: "rain", when: "visible", stub: true, load: () => import("./features/rain.js") },
 "#;
         let entries = parse_registry(text).unwrap();
-        assert_eq!(entries.len(), 3);
+        assert_eq!(entries.len(), 5);
         assert!(entries[2].headless);
-        let features: BTreeSet<String> = ["theme", "idle", "extra"].map(String::from).into();
-        let data_qd: BTreeSet<String> = ["theme", "ghost"].map(String::from).into();
+        assert!(entries[3].stub && !entries[0].stub);
+        let features: BTreeSet<String> = ["theme", "idle", "extra", "news", "rain"]
+            .map(String::from)
+            .into();
+        let data_qd: BTreeSet<String> = ["theme", "ghost", "rain"].map(String::from).into();
         let p = registry_problems(&entries, &features, &data_qd);
         let joined = p.join("\n");
         for want in [
@@ -533,10 +548,11 @@ mod tests {
             "extra.js: not in registry",
             "no js/features/clock.js",
             "data-qd=\"ghost\"",
+            "rain: marked stub but data-qd=\"rain\" exists",
         ] {
             assert!(joined.contains(want), "missing {want:?} in {joined}");
         }
-        assert_eq!(p.len(), 6, "{joined}");
+        assert_eq!(p.len(), 7, "{joined}");
     }
 
     #[test]

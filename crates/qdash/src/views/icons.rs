@@ -33,14 +33,17 @@ pub const ICONS: &[(&str, &str)] = &[
 ];
 
 /// The URL of an icon from config: a remote `https://` URL as is, an
-/// embedded name through the asset table, `None` for an unknown name (the
-/// tile then shows the name's first letter).
+/// embedded name through the asset table, then through the bookmark logos
+/// ([`super::bookmarks::ICONS`], so a front-door link such as Perplexity
+/// gets its logo too), `None` for an unknown name (the tile then shows the
+/// name's first letter).
 pub fn url(assets: &Assets, icon: &str) -> Option<String> {
     if icon.starts_with("https://") {
         return Some(icon.to_owned());
     }
     ICONS
         .iter()
+        .chain(super::bookmarks::ICONS)
         .find(|(name, _)| *name == icon)
         .map(|(_, file)| assets.url(file))
 }
@@ -63,5 +66,26 @@ pub fn mascot(branch: Branch) -> Option<&'static str> {
         Branch::Ngo => Some("art/mascot-ngo.svg"),
         Branch::Mui => Some("art/mascot-mui.svg"),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shared_names_and_bookmark_logos_resolve_unknown_names_do_not() {
+        let web = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web");
+        let assets = Assets::disk(web).expect("web/");
+        assert_eq!(
+            url(&assets, "openai").as_deref(),
+            Some("/assets/icons/openai.svg")
+        );
+        // a bookmark logo on a front-door tile (owner, 18/12: real logos)
+        assert_eq!(
+            url(&assets, "perplexity").as_deref(),
+            Some("/assets/icons/bookmarks/perplexity.svg")
+        );
+        assert_eq!(url(&assets, "no-such-logo"), None);
     }
 }

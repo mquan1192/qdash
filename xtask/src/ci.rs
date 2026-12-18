@@ -1,6 +1,7 @@
-//! Runs the CI steps locally, in the order of `.github/workflows/ci.yml`
-//! (ARCHITECTURE-D0 § 9). Later tasks append their steps (lint, assets,
-//! budgets, browser tests) here and in the workflow together.
+//! Runs the `rust` and `deny` steps of `.github/workflows/ci.yml` locally,
+//! in their order (ARCHITECTURE-D0 § 9). The `budgets` and `browser` jobs are
+//! not here: run `cargo xtask assets`, `budget`, `loadtest` and
+//! `tests/browser/run.sh` (README, "Checks").
 
 use std::process::Command;
 
@@ -18,6 +19,7 @@ const STEPS: &[&[&str]] = &[
     &["test", "--workspace", "--locked"],
     &["deny", "--locked", "check"],
     &["xtask", "lint"],
+    &["xtask", "fonts", "--check"],
 ];
 
 /// Runs every step; stops at the first failure.

@@ -1,0 +1,40 @@
+{
+  "name": "qdash R1 night cards lifted (owner H1 v2 point 3)",
+  "scope": "Dark theme only: a card surface against the near-black canvas must read as a raised surface, >= 1.25:1 (owner, 18/12/2026: night cards stand out more). Light cards are lifted by their shadow and are not part of this gate. The rim light (a lit 1 px top edge, web/css/tokens.css --card-rim) adds to it and is not counted.",
+  "status": "PASS",
+  "publishEligibleUnderConfiguredGate": true,
+  "computedChecks": 3,
+  "failedChecks": 0,
+  "missing": [],
+  "results": [
+    {
+      "mode": "dark",
+      "id": "night card surface vs canvas",
+      "foreground": "surface",
+      "background": "canvas",
+      "ratio": 1.27504,
+      "minimum": 1.25,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "night message panel (surface2) vs canvas",
+      "foreground": "surface2",
+      "background": "canvas",
+      "ratio": 1.427549,
+      "minimum": 1.25,
+      "pass": true
+    },
+    {
+      "mode": "dark",
+      "id": "night card surface vs night sky top",
+      "foreground": "surface",
+      "background": "skyNightTop",
+      "ratio": 1.27504,
+      "minimum": 1.25,
+      "pass": true
+    }
+  ],
+  "inputSha256": "3eafa7b8b5ff44d9c9c738070bf8d3ff3b3c452743451abbe657155009de1d78",
+  "calculatedAtUTC": "2026-12-18T08:12:39.891160+00:00"
+}

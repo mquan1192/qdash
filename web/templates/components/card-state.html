@@ -1,0 +1,10 @@
+{#- Card states of ARCHITECTURE-D0 § 4.2 (R1-02), printed at the end of a
+    live card (views/kit.rs, top comment): the placeholder of final size,
+    the error and empty messages with the source link and "Thử lại", and
+    the age line with the "cũ · N" badge (A7). cards.css shows the part of
+    the card's data-state; core/live.js keeps the state and the age line
+    current. Variable: live (views/kit.rs Live). -#}
+<div class="live__skel" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="live__msg"><p data-m="expired">{{ live.expired }}</p><p data-m="empty">{{ live.empty }}</p>
+<div class="live__acts">{% if let Some(src) = live.source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}<form method="get" action="{{ live.action }}" data-qd-retry><button class="btn btn--ghost press" type="submit">{{ live.retry }}</button></form></div></div>
+<p class="live__foot" data-qd-age data-age-s="{{ live.age_s }}" data-stale-s="{{ live.stale_s }}" data-expire-s="{{ live.expire_s }}"><span class="live__badge">{{ live.badge }}</span><span class="live__age">{{ live.foot }}</span></p>

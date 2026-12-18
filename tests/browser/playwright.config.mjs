@@ -1,6 +1,7 @@
 // Playwright for qdash (R0-14, RQ-07 D4 and D8). One Chromium build, pinned by
 // the @playwright/test version in package-lock.json.
-// Functional specs: the test-hook build, two viewports (390 and 1440 px);
+// Functional specs: the test-hook build, two viewports (390 and 1440 px, and
+// 360 px for the front door);
 // each spec loops over `/`, `/en/` and both themes itself.
 // QDASH_VITALS=1: only the `vitals` project (timings), on the release build,
 // one worker, no retry (RQ-07 D4); run.sh runs it as a second pass.
@@ -35,6 +36,12 @@ export default defineConfig({
   projects: VITALS
     ? [{ name: "vitals", testMatch: "vitals.spec.mjs" }]
     : [
+        // 360 px, the common Android width: the front-door spec only (R0-1 m6)
+        {
+          name: "360",
+          testMatch: "door.spec.mjs",
+          use: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
+        },
         {
           name: "390",
           testIgnore: "vitals.spec.mjs",

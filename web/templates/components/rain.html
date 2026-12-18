@@ -1,0 +1,41 @@
+{#- The rain card (B3, B3a; owner task R1-11): the native summary from the
+    weather source (a live node, the kit's states: the six-hour sentence,
+    the peak hour, three days with high / low / rain chance, hourly bars and
+    one screen-reader sentence for all of it) above the sandboxed Windy frame
+    (components/embed.html: loaded only near the viewport, "Mở Windy" and
+    "Thử lại" when it fails). The two fail independently. Every state keeps
+    the summary's box: the day boxes and bars are printed empty without a
+    value. Bar heights come from data-p (rain.css); features/rain.js keeps
+    them in step after a live update. View: views/rain.rs. -#}
+{%- if rain.shown %}
+<article class="card rain" data-qd="rain" aria-labelledby="rain-h">
+<div class="rain__head"><h3 id="rain-h">{{ rain.title }}</h3>{% if let Some(about) = rain.about %}{% include "components/about.html" %}{% endif %}</div>
+{%- if let Some(sum) = rain.sum %}
+{%- let live = sum.live %}
+<div class="rain__sum live" data-qd-src="{{ live.src }}" data-state="{{ live.state }}"{% if live.busy %} aria-busy="true"{% endif %}>
+<div class="live__value">
+<p class="sr" data-qd-text="rain_sr">{{ sum.val("rain_sr") }}</p>
+<div class="rain__vis" aria-hidden="true">
+<p class="rain__now" data-level="{{ sum.val("rain_level") }}"><svg class="rain__drop" viewBox="0 0 24 24"><path d="M12 2.5c-.3 0-6.8 7.3-6.8 12.1a6.8 6.8 0 0 0 13.6 0C18.8 9.8 12.3 2.5 12 2.5z"/></svg><span data-qd-text="rain_6h">{{ sum.val("rain_6h") }}</span><span hidden data-qd-text="rain_level">{{ sum.val("rain_level") }}</span></p>
+<p class="rain__peak tnum" data-qd-text="rain_peak">{{ sum.val("rain_peak") }}</p>
+{%- if !sum.days.is_empty() %}
+<ul class="rain__days">
+{%- for d in sum.days %}<li><b data-qd-text="{{ d.name }}">{{ sum.val(d.name) }}</b><span class="rain__t tnum" data-qd-text="{{ d.temp }}">{{ sum.val(d.temp) }}</span><span class="rain__p tnum" data-qd-text="{{ d.pct }}">{{ sum.val(d.pct) }}</span></li>{% endfor %}
+</ul>
+{%- endif %}
+<div class="rain__bars"><p class="rain__cap">{{ sum.caption }}</p><ol>
+{%- for b in sum.bars %}<li data-p="{{ b.p }}"><span class="rain__bp tnum" data-qd-text="{{ b.pk }}">{{ sum.val(b.pk) }}</span><i></i><span class="rain__bh tnum" data-qd-text="{{ b.hk }}">{{ sum.val(b.hk) }}</span></li>{% endfor -%}
+</ol></div>
+</div>
+</div>
+{% include "components/card-state.html" %}
+</div>
+{%- endif %}
+{%- if let Some(embed) = rain.embed %}
+{% include "components/embed.html" %}
+{%- endif %}
+{%- if rain.open.is_some() || rain.credit.is_some() %}
+<p class="rain__foot">{% if let Some(open) = rain.open %}<a class="lnk" href="{{ open.href }}" target="_blank" rel="noopener">{{ open.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a>{% endif %}{% if let Some(c) = rain.credit %}<a class="lnk rain__src" href="{{ c.href }}" target="_blank" rel="noopener">{{ c.label }}</a>{% endif %}</p>
+{%- endif %}
+</article>
+{%- endif %}

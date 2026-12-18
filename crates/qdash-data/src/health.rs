@@ -17,6 +17,7 @@
 //!   ids, enum keys, numbers and times, never a check URL or error text.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
@@ -102,8 +103,13 @@ impl Target {
 
     /// After this long without a finished check the state is unknown.
     pub fn stale_after(&self) -> Duration {
-        self.interval * 5 / 2
+        scale(self.interval, 5, 2)
     }
+}
+
+/// `d × num ÷ den`, saturating; `d` itself when `den` is 0.
+fn scale(d: Duration, num: u32, den: u32) -> Duration {
+    d.saturating_mul(num).checked_div(den).unwrap_or(d)
 }
 
 /// Every app of the config as a check target, in config order.
@@ -191,9 +197,8 @@ impl Tracker {
         let mut v: Vec<u32> = self.window.iter().copied().collect();
         v.sort_unstable();
         match v.len() {
-            0 => None,
-            2 => Some(v[0]),
-            n => Some(v[n / 2]),
+            2 => v.first().copied(),
+            n => v.get(n / 2).copied(),
         }
     }
 
@@ -365,6 +370,8 @@ struct Inner {
     entries: RwLock<Vec<Arc<Entry>>>,
     /// The `[health]` interval, for `checker.interval_s`.
     interval: RwLock<Duration>,
+    /// Counts recorded checks and target changes: see [`Health::changes`].
+    changes: Arc<AtomicU64>,
 }
 
 /// The checker: owns the trackers; the scheduler runs as a [`Hub`] task.
@@ -393,6 +400,7 @@ impl Health {
                 http,
                 entries: RwLock::new(Vec::new()),
                 interval: RwLock::new(Duration::from_secs(60)),
+                changes: Arc::new(AtomicU64::new(0)),
             }),
         }
     }
@@ -406,10 +414,22 @@ impl Health {
             .into_iter()
             .filter(|e| !skip.contains(&e.target.id))
             .collect();
+        self.inner.changes.fetch_add(1, Ordering::SeqCst);
         hub.spawn_task(
             TASK,
-            schedule(scheduled, self.inner.clock.clone(), self.inner.http.clone()),
+            schedule(
+                scheduled,
+                self.inner.clock.clone(),
+                self.inner.http.clone(),
+                self.inner.changes.clone(),
+            ),
         );
+    }
+
+    /// A number that grows each time the status may have changed (a check
+    /// recorded, new targets); see [`crate::hub::Hub::changes`].
+    pub fn changes(&self) -> u64 {
+        self.inner.changes.load(Ordering::SeqCst)
     }
 
     fn set_targets(&self, targets: Vec<Target>, interval: Duration) -> Vec<Arc<Entry>> {
@@ -450,6 +470,7 @@ impl Health {
             Some(entry) => {
                 let now = self.inner.clock.now();
                 lock(&entry.tracker).record(outcome, now, entry.target.slow_ms);
+                self.inner.changes.fetch_add(1, Ordering::SeqCst);
                 true
             }
             None => false,
@@ -469,18 +490,14 @@ impl Health {
             .iter()
             .map(|e| lock(&e.tracker).view(&e.target.id, now, e.target.stale_after()))
             .collect();
-        let mut summary = SummaryView {
+        let count = |state| services.iter().filter(|s| s.state == state).count();
+        let summary = SummaryView {
             total: services.len(),
-            ..SummaryView::default()
+            up: count(State::Up),
+            slow: count(State::Slow),
+            down: count(State::Down),
+            unknown: count(State::Unknown),
         };
-        for s in &services {
-            match s.state {
-                State::Up => summary.up += 1,
-                State::Slow => summary.slow += 1,
-                State::Down => summary.down += 1,
-                State::Unknown => summary.unknown += 1,
-            }
-        }
         let checker = if !services.is_empty() && services.iter().all(|s| s.stale) {
             "stale"
         } else if services.iter().any(|s| s.checked_at.is_none()) {
@@ -494,7 +511,7 @@ impl Health {
             checker: CheckerView {
                 state: checker,
                 interval_s: interval.as_secs(),
-                stale_after_s: (interval * 5 / 2).as_secs(),
+                stale_after_s: scale(interval, 5, 2).as_secs(),
             },
             summary,
             services,
@@ -525,12 +542,19 @@ fn jitter(d: Duration, id: &str, round: u64) -> Duration {
     for b in id.bytes().chain(round.to_le_bytes()) {
         h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
     }
-    let permille = (h % 201) as i64 - 100; // -100..=100 → ±10 %
-    let ms = d.as_millis() as i64;
-    Duration::from_millis((ms + ms * permille / 1000).max(0) as u64)
+    let permille = (h % 201) as i64; // 0..=200
+    let permille = permille.saturating_sub(100); // -100..=100 → ±10 %
+    let ms = i64::try_from(d.as_millis()).unwrap_or(i64::MAX);
+    let spread = ms.saturating_mul(permille) / 1000;
+    Duration::from_millis(u64::try_from(ms.saturating_add(spread)).unwrap_or(0))
 }
 
-async fn schedule(entries: Vec<Arc<Entry>>, clock: SharedClock, http: Http) {
+async fn schedule(
+    entries: Vec<Arc<Entry>>,
+    clock: SharedClock,
+    http: Http,
+    changes: Arc<AtomicU64>,
+) {
     let limit = Arc::new(Semaphore::new(PARALLEL));
     let n = entries.len().max(1) as u32;
     let mut set = JoinSet::new();
@@ -538,8 +562,8 @@ async fn schedule(entries: Vec<Arc<Entry>>, clock: SharedClock, http: Http) {
         let i = i as u32;
         // First round within 5 s of start; after it each service moves to
         // its own slot of the interval, so checks never come in a burst.
-        let first = FIRST_ROUND * i / n;
-        let phase = (entry.target.interval * i / n).saturating_sub(first);
+        let first = scale(FIRST_ROUND, i, n);
+        let phase = scale(entry.target.interval, i, n).saturating_sub(first);
         set.spawn(service_loop(
             entry,
             first,
@@ -547,6 +571,7 @@ async fn schedule(entries: Vec<Arc<Entry>>, clock: SharedClock, http: Http) {
             clock.clone(),
             http.clone(),
             limit.clone(),
+            changes.clone(),
         ));
     }
     while set.join_next().await.is_some() {}
@@ -559,6 +584,7 @@ async fn service_loop(
     clock: SharedClock,
     http: Http,
     limit: Arc<Semaphore>,
+    changes: Arc<AtomicU64>,
 ) {
     clock.sleep(first).await;
     let mut round: u64 = 0;
@@ -573,11 +599,12 @@ async fn service_loop(
             tracker.record(outcome, now, entry.target.slow_ms);
             tracker.next_delay(entry.target.interval)
         };
+        changes.fetch_add(1, Ordering::SeqCst);
         let mut wait = jitter(delay, &entry.target.id, round);
         if round == 0 && delay == entry.target.interval {
-            wait += phase;
+            wait = wait.saturating_add(phase);
         }
-        round += 1;
+        round = round.wrapping_add(1);
         clock.sleep(wait).await;
     }
 }

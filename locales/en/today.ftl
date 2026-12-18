@@ -1,0 +1,93 @@
+# qdash UI strings, English (complete, never a stub): today.ftl.
+# Today card (A1, B1, B2, B2a): greeting, dates, sun, weather, day quality, countdown.
+# Owner: R1-09. Terms follow docs/brief/08-GLOSSARY.md; every key
+# also exists in locales/vi/today.ftl.
+
+today-label = Today
+greeting = { $period ->
+    [morning] Good morning
+    [noon] Hello
+    [afternoon] Good afternoon
+   *[evening] Good evening
+}
+# Never "9/11" under a Gregorian date: it reads as one.
+lunar-date = Lunar date: day { $day }, { $leap ->
+    [yes] leap month
+   *[no] month
+} { $month }
+lunar-short = lunar { $day }/{ $month }
+# Can chi names are never translated; "(can chi)" on first use (glossary).
+lunar-year = { $year } year (can chi)
+today-can-chi = Day { $first } · month { $second } · year { $year } (can chi)
+sun-set = Sunset { $time }
+sun-rise = Sunrise { $time }
+sun-rise-tomorrow = Sunrise tomorrow { $time }
+today-sun-times = Sunrise { $first } · sunset { $second }
+today-more = Today's details
+today-about = Time, solar and lunar date, can chi, day quality from QMystic, { $place } weather and the coming holidays.
+today-about-sky = Sun, moon, solar term and season are computed by qdash.
+
+today-quality = { $name ->
+    [hoang-dao] Auspicious
+   *[hac-dao] Inauspicious
+}
+today-day-god = Trực { $first } · { $second }
+today-almanac-missing = No almanac for today yet
+today-good-for = Good for
+today-avoid = Avoid
+today-yiji-missing = The good-for and avoid lists are not available yet.
+today-term = Solar term: { $name }
+
+today-sky = { $name ->
+    [clear] Clear
+    [partly-cloudy] Partly cloudy
+    [cloudy] Cloudy
+    [fog] Fog
+    [drizzle] Drizzle
+    [rain] Rain
+    [showers] Showers
+    [thunder] Thunderstorm
+   *[other] Sky unknown
+}
+today-feels = Feels like { $label }
+today-humidity = Humidity { $label }
+today-wind = Wind { $label }
+today-weather-missing = No weather data yet
+today-weather-source = Weather data: { $name }
+today-aqi = AQI { $n } · { $label }
+today-aqi-level = { $name ->
+    [good] Good
+    [moderate] Moderate
+    [sensitive] Unhealthy for sensitive groups
+    [unhealthy] Unhealthy
+    [very-unhealthy] Very unhealthy
+   *[other] Hazardous
+}
+today-air-missing = No AQI yet
+today-air-stale = AQI stale · { $time }
+today-uv = UV index { $label }
+today-pm = PM2.5 { $first } · PM10 { $second } µg/m³
+
+today-moon = { $name ->
+    [new-moon] New moon
+    [waxing-crescent] Waxing crescent
+    [first-quarter] First quarter
+    [waxing-gibbous] Waxing gibbous
+    [full-moon] Full moon
+    [waning-gibbous] Waning gibbous
+    [last-quarter] Last quarter
+   *[other] Waning crescent
+}
+today-moon-lit = { $n }% lit
+today-season = { $name ->
+    [rainy] Rainy season
+   *[other] Dry season
+}
+
+today-countdown = Coming days
+today-days-left = { $n ->
+    [0] Today
+    [one] In { $n } day
+   *[other] In { $n } days
+}
+today-tet = Tết (Lunar New Year)

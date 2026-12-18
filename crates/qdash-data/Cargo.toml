@@ -8,9 +8,7 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
-# Expected from [workspace.dependencies] as the R0 tasks fill this crate:
-# qplat-astro (R1 calendar views). Cargo warns about unused dependencies, so
-# each task adds the lines it needs.
+# Cargo warns about unused dependencies, so each task adds the lines it needs.
 [dependencies]
 # R0-11: data core (hub, sources, store, clock, http).
 qdash-config.workspace = true
@@ -28,6 +26,8 @@ bytes.workspace = true
 tower-service.workspace = true
 log.workspace = true
 jiff.workspace = true
+# R1-01: month grid, occasions on lunar dates, almanac cross-check (R1-03/04/10).
+qplat-astro.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt", "macros", "io-util"] }

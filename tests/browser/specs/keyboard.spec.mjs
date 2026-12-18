@@ -7,7 +7,33 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGES, THEMES } from "../lib/fixture.mjs";
-import { guard, label, open, popoverIds, settle } from "../lib/page.mjs";
+import { startQdash } from "../lib/seed.mjs";
+import { guardOrigin } from "../lib/states.mjs";
+import { NOW } from "../lib/fixture.mjs";
+import { guard, label, nextFrames, open, popoverIds, settle } from "../lib/page.mjs";
+
+/**
+ * Features load when their card comes into view, and some show controls only
+ * once they run (the calendar's month buttons). Scroll through the page and
+ * wait until every feature with markup has started, so the list of controls
+ * below is the final one.
+ */
+async function loadAll(page) {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < h; y += 600) {
+    await page.evaluate((y) => window.scrollTo(0, y), y);
+    await nextFrames(page);
+  }
+  await page.waitForFunction(() => {
+    const ready = (document.documentElement.dataset.qdReady || "").split(" ");
+    // "controls" starts on the first interaction, not on view
+    return [...document.querySelectorAll("[data-qd]")]
+      .map((el) => el.dataset.qd)
+      .every((id) => id === "controls" || ready.includes(id));
+  });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await settle(page);
+}
 
 /** Runs in the page: marks every tabbable, rendered control with data-kb. */
 function markTabbables() {
@@ -15,6 +41,8 @@ function markTabbables() {
   const list = [];
   for (const el of document.querySelectorAll(sel)) {
     if (!el.checkVisibility({ visibilityProperty: true })) continue;
+    // A toolbar keeps one Tab stop; its other buttons answer the arrow keys.
+    if (el.getAttribute("tabindex") === "-1" && el.closest('[role="toolbar"]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     el.dataset.kb = String(list.length);
@@ -43,33 +71,46 @@ async function focused(page) {
   });
 }
 
+/** One full Tab cycle from the top of the document: every control, in order, each with a focus mark. */
+async function checkTabCycle(page) {
+  const controls = await page.evaluate(markTabbables);
+  expect(controls.length).toBeGreaterThan(10);
+  const order = [];
+  const noMark = [];
+  let inFrame = 0;
+  for (let i = 0; i < controls.length + 20; i++) {
+    await page.keyboard.press("Tab");
+    const f = await page.evaluate(focusState);
+    if (f.kb === null) break;
+    // A third-party frame (the rain map, the ticker) takes focus as one stop;
+    // Tab goes on through it and out the other side.
+    if (f.kb.startsWith("untracked iframe") && inFrame < 4) {
+      inFrame += 1;
+      continue;
+    }
+    inFrame = 0;
+    if (order.includes(f.kb)) break;
+    order.push(f.kb);
+    if (!f.visible) noMark.push(controls[Number(f.kb)] || f.kb);
+  }
+  const reached = new Set(order);
+  const missed = controls.filter((_, i) => !reached.has(String(i)));
+  expect(missed, "controls Tab never reaches").toEqual([]);
+  expect(order.filter((k) => k.startsWith("untracked")), "focus on something that is not a rendered control").toEqual([]);
+  const ascending = order.map(Number).every((n, i, a) => i === 0 || n > a[i - 1]);
+  expect(ascending, `Tab order follows the document: ${order.join(",")}`).toBe(true);
+  expect(noMark, "controls without a visible focus mark").toEqual([]);
+  return controls.length;
+}
+
 for (const p of PAGES) {
   for (const theme of THEMES) {
     test(`keyboard ${label(p, theme)}`, async ({ page }) => {
       const outside = await guard(page);
       await open(page, p.path, { theme });
       await settle(page);
-      const controls = await page.evaluate(markTabbables);
-      expect(controls.length).toBeGreaterThan(10);
-
-      // 1. One full Tab cycle from the top of the document.
-      const order = [];
-      const noMark = [];
-      for (let i = 0; i < controls.length + 10; i++) {
-        await page.keyboard.press("Tab");
-        const f = await page.evaluate(focusState);
-        if (f.kb === null) break;
-        if (order.includes(f.kb)) break;
-        order.push(f.kb);
-        if (!f.visible) noMark.push(controls[Number(f.kb)] || f.kb);
-      }
-      const reached = new Set(order);
-      const missed = controls.filter((_, i) => !reached.has(String(i)));
-      expect(missed, "controls Tab never reaches").toEqual([]);
-      expect(order.filter((k) => k.startsWith("untracked")), "focus on something that is not a rendered control").toEqual([]);
-      const ascending = order.map(Number).every((n, i, a) => i === 0 || n > a[i - 1]);
-      expect(ascending, `Tab order follows the document: ${order.join(",")}`).toBe(true);
-      expect(noMark, "controls without a visible focus mark").toEqual([]);
+      await loadAll(page);
+      await checkTabCycle(page);
 
       // 2. Skip link: the first Tab stop; Enter moves focus to <main>.
       await page.evaluate(() => {
@@ -154,4 +195,91 @@ for (const p of PAGES) {
       await expect.poll(() => outside.some((u) => u.startsWith(href))).toBe(true);
     });
   }
+}
+
+// The example config with seeded data: every card holds values, so the Tab
+// cycle crosses the headlines, price rows, calendar cells and bookmarks, and
+// each section's own keyboard path works (jump links, group headers, search
+// from anywhere, the Today details, a news fold).
+let seeded;
+test.beforeAll(async () => {
+  seeded = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml" });
+});
+test.afterAll(async () => {
+  await seeded?.stop();
+});
+
+for (const p of PAGES) {
+  test(`keyboard sections ${p.path}`, async ({ page }) => {
+    await guardOrigin(page, new URL(seeded.base).origin);
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.goto(new URL(p.path, seeded.base).href, { waitUntil: "load" });
+    await settle(page);
+    await loadAll(page);
+    const count = await checkTabCycle(page);
+    expect(count, "controls on the seeded page").toBeGreaterThan(60);
+
+    // Each jump link by Enter: the hash changes and the section is on screen.
+    const hashes = await page.evaluate(() => [...document.querySelectorAll(".jump a")].map((a) => new URL(a.href).hash));
+    expect(hashes.length).toBe(5);
+    for (const hash of hashes) {
+      await page.locator(`.jump a[href$="${hash}"]`).focus();
+      await page.keyboard.press("Enter");
+      await expect.poll(() => page.evaluate(() => location.hash)).toBe(hash);
+      await expect
+        .poll(() =>
+          page.evaluate((hash) => {
+            const r = document.querySelector(hash)?.getBoundingClientRect();
+            return Boolean(r) && r.top < window.innerHeight && r.bottom > 0;
+          }, hash),
+        )
+        .toBe(true);
+    }
+
+    // Each group header: Enter closes, Space opens, focus stays on the header.
+    for (const toggle of await page.locator(".group__toggle").all()) {
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await page.keyboard.press("Space");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(await toggle.evaluate((el) => el === document.activeElement), "focus stays on the group header").toBe(true);
+    }
+
+    // The bookmark filter is a toolbar: one Tab stop, arrow keys between the chips.
+    const chips = page.locator('.bm__chips[role="toolbar"] .bm__chip');
+    {
+      await chips.first().scrollIntoViewIfNeeded();
+      await expect(chips.first(), "the bookmark filter is shown once its script runs").toBeVisible();
+      await chips.first().focus();
+      await page.keyboard.press("ArrowRight");
+      expect(await chips.nth(1).evaluate((el) => el === document.activeElement), "ArrowRight moves to the next chip").toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await chips.first().press("Enter");
+    }
+
+    // Search from anywhere: Ctrl K opens, Escape closes and gives focus back.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const before = page.locator(".group__toggle").last();
+    await before.focus();
+    await page.keyboard.press("Control+K");
+    await expect(page.locator("#qd-search")).toBeVisible();
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("name")), "search field has focus").toBe("q");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#qd-search")).toBeHidden();
+    expect(await before.evaluate((el) => el === document.activeElement), "focus back where it was").toBe(true);
+
+    // Today details and a news fold open and close from the keyboard.
+    for (const [sel, attr] of [[".today__more", "aria-expanded"], [".news__more", "aria-expanded"]]) {
+      const button = page.locator(sel).filter({ visible: true }).first();
+      if (!(await button.count())) continue;
+      await button.scrollIntoViewIfNeeded();
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await expect(button, `${sel} opens with Enter`).toHaveAttribute(attr, "true");
+      await page.keyboard.press("Enter");
+      await expect(button, `${sel} closes with Enter`).toHaveAttribute(attr, "false");
+    }
+  });
 }

@@ -117,6 +117,24 @@ fn example_loads_without_any_warning() {
         *cfg.sources.almanac.as_ref().unwrap().mode.get_ref(),
         Mode::Native
     );
+    // Đu đỉnh reads the public channel feed (R1-PAYLOADS § 6, § 9).
+    assert_eq!(
+        *cfg.sources.dudinh.as_ref().unwrap().mode.get_ref(),
+        Mode::Native
+    );
+    // Credits come from config, per part where a source has parts.
+    let markets = cfg.sources.markets.as_ref().unwrap();
+    let credit = |part| markets.credit(Some(part)).unwrap().name.get_ref().vi();
+    assert_eq!(
+        [credit("usd"), credit("gold"), credit("fuel")],
+        ["Vietcombank", "PNJ", "Petrolimex (giaxanghomnay.com)"]
+    );
+    let weather = cfg.sources.weather.as_ref().unwrap();
+    assert_eq!(
+        weather.credit(Some("air")).unwrap().href.get_ref(),
+        "https://open-meteo.com/",
+        "a part without its own credit falls back to the source's"
+    );
 
     // Occasions of 04 § Owner choice 6.
     assert_eq!(cfg.occasions.len(), 10);
@@ -413,6 +431,27 @@ fn source_modes_follow_the_build() {
 }
 
 #[test]
+fn source_credits_are_checked() {
+    let p = one_error(
+        "[sources]\nweather = { mode = \"feed\", url = \"https://f.example/w.js\", \
+         credit = [{ part = \"usd\", name = \"X\", href = \"https://x.example/\" }] }\n",
+    );
+    assert!(p.message().contains("credit `usd`: unknown part"), "{p}");
+    assert!(p.help().unwrap().contains("weather, air"), "{p}");
+    let p = one_error(
+        "[sources]\nholidays = { mode = \"feed\", url = \"https://f.example/h.ics\", \
+         credit = [{ name = \"X\", href = \"http://x.example/\" }] }\n",
+    );
+    assert!(p.message().contains("credit: `href`"), "{p}");
+    let p = one_error(
+        "[sources]\nnews = { mode = \"feed\", url = \"https://f.example/n.js\", credit = [\
+         { part = \"world\", name = \"A\", href = \"https://a.example/\" }, \
+         { part = \"world\", name = \"B\", href = \"https://b.example/\" }] }\n",
+    );
+    assert!(p.message().contains("given twice"), "{p}");
+}
+
+#[test]
 fn health_timing_is_checked() {
     let p = one_error("health = { interval_s = 60, timeout_ms = 60000 }\n");
     assert!(
@@ -446,6 +485,23 @@ href = "https://www.tradingview.com/"
     assert!(
         p.message().contains("may not have the page's own origin"),
         "{p}"
+    );
+    // R1-21 m3: the default port names the same origin; another port does not.
+    for src in [
+        "https://qhome.cloud:443/ticker.html",
+        "https://qhome.cloud:0443/t",
+    ] {
+        let p = one_error(&body.replace("https://qhome.cloud/ticker.html", src));
+        assert!(
+            p.message().contains("may not have the page's own origin"),
+            "{src}: {p}"
+        );
+    }
+    let other_port = body.replace("https://qhome.cloud/", "https://qhome.cloud:8443/");
+    assert!(
+        problems(&other_port).is_empty(),
+        "{}",
+        render(&problems(&other_port))
     );
 }
 

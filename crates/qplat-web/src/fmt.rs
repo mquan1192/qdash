@@ -384,14 +384,16 @@ pub fn day_month(loc: Locale, d: Date) -> String {
     }
 }
 
-/// A full date with the weekday: vi `Thứ Sáu, 18 tháng 12, 2026`,
-/// en `Friday, 18 December 2026` (the CLDR "full" patterns).
+/// A full date with the weekday: vi `Thứ Sáu, 18 tháng 12, 2026` (the
+/// CLDR "full" pattern), en `Fri, 18 December 2026` (the weekday short, so
+/// the line fits beside the clock).
 pub fn date_long(loc: Locale, d: Date) -> String {
     let weekday = weekday_name(loc, d.weekday());
     match loc {
         Locale::Vi => format!("{weekday}, {} tháng {}, {}", d.day, d.month, d.year),
         Locale::En => format!(
-            "{weekday}, {} {} {}",
+            "{}, {} {} {}",
+            &weekday[..3],
             d.day,
             EN_MONTHS[usize::from(d.month) - 1],
             d.year
@@ -593,7 +595,7 @@ mod tests {
         assert_eq!(day_month(Vi, Date::new(2027, 2, 6).unwrap()), "06/02");
         assert_eq!(day_month(En, Date::new(2027, 2, 6).unwrap()), "6 Feb");
         assert_eq!(date_long(Vi, d), "Thứ Sáu, 18 tháng 12, 2026");
-        assert_eq!(date_long(En, d), "Friday, 18 December 2026");
+        assert_eq!(date_long(En, d), "Fri, 18 December 2026");
         let sunday = Date::new(2026, 12, 20).unwrap();
         assert_eq!(weekday_name(Vi, sunday.weekday()), "Chủ Nhật");
         assert_eq!(weekday_name(En, sunday.weekday()), "Sunday");

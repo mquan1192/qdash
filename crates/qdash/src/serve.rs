@@ -118,11 +118,12 @@ async fn serve(reloader: Reloader) -> Result<(), Error> {
     let hooks = hooks();
     let clock = clock();
     let http = Http::new(HttpOptions {
-        allow_loopback_http: !hooks.checks.is_empty(),
+        allow_loopback_http: hooks.loopback(),
         ..HttpOptions::default()
     });
     let zone = Zone::from_minutes(config.utc_offset_minutes());
-    let hub = Hub::new(clock, http, Store::new(&config.data_dir), zone);
+    let data_dir = hooks.data_dir.as_ref().unwrap_or(&config.data_dir);
+    let hub = Hub::new(clock, http, Store::new(data_dir), zone);
     let assets = crate::assets::load().map_err(|e| Error::Runtime(format!("assets: {e}")))?;
     let state =
         AppState::new(config.clone(), assets, hub.clone(), hooks, true).map_err(Error::Runtime)?;
@@ -318,11 +319,18 @@ fn clock() -> SharedClock {
 }
 
 /// Test hooks (feature `test-hooks` only): `QDASH_TEST_CHECKS` =
-/// `id=url;id=never;…`.
+/// `id=url;id=never;…`, `QDASH_TEST_SOURCES` = `data=dir;id=url;id=never;…`.
 fn hooks() -> Hooks {
     #[cfg(feature = "test-hooks")]
-    if let Ok(spec) = std::env::var("QDASH_TEST_CHECKS") {
-        return crate::hooks::parse_checks(&spec);
+    {
+        let mut hooks = std::env::var("QDASH_TEST_CHECKS")
+            .map(|spec| crate::hooks::parse_checks(&spec))
+            .unwrap_or_default();
+        if let Ok(spec) = std::env::var("QDASH_TEST_SOURCES") {
+            crate::hooks::parse_sources(&spec, &mut hooks);
+        }
+        hooks
     }
+    #[cfg(not(feature = "test-hooks"))]
     Hooks::default()
 }

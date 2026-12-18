@@ -1,5 +1,7 @@
-/* Footer: brand, maintainer, "Mã nguồn qdash" and the version. On a phone it
-   keeps room for the section bar. */
+/* Footer: "QHome Dashboard · Duy trì bởi … · Bản dựng N", the source link,
+   the version (to the README) and the donate button. On a phone it keeps
+   room for the section bar. The donate popover (.pop--donate) boxes both
+   pictures at their final size, so nothing moves when they arrive or fail. */
 .foot {
   position: relative;
   margin-top: 40px;
@@ -13,12 +15,19 @@
 .foot__in {
   display: flex;
   align-items: center;
-  gap: 10px 16px;
+  gap: 8px 16px;
   flex-wrap: wrap;
+}
+.foot__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
 }
 .foot__mark {
   width: 28px;
   height: 28px;
+  margin-right: 2px;
 }
 .foot__brand {
   font-weight: 700;
@@ -27,17 +36,35 @@
 .foot__nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 0 18px;
   align-items: center;
   width: 100%;
 }
-.foot__ver {
+.foot__pill {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--surface);
+  color: var(--muted);
   font-size: 12.5px;
   font-weight: 500;
   box-shadow: inset 0 0 0 1px var(--line);
+}
+.foot__ver:hover .foot__pill,
+.foot__ver:focus-visible .foot__pill {
+  color: var(--link);
+}
+.foot__donate {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.foot__donate .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--gold-ink);
 }
 @media (min-width: 760px) {
   .foot {
@@ -47,5 +74,122 @@
   .foot__nav {
     width: auto;
     margin-left: auto;
+  }
+}
+
+/* Donate popover: the QR code on a white box (it must scan in the dark
+   theme too), the beer picture beside it, both at their final size. A
+   browser draws an image's ::before and ::after only when the image failed:
+   they cover the broken-image mark with the QR code's words or the beer
+   glyph. */
+.pop--donate {
+  width: min(320px, calc(100dvw - 24px));
+}
+.pop--donate h3 {
+  padding-right: 40px;
+}
+.dn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+.dn__qr,
+.dn__beer {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+.dn__qr {
+  width: 146px;
+  height: 146px;
+  border-radius: 12px;
+  background: #fbfdfc;
+  border: 1px solid var(--line);
+}
+.dn__beer {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.dn img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: inherit;
+  color: transparent;
+}
+.dn__qr img {
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+.dn img::before,
+.dn img::after {
+  position: absolute;
+  inset: 0;
+}
+.dn img::before {
+  content: "";
+}
+.dn__qr img::before {
+  background: #fbfdfc;
+}
+.dn__beer img::before {
+  background: var(--surface-2);
+}
+.dn__qr img::after {
+  content: attr(alt);
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: #45584f;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+.dn__beer img::after {
+  content: "";
+  inset: 20px;
+  background: var(--gold-ink);
+  mask: url("../icons/beer.svg") center / contain no-repeat;
+}
+.dn__x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.dn__x .ico {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .dn__x:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+@media (pointer: coarse), (max-width: 759.98px) {
+  .dn__x {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+  }
+  .pop--donate h3 {
+    padding-right: 44px;
   }
 }

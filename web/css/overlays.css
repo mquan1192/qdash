@@ -1,12 +1,16 @@
 /* Popovers (about boxes), the theme menu and the controls sheet. All use the
    popover attribute: light dismiss, Esc and focus return come from the
    browser. Where CSS anchor positioning exists a popover opens next to its
-   button; elsewhere it is centred. On a phone an about box is a bottom sheet. */
+   button, and centred in the window when no side has room (R1-1 M1);
+   elsewhere it is centred. It is never taller than the window (own scroll).
+   On a phone an about box is a bottom sheet. */
 .pop {
   position: fixed;
   inset: 0;
   margin: auto;
   height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   width: min(340px, calc(100dvw - 24px));
   padding: 16px 18px;
   border-radius: 16px;
@@ -23,8 +27,13 @@
     inset: auto;
     margin: 6px 0;
     position-area: bottom span-left;
-    position-try-fallbacks: flip-block, bottom span-right, top span-right;
+    position-try-fallbacks: flip-block, bottom span-right, top span-right, --qd-centre;
   }
+}
+@position-try --qd-centre {
+  position-area: none;
+  inset: 0;
+  margin: auto;
 }
 .pop h3 {
   font-size: 15px;
@@ -55,6 +64,94 @@
 }
 .pop__st[data-state="unknown"] {
   color: var(--muted);
+}
+/* the door's about box: every app with its status word, then the legend */
+.pop__h {
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pop__apps {
+  display: grid;
+  gap: 2px;
+  margin: 6px -8px 0;
+}
+.pop__app {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  text-align: left;
+  line-height: 1.35;
+}
+.pop__app-t {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.pop__app-t b {
+  font-weight: 600;
+}
+.pop__app-t small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pop__app-st {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-state="up"] > .pop__app .pop__app-st {
+  color: var(--up);
+}
+[data-state="slow"] > .pop__app .pop__app-st {
+  color: var(--slow);
+}
+[data-state="down"] > .pop__app .pop__app-st {
+  color: var(--down);
+}
+[data-state="unknown"] > .pop__app .pop__app-st {
+  color: var(--muted);
+}
+/* the door's about box ends with the link to qdash's source code */
+.pop__src {
+  margin-top: 12px;
+}
+.pop__legend {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.pop__legend li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pop__legend .mark {
+  width: 10px;
+  height: 10px;
+  margin-top: 0.45em;
+}
+.pop__legend b {
+  font-weight: 600;
+  color: var(--text);
+}
+@media (hover: hover) {
+  .pop__app:hover {
+    background: var(--surface-2);
+  }
 }
 .pop:focus,
 .pop:focus-visible {
@@ -255,6 +352,10 @@
   }
 }
 @media (min-width: 760px) {
+  /* the door shows its legend itself from this width */
+  .pop__legend {
+    display: none;
+  }
   .sheet,
   .sheet:popover-open {
     inset: calc(var(--hdr-h) + 8px) max(16px, calc((100vw - 1200px) / 2)) auto auto;
@@ -264,4 +365,184 @@
   .sheet::backdrop {
     background: rgb(4 10 8 / 0.18);
   }
+}
+
+/* control sheet, R1-15: the Auto note, the switches, the three actions */
+.sheet__note {
+  margin-top: -4px;
+  padding-left: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--glass-muted);
+}
+.sheet__acts {
+  display: grid;
+  gap: 6px;
+}
+.sheet__form {
+  display: grid;
+}
+.row--act {
+  width: 100%;
+  color: inherit;
+}
+.row kbd {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--glass-text) 12%, transparent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+@media (hover: hover) {
+  .row:hover {
+    background: color-mix(in srgb, var(--glass-text) 12%, transparent);
+  }
+}
+.sheet__status {
+  min-height: 1.4em;
+  padding-left: 4px;
+  margin-top: -4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--glass-muted);
+}
+.sheet__status:empty {
+  display: none;
+}
+/* the mascot switch (A13); boot.js sets the attribute before the first frame */
+[data-mascot="off"] .mascot {
+  display: none;
+}
+
+/* search dialog (A3): a liquid glass panel at the top, under the header from
+   760 px; the backdrop is a tint without blur (glass budget) */
+.pop.srch {
+  inset: calc(10px + env(safe-area-inset-top, 0px)) 10px auto 10px;
+  width: auto;
+  max-width: 600px;
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position-area: none;
+  color: var(--glass-text);
+  font-size: 15px;
+}
+.pop.srch:not(:has(> .lg__lens)) {
+  background: var(--glass-solid);
+}
+.srch::backdrop {
+  background: rgb(4 10 8 / 0.34);
+}
+.srch__form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.srch__ico {
+  position: absolute;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  color: var(--glass-muted);
+  pointer-events: none;
+}
+.srch__q {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px 0 44px;
+  border: 1px solid var(--chip-line);
+  border-radius: 16px;
+  background: var(--glass-press);
+  color: var(--glass-text);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.3;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.srch__q::placeholder {
+  color: var(--glass-muted);
+  opacity: 1;
+}
+.srch__q::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.srch__go {
+  flex: none;
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 16px;
+  background: var(--accent-ink);
+  color: var(--surface);
+  font-weight: 600;
+  line-height: 1.3;
+}
+[data-theme="dark"] .srch__go {
+  color: var(--canvas);
+}
+.srch__hint {
+  padding: 6px 6px 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--glass-muted);
+}
+.srch__hits {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--chip-line);
+}
+.srch__hits[hidden] {
+  display: none;
+}
+.srch__hit {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  line-height: 1.35;
+}
+.srch__hit b {
+  font-weight: 600;
+}
+.srch__hit small {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--glass-muted);
+}
+@media (hover: hover) {
+  .srch__hit:hover {
+    background: var(--glass-press);
+  }
+}
+@media (min-width: 760px) {
+  .pop.srch {
+    inset: calc(var(--hdr-h) + 10px) 0 auto 0;
+    width: min(600px, 100vw - 48px);
+  }
+  .srch::backdrop {
+    background: rgb(4 10 8 / 0.2);
+  }
+}
+
+/* idle mode (A6): the page dims; any input wakes it (features/idle.js) */
+html[data-idle] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgb(0 0 0 / 0.38);
+  pointer-events: none;
 }

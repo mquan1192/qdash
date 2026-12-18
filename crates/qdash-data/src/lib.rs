@@ -8,12 +8,33 @@
 //! - [`store`]: disk copy of the last good value per source.
 //! - [`hub`]: one job per source, slots, snapshots, envelopes.
 //! - [`health`]: service checks (task R0-12).
+//! - [`sources`]: the six R1 sources, their value types and [`sources::apply`].
+//! - [`ics`]: the holiday calendar reader (R1-04).
+//! - [`calendar`]: the month grid of `/api/calendar/{yyyy-mm}` (R1-10).
 
 #![forbid(unsafe_code)]
+// This crate reads outside input (feeds, upstream answers, disk copies): no
+// panic on it (R1-PLAN § 6, R1-21 M1). Checked arithmetic, `get` instead of
+// indexing, char-safe string cuts, no `unwrap` / `expect` / `panic!`. A line
+// proven safe carries a local `allow` with its reason. Unit tests are exempt.
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::string_slice,
+        clippy::indexing_slicing,
+        clippy::arithmetic_side_effects
+    )
+)]
 
+pub mod calendar;
 pub mod clock;
 pub mod health;
 pub mod http;
 pub mod hub;
+pub mod ics;
 pub mod source;
+pub mod sources;
 pub mod store;

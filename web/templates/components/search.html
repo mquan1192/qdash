@@ -1,0 +1,21 @@
+{#- Search dialog (A3, A8, A12; owner task R1-15). Google only (owner,
+    18/12/2026): one plain GET form to the configured engine, results in a
+    new tab, so it works without script; the popover opens from the header
+    chip, the phone bar's "Mở tìm kiếm" and the control sheet, and
+    features/search.js adds Ctrl/⌘ K, focus return and a filter over the
+    page's apps and shortcuts (the list below the form). A liquid glass
+    surface (css/glass.css path A); the backdrop is a plain tint, so the
+    page keeps at most three glass surfaces. View: views/chrome.rs. -#}
+{%- if let Some(s) = page.chrome.search %}
+<div class="pop srch lg" id="qd-search" popover role="dialog" aria-labelledby="qd-search-h" data-qd="search">
+<span class="lg__lens" aria-hidden="true"></span>
+<h2 class="sr" id="qd-search-h">{{ s.title }}</h2>
+<form class="srch__form" action="{{ s.action }}" method="get" target="_blank" rel="noopener noreferrer" role="search">
+<svg class="ico srch__ico" aria-hidden="true"><use href="#g-search"/></svg>
+<input class="srch__q" type="search" name="{{ s.param }}" aria-label="{{ s.title }}" aria-describedby="qd-search-hint" placeholder="{{ s.title }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" required autofocus>
+<button class="srch__go" type="submit">{{ i18n.t(lang, "search-submit") }}</button>
+</form>
+<p class="srch__hint" id="qd-search-hint">{{ s.hint }}</p>
+<ul class="srch__hits" role="list" hidden></ul>
+</div>
+{%- endif %}

@@ -1,0 +1,1881 @@
+{
+ "schema": 1,
+ "about": "Contract rows of R1-PLAN section 2 (what must be present on / and /en/ at 390 and 1440 px). Run by tests/browser/specs/contract.spec.mjs against config/example/qdash.toml with seed tests/fixtures/seed/fresh; the table in docs/reports/R1-contract.md is generated from the results. Check kinds: tests/browser/lib/contract-engine.mjs; custom checks: contract.spec.mjs.",
+ "config": "config/example/qdash.toml",
+ "seed": "fresh",
+ "widths": [
+  390,
+  1440
+ ],
+ "rows": [
+  {
+   "id": "A1",
+   "title": "Clock with seconds, <time datetime>, date (long from 640 px, short weekday and date on a phone)",
+   "ships": "R1-09",
+   "by": "B",
+   "also": "R: date formatter",
+   "checks": [
+    {
+     "sel": "[data-qd=\"clock\"] time[datetime]",
+     "attr": "datetime",
+     "re": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+     "visible": true
+    },
+    {
+     "sel": "[data-qd=\"clock\"] [data-qd-part=\"hm\"]",
+     "re": "^\\d\\d:\\d\\d$"
+    },
+    {
+     "sel": "[data-qd=\"clock\"] [data-qd-part=\"s\"]",
+     "re": "^\\d\\d$"
+    },
+    {
+     "sel": ".today .date",
+     "text": {
+      "vi": "Thứ Năm, 17 tháng 12, 2026",
+      "en": "Thu, 17 December 2026"
+     },
+     "visible": true,
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".today__line > span:first-child",
+     "re": {
+      "vi": "^Thứ Năm, 17/12$",
+      "en": "^Thursday, 17 Dec$"
+     },
+     "visible": true,
+     "widths": [
+      390
+     ],
+     "note": "on a phone the card shows the short weekday and date (the long date is hidden below 640 px)"
+    },
+    {
+     "custom": "clock-ticks"
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "title": "Brand link with QN mark (light and dark), greeting by hour",
+   "ships": "R1-09, R1-15",
+   "by": "B",
+   "checks": [
+    {
+     "sel": "a.brand",
+     "attr": "href",
+     "eq": {
+      "vi": "/",
+      "en": "/en/"
+     }
+    },
+    {
+     "sel": "a.brand img.on-light",
+     "attr": "src",
+     "re": "/assets/icons/qn-mark-light\\.[0-9a-f]+\\.svg$"
+    },
+    {
+     "sel": "a.brand img.on-dark",
+     "attr": "src",
+     "re": "/assets/icons/qn-mark-dark\\.[0-9a-f]+\\.svg$"
+    },
+    {
+     "sel": "a.brand span",
+     "text": "QHome",
+     "visible": true
+    },
+    {
+     "sel": ".today__greet",
+     "text": {
+      "vi": "Chào buổi sáng",
+      "en": "Good morning"
+     }
+    },
+    {
+     "custom": "greeting",
+     "hours": [
+      {
+       "at": "2026-12-16T22:00:00Z",
+       "local": "05:00",
+       "text": {
+        "vi": "Chào buổi sáng",
+        "en": "Good morning"
+       }
+      },
+      {
+       "at": "2026-12-17T05:00:00Z",
+       "local": "12:00",
+       "text": {
+        "vi": "Chào buổi trưa",
+        "en": "Hello"
+       }
+      },
+      {
+       "at": "2026-12-17T08:00:00Z",
+       "local": "15:00",
+       "text": {
+        "vi": "Chào buổi chiều",
+        "en": "Good afternoon"
+       }
+      },
+      {
+       "at": "2026-12-17T14:00:00Z",
+       "local": "21:00",
+       "text": {
+        "vi": "Chào buổi tối",
+        "en": "Good evening"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "title": "Search: one Google form (GET, new tab), no engine picker, opens from the header",
+   "ships": "R1-15",
+   "by": "B",
+   "also": "C card-chrome; R: form-action golden string",
+   "checks": [
+    {
+     "sel": "#qd-search form",
+     "count": 1
+    },
+    {
+     "sel": "#qd-search form",
+     "attr": "action",
+     "eq": "https://www.google.com/search"
+    },
+    {
+     "sel": "#qd-search form",
+     "attr": "method",
+     "eq": "get"
+    },
+    {
+     "sel": "#qd-search form",
+     "attr": "target",
+     "eq": "_blank"
+    },
+    {
+     "sel": "#qd-search form",
+     "attr": "rel",
+     "has": "noopener"
+    },
+    {
+     "sel": "#qd-search input[type=\"search\"]",
+     "attr": "name",
+     "eq": "q"
+    },
+    {
+     "sel": "#qd-search select, #qd-search [role=\"listbox\"], #qd-search [role=\"radiogroup\"], #qd-search input[type=\"radio\"]",
+     "absent": true
+    },
+    {
+     "sel": ".hdr__end .chip--search",
+     "visible": true,
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".jump__search",
+     "visible": true,
+     "widths": [
+      390
+     ]
+    },
+    {
+     "sel": "[popovertarget=\"qd-search\"]",
+     "attr": "aria-label",
+     "eq": {
+      "vi": "Mở tìm kiếm",
+      "en": "Open search"
+     }
+    },
+    {
+     "custom": "search-opens"
+    }
+   ]
+  },
+  {
+   "id": "A4",
+   "title": "Theme menu with the label \"Tự động, theo mặt trời ở TP.HCM\"",
+   "ships": "R1-15",
+   "by": "B",
+   "also": "theme.spec",
+   "checks": [
+    {
+     "sel": "#qd-theme [data-theme-set]",
+     "count": 3
+    },
+    {
+     "sel": "#qd-theme [data-theme-set=\"auto\"]",
+     "attr": "aria-label",
+     "eq": {
+      "vi": "Tự động, theo mặt trời ở TP.HCM",
+      "en": "Auto, by the sun in Ho Chi Minh City"
+     }
+    },
+    {
+     "sel": "#qd-controls [data-theme-set]",
+     "count": 3
+    },
+    {
+     "sel": "html",
+     "attr": "data-theme",
+     "re": "^(light|dark)$"
+    },
+    {
+     "sel": ".chip--theme",
+     "visible": true,
+     "widths": [
+      1440
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A5",
+   "title": "Effects switch, state survives reload",
+   "ships": "R1-15",
+   "by": "B",
+   "also": "motion.spec",
+   "checks": [
+    {
+     "sel": "[data-qd=\"effects\"]",
+     "count": 1
+    },
+    {
+     "sel": "[data-qd=\"effects\"]",
+     "attr": "aria-pressed",
+     "eq": "true"
+    },
+    {
+     "sel": "html",
+     "attr": "data-motion",
+     "eq": "full"
+    },
+    {
+     "custom": "effects-persist"
+    }
+   ]
+  },
+  {
+   "id": "A6",
+   "title": "Idle mode started (dim, pause and wake in the card spec)",
+   "ships": "R1-15",
+   "by": "B",
+   "also": "C card-chrome: after the idle delay motion is off, polling paused, any input wakes",
+   "checks": [
+    {
+     "sel": "html",
+     "attr": "data-qd-ready",
+     "has": "idle"
+    },
+    {
+     "sel": "html",
+     "attr": "data-qd-failed",
+     "eq": ""
+    }
+   ]
+  },
+  {
+   "id": "A7",
+   "title": "Every live card shows an age or update time; a stale value shows the \"cũ · N\" badge",
+   "ships": "R1-02",
+   "by": "B",
+   "checks": [
+    {
+     "custom": "ages"
+    },
+    {
+     "custom": "stale-badge"
+    }
+   ]
+  },
+  {
+   "id": "A8",
+   "title": "Bottom glass bar (phone): links to each group, safe-area padding, opens search",
+   "ships": "R1-15",
+   "by": "B",
+   "checks": [
+    {
+     "sel": ".jump",
+     "visible": true
+    },
+    {
+     "sel": ".jump a",
+     "count": 5
+    },
+    {
+     "custom": "bottom-bar",
+     "widths": [
+      390
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A9",
+   "title": "Footer: brand, maintainer, build, version to the README, source link, donate popover",
+   "ships": "R1-17",
+   "by": "B",
+   "also": "R1-17: card-footer.spec; Rust footer.rs",
+   "checks": [
+    {
+     "sel": ".foot__brand",
+     "text": "QHome Dashboard"
+    },
+    {
+     "sel": ".foot__line",
+     "has": {
+      "vi": "Người duy trì: mquan1192",
+      "en": "Maintained by mquan1192"
+     }
+    },
+    {
+     "sel": ".foot__line",
+     "re": {
+      "vi": "Bản dựng \\S+$",
+      "en": "Build \\S+$"
+     }
+    },
+    {
+     "sel": "a.foot__ver",
+     "attr": "href",
+     "eq": "https://github.com/mquan1192/qdash#readme"
+    },
+    {
+     "sel": "a.foot__ver",
+     "re": "^v\\d+\\.\\d+\\.\\d+"
+    },
+    {
+     "sel": ".foot__nav a[href=\"https://github.com/mquan1192/qdash\"]",
+     "has": {
+      "vi": "Mã nguồn qdash",
+      "en": "qdash source code"
+     }
+    },
+    {
+     "sel": "button.foot__donate",
+     "attr": "popovertarget",
+     "eq": "qd-donate"
+    },
+    {
+     "custom": "donate-popover"
+    }
+   ]
+  },
+  {
+   "id": "A10",
+   "title": "Status chip: every app counted, press jumps to #apps",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "states.spec",
+   "checks": [
+    {
+     "sel": "[data-qd-part=\"chip\"]",
+     "attr": "href",
+     "re": "#apps$"
+    },
+    {
+     "sel": "[data-qd-part=\"chip\"]",
+     "has": "/9",
+     "visible": true
+    },
+    {
+     "sel": ".tile--app",
+     "count": 9
+    },
+    {
+     "custom": "chip-jumps"
+    }
+   ]
+  },
+  {
+   "id": "A11",
+   "title": "Keyboard: skip link to <main>",
+   "ships": "—",
+   "by": "B",
+   "also": "keyboard.spec (full Tab cycle)",
+   "checks": [
+    {
+     "sel": "a.skip",
+     "attr": "href",
+     "eq": "#main"
+    },
+    {
+     "sel": "main#main",
+     "attr": "tabindex",
+     "eq": "-1"
+    }
+   ]
+  },
+  {
+   "id": "A12",
+   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate",
+   "ships": "R1-15",
+   "by": "B",
+   "also": "C card-chrome",
+   "checks": [
+    {
+     "sel": "#qd-controls [data-qd=\"effects\"]",
+     "count": 1
+    },
+    {
+     "sel": "#qd-controls [data-qd=\"mascot\"]",
+     "count": 1
+    },
+    {
+     "sel": "#qd-controls [data-act=\"search\"]",
+     "count": 1
+    },
+    {
+     "sel": "#qd-controls [data-act=\"refresh\"] .row__t",
+     "text": {
+      "vi": "Làm mới dữ liệu",
+      "en": "Refresh data"
+     }
+    },
+    {
+     "sel": "#qd-controls [data-act=\"top\"] .row__t",
+     "text": {
+      "vi": "Lên đầu trang",
+      "en": "Back to top"
+     }
+    },
+    {
+     "sel": "#qd-controls [data-act=\"donate\"]",
+     "attr": "popovertarget",
+     "eq": "qd-donate"
+    },
+    {
+     "sel": "#qd-controls [data-act=\"donate\"] .row__t",
+     "text": {
+      "vi": "Nuôi admin bằng một ly bia",
+      "en": "Buy the admin a beer"
+     }
+    },
+    {
+     "custom": "controls-open"
+    }
+   ]
+  },
+  {
+   "id": "A13",
+   "title": "Mascot of the year, hidden by its switch, remembered",
+   "ships": "R1-15",
+   "by": "B",
+   "also": "R: mascot follows the lunar year",
+   "checks": [
+    {
+     "sel": "img.mascot",
+     "attr": "src",
+     "re": "/assets/art/mascot-ngo\\.[0-9a-f]+\\.svg$"
+    },
+    {
+     "sel": "#qd-controls [data-qd=\"mascot\"]",
+     "attr": "aria-pressed",
+     "eq": "true"
+    },
+    {
+     "custom": "mascot-switch"
+    }
+   ]
+  },
+  {
+   "id": "A14",
+   "title": "Jump bar: Tổng quan, Ứng dụng, AI, Thị trường, Tin; current item follows the scroll",
+   "ships": "R1-15",
+   "by": "B",
+   "also": "C card-chrome",
+   "checks": [
+    {
+     "sel": ".jump a span",
+     "texts": {
+      "vi": [
+       "Tổng quan",
+       "Ứng dụng",
+       "AI",
+       "Thị trường",
+       "Tin"
+      ],
+      "en": [
+       "Overview",
+       "Apps",
+       "AI",
+       "Markets",
+       "News"
+      ]
+     }
+    },
+    {
+     "sel": ".jump a",
+     "attrs": "href",
+     "list": {
+      "vi": [
+       "/#top",
+       "/#apps",
+       "/#door-ai",
+       "/#markets",
+       "/#news"
+      ],
+      "en": [
+       "/en/#top",
+       "/en/#apps",
+       "/en/#door-ai",
+       "/en/#markets",
+       "/en/#news"
+      ]
+     }
+    },
+    {
+     "sel": ".jump a[aria-current]",
+     "count": 1
+    },
+    {
+     "sel": ".jump a:first-of-type",
+     "attr": "aria-current",
+     "eq": "true"
+    },
+    {
+     "custom": "jump-follows"
+    }
+   ]
+  },
+  {
+   "id": "A15",
+   "title": "Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse",
+   "ships": "R1-02",
+   "by": "B",
+   "also": "C kit.spec",
+   "checks": [
+    {
+     "sel": ".group__toggle",
+     "count": 4
+    },
+    {
+     "sel": ".group__toggle",
+     "attrs": "aria-expanded",
+     "list": [
+      "true",
+      "true",
+      "true",
+      "true"
+     ]
+    },
+    {
+     "custom": "group-collapse"
+    }
+   ]
+  },
+  {
+   "id": "A16",
+   "title": "Every card and tile has an about control that opens by tap, click and keyboard",
+   "ships": "R1-02, R1-14",
+   "by": "B",
+   "checks": [
+    {
+     "custom": "about-controls"
+    }
+   ]
+  },
+  {
+   "id": "A17",
+   "title": "Head: icon, apple-touch icon, manifest, description, noindex",
+   "ships": "R1-17",
+   "by": "B",
+   "also": "R: footer.rs",
+   "checks": [
+    {
+     "sel": "link[rel=\"icon\"][href=\"/favicon.ico\"]",
+     "count": 1
+    },
+    {
+     "sel": "link[rel=\"icon\"][type=\"image/svg+xml\"]",
+     "count": 1
+    },
+    {
+     "sel": "link[rel=\"apple-touch-icon\"]",
+     "attr": "href",
+     "eq": "/apple-touch-icon.png"
+    },
+    {
+     "sel": "link[rel=\"manifest\"]",
+     "attr": "href",
+     "eq": "/manifest.webmanifest"
+    },
+    {
+     "sel": "meta[name=\"description\"]",
+     "attr": "content",
+     "re": ".{20,}"
+    },
+    {
+     "sel": "meta[name=\"robots\"]",
+     "attr": "content",
+     "eq": "noindex, nofollow"
+    },
+    {
+     "custom": "head-assets"
+    }
+   ]
+  },
+  {
+   "id": "B1",
+   "title": "Today: lunar date, can chi, day quality, holiday countdown",
+   "ships": "R1-03, R1-04, R1-09",
+   "by": "B",
+   "also": "C card-today; R: almanac and holidays parsers",
+   "checks": [
+    {
+     "sel": ".alm .lunar__d",
+     "text": {
+      "vi": "Mùng 9 tháng 11 âm lịch",
+      "en": "Lunar date: day 9, month 11"
+     }
+    },
+    {
+     "sel": ".alm .lunar__c",
+     "text": {
+      "vi": "Ngày Ất Sửu · tháng Canh Tý · năm Bính Ngọ",
+      "en": "Day Ất Sửu · month Canh Tý · year Bính Ngọ (can chi)"
+     }
+    },
+    {
+     "sel": ".alm .seal [data-qd-text=\"quality\"]",
+     "text": {
+      "vi": "Hoàng đạo",
+      "en": "Auspicious"
+     }
+    },
+    {
+     "sel": ".count__l li",
+     "min": 3
+    },
+    {
+     "sel": ".count__tet b",
+     "text": {
+      "vi": "Tết Nguyên Đán",
+      "en": "Tết (Lunar New Year)"
+     }
+    },
+    {
+     "sel": ".count__tet .count__left",
+     "re": {
+      "vi": "^Còn \\d+ ngày$",
+      "en": "^In \\d+ days$"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B1a",
+   "title": "Month grid with lunar days, month start \"1/11\", navigation, today marked, \"Mở lịch\"",
+   "ships": "R1-10",
+   "by": "B",
+   "also": "C card-calendar; R: /api/calendar",
+   "checks": [
+    {
+     "sel": "[data-qd=\"calendar\"] .cal__h",
+     "text": {
+      "vi": "Tháng 12/2026",
+      "en": "December 2026"
+     }
+    },
+    {
+     "sel": ".cal__grid td[data-date]",
+     "count": 31
+    },
+    {
+     "sel": ".cal__grid td.is-today",
+     "attr": "data-date",
+     "eq": "2026-12-17"
+    },
+    {
+     "sel": ".cal__grid td.is-m1 .cal__l",
+     "text": "1/11"
+    },
+    {
+     "sel": ".cal__grid td[data-date=\"2026-12-17\"] .cal__l",
+     "text": "9"
+    },
+    {
+     "sel": ".cal__btn--prev, .cal__today, .cal__btn--next",
+     "count": 3
+    },
+    {
+     "sel": ".cal__today",
+     "text": {
+      "vi": "Hôm nay",
+      "en": "Today"
+     }
+    },
+    {
+     "sel": ".cal__foot a",
+     "attr": "href",
+     "eq": "https://qhome.cloud/khk/"
+    },
+    {
+     "sel": ".cal__foot a",
+     "text": {
+      "vi": "Mở lịch",
+      "en": "Open calendar"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B1b",
+   "title": "Day details: lunar year, can chi, day quality, Hợp, Kỵ, Trực, directions, element, tomorrow",
+   "ships": "R1-10",
+   "by": "B",
+   "also": "C card-calendar",
+   "checks": [
+    {
+     "sel": "#cal-day dt",
+     "textsRe": {
+      "vi": [
+       "^Âm lịch$",
+       "^Can chi$",
+       "^Tốt xấu$",
+       "^Ý nghĩa$",
+       "^Trực$",
+       "^Hợp$",
+       "^Kỵ$",
+       "^Hướng tốt$",
+       "^Ngũ hành$",
+       "^Ngày mai$"
+      ],
+      "en": [
+       "^Lunar date$",
+       "can chi",
+       "^Day quality$",
+       "^Meaning$",
+       "Trực|officer",
+       "^Good for$",
+       "^Avoid$",
+       "^Good directions$",
+       "^Element$",
+       "^Tomorrow$"
+      ]
+     }
+    },
+    {
+     "sel": "#cal-day dd",
+     "count": 10
+    },
+    {
+     "sel": "#cal-day dd:nth-of-type(1)",
+     "re": "Bính Ngọ"
+    },
+    {
+     "sel": "#cal-day div:nth-of-type(6) dd",
+     "text": "Cúng tế, Xuất hành, Nhập học"
+    },
+    {
+     "sel": "#cal-day div:nth-of-type(7) dd",
+     "text": "Động thổ, An táng"
+    },
+    {
+     "custom": "popover-opens",
+     "id": "cal-day"
+    }
+   ]
+  },
+  {
+   "id": "B2",
+   "title": "Sun arc, sunrise and sunset, moon phase, season, Open-Meteo credit",
+   "ships": "R1-05, R1-09",
+   "by": "B",
+   "also": "C card-today",
+   "checks": [
+    {
+     "sel": ".sky",
+     "attr": "data-rise",
+     "eq": "06:05"
+    },
+    {
+     "sel": ".sky",
+     "attr": "data-set",
+     "eq": "17:34"
+    },
+    {
+     "sel": ".sky svg",
+     "min": 1
+    },
+    {
+     "sel": ".sky__times",
+     "text": {
+      "vi": "Mọc 06:05 · lặn 17:34",
+      "en": "Sunrise 06:05 · sunset 17:34"
+     }
+    },
+    {
+     "sel": ".sky .moon span",
+     "text": {
+      "vi": "Trăng thượng huyền · sáng 49%",
+      "en": "First quarter · 49% lit"
+     }
+    },
+    {
+     "sel": ".sky__season",
+     "text": {
+      "vi": "Mùa khô · Tiết Đại tuyết",
+      "en": "Dry season · Solar term: Major Snow"
+     }
+    },
+    {
+     "sel": ".wxmore__src a",
+     "attr": "href",
+     "eq": "https://open-meteo.com/"
+    },
+    {
+     "sel": ".wxmore__src a",
+     "text": {
+      "vi": "Dữ liệu thời tiết: Open-Meteo.com",
+      "en": "Weather data: Open-Meteo.com"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B2a",
+   "title": "Weather now: temperature, sky, feels-like, humidity, wind, AQI with category",
+   "ships": "R1-09",
+   "by": "B",
+   "also": "C card-today",
+   "checks": [
+    {
+     "sel": ".wxnow__t",
+     "text": "29°",
+     "visible": true
+    },
+    {
+     "sel": ".wxnow__s",
+     "text": {
+      "vi": "Ít mây",
+      "en": "Partly cloudy"
+     }
+    },
+    {
+     "sel": "[data-qd-text=\"feels\"]",
+     "text": {
+      "vi": "Cảm giác 32°",
+      "en": "Feels like 32°"
+     }
+    },
+    {
+     "sel": "[data-qd-text=\"humidity\"]",
+     "text": {
+      "vi": "Độ ẩm 66%",
+      "en": "Humidity 66%"
+     }
+    },
+    {
+     "sel": "[data-qd-text=\"wind\"]",
+     "text": {
+      "vi": "Gió 9 km/h",
+      "en": "Wind 9 km/h"
+     }
+    },
+    {
+     "sel": ".aqi [data-qd-text=\"aqi\"]",
+     "text": {
+      "vi": "AQI 74 · Trung bình",
+      "en": "AQI 74 · Moderate"
+     }
+    },
+    {
+     "sel": ".today__more",
+     "attr": "aria-expanded",
+     "re": "^(true|false)$"
+    }
+   ]
+  },
+  {
+   "id": "B3",
+   "title": "Rain map frame: contract URL, four sandbox tokens, title, sized placeholder, Windy link",
+   "ships": "R1-11",
+   "by": "B",
+   "also": "C card-rain; csp.spec",
+   "checks": [
+    {
+     "sel": ".embed[data-size=\"map\"]",
+     "attr": "data-src",
+     "eq": "https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C"
+    },
+    {
+     "sel": ".embed[data-size=\"map\"]",
+     "attr": "data-sandbox",
+     "eq": "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+    },
+    {
+     "sel": ".embed[data-size=\"map\"]",
+     "attr": "data-title",
+     "eq": {
+      "vi": "Bản đồ mưa Windy",
+      "en": "Windy rain map"
+     }
+    },
+    {
+     "sel": ".embed[data-size=\"map\"] a[href=\"https://www.windy.com/10.7769/106.7009\"]",
+     "min": 1
+    },
+    {
+     "custom": "rain-frame"
+    }
+   ]
+  },
+  {
+   "id": "B3a",
+   "title": "Rain summary: six-hour sentence, three days, hourly bars, screen-reader sentence, \"Mở Windy\"",
+   "ships": "R1-11",
+   "by": "B",
+   "also": "C card-rain",
+   "checks": [
+    {
+     "sel": "[data-qd-text=\"rain_6h\"]",
+     "text": {
+      "vi": "Có thể mưa trong 6 giờ tới",
+      "en": "Rain possible in the next 6 hours"
+     }
+    },
+    {
+     "sel": ".rain__days li",
+     "count": 3
+    },
+    {
+     "sel": ".rain__bars li",
+     "count": 12
+    },
+    {
+     "sel": "[data-qd-text=\"rain_sr\"]",
+     "re": ".{40,}"
+    },
+    {
+     "sel": ".rain__peak",
+     "text": {
+      "vi": "Cao nhất 40% lúc 15h",
+      "en": "Peak 40% at 15:00"
+     }
+    },
+    {
+     "sel": ".rain__sum .live__acts a",
+     "attr": "href",
+     "eq": "https://www.windy.com/10.7769/106.7009"
+    },
+    {
+     "sel": ".rain__sum .live__acts a",
+     "text": {
+      "vi": "Mở Windy",
+      "en": "Open Windy"
+     }
+    },
+    {
+     "sel": ".rain__sum .live__acts button",
+     "text": {
+      "vi": "Thử lại",
+      "en": "Try again"
+     }
+    }
+   ]
+  },
+  {
+   "id": "B4",
+   "title": "World ticker frame from feeds.qhome.cloud, \"Mở TradingView\", retry",
+   "ships": "R1-12",
+   "by": "B",
+   "also": "C card-markets",
+   "checks": [
+    {
+     "sel": ".embed[data-size=\"ticker\"]",
+     "attr": "data-src",
+     "eq": "https://feeds.qhome.cloud/tradingview-ticker-lite.html"
+    },
+    {
+     "sel": ".embed[data-size=\"ticker\"]",
+     "attr": "data-sandbox",
+     "re": "allow-scripts"
+    },
+    {
+     "sel": ".ticker a.lnk[href=\"https://www.tradingview.com/\"]",
+     "min": 1
+    },
+    {
+     "sel": ".ticker [data-qd-embed-retry]",
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "B5",
+   "title": "Five AI links with the contract hosts on the first screen",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": ".tile--ai a.tile__link",
+     "attrs": "href",
+     "list": [
+      "https://chatgpt.com/",
+      "https://gemini.google.com/",
+      "https://copilot.microsoft.com/",
+      "https://claude.ai/",
+      "https://grok.com/"
+     ]
+    },
+    {
+     "sel": ".tile--ai a.tile__link",
+     "inView": true,
+     "visible": "all"
+    }
+   ]
+  },
+  {
+   "id": "B6",
+   "title": "VPBS, VCBS, VPS with the contract hosts",
+   "ships": "R1-12",
+   "by": "B",
+   "also": "C card-markets",
+   "checks": [
+    {
+     "sel": ".brokers a.links__a",
+     "attrs": "href",
+     "list": [
+      "https://neoinvest.vpbanks.com.vn/",
+      "https://invest.vcbs.com.vn/",
+      "https://smartone.vps.com.vn/"
+     ]
+    },
+    {
+     "sel": ".brokers a.links__a span",
+     "texts": [
+      "VPBS",
+      "VCBS",
+      "VPS"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B7",
+   "title": "Đu đỉnh: latest video, age, channel link, warning",
+   "ships": "R1-07, R1-12",
+   "by": "B",
+   "also": "C card-markets",
+   "checks": [
+    {
+     "sel": ".ddc",
+     "attr": "data-state",
+     "eq": "fresh"
+    },
+    {
+     "sel": ".ddc__latest",
+     "re": {
+      "vi": "^Mới nhất · \\d+",
+      "en": "^Latest · \\d+"
+     }
+    },
+    {
+     "sel": ".ddc__video",
+     "attr": "href",
+     "re": "^https://www\\.youtube\\.com/watch\\?v="
+    },
+    {
+     "sel": ".ddc__warn",
+     "re": ".{30,}"
+    },
+    {
+     "sel": ".ddc__foot a",
+     "attr": "href",
+     "eq": "https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos"
+    },
+    {
+     "sel": ".ddc",
+     "attr": "data-age",
+     "re": "^[hd]\\d+$"
+    },
+    {
+     "sel": ".tile--dd .dd__latest",
+     "re": "\\d"
+    }
+   ]
+  },
+  {
+   "id": "B8",
+   "title": "USD sell, SJC bar, E10 RON 95-V in the prices card and in the first-screen strip",
+   "ships": "R1-06, R1-12",
+   "by": "B",
+   "also": "C card-markets",
+   "checks": [
+    {
+     "sel": ".pstrip__i",
+     "attrs": "data-k",
+     "list": [
+      "usd",
+      "gold",
+      "fuel"
+     ]
+    },
+    {
+     "sel": ".pstrip__v .tnum",
+     "textsRe": {
+      "vi": [
+       "^26\\.290\\b",
+       "^135,5 tr\\b",
+       "^21\\.030\\b"
+      ],
+      "en": [
+       "^26,290\\b",
+       "^135\\.5M\\b",
+       "^21,030\\b"
+      ]
+     }
+    },
+    {
+     "sel": ".pstrip",
+     "inView": true
+    },
+    {
+     "sel": ".prow",
+     "attrs": "data-k",
+     "list": [
+      "usd",
+      "gold",
+      "fuel"
+     ]
+    },
+    {
+     "sel": ".prow__name b",
+     "texts": {
+      "vi": [
+       "USD bán",
+       "Vàng miếng SJC",
+       "Xăng E10 RON 95-V"
+      ],
+      "en": [
+       "USD (sell)",
+       "SJC gold bar",
+       "E10 RON 95-V petrol"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "B8a",
+   "title": "Price rows: buy and sell, change with arrow and basis, unit, source link, update time, money format",
+   "ships": "R1-12",
+   "by": "B",
+   "also": "C card-markets; R: money format",
+   "checks": [
+    {
+     "sel": ".prow .prow__val .tnum",
+     "texts": {
+      "vi": [
+       "26.290 ₫",
+       "135,5 tr ₫",
+       "21.030 ₫"
+      ],
+      "en": [
+       "26,290 VND",
+       "135.5M VND",
+       "21,030 VND"
+      ]
+     }
+    },
+    {
+     "sel": ".prow__buy",
+     "texts": {
+      "vi": [
+       "Mua 25.880 ₫",
+       "Mua 131,5 tr ₫",
+       ""
+      ],
+      "en": [
+       "Buy 25,880 VND",
+       "Buy 131.5M VND",
+       ""
+      ]
+     }
+    },
+    {
+     "sel": ".prow .chg--up",
+     "texts": {
+      "vi": [
+       "▲ 30 ₫",
+       "▲ 0,5 tr ₫",
+       ""
+      ],
+      "en": [
+       "▲ 30 VND",
+       "▲ 0.5M VND",
+       ""
+      ]
+     }
+    },
+    {
+     "sel": ".prow .chg--down",
+     "texts": {
+      "vi": [
+       "",
+       "",
+       "▼ 690 ₫"
+      ],
+      "en": [
+       "",
+       "",
+       "▼ 690 VND"
+      ]
+     }
+    },
+    {
+     "sel": ".prow__basis",
+     "texts": {
+      "vi": [
+       "từ đầu ngày",
+       "từ đầu ngày",
+       "so với kỳ 11/12"
+      ],
+      "en": [
+       "since this morning",
+       "since this morning",
+       "since the 11 Dec change"
+      ]
+     }
+    },
+    {
+     "sel": ".prow__unit",
+     "texts": {
+      "vi": [
+       "/lượng",
+       "/lít"
+      ],
+      "en": [
+       "/tael",
+       "/litre"
+      ]
+     }
+    },
+    {
+     "sel": ".prow__src a.lnk",
+     "attrs": "href",
+     "list": [
+      "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia",
+      "https://www.pnj.com.vn/site/gia-vang",
+      "https://giaxanghomnay.com/"
+     ]
+    },
+    {
+     "sel": ".prow [data-qd-age]",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "id": "C1",
+   "title": "App Passwords: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"passwords\"] .tile__name",
+     "text": {
+      "vi": "Mật Khẩu",
+      "en": "Passwords"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"passwords\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://luupass.qhome.cloud"
+    },
+    {
+     "sel": "li.tile[data-svc=\"passwords\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"passwords\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"passwords\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-passwords .pop__sub",
+     "text": {
+      "vi": "Vaultwarden: két mật khẩu",
+      "en": "Vaultwarden: password vault"
+     }
+    },
+    {
+     "sel": "#about-passwords p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://luupass.qhome.cloud"
+    },
+    {
+     "custom": "tile",
+     "svc": "passwords"
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "title": "App Files: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"files\"] .tile__name",
+     "text": {
+      "vi": "Lưu Trữ",
+      "en": "Files"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"files\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://luutru.qhome.cloud"
+    },
+    {
+     "sel": "li.tile[data-svc=\"files\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"files\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"files\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-files .pop__sub",
+     "text": {
+      "vi": "SFTPGo: tệp & chia sẻ",
+      "en": "SFTPGo: files & sharing"
+     }
+    },
+    {
+     "sel": "#about-files p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://luutru.qhome.cloud"
+    },
+    {
+     "custom": "tile",
+     "svc": "files"
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "title": "App Photos: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"photos\"] .tile__name",
+     "text": {
+      "vi": "Ảnh",
+      "en": "Photos"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"photos\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://photo.qhome.cloud"
+    },
+    {
+     "sel": "li.tile[data-svc=\"photos\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"photos\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"photos\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-photos .pop__sub",
+     "text": {
+      "vi": "Immich: album gia đình",
+      "en": "Immich: family albums"
+     }
+    },
+    {
+     "sel": "#about-photos p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://photo.qhome.cloud"
+    },
+    {
+     "custom": "tile",
+     "svc": "photos"
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "title": "App Music: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"music\"] .tile__name",
+     "text": {
+      "vi": "Nhạc",
+      "en": "Music"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"music\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://nhac.qhome.cloud/"
+    },
+    {
+     "sel": "li.tile[data-svc=\"music\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"music\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"music\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-music .pop__sub",
+     "text": {
+      "vi": "Navidrome: thư viện nhạc",
+      "en": "Navidrome: music library"
+     }
+    },
+    {
+     "sel": "#about-music p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://nhac.qhome.cloud/"
+    },
+    {
+     "custom": "tile",
+     "svc": "music"
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "title": "App Films: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"films\"] .tile__name",
+     "text": {
+      "vi": "Phim",
+      "en": "Films"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"films\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://media.qhome.cloud/"
+    },
+    {
+     "sel": "li.tile[data-svc=\"films\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"films\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"films\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-films .pop__sub",
+     "text": {
+      "vi": "Jellyfin: phim tại nhà",
+      "en": "Jellyfin: home cinema"
+     }
+    },
+    {
+     "sel": "#about-films p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://media.qhome.cloud/"
+    },
+    {
+     "custom": "tile",
+     "svc": "films"
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "title": "App Plans: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"plans\"] .tile__name",
+     "text": {
+      "vi": "Kế Hoạch",
+      "en": "Plans"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"plans\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://wd.qhome.cloud/"
+    },
+    {
+     "sel": "li.tile[data-svc=\"plans\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"plans\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"plans\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-plans .pop__sub",
+     "text": {
+      "vi": "QTask: sự kiện & công việc",
+      "en": "QTask: events & tasks"
+     }
+    },
+    {
+     "sel": "#about-plans p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://wd.qhome.cloud/"
+    },
+    {
+     "custom": "tile",
+     "svc": "plans"
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "title": "App Astrology: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door; R: C7 and C9 health URLs",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"astrology\"] .tile__name",
+     "text": {
+      "vi": "Tử Vi",
+      "en": "Astrology"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"astrology\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://qhome.cloud/khk/"
+    },
+    {
+     "sel": "li.tile[data-svc=\"astrology\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"astrology\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"astrology\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-astrology .pop__sub",
+     "text": {
+      "vi": "QMystic: lá số, chọn ngày",
+      "en": "QMystic: charts, choosing days"
+     }
+    },
+    {
+     "sel": "#about-astrology p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://qhome.cloud/khk/"
+    },
+    {
+     "custom": "tile",
+     "svc": "astrology"
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "title": "App Stocks: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"stocks\"] .tile__name",
+     "text": {
+      "vi": "Chứng Khoán",
+      "en": "Stocks"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"stocks\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://qhome.cloud/chung-khoan/"
+    },
+    {
+     "sel": "li.tile[data-svc=\"stocks\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"stocks\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"stocks\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-stocks .pop__sub",
+     "text": {
+      "vi": "Báo cáo hằng ngày",
+      "en": "Daily report"
+     }
+    },
+    {
+     "sel": "#about-stocks p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://qhome.cloud/chung-khoan/"
+    },
+    {
+     "custom": "tile",
+     "svc": "stocks"
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "title": "App Law: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "R1-14",
+   "by": "B",
+   "also": "C card-door; R: C7 and C9 health URLs",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"law\"] .tile__name",
+     "text": {
+      "vi": "Tra Luật",
+      "en": "Law"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"law\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://qhome.cloud/luat/"
+    },
+    {
+     "sel": "li.tile[data-svc=\"law\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"law\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"law\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-law .pop__sub",
+     "text": {
+      "vi": "QLaw: tra cứu luật Việt Nam",
+      "en": "QLaw: Vietnamese law search"
+     }
+    },
+    {
+     "sel": "#about-law p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://qhome.cloud/luat/"
+    },
+    {
+     "custom": "tile",
+     "svc": "law"
+    }
+   ]
+  },
+  {
+   "id": "C icons",
+   "title": "No icon outside the origin: all local, no image request leaves but the donate images",
+   "ships": "R1-17",
+   "by": "B",
+   "also": "R: example config icons",
+   "checks": [
+    {
+     "custom": "external-images"
+    }
+   ]
+  },
+  {
+   "id": "D1",
+   "title": "News Domestic: 15 native headlines, lang=vi, update time, source link, retry",
+   "ships": "R1-08, R1-13",
+   "by": "B",
+   "also": "C card-news; R: news adapter",
+   "checks": [
+    {
+     "sel": "article.news[data-k=\"domestic\"] .live__head h3",
+     "text": {
+      "vi": "Trong nước",
+      "en": "Domestic"
+     }
+    },
+    {
+     "sel": "article.news[data-k=\"domestic\"] .news__list li",
+     "count": 15
+    },
+    {
+     "sel": "article.news[data-k=\"domestic\"] .news__list",
+     "attr": "lang",
+     "eq": "vi"
+    },
+    {
+     "sel": "article.news[data-k=\"domestic\"] .news__a",
+     "attr": "href",
+     "re": "^https://"
+    },
+    {
+     "sel": "article.news[data-k=\"domestic\"] .news__at",
+     "re": {
+      "vi": "^Cập nhật lúc \\d\\d:\\d\\d$",
+      "en": "^Updated at \\d\\d:\\d\\d$"
+     }
+    },
+    {
+     "sel": "article.news[data-k=\"domestic\"] a.news__open",
+     "attr": "href",
+     "eq": "https://vnexpress.net/"
+    },
+    {
+     "sel": "article.news[data-k=\"domestic\"] form[data-qd-retry] button",
+     "text": {
+      "vi": "Thử lại",
+      "en": "Try again"
+     }
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "title": "News World: 15 native headlines, lang=vi, update time, source link, retry",
+   "ships": "R1-08, R1-13",
+   "by": "B",
+   "also": "C card-news; R: news adapter",
+   "checks": [
+    {
+     "sel": "article.news[data-k=\"world\"] .live__head h3",
+     "text": {
+      "vi": "Thế giới",
+      "en": "World"
+     }
+    },
+    {
+     "sel": "article.news[data-k=\"world\"] .news__list li",
+     "count": 15
+    },
+    {
+     "sel": "article.news[data-k=\"world\"] .news__list",
+     "attr": "lang",
+     "eq": "vi"
+    },
+    {
+     "sel": "article.news[data-k=\"world\"] .news__a",
+     "attr": "href",
+     "re": "^https://"
+    },
+    {
+     "sel": "article.news[data-k=\"world\"] .news__at",
+     "re": {
+      "vi": "^Cập nhật lúc \\d\\d:\\d\\d$",
+      "en": "^Updated at \\d\\d:\\d\\d$"
+     }
+    },
+    {
+     "sel": "article.news[data-k=\"world\"] a.news__open",
+     "attr": "href",
+     "eq": "https://news.google.com/"
+    },
+    {
+     "sel": "article.news[data-k=\"world\"] form[data-qd-retry] button",
+     "text": {
+      "vi": "Thử lại",
+      "en": "Try again"
+     }
+    }
+   ]
+  },
+  {
+   "id": "E",
+   "title": "Decorative layers: sky and glass at rest, effects on, nothing animating, at most 3 glass surfaces",
+   "ships": "R0, R1-02",
+   "by": "B",
+   "also": "motion.spec and glass.spec at every scroll position",
+   "checks": [
+    {
+     "sel": ".scene",
+     "count": 1
+    },
+    {
+     "sel": "html",
+     "attr": "data-motion",
+     "eq": "full"
+    },
+    {
+     "custom": "layers"
+    }
+   ]
+  },
+  {
+   "id": "404",
+   "title": "Designed 404 in the page's language, no-store; reserved prefix gives a plain 404",
+   "ships": "R1-17",
+   "by": "B",
+   "also": "axe.spec (both themes); card-footer.spec; R: footer.rs",
+   "checks": [
+    {
+     "custom": "not-found"
+    }
+   ]
+  }
+ ]
+}

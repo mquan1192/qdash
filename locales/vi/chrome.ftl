@@ -1,0 +1,54 @@
+# qdash UI strings, Vietnamese (the reference language): chrome.ftl.
+# Header and controls (A2–A6, A8, A10, A12–A14): sections, language, theme, effects, service chip.
+# Owner: R1-15. Terms follow docs/brief/08-GLOSSARY.md; every key
+# also exists in locales/en/chrome.ftl.
+
+nav-label = Các mục
+nav-overview = Tổng quan
+nav-apps = Ứng dụng
+nav-markets = Thị trường
+nav-calendar = Lịch
+nav-news = Tin tức
+# Jump bar (A14): short words, the contract's five items.
+nav-ai = AI
+nav-news-short = Tin
+
+lang-switch = English
+    .aria-label = Xem trang bằng tiếng Anh
+lang-switch-short = EN
+
+theme-menu = Giao diện
+    .aria-label = Chọn giao diện sáng, tối hoặc tự động
+theme-light = Sáng
+theme-dark = Tối
+theme-auto = Tự động
+theme-auto-note = theo mặt trời ở { $place }
+# Joins the label and the note for screen readers: "Tự động, theo mặt trời…".
+theme-auto-join = ,
+
+controls = Điều khiển
+    .aria-label = Mở bảng điều khiển
+effects = Hiệu ứng
+effects-note = Tắt để dừng mọi chuyển động trang trí.
+
+# Search (A3, A8, A12): Google only (owner, 18/12/2026).
+search = Tìm kiếm
+search-open = Mở tìm kiếm
+search-short = Tìm
+search-title = Tìm trên { $name }
+search-hint = Kết quả mở ở tab mới.
+search-submit = Tìm
+search-group-apps = Ứng dụng
+search-group-links = Lối tắt
+
+# Control sheet (A12, A13).
+mascot = Linh vật
+mascot-note = Con giáp của năm
+refresh = Làm mới dữ liệu
+refresh-done = Đã làm mới dữ liệu.
+to-top = Lên đầu trang
+
+# Header chip (A10). $up and $total: numbers.
+svc-chip = Dịch vụ: { $up }/{ $total } đang chạy
+svc-chip-short = { $up }/{ $total }
+svc-chip-label = Xem trạng thái các ứng dụng

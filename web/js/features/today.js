@@ -1,0 +1,94 @@
+// Today card (B1, B2, B2a; R1-09): keeps the source blocks current through
+// core/live.js (/api/today, one envelope per block), mirrors three keys of
+// the answer's `text` into attributes (weather glyph, seal colour, AQI dot),
+// opens the phone's details, moves the sun arc once a minute, and at local
+// midnight reloads the page (the almanac and the dates change) or, offline,
+// marks the almanac expired. Nothing animates: attributes change in place.
+
+import { isReachable } from "../core/api.js";
+import { apply, watch } from "../core/live.js";
+import { all, fill, island, one, root, text } from "../core/dom.js";
+
+const PARTS = { almanac: "almanac", weather: "weather", air: "air", holidays: "holidays" };
+const minutes = (hm) => {
+  const [h, m] = String(hm).split(":").map(Number);
+  return h * 60 + m;
+};
+
+export function init({ nodes }) {
+  const card = nodes[0];
+  const words = island().today || {};
+  const lang = root.lang === "en" ? "en" : "vi";
+  // scope: the whole page, so the rain summary (R1-11, data-qd-src="weather"
+  // in the calendar) and the day details share this one poller (core/api.js
+  // keeps one job per URL)
+  const stops = [watch(`/api/today?lang=${lang}`, words.every || 300, PARTS, document)];
+
+  // text → attribute: <span hidden data-qd-text="q" data-qd-set="q">
+  const mirror = () => {
+    for (const el of all("[data-qd-set]", card)) {
+      const v = el.textContent.trim();
+      const block = el.closest("[data-qd-src]");
+      if (!v || !block) continue;
+      if (el.dataset.qdSet === "glyph") one("[data-qd-glyph]", block)?.setAttribute("href", `#tg-${v}`);
+      else if (block.dataset[el.dataset.qdSet] !== v) block.dataset[el.dataset.qdSet] = v;
+    }
+  };
+  const mo = new MutationObserver(mirror);
+  for (const el of all("[data-qd-set]", card)) mo.observe(el, { childList: true, characterData: true, subtree: true });
+
+  // phone: the chevron opens and closes the details
+  const more = one("[data-qd-more]", card);
+  const toggle = () => {
+    const open = more.getAttribute("aria-expanded") !== "true";
+    more.setAttribute("aria-expanded", String(open));
+    card.classList.toggle("is-open", open);
+  };
+  more?.addEventListener("click", toggle);
+
+  // the sun arc and its sentence, on the server's clock
+  const clock = one('[data-qd="clock"]');
+  const offset = Number(clock?.dataset.offset || 0);
+  const skew = Number(root.dataset.now || 0) * 1000 - Date.now();
+  const sky = one("[data-qd-sky]", card);
+  const rise = minutes(sky?.dataset.rise);
+  const set = minutes(sky?.dataset.set);
+  const arc = () => {
+    if (!sky || !(set > rise)) return;
+    const local = Math.floor(((Date.now() + skew) / 1000 + offset) / 60) % 1440;
+    const p = Math.min(1, Math.max(0, (local - rise) / (set - rise)));
+    // the arc of views::today::arc: radius 114, chord 180 at y = 58
+    const half = Math.asin(90 / 114);
+    const phi = -half + 2 * half * p;
+    const cy = 58 + Math.sqrt(114 * 114 - 90 * 90);
+    one(".arc__fg", sky)?.setAttribute("stroke-dasharray", `${(p * 100).toFixed(1)} 100`);
+    const sun = one(".arc__sun", sky);
+    sun?.setAttribute("cx", (100 + 114 * Math.sin(phi)).toFixed(1));
+    sun?.setAttribute("cy", (cy - 114 * Math.cos(phi)).toFixed(1));
+    sun?.classList.toggle("arc__sun--down", local < rise || local >= set);
+    const [key, glyph, at] =
+      local < rise ? ["rise", "sunrise", sky.dataset.rise] : local < set ? ["set", "sunset", sky.dataset.set] : ["tomorrow", "sunrise", sky.dataset.rise];
+    if (words[key]) text(one("[data-qd-sun]", sky), fill(words[key], { time: at }));
+    one("[data-qd-sun-glyph]", sky)?.setAttribute("href", `#g-${glyph}`);
+  };
+  const timer = setInterval(() => document.hidden || arc(), 60_000);
+
+  // local midnight: a new day (dates, lunar date, almanac)
+  const until = Number(one("[data-until-s]", card)?.dataset.untilS || 0);
+  const midnight =
+    until > 0 &&
+    setTimeout(() => {
+      if (navigator.onLine && isReachable()) location.reload();
+      else
+        for (const node of all('[data-qd-src="almanac"]', card))
+          apply(node, { state: "expired", age_s: null, stale_after_s: null, expire_after_s: null, value: null, text: {} });
+    }, (until + 5) * 1000);
+
+  return () => {
+    for (const stop of stops) stop();
+    mo.disconnect();
+    more?.removeEventListener("click", toggle);
+    clearInterval(timer);
+    clearTimeout(midnight);
+  };
+}

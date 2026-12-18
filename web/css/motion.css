@@ -18,15 +18,18 @@
   animation: qd-fade 0.16s linear;
 }
 /* the entrance plays once a day (boot.js sets data-entrance). The Today card
-   holds the largest text (the LCP element): it moves but never starts
-   transparent, so it is painted in the first frame (RQ-07 finding 7). */
+   and the door's incident line hold the largest text (the LCP element: the
+   clock, or on a phone a long incident line): they move but never start
+   transparent, so they are painted in the first frame (RQ-07 finding 7; an
+   element that fades in from 0 counts only when its fade ends). Under
+   "reduced" only the tiles fade. */
 [data-motion="full"][data-entrance] .today-wrap {
   animation: qd-lift 0.56s var(--ease-out) backwards;
 }
 [data-motion="full"][data-entrance] .door {
-  animation: qd-rise 0.56s var(--ease-out) 0.08s backwards;
+  animation: qd-lift 0.56s var(--ease-out) 0.08s backwards;
 }
-[data-motion="reduced"][data-entrance] .door {
+[data-motion="reduced"][data-entrance] .door .lz {
   animation: qd-fade 0.3s linear backwards;
 }
 /* theme change: a short cross-fade through a View Transition (theme.js asks
@@ -58,12 +61,6 @@
 }
 @keyframes qd-lift {
   from {
-    transform: translateY(14px);
-  }
-}
-@keyframes qd-rise {
-  from {
-    opacity: 0;
     transform: translateY(14px);
   }
 }

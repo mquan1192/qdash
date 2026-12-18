@@ -2,21 +2,36 @@
 //! print ready values. Every string the page shows comes from Fluent
 //! (a literal Fluent key in a template or here) or from the config's `Text`;
 //! numbers and times are formatted here, never in a template.
+//!
+//! One module per card slice (R1-PLAN § 1): each owns its view model, its
+//! `build` function and, if it needs any, its part of the JSON island. This
+//! file holds what every page shares and composes the pages; after R1-01
+//! only the coordinator changes it.
 
 use std::fmt;
 
 use askama::Template;
-use qdash_config::model::{AppKind, Section};
 use qdash_config::{Config, Lang};
-use qdash_data::health::{State as Health, StatusView};
+use qdash_data::health::StatusView;
+use qdash_data::sources::Slots;
 use qplat_astro::{LocalTime, SolarDate, SunTimes};
 use qplat_web::assets::Assets;
-use qplat_web::fmt::{self as qfmt, Locale};
+use qplat_web::fmt::Locale;
 use qplat_web::i18n::{FluentArgs, I18n};
 use serde_json::json;
 
+pub mod bookmarks;
+pub mod calendar;
+pub mod chrome;
+pub mod door;
+pub mod footer;
 pub mod icons;
+pub mod kit;
+pub mod markets;
+pub mod news;
+pub mod rain;
 pub mod sky;
+pub mod today;
 
 /// The bootstrap the page inlines: the only non-template value printed with
 /// `|safe` besides [`Island`] (`cargo xtask lint` keeps that list).
@@ -63,6 +78,9 @@ pub struct Inputs<'a> {
     pub i18n: &'a I18n,
     pub assets: &'a Assets,
     pub status: &'a StatusView,
+    /// The live sources (`None` slots: not configured). A card reads its
+    /// slot with `snapshot_at(now)`, never by waiting for a fetch.
+    pub sources: &'a Slots,
     /// Wall clock, Unix seconds.
     pub now: i64,
 }
@@ -88,128 +106,10 @@ pub struct Page {
     pub alt_vi: String,
     pub alt_en: String,
     pub home: &'static str,
-    pub apps_href: String,
-    pub other_lang: &'static str,
-    pub other_lang_href: &'static str,
-    pub nav: Vec<NavItem>,
-    pub themes: Vec<ThemeOption>,
-    pub chip: Chip,
-    pub repo: Option<String>,
-    pub maintained: Option<String>,
-    pub version: &'static str,
-    pub version_label: String,
-}
-
-pub struct NavItem {
-    pub href: String,
-    pub label: String,
-    pub glyph: &'static str,
-}
-
-pub struct ThemeOption {
-    pub key: &'static str,
-    pub label: String,
-    pub note: Option<String>,
-    pub glyph: &'static str,
-}
-
-/// Header service chip (A10).
-pub struct Chip {
-    pub state: &'static str,
-    pub long: String,
-    pub short: String,
-}
-
-/// The Today card shell.
-pub struct Today {
-    pub greeting: String,
-    pub hm: String,
-    pub s: String,
-    pub iso: String,
-    pub offset_s: i32,
-    pub date_long: String,
-    pub date_short: String,
-    pub lunar: String,
-    pub lunar_short: String,
-    pub lunar_year: String,
-    pub sun_line: String,
-    pub sun_glyph: &'static str,
-    /// Share of the daylight already gone, 0–100 (SVG width).
-    pub day_progress: u8,
-    pub mascot: Option<String>,
-}
-
-/// The front door.
-pub struct Door {
-    pub summary: Summary,
-    pub about: String,
-    pub about_label: String,
-    pub groups: Vec<TileGroup>,
-    pub legend: Vec<LegendItem>,
-    pub every: String,
-}
-
-pub struct Summary {
-    pub state: &'static str,
-    pub text: String,
-    pub count: String,
-}
-
-pub struct LegendItem {
-    pub state: &'static str,
-    pub label: String,
-    pub note: String,
-}
-
-pub struct TileGroup {
-    pub kind: &'static str,
-    pub title: String,
-    pub note: Option<String>,
-    pub tiles: Vec<Tile>,
-}
-
-pub struct Tile {
-    pub id: String,
-    pub kind: &'static str,
-    pub href: String,
-    pub name: String,
-    pub icon: Option<String>,
-    pub icon_class: &'static str,
-    pub initial: String,
-    pub subtitle: Option<String>,
-    pub about: Option<String>,
-    pub note: Option<String>,
-    pub tooltip: String,
-    pub about_label: String,
-    pub open_label: String,
-    pub status: Option<TileStatus>,
-}
-
-pub struct TileStatus {
-    pub state: &'static str,
-    pub label: String,
-    pub title: String,
-}
-
-/// A section below the first screen; R1 fills it.
-pub struct SectionView {
-    pub id: &'static str,
-    pub title: String,
-    pub soon: String,
-    pub links: Vec<LinkGroup>,
-}
-
-pub struct LinkGroup {
-    pub title: String,
-    pub items: Vec<LinkItem>,
-}
-
-pub struct LinkItem {
-    pub href: String,
-    pub name: String,
-    pub icon: Option<String>,
-    pub icon_class: &'static str,
-    pub initial: String,
+    /// Header, jump bar, search and control sheet (R1-15).
+    pub chrome: chrome::Chrome,
+    /// Footer (R1-17).
+    pub footer: footer::Footer,
 }
 
 /// `/` and `/en/`.
@@ -222,9 +122,15 @@ pub struct IndexPage<'a> {
     pub island: Island,
     pub page: Page,
     pub scene: sky::Scene,
-    pub today: Today,
-    pub door: Door,
-    pub sections: Vec<SectionView>,
+    pub today: today::Today,
+    /// The one-line price strip of the first screen (R1-12).
+    pub strip: markets::Strip,
+    pub door: door::Door,
+    pub markets: markets::Markets,
+    pub calendar: calendar::Calendar,
+    pub rain: rain::Rain,
+    pub news: news::News,
+    pub bookmarks: bookmarks::Bookmarks,
 }
 
 /// The designed 404 page.
@@ -247,7 +153,8 @@ pub fn tag(lang: Lang) -> &'static str {
     }
 }
 
-fn locale(lang: Lang) -> Locale {
+/// The number and date formats of a language.
+pub fn locale(lang: Lang) -> Locale {
     match lang {
         Lang::Vi => Locale::Vi,
         Lang::En => Locale::En,
@@ -281,7 +188,8 @@ pub const BOOT_MODULES: [&str; 11] = [
 /// The font file, preloaded (RQ-13).
 pub const FONT: &str = "fonts/be-vietnam-pro-qdash-var.woff2";
 
-fn args(pairs: &[(&'static str, ArgValue<'_>)]) -> FluentArgs<'static> {
+/// Fluent arguments from literal pairs.
+pub(crate) fn args(pairs: &[(&'static str, ArgValue<'_>)]) -> FluentArgs<'static> {
     let mut a = FluentArgs::new();
     for (k, v) in pairs {
         match v {
@@ -292,12 +200,21 @@ fn args(pairs: &[(&'static str, ArgValue<'_>)]) -> FluentArgs<'static> {
     a
 }
 
-enum ArgValue<'a> {
+/// Arguments that keep `{name}` in the text, for strings a script fills in.
+pub(crate) fn placeholders(pairs: &[(&'static str, &'static str)]) -> FluentArgs<'static> {
+    let mut a = FluentArgs::new();
+    for (k, v) in pairs {
+        a.set(*k, *v);
+    }
+    a
+}
+
+pub(crate) enum ArgValue<'a> {
     Num(f64),
     Text(&'a str),
 }
 
-use ArgValue::{Num, Text};
+pub(crate) use ArgValue::{Num, Text};
 
 /// Time facts of a render: local time, sun, sky slot, auto theme.
 pub struct Moment {
@@ -343,12 +260,14 @@ impl Moment {
         }
     }
 
-    fn date(&self) -> SolarDate {
+    /// The local date.
+    pub fn date(&self) -> SolarDate {
         self.local.date
     }
 }
 
-fn hm(seconds_after_midnight: i64) -> String {
+/// `HH:MM` of seconds after local midnight.
+pub(crate) fn hm(seconds_after_midnight: i64) -> String {
     let (h, m) = SunTimes::hm(seconds_after_midnight as i32);
     format!("{h:02}:{m:02}")
 }
@@ -356,55 +275,10 @@ fn hm(seconds_after_midnight: i64) -> String {
 /// The parts every page shares.
 pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
     let l = tag(lang);
-    let i18n = inp.i18n;
     let a = inp.assets;
     let origin = inp.config.public_origin.get_ref().trim_end_matches('/');
-    let home = home(lang);
-    let nav = [
-        ("#top", i18n.t(l, "nav-overview"), "home"),
-        ("#apps", i18n.t(l, "nav-apps"), "grid"),
-        ("#markets", i18n.t(l, "nav-markets"), "chart"),
-        ("#calendar", i18n.t(l, "nav-calendar"), "calendar"),
-        ("#news", i18n.t(l, "nav-news"), "news"),
-    ]
-    .into_iter()
-    .map(|(hash, label, glyph)| NavItem {
-        href: format!("{home}{hash}"),
-        label,
-        glyph,
-    })
-    .collect();
-    let place = inp.config.place.name.get_ref().get(lang).to_owned();
-    let themes = vec![
-        ThemeOption {
-            key: "light",
-            label: i18n.t(l, "theme-light"),
-            note: None,
-            glyph: "sun",
-        },
-        ThemeOption {
-            key: "dark",
-            label: i18n.t(l, "theme-dark"),
-            note: None,
-            glyph: "moon",
-        },
-        ThemeOption {
-            key: "auto",
-            label: i18n.t(l, "theme-auto"),
-            note: Some(i18n.t_args(l, "theme-auto-note", &args(&[("place", Text(&place))]))),
-            glyph: "auto",
-        },
-    ];
-    let s = &inp.status.summary;
-    let running = (s.up + s.slow) as f64;
-    let chip_args = args(&[("up", Num(running)), ("total", Num(s.total as f64))]);
-    let version = env!("CARGO_PKG_VERSION");
-    let (other_lang, other_lang_href) = match lang {
-        Lang::Vi => ("en", "/en/"),
-        Lang::En => ("vi", "/"),
-    };
     Page {
-        title: i18n.t(l, "site-title"),
+        title: inp.i18n.t(l, "site-title"),
         theme_auto: moment.theme_auto,
         sky: moment.slot.key(),
         sunrise: moment.sunrise,
@@ -431,32 +305,15 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         brand_dark: a.url(icons::BRAND_ON_DARK),
         alt_vi: format!("{origin}/"),
         alt_en: format!("{origin}/en/"),
-        home,
-        apps_href: format!("{home}#apps"),
-        other_lang,
-        other_lang_href,
-        nav,
-        themes,
-        chip: Chip {
-            state: worst(inp.status),
-            long: i18n.t_args(l, "svc-chip", &chip_args),
-            short: i18n.t_args(l, "svc-chip-short", &chip_args),
-        },
-        repo: inp.config.site.repo.as_ref().map(|r| r.get_ref().clone()),
-        maintained: inp
-            .config
-            .site
-            .maintainer
-            .as_ref()
-            .map(|name| i18n.t_args(l, "footer-maintained", &args(&[("name", Text(name))]))),
-        version,
-        version_label: i18n.t_args(l, "footer-version", &args(&[("version", Text(version))])),
+        home: home(lang),
+        chrome: chrome::build(inp, lang),
+        footer: footer::build(inp, lang),
     }
 }
 
 /// The worst state for the header chip and the door line: down, then slow,
 /// then unknown, else up.
-fn worst(status: &StatusView) -> &'static str {
+pub(crate) fn worst(status: &StatusView) -> &'static str {
     let s = &status.summary;
     if s.down > 0 {
         "down"
@@ -469,444 +326,37 @@ fn worst(status: &StatusView) -> &'static str {
     }
 }
 
-/// The script strings (the `js-` part of RQ-10 decision 6): placeholders in
-/// braces are filled by `features/status.js`; wording stays in Fluent.
-pub fn island(inp: &Inputs<'_>, lang: Lang) -> Island {
-    let l = tag(lang);
-    let i18n = inp.i18n;
-    let ph = |pairs: &[(&'static str, &'static str)]| {
-        let mut a = FluentArgs::new();
-        for (k, v) in pairs {
-            a.set(*k, *v);
-        }
-        a
-    };
-    let names: serde_json::Map<String, serde_json::Value> = inp
-        .config
-        .apps
-        .iter()
-        .map(|app| {
-            (
-                app.id.get_ref().clone(),
-                json!(app.name.get_ref().get(lang)),
-            )
-        })
-        .collect();
-    let counts = ph(&[("up", "{up}"), ("total", "{total}")]);
-    Island::new(&json!({
-        "lang": l,
-        "status": {
-            "url": "/api/status",
-            "every_s": 30,
-            "stale_s": 150,
-            "names": names,
-            "state": {
-                "up": i18n.t(l, "status-up"),
-                "slow": i18n.t(l, "status-slow"),
-                "down": i18n.t(l, "status-down"),
-                "unknown": i18n.t(l, "status-unknown"),
-            },
-            "latency": i18n.t_args(l, "status-with-latency", &ph(&[("label", "{label}"), ("ms", "{ms}")])),
-            "chip": i18n.t_args(l, "svc-chip", &counts),
-            "chip_short": i18n.t_args(l, "svc-chip-short", &counts),
-            "door": {
-                "up": i18n.t(l, "door-status-ok"),
-                "slow": i18n.t_args(l, "door-status-slow", &ph(&[("names", "{names}")])),
-                "down": i18n.t_args(l, "door-status-down", &ph(&[("names", "{names}")])),
-                "unknown": i18n.t_args(l, "door-status-unknown", &ph(&[("n", "{n}")])),
-            },
-            "count": i18n.t_args(l, "door-count", &counts),
-            "checked": i18n.t_args(l, "checked-ago", &ph(&[("ago", "{ago}")])),
-        },
-    }))
-}
-
-/// The Today card shell.
-pub fn today(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
-    let l = tag(lang);
-    let i18n = inp.i18n;
-    let loc = locale(lang);
-    let t = moment.local;
-    let date = qfmt::Date::new(t.date.year(), t.date.month(), t.date.day())
-        .expect("a calendar date from qplat-astro");
-    let period = match t.hour {
-        4..=10 => "morning",
-        11..=12 => "noon",
-        13..=17 => "afternoon",
-        _ => "evening",
-    };
-    let offset_min = moment.offset_s / 60;
-    let lunar = qplat_astro::lunar_from_solar(t.date, offset_min);
-    let (lunar_line, lunar_short, lunar_year, mascot) = match lunar {
-        Some(ld) => {
-            let a = args(&[
-                ("day", Num(f64::from(ld.day))),
-                ("month", Num(f64::from(ld.month))),
-                ("prefix", Text(if ld.day <= 10 { "mung" } else { "ngay" })),
-                ("leap", Text(if ld.leap { "yes" } else { "no" })),
-            ]);
-            let year = qplat_astro::year_stem_branch(ld.year);
-            let year_name = year.name_vi();
-            (
-                i18n.t_args(l, "lunar-date", &a),
-                i18n.t_args(l, "lunar-short", &a),
-                i18n.t_args(l, "lunar-year", &args(&[("year", Text(&year_name))])),
-                icons::mascot(year.branch).map(|f| inp.assets.url(f)),
-            )
-        }
-        None => (String::new(), String::new(), String::new(), None),
-    };
-    let now = inp.now;
-    let local_secs = |unix: i64| (unix + i64::from(moment.offset_s)).rem_euclid(86_400);
-    let at = |unix: i64| args(&[("time", Text(&hm(local_secs(unix))))]);
-    let (sun_line, sun_glyph) = if now < moment.sunrise {
-        (i18n.t_args(l, "sun-rise", &at(moment.sunrise)), "sunrise")
-    } else if now < moment.sunset {
-        (i18n.t_args(l, "sun-set", &at(moment.sunset)), "sunset")
-    } else {
-        (
-            i18n.t_args(l, "sun-rise-tomorrow", &at(moment.sunrise + 86_400)),
-            "sunrise",
-        )
-    };
-    let day_len = (moment.sunset - moment.sunrise).max(1);
-    let progress = ((now - moment.sunrise).clamp(0, day_len) * 100 / day_len) as u8;
-    Today {
-        greeting: i18n.t_args(l, "greeting", &args(&[("period", Text(period))])),
-        hm: format!("{:02}:{:02}", t.hour, t.minute),
-        s: format!("{:02}", t.second),
-        iso: qfmt::rfc3339_utc(now),
-        offset_s: moment.offset_s,
-        date_long: qfmt::date_long(loc, date),
-        date_short: format!(
-            "{}, {}",
-            qfmt::weekday_name(loc, date.weekday()),
-            qfmt::day_month(loc, date)
-        ),
-        lunar: lunar_line,
-        lunar_short,
-        lunar_year,
-        sun_line,
-        sun_glyph,
-        day_progress: progress,
-        mascot,
-    }
-}
-
-fn tile_status(inp: &Inputs<'_>, lang: Lang, id: &str) -> TileStatus {
-    let l = tag(lang);
-    let view = inp.status.service(id);
-    let state = view.map_or(Health::Unknown, |v| v.state);
-    let label = state_label(inp.i18n, l, state);
-    let title = match view.and_then(|v| v.latency_median_ms) {
-        Some(ms) if matches!(state, Health::Up | Health::Slow) => inp.i18n.t_args(
-            l,
-            "status-with-latency",
-            &args(&[("label", Text(&label)), ("ms", Num(f64::from(ms)))]),
-        ),
-        _ => label.clone(),
-    };
-    TileStatus {
-        state: state.key(),
-        label,
-        title,
-    }
-}
-
-fn state_label(i18n: &I18n, l: &str, state: Health) -> String {
-    match state {
-        Health::Up => i18n.t(l, "status-up"),
-        Health::Slow => i18n.t(l, "status-slow"),
-        Health::Down => i18n.t(l, "status-down"),
-        Health::Unknown => i18n.t(l, "status-unknown"),
-    }
-}
-
-fn initial(name: &str) -> String {
+/// First letter of a name, upper case: the badge of a link without an icon.
+pub(crate) fn initial(name: &str) -> String {
     name.chars()
         .next()
         .map(|c| c.to_uppercase().collect())
         .unwrap_or_default()
 }
 
-/// The front door: apps by kind, then the door bookmark categories with
-/// Đu đỉnh after the first of them.
-pub fn door(inp: &Inputs<'_>, lang: Lang) -> Door {
-    let l = tag(lang);
-    let i18n = inp.i18n;
-    let cfg = inp.config;
-    let named = |name: &str| args(&[("name", Text(name))]);
-    let mut groups = Vec::new();
-    for (kind, key, title, note) in [
-        (
-            AppKind::Own,
-            "own",
-            i18n.t(l, "group-own"),
-            i18n.t(l, "group-own-note"),
-        ),
-        (
-            AppKind::Selfhost,
-            "selfhost",
-            i18n.t(l, "group-selfhost"),
-            i18n.t(l, "group-selfhost-note"),
-        ),
-    ] {
-        let tiles: Vec<Tile> = cfg
-            .apps
-            .iter()
-            .filter(|a| a.kind == kind)
-            .map(|app| {
-                let name = app.name.get_ref().get(lang).to_owned();
-                let subtitle = app.subtitle.get_ref().get(lang).to_owned();
-                Tile {
-                    id: app.id.get_ref().clone(),
-                    kind: "app",
-                    href: app.href.get_ref().clone(),
-                    icon: icons::url(inp.assets, app.icon.get_ref()),
-                    icon_class: icons::class(Some(app.icon.get_ref())),
-                    initial: initial(&name),
-                    about: app.about.as_ref().map(|t| t.get_ref().get(lang).to_owned()),
-                    note: None,
-                    tooltip: subtitle.clone(),
-                    about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&name)),
-                    open_label: i18n.t_args(l, "open-link", &named(&name)),
-                    status: Some(tile_status(inp, lang, app.id.get_ref())),
-                    subtitle: Some(subtitle),
-                    name,
-                }
-            })
-            .collect();
-        if !tiles.is_empty() {
-            groups.push(TileGroup {
-                kind: key,
-                title,
-                note: Some(note),
-                tiles,
-            });
-        }
-    }
-    let mut dudinh = cfg.dudinh.as_ref().map(|dd| {
-        let name = dd.name.get_ref().get(lang).to_owned();
-        let about = dd.about.as_ref().map(|t| t.get_ref().get(lang).to_owned());
-        Tile {
-            id: "dudinh".to_owned(),
-            kind: "dd",
-            href: dd.href.get_ref().clone(),
-            icon: dd
-                .icon
-                .as_ref()
-                .and_then(|i| icons::url(inp.assets, i.get_ref())),
-            icon_class: icons::class(dd.icon.as_ref().map(|i| i.get_ref().as_str())),
-            initial: initial(&name),
-            subtitle: None,
-            tooltip: about.clone().unwrap_or_else(|| name.clone()),
-            about,
-            note: None,
-            about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&name)),
-            open_label: i18n.t_args(l, "open-link", &named(&name)),
-            status: None,
-            name,
-        }
-    });
-    for cat in cfg.bookmarks.iter().filter(|b| b.section == Section::Door) {
-        let mut tiles: Vec<Tile> = cat
-            .links
-            .iter()
-            .map(|link| link_tile(inp, lang, link, "ai"))
-            .collect();
-        let mut title = cat.title.get_ref().get(lang).to_owned();
-        if let Some(dd) = dudinh.take() {
-            title = i18n.t_args(
-                l,
-                "group-pair",
-                &args(&[("first", Text(&title)), ("second", Text(&dd.name))]),
-            );
-            tiles.push(dd);
-        }
-        groups.push(TileGroup {
-            kind: "links",
-            title,
-            note: None,
-            tiles,
-        });
-    }
-    if let Some(dd) = dudinh {
-        groups.push(TileGroup {
-            kind: "links",
-            title: dd.name.clone(),
-            note: None,
-            tiles: vec![dd],
-        });
-    }
-
-    let status = inp.status;
-    let s = &status.summary;
-    let state = worst(status);
-    let names_in = |want: Health| {
-        status
-            .services
-            .iter()
-            .filter(|v| v.state == want)
-            .filter_map(|v| cfg.apps.iter().find(|a| a.id.get_ref() == &v.id))
-            .map(|a| a.name.get_ref().get(lang).to_owned())
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
-    let text = match state {
-        "down" => i18n.t_args(
-            l,
-            "door-status-down",
-            &args(&[("names", Text(&names_in(Health::Down)))]),
-        ),
-        "slow" => i18n.t_args(
-            l,
-            "door-status-slow",
-            &args(&[("names", Text(&names_in(Health::Slow)))]),
-        ),
-        "unknown" => i18n.t_args(
-            l,
-            "door-status-unknown",
-            &args(&[("n", Num(s.unknown as f64))]),
-        ),
-        _ => i18n.t(l, "door-status-ok"),
-    };
-    let counts = args(&[
-        ("up", Num((s.up + s.slow) as f64)),
-        ("total", Num(s.total as f64)),
-    ]);
-    let interval = f64::from(*cfg.health.interval_s.get_ref());
-    let slow_ms = f64::from(*cfg.health.slow_ms.get_ref());
-    let stale_s = interval * 2.5;
-    let ms = args(&[("ms", Num(slow_ms))]);
-    let legend = vec![
-        LegendItem {
-            state: "up",
-            label: i18n.t(l, "status-up"),
-            note: i18n.t_args(l, "legend-up", &ms),
-        },
-        LegendItem {
-            state: "slow",
-            label: i18n.t(l, "status-slow"),
-            note: i18n.t_args(l, "legend-slow", &ms),
-        },
-        LegendItem {
-            state: "down",
-            label: i18n.t(l, "status-down"),
-            note: i18n.t(l, "legend-down"),
-        },
-        LegendItem {
-            state: "unknown",
-            label: i18n.t(l, "status-unknown"),
-            note: i18n.t_args(l, "legend-unknown", &args(&[("s", Num(stale_s))])),
-        },
+/// The script strings (the `js-` part of RQ-10 decision 6): one key per
+/// slice that needs strings its `/api/*?lang=` answer does not carry. A
+/// slice whose `island` returns `None` adds nothing.
+pub fn island(inp: &Inputs<'_>, lang: Lang) -> Island {
+    let mut map = serde_json::Map::new();
+    map.insert("lang".to_owned(), json!(tag(lang)));
+    map.insert("status".to_owned(), door::island(inp, lang));
+    let parts = [
+        ("today", today::island(inp, lang)),
+        ("markets", markets::island(inp, lang)),
+        ("calendar", calendar::island(inp, lang)),
+        ("rain", rain::island(inp, lang)),
+        ("news", news::island(inp, lang)),
+        ("bookmarks", bookmarks::island(inp, lang)),
+        ("chrome", chrome::island(inp, lang)),
+        ("states", kit::island(inp, lang)),
     ];
-    let door_title = i18n.t(l, "door-title");
-    Door {
-        summary: Summary {
-            state,
-            text,
-            count: i18n.t_args(l, "door-count", &counts),
-        },
-        about: i18n.t_args(l, "door-about", &args(&[("s", Num(interval))])),
-        about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&door_title)),
-        groups,
-        legend,
-        every: i18n.t_args(l, "legend-every", &args(&[("s", Num(interval))])),
+    for (key, part) in parts {
+        if let Some(part) = part {
+            map.insert(key.to_owned(), part);
+        }
     }
-}
-
-fn link_tile(
-    inp: &Inputs<'_>,
-    lang: Lang,
-    link: &qdash_config::model::Link,
-    kind: &'static str,
-) -> Tile {
-    let l = tag(lang);
-    let i18n = inp.i18n;
-    let name = link.name.get_ref().get(lang).to_owned();
-    let named = args(&[("name", Text(&name))]);
-    let about = link
-        .about
-        .as_ref()
-        .map(|t| t.get_ref().get(lang).to_owned());
-    Tile {
-        id: link.id.get_ref().clone(),
-        kind,
-        href: link.href.get_ref().clone(),
-        icon: link
-            .icon
-            .as_ref()
-            .and_then(|i| icons::url(inp.assets, i.get_ref())),
-        icon_class: icons::class(link.icon.as_ref().map(|i| i.get_ref().as_str())),
-        initial: initial(&name),
-        subtitle: None,
-        tooltip: about.clone().unwrap_or_else(|| name.clone()),
-        about,
-        note: None,
-        about_label: i18n.attr_args(l, "about-button", "aria-label", &named),
-        open_label: i18n.t_args(l, "open-link", &named),
-        status: None,
-        name,
-    }
-}
-
-fn link_groups(inp: &Inputs<'_>, lang: Lang, section: Section) -> Vec<LinkGroup> {
-    inp.config
-        .bookmarks
-        .iter()
-        .filter(|b| b.section == section)
-        .map(|cat| LinkGroup {
-            title: cat.title.get_ref().get(lang).to_owned(),
-            items: cat
-                .links
-                .iter()
-                .map(|link| {
-                    let name = link.name.get_ref().get(lang).to_owned();
-                    LinkItem {
-                        href: link.href.get_ref().clone(),
-                        icon: link
-                            .icon
-                            .as_ref()
-                            .and_then(|i| icons::url(inp.assets, i.get_ref())),
-                        icon_class: icons::class(link.icon.as_ref().map(|i| i.get_ref().as_str())),
-                        initial: initial(&name),
-                        name,
-                    }
-                })
-                .collect(),
-        })
-        .collect()
-}
-
-/// The sections below the first screen (R1 placeholders, real links).
-pub fn sections(inp: &Inputs<'_>, lang: Lang) -> Vec<SectionView> {
-    let l = tag(lang);
-    let i18n = inp.i18n;
-    let mut out = vec![
-        SectionView {
-            id: "markets",
-            title: i18n.t(l, "nav-markets"),
-            soon: i18n.t(l, "soon-markets"),
-            links: link_groups(inp, lang, Section::Markets),
-        },
-        SectionView {
-            id: "calendar",
-            title: i18n.t(l, "nav-calendar"),
-            soon: i18n.t(l, "soon-calendar"),
-            links: Vec::new(),
-        },
-        SectionView {
-            id: "news",
-            title: i18n.t(l, "nav-news"),
-            soon: i18n.t(l, "soon-news"),
-            links: Vec::new(),
-        },
-    ];
-    let bookmarks = link_groups(inp, lang, Section::Bookmarks);
-    if let Some(news) = out.last_mut() {
-        news.links = bookmarks;
-    }
-    out
+    Island::new(&serde_json::Value::Object(map))
 }
 
 /// `/` or `/en/`.
@@ -919,9 +369,14 @@ pub fn index<'a>(inp: &Inputs<'a>, lang: Lang) -> IndexPage<'a> {
         island: island(inp, lang),
         page: page(inp, lang, &moment),
         scene: sky::Scene::new(inp.now, &moment),
-        today: today(inp, lang, &moment),
-        door: door(inp, lang),
-        sections: sections(inp, lang),
+        today: today::build(inp, lang, &moment),
+        strip: markets::strip(inp, lang),
+        door: door::build(inp, lang),
+        markets: markets::build(inp, lang),
+        calendar: calendar::build(inp, lang, &moment),
+        rain: rain::build(inp, lang),
+        news: news::build(inp, lang),
+        bookmarks: bookmarks::build(inp, lang),
     }
 }
 

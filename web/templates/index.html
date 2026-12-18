@@ -1,7 +1,9 @@
 {#- The home page, direction H1 v2 (04-DESIGN-DIRECTIONS § Owner choice at D0).
-    R0 slice: the frame, the sky, the Today card shell, the front door with live
-    health. Markets, calendar and news are R1: their sections hold a sized,
-    clearly marked placeholder (components/soon.html), never a half feature. -#}
+    First screen: the sky, the Today card, the price strip and the front door.
+    Below: one group per card slice (R1-PLAN § 1), each a section with its
+    header (components/group-head.html) and its card components. A group
+    whose source is not configured (news, bookmarks) is left out whole,
+    never printed as a bare heading. -#}
 {% extends "base.html" %}
 {% block main %}
 <main id="main" tabindex="-1">
@@ -13,19 +15,38 @@
 </div>
 <div class="hero__body wrap">
 {% include "components/today.html" %}
+{%- include "components/price-strip.html" %}
 {% include "components/door.html" %}
 </div>
 </div>
 <div class="below wrap">
-{%- for section in sections %}
-<section class="group" id="{{ section.id }}" aria-labelledby="{{ section.id }}-h">
-<div class="group__head"><h2 id="{{ section.id }}-h">{{ section.title }}</h2><span class="group__rule" aria-hidden="true"></span></div>
-{% include "components/soon.html" %}
-{%- for links in section.links %}
-{% include "components/link-row.html" %}
-{%- endfor %}
+{%- let group = markets.group %}
+<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+{% include "components/group-head.html" %}
+{%- include "components/prices.html" %}
+{%- include "components/ticker.html" %}
+{%- include "components/brokers.html" %}
 </section>
-{%- endfor %}
+{%- let group = calendar.group %}
+<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+{% include "components/group-head.html" %}
+{%- include "components/calendar.html" %}
+{%- include "components/rain.html" %}
+</section>
+{%- if !news.lists.is_empty() %}
+{%- let group = news.group %}
+<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+{% include "components/group-head.html" %}
+{%- include "components/news.html" %}
+</section>
+{%- endif %}
+{%- if !bookmarks.links.is_empty() %}
+{%- let group = bookmarks.group %}
+<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+{% include "components/group-head.html" %}
+{%- include "components/bookmarks.html" %}
+</section>
+{%- endif %}
 </div>
 </main>
 {% endblock %}

@@ -1,0 +1,50 @@
+{#- The calendar card (B1a, B1b; owner task R1-10): the month grid with the
+    lunar day under each solar day ("1/11" on a lunar month start), holidays
+    marked, previous / next / "Hôm nay", today marked, "Mở lịch", and
+    today's details (components/calendar-day.html). The grid is always 6 × 7
+    cells, so another month never changes the card's box; a day's name is its
+    own text (the visible numbers and screen-reader words between them);
+    features/calendar.js
+    writes other months into the same cells (text only) and moves focus with
+    the arrow keys. Without script the current month and the details work;
+    the navigation stays hidden. View: views/calendar.rs. -#}
+{%- if let Some(cal) = calendar.card %}
+<article class="card cal" data-qd="calendar" aria-labelledby="cal-h" data-month="{{ cal.month }}" data-today="{{ cal.today }}" data-midnight-s="{{ cal.midnight_s }}">
+<div class="cal__head">
+<h3 class="cal__h" id="cal-h" data-cal-title>{{ cal.title }}</h3>
+<div class="cal__nav" data-cal-nav>
+<button class="cal__btn cal__btn--prev press" type="button" data-cal-go="-1" aria-label="{{ cal.prev }}" title="{{ cal.prev }}"></button>
+<button class="cal__today press" type="button" data-cal-go="0">{{ cal.today_label }}</button>
+<button class="cal__btn cal__btn--next press" type="button" data-cal-go="1" aria-label="{{ cal.next }}" title="{{ cal.next }}"></button>
+</div>
+<button class="about" type="button" popovertarget="cal-day" aria-label="{{ cal.day.about_label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
+</div>
+<table class="cal__grid" role="grid" aria-labelledby="cal-h" data-cal-grid>
+<thead><tr>
+{%- for wd in cal.weekdays %}<th scope="col" abbr="{{ wd.long }}"><span aria-hidden="true">{{ wd.short }}</span><span class="sr">{{ wd.long }}</span></th>{% endfor -%}
+</tr></thead>
+<tbody>
+{%- for week in cal.weeks %}
+<tr>
+{%- for c in week %}
+{%- if c.day.is_empty() %}<td class="is-out" role="gridcell"></td>
+{%- else %}<td role="gridcell" class="{{ c.class }}" data-date="{{ c.iso }}" tabindex="{{ c.tab }}"{% if c.current %} aria-current="date" aria-selected="true"{% endif %}><span class="cal__s">{{ c.day }}</span><span class="sr">{{ c.mid }}</span><span class="cal__l">{{ c.lunar }}</span><span class="sr">{{ c.tail }}</span></td>
+{%- endif %}
+{%- endfor %}
+</tr>
+{%- endfor %}
+</tbody>
+</table>
+<div class="cal__bar">
+<p class="cal__sel" aria-live="polite" data-cal-sel>{{ cal.selected }}</p>
+<div class="cal__fail" role="alert" data-cal-fail hidden><span data-cal-fail-text>{{ cal.failed }}</span><button class="btn btn--ghost press" type="button" data-cal-retry>{{ cal.retry }}</button></div>
+</div>
+<p class="cal__legend"><span class="cal__key cal__key--hol">{{ cal.legend_holiday }}</span><span class="cal__key cal__key--off">{{ cal.legend_off }}</span><span class="cal__key cal__key--m1"><b aria-hidden="true">1/11</b>{{ cal.legend_lunar }}</span></p>
+<span class="sr" data-cal-loading hidden>{{ cal.loading }}</span>
+{%- let day = cal.day %}
+{% include "components/calendar-day.html" %}
+{%- if let Some(open) = cal.open %}
+<p class="cal__foot"><a class="lnk" href="{{ open.href }}" target="_blank" rel="noopener">{{ open.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a></p>
+{%- endif %}
+</article>
+{%- endif %}

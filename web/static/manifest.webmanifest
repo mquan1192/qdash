@@ -1,0 +1,17 @@
+{
+  "name": "QHome",
+  "short_name": "QHome",
+  "description": "QHome: trang chủ của cả nhà. Âm lịch, thời tiết, giá cả, ứng dụng và tin tức.",
+  "lang": "vi",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef6f2",
+  "theme_color": "#eef6f2",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon.ico", "sizes": "48x48 32x32 16x16", "type": "image/x-icon" }
+  ]
+}

@@ -92,7 +92,7 @@ impl FakeClock {
 
     /// Moves the clock forward and wakes every sleeper whose deadline passed.
     pub fn advance(&self, d: Duration) {
-        self.elapsed.send_modify(|e| *e += d);
+        self.elapsed.send_modify(|e| *e = e.saturating_add(d));
     }
 
     /// How many sleeps are waiting on this clock now (tests wait for a job
@@ -113,7 +113,7 @@ impl Clock for FakeClock {
     }
 
     fn sleep(&self, d: Duration) -> Sleep {
-        let deadline = *self.elapsed.borrow() + d;
+        let deadline = self.elapsed.borrow().saturating_add(d);
         let mut rx = self.elapsed.subscribe();
         Box::pin(async move {
             // The sender lives as long as the clock; if it is gone, never wake.
@@ -174,8 +174,15 @@ impl Zone {
 
     /// The first instant of the local day after the one containing `t`.
     pub fn next_midnight(self, t: Timestamp) -> Timestamp {
-        let local = t.as_second() + i64::from(self.offset_s);
-        let next = (local.div_euclid(86_400) + 1) * 86_400 - i64::from(self.offset_s);
+        // Timestamps hold about ±2.5e11 s, far from i64's limits; saturating
+        // all the same, and an instant past jiff's range is `MAX`.
+        let offset = i64::from(self.offset_s);
+        let local = t.as_second().saturating_add(offset);
+        let next = local
+            .div_euclid(86_400)
+            .saturating_add(1)
+            .saturating_mul(86_400)
+            .saturating_sub(offset);
         Timestamp::from_second(next).unwrap_or(Timestamp::MAX)
     }
 }

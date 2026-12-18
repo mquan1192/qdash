@@ -1,0 +1,9 @@
+{#- The header of a group below the first screen (A15): open by default; when
+    closed, the section shows only its header (cards.css). Without script it
+    is a <details> disclosure; features/groups.js turns it into a heading
+    with a button (aria-expanded) of the same look, and remembers a
+    collapse, only after the user collapsed. Variable: group (views/kit.rs
+    Group). -#}
+<details class="group__fold" open data-qd="groups" data-group="{{ group.id }}">
+<summary class="group__head"><span class="group__chev" aria-hidden="true"></span><h2 id="{{ group.id }}-h">{{ group.title }}</h2><span class="group__rule" aria-hidden="true"></span></summary>
+</details>

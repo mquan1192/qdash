@@ -1,0 +1,1013 @@
+//! The Today card (A1, A2, B1, B2, B2a; task R1-09): clock, dates, the
+//! computed lunar date and can chi, the day's quality from QMystic
+//! (`almanac`), weather now and air (`weather`), the sun arc, the moon,
+//! the solar term and season (computed by `qplat-astro`), and the coming
+//! days with Tết always counted down (`holidays` and config occasions).
+//! Templates: `components/today*.html`; strings: `today.ftl` (the
+//! almanac's closed words come from `calendar.ftl`); API:
+//! `routes/api/today.rs`.
+//!
+//! Each source is its own sub-block with its own state (`data-qd-src`,
+//! `core/live.js`): a source that is down hides only its own numbers. The
+//! clock, the dates, the lunar date, the can chi line and the sun times
+//! never depend on a source.
+
+use jiff::Timestamp;
+use jiff::civil::Date;
+use qdash_config::{Config, Lang};
+use qdash_data::hub::{Envelope, Part, to_json};
+use qdash_data::source::State;
+use qdash_data::sources::almanac::{Almanac, Quality};
+use qdash_data::sources::holidays::{self, Countdown, Holidays, Name, Upcoming};
+use qdash_data::sources::occasions::{self, OccasionDay};
+use qdash_data::sources::weather::{self, Air, AqiCategory, Sky, Weather};
+use qplat_astro::terms::{SolarTerm, solar_term_date, solar_term_of};
+use qplat_astro::{MoonPhase, SolarDate, month_stem_branch, moon_phase, year_stem_branch};
+use qplat_web::fmt as qfmt;
+use serde::Serialize;
+use serde_json::json;
+
+use super::kit::{self, Cx, Live};
+use super::{Inputs, Moment, Num, Text, args, hm, icons, locale, placeholders, tag};
+
+/// How many days the countdown lists.
+pub const UPCOMING: usize = 3;
+
+/// A sub-block of the card fed by one source (or part): its state for
+/// `core/live.js` and its `data-qd-text` strings at render (the same map
+/// `/api/today?lang=` answers).
+pub struct Block {
+    pub live: Live,
+    pub text: kit::Text,
+    /// The block's own stale badge, `{time}` for the age (the AQI's
+    /// "AQI cũ · {time}"); `None`: the kit's "Cũ · {time}". `core/live.js`
+    /// fills it as the age grows.
+    pub badge_fmt: Option<String>,
+    /// The air block only: weather and air are both stale with the same
+    /// age, so the weather's badge stands for both (`data-same-age`; kept
+    /// current by `core/live.js` through `data-qd-twin`).
+    pub same_age: bool,
+}
+
+impl Block {
+    /// The string of `data-qd-text="key"` ("" when the value is not shown).
+    pub fn tx(&self, key: &str) -> &str {
+        self.text.get(key).map_or("", String::as_str)
+    }
+
+    /// A value is shown (fresh or stale).
+    pub fn shown(&self) -> bool {
+        matches!(self.live.state, "fresh" | "stale")
+    }
+}
+
+/// The sun arc (B2a): a circle arc from sunrise to sunset, drawn in a
+/// 200 × 64 box; `progress` 0–100 along it, the sun's dot at `x`, `y`.
+pub struct Arc {
+    pub progress: String,
+    pub x: String,
+    pub y: String,
+    /// Between sunrise and sunset (the dot is drawn).
+    pub up: bool,
+    pub rise: String,
+    pub set: String,
+    /// "Mọc 06:12 · lặn 17:34".
+    pub times: String,
+    /// `computed` or `feed` (the feed's times win while it is fresh).
+    pub from: &'static str,
+}
+
+/// One countdown line.
+pub struct Coming {
+    pub name: String,
+    /// The name is the Vietnamese one on the English page (`lang="vi"`).
+    pub vi_only: bool,
+    pub date: String,
+    pub left: String,
+    pub tet: bool,
+}
+
+/// The Today card.
+pub struct Today {
+    pub greeting: String,
+    pub hm: String,
+    pub s: String,
+    pub iso: String,
+    pub offset_s: i32,
+    pub date_long: String,
+    pub date_short: String,
+    pub lunar: String,
+    pub lunar_short: String,
+    pub lunar_year: String,
+    /// "Ngày Ất Sửu · tháng Canh Tý · năm Bính Ngọ" (computed).
+    pub can_chi: String,
+    /// "Tiết Đại tuyết".
+    pub term: String,
+    pub sun_line: String,
+    pub sun_glyph: &'static str,
+    /// Share of the daylight already gone, 0–100.
+    pub day_progress: u8,
+    pub arc: Arc,
+    /// Moon phase key, words and the lit part's SVG path.
+    pub moon_key: &'static str,
+    pub moon: String,
+    pub moon_path: String,
+    pub season: String,
+    pub mascot: Option<String>,
+    pub almanac: Block,
+    /// Seconds from render to the next local midnight: the almanac
+    /// expires then (`features/today.js`).
+    pub until_midnight_s: i64,
+    /// Hợp and Kỵ (QMystic's Vietnamese), empty without an almanac.
+    pub good_for: String,
+    pub avoid: String,
+    /// "Chưa có danh sách việc hợp, kỵ." for a partial answer.
+    pub yiji_note: String,
+    pub weather: Block,
+    pub air: Block,
+    pub holidays: Block,
+    pub coming: Vec<Coming>,
+    pub countdown_label: String,
+    /// "Dữ liệu thời tiết: Open-Meteo.com" (B2), beside the numbers.
+    pub weather_source: Option<kit::Link>,
+    pub almanac_source: Option<kit::Link>,
+    pub about: kit::About,
+    pub more: String,
+    /// Detail lines of the about popover (B2a "details by tap and focus").
+    pub details: Vec<String>,
+    pub uv: String,
+    pub pm: String,
+}
+
+/// The `data-qd-text` keys of the countdown lines.
+const COMING_KEYS: [[&str; 3]; UPCOMING] = [
+    ["c0", "c0_date", "c0_left"],
+    ["c1", "c1_date", "c1_left"],
+    ["c2", "c2_date", "c2_left"],
+];
+
+/// The Today card at `moment`.
+pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
+    let l = tag(lang);
+    let i18n = inp.i18n;
+    let loc = locale(lang);
+    let cx = Cx::of(inp, lang);
+    let t = moment.local;
+    let date = qfmt::Date::new(t.date.year(), t.date.month(), t.date.day())
+        .expect("a calendar date from qplat-astro");
+    let period = match t.hour {
+        4..=10 => "morning",
+        11..=12 => "noon",
+        13..=17 => "afternoon",
+        _ => "evening",
+    };
+    let offset_min = moment.offset_s / 60;
+    let lunar = qplat_astro::lunar_from_solar(t.date, offset_min);
+    let (lunar_line, lunar_short, lunar_year, mascot) = match lunar {
+        Some(ld) => {
+            let a = args(&[
+                ("day", Num(f64::from(ld.day))),
+                ("month", Num(f64::from(ld.month))),
+                ("prefix", Text(if ld.day <= 10 { "mung" } else { "ngay" })),
+                ("leap", Text(if ld.leap { "yes" } else { "no" })),
+            ]);
+            let year = year_stem_branch(ld.year);
+            let year_name = year.name_vi();
+            (
+                i18n.t_args(l, "lunar-date", &a),
+                i18n.t_args(l, "lunar-short", &a),
+                i18n.t_args(l, "lunar-year", &args(&[("year", Text(&year_name))])),
+                icons::mascot(year.branch).map(|f| inp.assets.url(f)),
+            )
+        }
+        None => (String::new(), String::new(), String::new(), None),
+    };
+    let now = inp.now;
+    let ts = Timestamp::from_second(now).unwrap_or(Timestamp::UNIX_EPOCH);
+    let today = civil(t.date);
+    let slots = inp.sources;
+
+    // weather and air
+    let (weather_env, weather_value, air_env, air_value) = match &slots.weather {
+        Some(slot) => {
+            let snap = slot.snapshot_at(ts);
+            let held = snap.value.clone();
+            let env = snap.envelope_of(|w| Some(to_json(&w.weather)));
+            let air_env = snap.part(ts, weather::AIR, |w| {
+                w.air.as_ref().map(|a| Part::of(a, Some(a.generated_at)))
+            });
+            let w = held
+                .as_ref()
+                .filter(|_| env.value.is_some())
+                .map(|v| v.value.weather.clone());
+            let a = held
+                .as_ref()
+                .filter(|_| air_env.value.is_some())
+                .and_then(|v| v.value.air.clone());
+            (env, w, air_env, a)
+        }
+        None => (Envelope::absent(), None, Envelope::absent(), None),
+    };
+    let weather_fresh = weather_env.state == State::Fresh;
+    let (sunrise, sunset, sun_from) =
+        sun_times(moment, weather_value.as_ref().filter(|_| weather_fresh));
+
+    let at = |unix: i64| args(&[("time", Text(&local_hm(unix, moment.offset_s)))]);
+    let (sun_line, sun_glyph) = if now < sunrise {
+        (i18n.t_args(l, "sun-rise", &at(sunrise)), "sunrise")
+    } else if now < sunset {
+        (i18n.t_args(l, "sun-set", &at(sunset)), "sunset")
+    } else {
+        (
+            i18n.t_args(l, "sun-rise-tomorrow", &at(sunrise + 86_400)),
+            "sunrise",
+        )
+    };
+    let day_len = (sunset - sunrise).max(1);
+    let progress = ((now - sunrise).clamp(0, day_len) * 100 / day_len) as u8;
+    let arc = arc(&cx, now, sunrise, sunset, moment.offset_s, sun_from);
+
+    let moon = moon_phase(now, offset_min);
+    let moon_key = moon.name.key();
+    let moon_line = moon_words(&cx, &moon);
+
+    let weather_src = weather_credit(&cx);
+    let mut weather_live = Live::new(
+        &cx,
+        "weather",
+        &weather_env,
+        kit::credit(&cx, "weather", Some("weather")),
+    );
+    weather_live = weather_live.messages(
+        i18n.t(l, "today-weather-missing"),
+        i18n.t(l, "today-weather-missing"),
+    );
+    let weather_text = weather_value
+        .as_ref()
+        .map(|w| weather_text(&cx, w))
+        .unwrap_or_default();
+    let mut air_live = Live::new(
+        &cx,
+        "air",
+        &air_env,
+        kit::credit(&cx, "weather", Some("air")),
+    )
+    .messages(
+        i18n.t(l, "today-air-missing"),
+        i18n.t(l, "today-air-missing"),
+    );
+    // the AQI's badge says what is old; one badge when both ages read the same
+    let air_age = kit::duration(i18n, lang, air_env.age_s.unwrap_or(0));
+    air_live.badge = i18n.t_args(l, "today-air-stale", &args(&[("time", Text(&air_age))]));
+    let air_same_age = weather_env.state == State::Stale
+        && air_env.state == State::Stale
+        && kit::duration(i18n, lang, weather_env.age_s.unwrap_or(0)) == air_age;
+    let air_text_map = air_value
+        .as_ref()
+        .map(|a| air_text(&cx, a))
+        .unwrap_or_default();
+
+    // almanac
+    let (almanac_env, almanac_value) = match &slots.almanac {
+        Some(slot) => {
+            let snap = slot.snapshot_at(ts);
+            let env = snap.envelope();
+            let v = snap.value.as_ref().map(|v| v.value.clone());
+            (env, v)
+        }
+        None => (Envelope::absent(), None),
+    };
+    let almanac_source = kit::credit(&cx, "almanac", None);
+    let almanac_live = Live::new(
+        &cx,
+        "almanac",
+        &almanac_env,
+        kit::credit(&cx, "almanac", None),
+    )
+    .messages(
+        i18n.t(l, "today-almanac-missing"),
+        i18n.t(l, "today-almanac-missing"),
+    );
+    let almanac_text_map = almanac_value
+        .as_ref()
+        .filter(|_| almanac_env.value.is_some())
+        .map(|a| almanac_text(&cx, a))
+        .unwrap_or_default();
+
+    // holidays: the feed's days when held, else config occasions and Tết
+    let (holidays_env, held_days) = match &slots.holidays {
+        Some(slot) => {
+            let snap = slot.snapshot_at(ts);
+            let env = snap.envelope_of(|_| None);
+            (env, snap.value.as_ref().map(|v| v.value.clone()))
+        }
+        None => (Envelope::absent(), None),
+    };
+    let coming_list = countdown(inp.config, i18n, held_days.as_ref(), today, offset_min);
+    let holidays_live = Live::new(&cx, "holidays", &holidays_env, None);
+    let holidays_text_map = holidays_text(&cx, &coming_list);
+    let coming = coming_list
+        .upcoming
+        .iter()
+        .map(|u| coming_line(&cx, u, today))
+        .collect();
+
+    // can chi, solar term, season (computed)
+    let can_chi = can_chi_line(&cx, t.date, offset_min);
+    let term_key = solar_term_of(t.date, offset_min).key();
+    let term = i18n.t_args(
+        l,
+        "today-term",
+        &args(&[(
+            "name",
+            Text(&i18n.t_args(l, "almanac-term", &args(&[("name", Text(term_key))]))),
+        )]),
+    );
+    let season = i18n.t_args(
+        l,
+        "today-season",
+        &args(&[("name", Text(season_key(t.date.month())))]),
+    );
+
+    let place = inp.config.place.name.get_ref().get(lang);
+    let title = i18n.t(l, "today-label");
+    let about = kit::About::new(
+        &cx,
+        "today",
+        title.clone(),
+        vec![i18n.t_args(l, "today-about", &args(&[("place", Text(place))]))],
+    );
+    let shown_almanac = almanac_value
+        .as_ref()
+        .filter(|_| almanac_env.value.is_some());
+    let (good_for, avoid, yiji_note) = match shown_almanac {
+        Some(a) if a.is_partial() => (
+            String::new(),
+            String::new(),
+            i18n.t(l, "today-yiji-missing"),
+        ),
+        Some(a) => {
+            let (g, v) = yi_ji(&cx, a);
+            (g, v, String::new())
+        }
+        None => (String::new(), String::new(), String::new()),
+    };
+    let (uv, pm) = match &air_value {
+        Some(a) => (
+            i18n.t_args(
+                l,
+                "today-uv",
+                &args(&[("label", Text(&qfmt::number(loc, round1(a.uv))))]),
+            ),
+            i18n.t_args(
+                l,
+                "today-pm",
+                &args(&[
+                    ("first", Text(&qfmt::number(loc, round1(a.pm25)))),
+                    ("second", Text(&qfmt::number(loc, round1(a.pm10)))),
+                ]),
+            ),
+        ),
+        None => (String::new(), String::new()),
+    };
+    let details = vec![
+        term.clone(),
+        arc.times.clone(),
+        moon_line.clone(),
+        season.clone(),
+    ];
+    let midnight = next_midnight(now, moment.offset_s);
+
+    Today {
+        greeting: i18n.t_args(l, "greeting", &args(&[("period", Text(period))])),
+        hm: format!("{:02}:{:02}", t.hour, t.minute),
+        s: format!("{:02}", t.second),
+        iso: qfmt::rfc3339_utc(now),
+        offset_s: moment.offset_s,
+        date_long: qfmt::date_long(loc, date),
+        date_short: format!(
+            "{}, {}",
+            qfmt::weekday_name(loc, date.weekday()),
+            qfmt::day_month(loc, date)
+        ),
+        lunar: lunar_line,
+        lunar_short,
+        lunar_year,
+        can_chi,
+        term,
+        sun_line,
+        sun_glyph,
+        day_progress: progress,
+        arc,
+        moon_key,
+        moon: moon_line,
+        moon_path: moon_path(&moon),
+        season,
+        mascot,
+        almanac: Block {
+            live: almanac_live,
+            text: almanac_text_map,
+            badge_fmt: None,
+            same_age: false,
+        },
+        until_midnight_s: midnight - now,
+        good_for,
+        avoid,
+        yiji_note,
+        weather: Block {
+            live: weather_live,
+            text: weather_text,
+            badge_fmt: None,
+            same_age: false,
+        },
+        air: Block {
+            live: air_live,
+            text: air_text_map,
+            badge_fmt: Some(i18n.t_args(
+                l,
+                "today-air-stale",
+                &placeholders(&[("time", "{time}")]),
+            )),
+            same_age: air_same_age,
+        },
+        holidays: Block {
+            live: holidays_live,
+            text: holidays_text_map,
+            badge_fmt: None,
+            same_age: false,
+        },
+        coming,
+        countdown_label: i18n.t(l, "today-countdown"),
+        weather_source: weather_src,
+        almanac_source,
+        about,
+        more: i18n.t(l, "today-more"),
+        details,
+        uv,
+        pm,
+    }
+}
+
+/// Script strings of the Today card (island key `today`): the sun line
+/// templates for `features/today.js`, which moves the arc and the line
+/// as the day goes on (`{time}` is filled there).
+pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
+    let l = tag(lang);
+    let i18n = inp.i18n;
+    let time = placeholders(&[("time", "{time}")]);
+    Some(json!({
+        "rise": i18n.t_args(l, "sun-rise", &time),
+        "set": i18n.t_args(l, "sun-set", &time),
+        "tomorrow": i18n.t_args(l, "sun-rise-tomorrow", &time),
+        "every": 300,
+    }))
+}
+
+// ---------------------------------------------------------------------------
+// The `text` maps of `/api/today?lang=` (R1-PLAN § 1 convention 2):
+// `data-qd-text` key → ready-to-print string, one function per envelope.
+
+/// `quality` ("Hoàng đạo"), `q` (its key, for the seal's colour), `god`
+/// ("Trực Trừ · Bảo Quang"), `good_for` and `avoid` (QMystic's Vietnamese,
+/// `lang="vi"` on the English page: owner decision).
+pub fn almanac_text(cx: &Cx<'_>, a: &Almanac) -> kit::Text {
+    let l = tag(cx.lang);
+    let i18n = cx.i18n;
+    let q = quality_key(a.quality);
+    let god = i18n.t_args(l, "almanac-god", &args(&[("name", Text(&a.god))]));
+    let god_line = match &a.truc {
+        Some(truc) => i18n.t_args(
+            l,
+            "today-day-god",
+            &args(&[
+                (
+                    "first",
+                    Text(&i18n.t_args(l, "almanac-truc", &args(&[("name", Text(&truc.key))]))),
+                ),
+                ("second", Text(&god)),
+            ]),
+        ),
+        None => god,
+    };
+    let (good_for, avoid) = yi_ji(cx, a);
+    let mut m = kit::Text::new();
+    m.insert(
+        "quality",
+        i18n.t_args(l, "today-quality", &args(&[("name", Text(q))])),
+    );
+    m.insert("q", q.to_owned());
+    m.insert("god", god_line);
+    m.insert("good_for", good_for);
+    m.insert("avoid", avoid);
+    m
+}
+
+/// `temp`, `sky`, `sky_key` (the glyph, by day or night), `feels`,
+/// `humidity`, `wind`.
+pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
+    let l = tag(cx.lang);
+    let loc = locale(cx.lang);
+    let i18n = cx.i18n;
+    let moment = Moment::new(cx.config, cx.now);
+    let day = (moment.sunrise..moment.sunset).contains(&cx.now);
+    let deg = |c: f64| format!("{}°", qfmt::integer(loc, c.round() as i64));
+    let feels = deg(w.now.feels_c);
+    let humidity = format!("{}%", w.now.humidity);
+    let wind = format!("{} km/h", qfmt::integer(loc, w.now.wind_kmh.round() as i64));
+    let mut m = kit::Text::new();
+    m.insert("temp", deg(w.now.temp_c));
+    m.insert(
+        "sky",
+        i18n.t_args(l, "today-sky", &args(&[("name", Text(sky_key(w.now.sky)))])),
+    );
+    m.insert("sky_key", glyph_key(w.now.sky, day).to_owned());
+    m.insert(
+        "feels",
+        i18n.t_args(l, "today-feels", &args(&[("label", Text(&feels))])),
+    );
+    m.insert(
+        "humidity",
+        i18n.t_args(l, "today-humidity", &args(&[("label", Text(&humidity))])),
+    );
+    m.insert(
+        "wind",
+        i18n.t_args(l, "today-wind", &args(&[("label", Text(&wind))])),
+    );
+    // One page-wide poller of /api/today feeds the rain summary too (its
+    // keys all start with `rain_`, so they never clash with these).
+    m.extend(super::rain::rain_text(cx, w));
+    m
+}
+
+/// `aqi` ("AQI 74 · Trung bình") and `aqi_key` (the category, for the dot).
+pub fn air_text(cx: &Cx<'_>, a: &Air) -> kit::Text {
+    let l = tag(cx.lang);
+    let i18n = cx.i18n;
+    let key = aqi_key(a.category);
+    let level = i18n.t_args(l, "today-aqi-level", &args(&[("name", Text(key))]));
+    let mut m = kit::Text::new();
+    m.insert(
+        "aqi",
+        i18n.t_args(
+            l,
+            "today-aqi",
+            &args(&[("n", Num(f64::from(a.aqi))), ("label", Text(&level))]),
+        ),
+    );
+    m.insert("aqi_key", key.to_owned());
+    m
+}
+
+/// `c0`…`c2` (name), `cN_date` and `cN_left` ("Còn 8 ngày") per line.
+pub fn holidays_text(cx: &Cx<'_>, c: &Countdown) -> kit::Text {
+    let today = Timestamp::from_second(cx.now)
+        .map(|t| qdash_data::clock::Zone::from_minutes(cx.config.utc_offset_minutes()).date(t))
+        .unwrap_or_default();
+    let mut m = kit::Text::new();
+    for (u, keys) in c.upcoming.iter().zip(COMING_KEYS) {
+        let line = coming_line(cx, u, today);
+        m.insert(keys[0], line.name);
+        m.insert(keys[1], line.date);
+        m.insert(keys[2], line.left);
+    }
+    m
+}
+
+// ---------------------------------------------------------------------------
+// Computed blocks of `/api/today` (`lunar`, `sun`, `moon`, `season`).
+
+/// `lunar`: the computed lunar date of today.
+#[derive(Debug, Clone, Serialize)]
+pub struct LunarBlock {
+    pub day: u8,
+    pub month: u8,
+    pub leap: bool,
+    /// Can chi of the lunar year ("Bính Ngọ"), never translated.
+    pub year_name: String,
+    /// The solar term in force (`dai-tuyet`).
+    pub solar_term: &'static str,
+    pub from: &'static str,
+}
+
+/// `sun`: today's sunrise and sunset (UTC), the sky slot and Auto theme.
+#[derive(Debug, Clone, Serialize)]
+pub struct SunBlock {
+    pub sunrise: String,
+    pub sunset: String,
+    pub sky: &'static str,
+    pub theme_auto: &'static str,
+    /// `feed` while the weather feed is fresh and has today's times, else
+    /// `computed`.
+    pub from: &'static str,
+}
+
+/// `moon`: phase key, lit share (0–1), days since the new moon.
+#[derive(Debug, Clone, Serialize)]
+pub struct MoonBlock {
+    pub phase: &'static str,
+    pub illumination: f64,
+    pub age_days: f64,
+    pub from: &'static str,
+}
+
+/// `season`: `dry` (December–April) or `rainy` (May–November), the two
+/// seasons of southern Vietnam.
+#[derive(Debug, Clone, Serialize)]
+pub struct SeasonBlock {
+    pub key: &'static str,
+    pub from: &'static str,
+}
+
+/// The four computed blocks at `now` (`weather`: the feed's value when it
+/// is fresh, whose sun times then win).
+pub fn computed(
+    config: &Config,
+    now: i64,
+    weather: Option<&Weather>,
+) -> (Option<LunarBlock>, SunBlock, MoonBlock, SeasonBlock) {
+    let moment = Moment::new(config, now);
+    let offset_min = moment.offset_s / 60;
+    let date = moment.date();
+    let lunar = qplat_astro::lunar_from_solar(date, offset_min).map(|ld| LunarBlock {
+        day: ld.day,
+        month: ld.month,
+        leap: ld.leap,
+        year_name: year_stem_branch(ld.year).name_vi(),
+        solar_term: solar_term_of(date, offset_min).key(),
+        from: "computed",
+    });
+    let (sunrise, sunset, from) = sun_times(&moment, weather);
+    let sun = SunBlock {
+        sunrise: qfmt::rfc3339_utc(sunrise),
+        sunset: qfmt::rfc3339_utc(sunset),
+        sky: moment.slot.key(),
+        theme_auto: moment.theme_auto,
+        from,
+    };
+    let m = moon_phase(now, offset_min);
+    let moon = MoonBlock {
+        phase: m.name.key(),
+        illumination: (m.illumination * 100.0).round() / 100.0,
+        age_days: (m.age_days * 10.0).round() / 10.0,
+        from: "computed",
+    };
+    let season = SeasonBlock {
+        key: season_key(date.month()),
+        from: "computed",
+    };
+    (lunar, sun, moon, season)
+}
+
+// ---------------------------------------------------------------------------
+// The countdown rule.
+
+/// The coming days of the countdown at `today`, at most [`UPCOMING`].
+///
+/// Rule (R1-09): the candidates are the config occasions with `countdown`
+/// of this and next Gregorian year (`occasions::in_year`, so a day early in
+/// next year is never missed), the feed's holidays (ICS: public holidays
+/// and observances) when held, and Tết: if no occasion falls on the next
+/// Tết (computed by `qplat-astro`), a built-in "Tết Nguyên Đán" occasion is
+/// added. They merge by `holidays::upcoming` (an occasion wins its date;
+/// on one date a day off comes first); an occasion counts only on its next
+/// date. The list is the soonest three days,
+/// except that the next Tết always keeps a line: when it is not among the
+/// three, it takes the third. So Tết counts down all year, and the next
+/// public holiday shows whenever it comes before the third line.
+pub fn countdown(
+    config: &Config,
+    i18n: &qplat_web::i18n::I18n,
+    feed: Option<&Holidays>,
+    today: Date,
+    offset_min: i32,
+) -> Countdown {
+    let mut occ: Vec<OccasionDay> = occasions::in_year(config, today.year(), offset_min);
+    occ.extend(occasions::in_year(
+        config,
+        today.year().saturating_add(1),
+        offset_min,
+    ));
+    let tet = next_tet(today, offset_min);
+    if let Some(tet) = tet
+        && !occ.iter().any(|o| o.date == tet)
+    {
+        occ.push(OccasionDay {
+            id: "tet".to_owned(),
+            name: Name {
+                vi: i18n.t("vi", "today-tet"),
+                en: Some(i18n.t("en", "today-tet")),
+            },
+            date: tet,
+            from: tet,
+            to: tet,
+            effect: None,
+            countdown: true,
+        });
+    }
+    let mut all = holidays::upcoming(feed, &occ, today, usize::MAX);
+    // An occasion counts once: its next date only (not next year's too).
+    let mut seen = std::collections::BTreeSet::new();
+    all.retain(|u| u.from != holidays::From::Occasion || seen.insert(u.id.clone()));
+    let mut list: Vec<Upcoming> = all.iter().take(UPCOMING).cloned().collect();
+    if let Some(tet) = tet
+        && !list.iter().any(|u| u.date == tet)
+        && let Some(line) = all.iter().find(|u| u.date == tet)
+    {
+        list.truncate(UPCOMING - 1);
+        list.push(line.clone());
+    }
+    Countdown { upcoming: list }
+}
+
+/// The first day of the next lunar year on or after `today`.
+fn next_tet(today: Date, offset_min: i32) -> Option<Date> {
+    let y = i32::from(today.year());
+    [y, y + 1]
+        .into_iter()
+        .filter_map(|y| qplat_astro::tet(y, offset_min))
+        .map(civil)
+        .find(|d| *d >= today)
+}
+
+fn coming_line(cx: &Cx<'_>, u: &Upcoming, today: Date) -> Coming {
+    let l = tag(cx.lang);
+    let loc = locale(cx.lang);
+    let (name, vi_only) = match (cx.lang, &u.name.en) {
+        (Lang::En, Some(en)) => (en.clone(), false),
+        (Lang::En, None) => (u.name.vi.clone(), true),
+        (Lang::Vi, _) => (u.name.vi.clone(), false),
+    };
+    let d = qfmt::Date::new(
+        i32::from(u.date.year()),
+        u.date.month() as u8,
+        u.date.day() as u8,
+    );
+    let date = match d {
+        Some(d) if u.date.year() == today.year() => qfmt::day_month(loc, d),
+        Some(d) => qfmt::date(loc, d),
+        None => String::new(),
+    };
+    Coming {
+        name,
+        vi_only,
+        date,
+        left: cx.i18n.t_args(
+            l,
+            "today-days-left",
+            &args(&[("n", Num(f64::from(u.days_left)))]),
+        ),
+        tet: u.id == "tet" || u.id.starts_with("tet-nguyen-dan"),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers.
+
+fn civil(d: SolarDate) -> Date {
+    Date::new(d.year() as i16, d.month() as i8, d.day() as i8).unwrap_or_default()
+}
+
+fn quality_key(q: Quality) -> &'static str {
+    match q {
+        Quality::HoangDao => "hoang-dao",
+        Quality::HacDao => "hac-dao",
+    }
+}
+
+fn sky_key(s: Sky) -> &'static str {
+    match s {
+        Sky::Clear => "clear",
+        Sky::PartlyCloudy => "partly-cloudy",
+        Sky::Cloudy => "cloudy",
+        Sky::Fog => "fog",
+        Sky::Drizzle => "drizzle",
+        Sky::Rain => "rain",
+        Sky::Showers => "showers",
+        Sky::Thunder => "thunder",
+        Sky::Unknown => "unknown",
+    }
+}
+
+/// The weather glyph of `today.html` (`#tg-<key>`).
+fn glyph_key(s: Sky, day: bool) -> &'static str {
+    match (s, day) {
+        (Sky::Clear, true) => "sun",
+        (Sky::Clear, false) => "moon",
+        (Sky::PartlyCloudy, true) => "partly-day",
+        (Sky::PartlyCloudy, false) => "partly-night",
+        (Sky::Fog, _) => "fog",
+        (Sky::Drizzle | Sky::Rain | Sky::Showers, _) => "rain",
+        (Sky::Thunder, _) => "thunder",
+        (Sky::Cloudy | Sky::Unknown, _) => "cloud",
+    }
+}
+
+fn aqi_key(c: AqiCategory) -> &'static str {
+    match c {
+        AqiCategory::Good => "good",
+        AqiCategory::Moderate => "moderate",
+        AqiCategory::Sensitive => "sensitive",
+        AqiCategory::Unhealthy => "unhealthy",
+        AqiCategory::VeryUnhealthy => "very-unhealthy",
+        AqiCategory::Hazardous => "hazardous",
+    }
+}
+
+/// Southern Vietnam: rainy season May–November, dry season December–April.
+fn season_key(month: u8) -> &'static str {
+    if (5..=11).contains(&month) {
+        "rainy"
+    } else {
+        "dry"
+    }
+}
+
+fn round1(v: f64) -> f64 {
+    (v * 10.0).round() / 10.0
+}
+
+/// `HH:MM` of a Unix time at `offset_s`.
+fn local_hm(unix: i64, offset_s: i32) -> String {
+    hm((unix + i64::from(offset_s)).rem_euclid(86_400))
+}
+
+/// The first instant of the next local day.
+fn next_midnight(now: i64, offset_s: i32) -> i64 {
+    let local = now + i64::from(offset_s);
+    local - local.rem_euclid(86_400) + 86_400 - i64::from(offset_s)
+}
+
+/// Today's sunrise and sunset: the feed's (`weather`, when given and it
+/// holds today's times) or the computed ones of `moment`.
+fn sun_times(moment: &Moment, weather: Option<&Weather>) -> (i64, i64, &'static str) {
+    let midnight = next_midnight(moment.sunrise, moment.offset_s) - 86_400;
+    if let Some(sun) = weather.and_then(|w| w.sun) {
+        let (r, s) = (sun.sunrise.as_second(), sun.sunset.as_second());
+        if midnight <= r && r < s && s < midnight + 86_400 {
+            return (r, s, "feed");
+        }
+    }
+    (moment.sunrise, moment.sunset, "computed")
+}
+
+/// Radius and centre of the arc: a chord of 180 from (10, 58) to
+/// (190, 58), 44 high.
+const ARC_R: f64 = 114.0;
+const ARC_CX: f64 = 100.0;
+const ARC_CHORD_Y: f64 = 58.0;
+
+fn arc(cx: &Cx<'_>, now: i64, sunrise: i64, sunset: i64, offset_s: i32, from: &'static str) -> Arc {
+    let len = (sunset - sunrise).max(1) as f64;
+    let p = ((now - sunrise) as f64 / len).clamp(0.0, 1.0);
+    let half = (90.0 / ARC_R).asin();
+    let cy = ARC_CHORD_Y + (ARC_R * ARC_R - 90.0 * 90.0).sqrt();
+    let phi = -half + 2.0 * half * p;
+    let x = ARC_CX + ARC_R * phi.sin();
+    let y = cy - ARC_R * phi.cos();
+    let rise = local_hm(sunrise, offset_s);
+    let set = local_hm(sunset, offset_s);
+    let times = cx.i18n.t_args(
+        tag(cx.lang),
+        "today-sun-times",
+        &args(&[("first", Text(&rise)), ("second", Text(&set))]),
+    );
+    Arc {
+        progress: format!("{:.1}", p * 100.0),
+        x: format!("{x:.1}"),
+        y: format!("{y:.1}"),
+        up: (sunrise..sunset).contains(&now),
+        rise,
+        set,
+        times,
+        from,
+    }
+}
+
+fn moon_words(cx: &Cx<'_>, m: &MoonPhase) -> String {
+    let l = tag(cx.lang);
+    let name = cx
+        .i18n
+        .t_args(l, "today-moon", &args(&[("name", Text(m.name.key()))]));
+    let lit = cx.i18n.t_args(
+        l,
+        "today-moon-lit",
+        &args(&[("n", Num((m.illumination * 100.0).round()))]),
+    );
+    format!("{name} · {lit}")
+}
+
+/// The lit part of a 24 × 24 moon (r = 10): the bright limb's half circle
+/// and the terminator, an ellipse whose half-width follows the lit share.
+/// Waxing: lit on the right (as seen from the northern tropics).
+fn moon_path(m: &MoonPhase) -> String {
+    let k = m.illumination.clamp(0.0, 1.0);
+    let rx = ((1.0 - 2.0 * k).abs() * 10.0 * 10.0).round() / 10.0;
+    let waxing = m.age_days < 14.765;
+    let gibbous = k > 0.5;
+    let (limb, term) = match (waxing, gibbous) {
+        (true, false) => (1, 0),
+        (true, true) => (1, 1),
+        (false, false) => (0, 1),
+        (false, true) => (0, 0),
+    };
+    format!("M12 2A10 10 0 0 {limb} 12 22A{rx} 10 0 0 {term} 12 2Z")
+}
+
+/// "Ngày Ất Sửu · tháng Canh Tý · năm Bính Ngọ": the day's can chi, and the
+/// month's and year's counted by solar terms (the month changes at each
+/// sectional term, the year at Lập xuân), as QMystic counts them.
+fn can_chi_line(cx: &Cx<'_>, date: SolarDate, offset_min: i32) -> String {
+    let lap_xuan = solar_term_date(date.year(), SolarTerm::LapXuan, offset_min);
+    let term_year = if date >= lap_xuan {
+        date.year()
+    } else {
+        date.year() - 1
+    };
+    // Lập xuân (index 2) opens month 1 (Dần); every two terms, one month.
+    let month = ((solar_term_of(date, offset_min).index() + 22) % 24) / 2 + 1;
+    let day = qplat_astro::day_stem_branch(date).name_vi();
+    let month = month_stem_branch(term_year, month as u8).name_vi();
+    let year = year_stem_branch(term_year).name_vi();
+    cx.i18n.t_args(
+        tag(cx.lang),
+        "today-can-chi",
+        &args(&[
+            ("first", Text(&day)),
+            ("second", Text(&month)),
+            ("year", Text(&year)),
+        ]),
+    )
+}
+
+/// Hợp and Kỵ as QMystic writes them (Vietnamese on both pages), or the
+/// "not available" line of a partial answer.
+fn yi_ji(cx: &Cx<'_>, a: &Almanac) -> (String, String) {
+    let join = |list: &[qdash_data::sources::almanac::Activity]| {
+        list.iter()
+            .map(|x| x.vi.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    match (&a.good_for, &a.avoid) {
+        (Some(g), Some(v)) => (join(g), join(v)),
+        _ => (cx.i18n.t(tag(cx.lang), "today-yiji-missing"), String::new()),
+    }
+}
+
+/// "Dữ liệu thời tiết: Open-Meteo.com" (contract B2): the config credit of
+/// the weather part.
+fn weather_credit(cx: &Cx<'_>) -> Option<kit::Link> {
+    let (_, cfg) = cx.config.sources.iter().find(|(k, _)| *k == "weather")?;
+    let c = cfg.credit(Some("weather"))?;
+    Some(kit::Link {
+        href: c.href.get_ref().clone(),
+        label: cx.i18n.t_args(
+            tag(cx.lang),
+            "today-weather-source",
+            &args(&[("name", Text(c.name.get_ref().get(cx.lang)))]),
+        ),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn next_midnight_is_local() {
+        // 2026-12-17T03:12:00Z = 10:12 at +07:00 → 2026-12-17T17:00:00Z.
+        assert_eq!(next_midnight(1_797_477_120, 25_200), 1_797_526_800);
+        // 23:59:59 local → one second later.
+        assert_eq!(next_midnight(1_797_526_799, 25_200), 1_797_526_800);
+        assert_eq!(next_midnight(1_797_526_800, 25_200), 1_797_613_200);
+    }
+
+    #[test]
+    fn seasons_of_the_south() {
+        assert_eq!(season_key(12), "dry");
+        assert_eq!(season_key(4), "dry");
+        assert_eq!(season_key(5), "rainy");
+        assert_eq!(season_key(11), "rainy");
+    }
+
+    #[test]
+    fn moon_path_lights_the_right_side_while_waxing() {
+        let m = |illumination, age_days| MoonPhase {
+            age_days,
+            illumination,
+            name: qplat_astro::moon::PhaseName::FirstQuarter,
+        };
+        assert_eq!(
+            moon_path(&m(0.5, 7.4)),
+            "M12 2A10 10 0 0 1 12 22A0 10 0 0 0 12 2Z"
+        );
+        assert_eq!(
+            moon_path(&m(0.25, 4.0)),
+            "M12 2A10 10 0 0 1 12 22A5 10 0 0 0 12 2Z"
+        );
+        assert_eq!(
+            moon_path(&m(0.75, 20.0)),
+            "M12 2A10 10 0 0 0 12 22A5 10 0 0 0 12 2Z"
+        );
+    }
+}

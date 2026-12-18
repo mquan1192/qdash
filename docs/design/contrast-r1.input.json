@@ -1,0 +1,492 @@
+{
+ "name": "qdash R1 card kit and lifted night cards (H1 v2 tokens)",
+ "scope": "web/css/tokens.css at R1-02: every R0 pair again with the dark surface, surface-2 and lines lifted (owner H1 v2 point 3: night cards stand out; the surface-vs-canvas lift itself is in contrast-r1.night.*), plus the card kit: the \"cũ · N\" badge, the error and empty messages on the message panel (surface2), muted age line on the card, the ghost \"Thử lại\" button, the source link, the offline banner. The banner is the same in both themes.",
+ "requiredRoles": [
+  "accentInk",
+  "banner",
+  "bannerInk",
+  "btnText",
+  "canvas",
+  "chip",
+  "chipText",
+  "dotDown",
+  "dotSlow",
+  "dotUnk",
+  "dotUp",
+  "down",
+  "focus",
+  "focusHalo",
+  "focusOuter",
+  "foot",
+  "glassAccent",
+  "glassGold",
+  "glassMuted",
+  "glassSolid",
+  "glassText",
+  "glassTint",
+  "gold",
+  "ink",
+  "inkNight",
+  "line",
+  "line2",
+  "link",
+  "muted",
+  "skel",
+  "skyNightTop",
+  "skyNightZenith",
+  "skyTop",
+  "skyZenith",
+  "slow",
+  "staleBg",
+  "staleInk",
+  "surface",
+  "surface2",
+  "text",
+  "up"
+ ],
+ "modes": {
+  "light": {
+   "canvas": "#eef6f2",
+   "surface": "#f8fcfa",
+   "surface2": "#e7f1ec",
+   "line": "#d2e2da",
+   "line2": "#b5cdc1",
+   "text": "#0f1f19",
+   "muted": "#45584f",
+   "link": "#0a6450",
+   "accentInk": "#0a6450",
+   "up": "#0e6a3d",
+   "slow": "#7f5000",
+   "down": "#ad261e",
+   "dotUp": "#1f9a5a",
+   "dotSlow": "#b77400",
+   "dotDown": "#d6352a",
+   "dotUnk": "#67736d",
+   "focus": "#ffd98a",
+   "focusHalo": "#1a1206",
+   "chip": "#f8fcfa",
+   "chipText": "#0f1f19",
+   "glassSolid": "#f3f9f6",
+   "glassTint": "#f3faf7",
+   "glassText": "#0e1d17",
+   "glassMuted": "#3f5249",
+   "glassAccent": "#07503f",
+   "glassGold": "#6e4204",
+   "gold": "#d4952a",
+   "ink": "#0f2a20",
+   "inkNight": "#f6f3ea",
+   "skyTop": "#c3e5d6",
+   "skyZenith": "#b7dccc",
+   "skyNightTop": "#1f3440",
+   "skyNightZenith": "#182b36",
+   "foot": "#e7f1ec",
+   "btnText": "#f8fcfa",
+   "focusOuter": "#1a1206",
+   "staleBg": "#f7ead2",
+   "staleInk": "#7f5000",
+   "skel": "#dce9e3",
+   "banner": "#32290f",
+   "bannerInk": "#f6e2b0"
+  },
+  "dark": {
+   "canvas": "#070a09",
+   "surface": "#1b2622",
+   "surface2": "#222f2a",
+   "line": "#2d3b36",
+   "line2": "#3c4d46",
+   "text": "#ece6d6",
+   "muted": "#a4ab9f",
+   "link": "#e0c27e",
+   "accentInk": "#8fcfba",
+   "up": "#86c9a4",
+   "slow": "#e0b86a",
+   "down": "#ef9a8e",
+   "dotUp": "#52b386",
+   "dotSlow": "#d39d47",
+   "dotDown": "#e36a5d",
+   "dotUnk": "#7f8a84",
+   "focus": "#ffd98a",
+   "focusHalo": "#1a1206",
+   "chip": "#111916",
+   "chipText": "#ece6d6",
+   "glassSolid": "#0e1412",
+   "glassTint": "#0b100e",
+   "glassText": "#efe9da",
+   "glassMuted": "#b3b9ad",
+   "glassAccent": "#8fcfba",
+   "glassGold": "#e0c27e",
+   "gold": "#d4952a",
+   "ink": "#ece6d6",
+   "inkNight": "#ece6d6",
+   "skyTop": "#070a09",
+   "skyZenith": "#050807",
+   "skyNightTop": "#070a09",
+   "skyNightZenith": "#050807",
+   "foot": "#222f2a",
+   "btnText": "#070a09",
+   "focusOuter": "#ffd98a",
+   "staleBg": "#3a2f17",
+   "staleInk": "#e6c27a",
+   "skel": "#2b3833",
+   "banner": "#32290f",
+   "bannerInk": "#f6e2b0"
+  }
+ },
+ "checks": [
+  {
+   "id": "text-on-canvas",
+   "foreground": "text",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-canvas",
+   "foreground": "muted",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-on-canvas",
+   "foreground": "link",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "text-on-surface",
+   "foreground": "text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface",
+   "foreground": "muted",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-on-surface",
+   "foreground": "link",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "text-on-surface2",
+   "foreground": "text",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface2",
+   "foreground": "muted",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-on-surface2",
+   "foreground": "link",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "text-on-foot",
+   "foreground": "text",
+   "background": "foot",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-foot",
+   "foreground": "muted",
+   "background": "foot",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-on-foot",
+   "foreground": "link",
+   "background": "foot",
+   "minimum": 4.5
+  },
+  {
+   "id": "up-text-on-surface",
+   "foreground": "up",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "slow-text-on-surface",
+   "foreground": "slow",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "down-text-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "dotUp-on-surface",
+   "foreground": "dotUp",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "dotUp-on-surface2",
+   "foreground": "dotUp",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "dotUp-on-chip",
+   "foreground": "dotUp",
+   "background": "chip",
+   "minimum": 3
+  },
+  {
+   "id": "dotSlow-on-surface",
+   "foreground": "dotSlow",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "dotSlow-on-surface2",
+   "foreground": "dotSlow",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "dotSlow-on-chip",
+   "foreground": "dotSlow",
+   "background": "chip",
+   "minimum": 3
+  },
+  {
+   "id": "dotDown-on-surface",
+   "foreground": "dotDown",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "dotDown-on-surface2",
+   "foreground": "dotDown",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "dotDown-on-chip",
+   "foreground": "dotDown",
+   "background": "chip",
+   "minimum": 3
+  },
+  {
+   "id": "dotUnk-on-surface",
+   "foreground": "dotUnk",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "dotUnk-on-surface2",
+   "foreground": "dotUnk",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "dotUnk-on-chip",
+   "foreground": "dotUnk",
+   "background": "chip",
+   "minimum": 3
+  },
+  {
+   "id": "accentInk-on-surface2 (soon badge, menu tick)",
+   "foreground": "accentInk",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "btn label on accentInk",
+   "foreground": "btnText",
+   "background": "accentInk",
+   "minimum": 4.5
+  },
+  {
+   "id": "chip text",
+   "foreground": "chipText",
+   "background": "chip",
+   "minimum": 4.5
+  },
+  {
+   "id": "glassText-on-glassSolid",
+   "foreground": "glassText",
+   "background": "glassSolid",
+   "minimum": 4.5
+  },
+  {
+   "id": "glassMuted-on-glassSolid",
+   "foreground": "glassMuted",
+   "background": "glassSolid",
+   "minimum": 4.5
+  },
+  {
+   "id": "glassAccent-on-glassSolid",
+   "foreground": "glassAccent",
+   "background": "glassSolid",
+   "minimum": 4.5
+  },
+  {
+   "id": "glassGold-on-glassSolid",
+   "foreground": "glassGold",
+   "background": "glassSolid",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand over day sky (phone)",
+   "foreground": "ink",
+   "background": "skyTop",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand over night-slot sky (phone)",
+   "foreground": "inkNight",
+   "background": "skyNightTop",
+   "minimum": 4.5
+  },
+  {
+   "id": "dotUp switch on glassSolid",
+   "foreground": "dotUp",
+   "background": "glassSolid",
+   "minimum": 3
+  },
+  {
+   "id": "line2 (placeholder dash) on surface",
+   "foreground": "line2",
+   "background": "surface",
+   "minimum": 1.0
+  },
+  {
+   "id": "focus-outer-vs-canvas",
+   "foreground": "focusOuter",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "focus-outer-vs-surface",
+   "foreground": "focusOuter",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "focus-outer-vs-glassSolid",
+   "foreground": "focusOuter",
+   "background": "glassSolid",
+   "minimum": 3
+  },
+  {
+   "id": "focus-outer-vs-skyTop",
+   "foreground": "focusOuter",
+   "background": "skyTop",
+   "minimum": 3
+  },
+  {
+   "id": "focus-gold-vs-skyNightTop (the pair: the gold ring carries it over the night-slot sky)",
+   "foreground": "focus",
+   "background": "skyNightTop",
+   "minimum": 3
+  },
+  {
+   "id": "kit: stale badge text on badge",
+   "foreground": "staleInk",
+   "background": "staleBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: error message (down) on message panel",
+   "foreground": "down",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: empty message (text) on message panel",
+   "foreground": "text",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: source link on message panel",
+   "foreground": "link",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: muted age line on card",
+   "foreground": "muted",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: ghost Thử lại text on surface",
+   "foreground": "text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: ghost button ring (line2) on message panel",
+   "foreground": "line2",
+   "background": "surface2",
+   "minimum": 1.4
+  },
+  {
+   "id": "kit: error panel dash (down) on surface",
+   "foreground": "dotDown",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "kit: placeholder bar on card",
+   "foreground": "skel",
+   "background": "surface",
+   "minimum": 1.1
+  },
+  {
+   "id": "kit: offline banner text",
+   "foreground": "bannerInk",
+   "background": "banner",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: embed failure text (down) on placeholder",
+   "foreground": "down",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "kit: embed placeholder muted text",
+   "foreground": "muted",
+   "background": "surface2",
+   "minimum": 4.5
+  }
+ ],
+ "composites": [
+  {
+   "id": "glass-over-sky",
+   "surface": "glassTint",
+   "alpha": 0.8,
+   "backdrops": [
+    "#b7dccc",
+    "#c3e5d6",
+    "#1f3440",
+    "#eef6f2",
+    "#070a09",
+    "#ede5cf",
+    "#e9b86e",
+    "#000000",
+    "#ffffff"
+   ],
+   "foregrounds": [
+    "glassText",
+    "glassMuted",
+    "glassAccent",
+    "glassGold"
+   ],
+   "minimum": 4.5
+  }
+ ]
+}

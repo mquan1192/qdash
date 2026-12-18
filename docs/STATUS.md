@@ -1,23 +1,28 @@
 # qdash status
-Updated: 2026-12-18 06:10 UTC by Opus 5.5, coordinator
-Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 06:10 UTC)
-Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Running: R0-16 review. Next: Vietnamese report docs/reports/R0.md and a live preview for the owner (R0 gate).
+Updated: 2026-12-18 15:50 UTC by Opus 5.5, coordinator
+Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
+Phase: R1 done (PR #2, merging). R1 gate: contract 176/176, both reviews PASS WITH FIXES with every major fixed (R1-23: f8bc179 UI, 477032c security, a0473ba CI layout shift); CI green at f8bc179 (397 Rust tests; browser 519 passed, 3 skipped; vitals 10/10). Report: docs/reports/R1.md; live preview Artifact for the owner. Next: R2 plan and build (no owner gate before the R2 demo).
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
 - (non-blocking, before v1.0.0) Should the GitHub Environment `release` require the owner as reviewer (one click per release)? Recommendation: yes (RQ-11).
 - (owner, before v1.0.0) Release setup: six secrets in Environment `release`, tag rule `v*`, R2 lifecycle rule (abort multipart after 1 day); see RQ-11.
-- (owner action) Merge PR #1 (D0 docs and mockups), or tell the coordinator to merge it.
 - (non-blocking) Group names: "QHome" / "Tiện ích" proposed in place of "Nhà làm" / "Selfhost".
+- (answered 18/12/2026, the six R1 questions in docs/reports/R0.md) 1) App tiles show the short name only; long description in the "i" button and a hover tooltip; status dot small and balanced with "i"; the status legend is one small line, full legend on hover/tap (R1-14). 2) Show ALL bookmarks (brokers, AI, tools) as compact logo-only icons, no status dot; the name stays as accessible name and tooltip (R1-16). Đu đỉnh gets its own large card showing the item and its warnings in full (R1-12). 3) Real logos, never letter badges; licence checked per logo, sources in web/icons/SOURCES.md. 4) Footer version links to the README (R1-17). 5) QMystic Hợp/Kỵ stay Vietnamese in English mode (R1-09/R1-10). 6) Search: Google only (R1-15).
 - (non-blocking) H3's 30-check service history kept in memory (lost on restart): build it or not.
 - (inferred from the owner's day/night scenes, 18/12/2026: A, by the sun; owner may still say otherwise) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
 - (non-blocking, wording) Service status words: the glossary says "Đang hoạt động / Chậm / Ngừng"; the mockups use the warmer "Nhanh / Hơi chậm / Đang ngừng / Chưa rõ" on cards (glossary terms in tooltips). Recommendation: keep the warm words on cards, glossary terms in details; owner confirms.
 - (for the home operator, in the D0 report) The config file will be `/etc/qdash/qdash.toml` (RQ-02).
 - (for the home operator, in the D0 report) The CSP uses a script hash (RQ-06): Cloudflare features that inject scripts into HTML (JS detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation) must stay off for qhome.cloud, or qdash switches to the tested nonce variant.
+- (R1, non-blocking, asked in docs/reports/R1.md) Broker logos (VPBS, VCBS, VPS): no permissively licensed file exists (not in homarr-labs/dashboard-icons or simple-icons); the live site hotlinks each broker's favicon, which the CSP forbids. Options: A) a local icon folder on the server, outside the repo (`<data_dir>/icons/`), where the operator drops the three favicons (recommended: the public repo carries no file of unclear licence); B) owner confirms the files may be committed; C) keep the letter badges. Until answered: badges.
+- (R1-14 note) Perplexity and other bookmark logos are looked up through `bookmarks::icon_url`; the door uses `icons::url`, so R1-14 moves the bookmark logo table into `icons.rs` if the door needs them.
 - (R0, non-blocking) Real icon files for QMystic, QLaw, the brokers and the QN brand: add them to this repo (recommended, self-hosted) or load by URL.
 - (after CI is green in R0) Turn on a `main` ruleset requiring CI.
 - (only if needed) QMystic: English fields in `lich-ngay`, or a month endpoint if the clean-room lunar function fails its checks (another repository).
 - (non-blocking, outside this repo) Feed jobs in the dashboard repo could also write plain `.json` with a schema number, and a check time in the Đu đỉnh file. qdash works without it (RQ-03). Recommendation: later, after R1.
+
+- (R1, non-blocking, asked in docs/reports/R1.md) Touch targets: keep the 24 px floor for the small "i" and legend (WCAG 2.2 AA), or widen hit areas in R2.
+- (R1, recorded) Jump bar: no "Lịch" item (does not fit at 360 px); nothing is marked while the calendar or Lối tắt group is current.
 
 ## Tasks
 | ID | Task | Tier | Model used | Files | State | PR |
@@ -65,6 +70,14 @@ Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Runni
 | 2026-12-18 | Popovers sit next to their button where CSS anchor positioning exists, else centred; about box is a bottom sheet on phones; about buttons hidden below 760 px (open point for R1) | R0-09 | — |
 | 2026-12-18 | Dark surfaces one step lighter than the mockup (owner: night cards stand out more); black brand icons inverted in dark | Owner feedback | — |
 | 2026-12-18 | Vitals in the browser job use a glibc release build, budgets use musl; Playwright 1.63.0 pinned to match the local Chromium (Dependabot bumps it) | R0-14 | Upload the musl binary from the budgets job |
+| 2026-12-18 | PRs merge with a merge commit (not squash) so the one allowed branch stays valid; the branch is fast-forwarded to main after each merge | Single-branch rule of this session | — |
+| 2026-12-18 | Solar term from qplat-astro, not lich-ngay; partial lich-ngay answers accepted; market rows age per kind; parsers accept numeric offsets | R1-PAYLOADS § 9 | — |
+| 2026-12-18 | Tile names clamp to two lines; AI tile names one step smaller on phones (about 10 % room) | CI Chromium measured text wider than local | — |
+| 2026-12-18 | Weather 6-hour sentence: max hourly rain chance < 20 % unlikely, < 50 % possible, else likely; feed sun times dropped outside 05:00-07:30 / 17:00-19:00 | R1-05 (not in R1-PAYLOADS) | Change thresholds in weather.rs |
+| 2026-12-18 | Markets keeps previous rows in memory only: after a restart a bad first row stays empty | FetchCx does not expose the held value | Hub change if it matters |
+| 2026-12-18 | Đu đỉnh native: newest entry by published; Shorts links become watch links; m.youtube.com refused | R1-07 | — |
+| 2026-12-18 | Almanac keys: unaccented kebab Vietnamese (Tỵ = `ti`, Tý = `ty`); partial answers never replace a complete one | R1-03 | — |
+| 2026-12-18 | Occasions count down only inside their decoration window unless the route passes in_year (decide in R1-09: count down Tết all year) | R1-04 | — |
 | 2026-12-18 | Release ShellCheck runs at default severity, so info findings (SC2015) fail; scripts use explicit if | CI run on PR #1 | — |
 | 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turned on (deny) at the end of R0, 18/12 |
 | 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
@@ -94,7 +107,34 @@ Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Runni
 | T-027 | R0-14 browser tests | T2 | Opus 5.5 | tests/browser/, ci.yml | done: 88 + 8 vitals pass, 3 product fixes | #1 |
 | T-028 | Security review of R0-03 surface | T1 | Fable 5.2 high | docs/reviews/R0-sec.md | done: 0 blocking, 1 major (no per-connection limits), 5 minor | #1 |
 | T-029 | Fix R0-sec M1 and m1..m5 | T2 | Opus 5.5 | crates/qdash/src/serve.rs, qplat-web security.rs, qdash-config | done, each with a test | #1 |
-| T-030 | R0-16 review | T1 | Fable 5.2 high | docs/reviews/R0-1.md | running | #1 |
+| T-030 | R0-16 review | T1 | Fable 5.2 high | docs/reviews/R0-1.md | done: R0 PASS, 0 blocking, 2 major | #1 |
+| T-031 | R1 plan | T1 | Fable 5.2 high | docs/research/R1-PLAN.md | done: 24 tasks, 7 waves | #1 |
+| T-032 | R0-1 fixes (M1, M2, terms, licences, CI, layout) | T2 | Opus 5.5 | web/, locales/, NOTICE, CI | done: 209 Rust, 106 browser tests | #2 |
+| T-033 | R1-00 payload shapes and fixtures | T2 | Opus 5.5 | docs/research/R1-PAYLOADS.md, tests/fixtures/upstream/ | done | #1 |
+| T-034 | R1-01 seams | T2+ | Opus 5.5 high | crates/*, web/, locales/ (split) | done: page unchanged, 222 tests, interfaces in R1-PLAN § 9 | #2 |
+| T-035 | R1-02 card kit | T2+ | Opus 5.5 | kit slice (R1-PLAN § 9) | done: six states, 316 Rust and 132 browser tests, contrast 182/0 | #2 |
+| T-036 | R1-03 almanac adapter | T2 | Opus 5.5 | sources/almanac.rs | done: 13 tests | #2 |
+| T-037 | R1-04 holidays and occasions | T2 | Opus 5.5 | sources/{holidays,occasions}.rs, ics.rs | done: 17 tests | #2 |
+| T-038 | R1-05 weather adapter | T3 high | Sonnet 5.5 | sources/weather.rs | done: 11 tests | #2 |
+| T-039 | R1-06 markets adapter | T3 high | Sonnet 5.5 | sources/markets.rs | done: 14 tests | #2 |
+| T-040 | R1-07 Đu đỉnh adapter | T2 | Opus 5.5 | sources/dudinh.rs | done: 18 tests, fuzzed Atom reader | #2 |
+| T-041 | R1-08 news adapter | T3 high | Sonnet 5.5 | sources/news.rs | done: 16 tests | #2 |
+| T-042 | R1-09 Today card, /api/today | T2 | Opus 5.5 | views/today.rs, routes/api/today.rs, today* | done: one page-wide /api/today poller also feeds rain summary and day details (shared dependency with R1-11) | #2 |
+| T-043 | R1-10 calendar card, /api/calendar | T2 | Opus 5.5 | views/calendar.rs, qdash-data calendar.rs, calendar* | done: 14 Rust, 34 browser tests; notes in commit cd0c2b2 | #2 |
+| T-044 | R1-12 markets group, price strip, large Đu đỉnh card | T2 | Opus 5.5 | views/markets.rs, routes/api/markets.rs, prices/strip/ticker/brokers/dudinh | done: large card tops #markets, compact tile on first screen (full card does not fit) | #2 |
+| T-045 | R1-16 bookmarks as logo-only icons by category | T2 | Opus 5.5 | views/bookmarks.rs, bookmarks*, web/icons/bookmarks/ | done: 7 Rust, 16 browser tests; 60 links fit 1 screen at 1440 | #2 |
+| T-046 | R1-11 rain card | T2 | Opus 5.5 | views/rain.rs, rain* | done: 39 browser tests; weather_text carries the rain text | #2 |
+| T-047 | R1-15 header, Google-only search, controls, jump bar, mascot switch | T2 | Opus 5.5 | views/chrome.rs, header/search/controls, overlays.css | done: Google only (first engine), jump bar Tổng quan/Ứng dụng/AI/Thị trường/Tin, 28 browser tests; theme-switch INP not yet measured | #2 |
+| T-048 | R1-14 front door v2 (short names, small status dot + i, QHome / Tiện ích, logos) | T2 | Opus 5.5 | views/door.rs, door*, app-card, status.js | done: every app, AI link and Đu đỉnh tile on the first screen at 390 and 1440; 24 browser tests | #2 |
+| T-049 | R1-13 news group, /api/news | T2 | Opus 5.5 | views/news.rs, routes/api/news.rs, news* | done: 15 + 15 headlines, 5 shown with a fold; 34 browser runs | #2 |
+| T-050 | R1-17 footer, donate, head icons, 404 | T2 | Opus 5.5 | views/footer.rs, footer/404, web/static | done: footer, donate, head icons, 404; 62 tests | #2 |
+| T-051 | R1-18 contract.json and suite tests, generated R1-contract.md | T3 high | Sonnet 5.5 | tests/contract.json, specs, docs/reports/R1-contract.md | done: 176/176 contract cells, suites extended to every section and overlay | #2 |
+| T-052 | R1-20 integration and budgets; CI vitals (phone LCP ~1.6 s, CLS 0.0004), door legend clip, kit flakes, strip spacing | T2+ | Opus 5.5 | any product file (not R1-18 specs, not locales) | done: all gates green (phone LCP 832-924 ms median, thin margin: R2 risk; option A = no font preload, 730-800 ms with load CLS 0.001); first-load requests 37 by load+1 s vs tripwire 30 (icon sprite or new value in R2) | #2 |
+| T-053 | R1-19 language pass + T1 tone check | T3 (T1 check) | Sonnet 5.5 + Fable 5.2 | locales/**, 08-GLOSSARY | done: calendar names stay Vietnamese in en, 13 glossary rows; T1 check PASS WITH FIXES (0 blocking, 2 major + 11 minor; major and most minor applied in 911c082; kept: \"Cả nhà đều ổn\", \"QHome Dashboard\" brand line, mixed end stops) | #2 |
+| T-054 | R1-21 security review | T1 | Fable 5.2 | docs/reviews/R1-sec.md | done: PASS WITH FIXES; 0 blocking, M1 a panic in a feed parser stops the source for good (4 inputs), m1 unbounded log-once sets, m2 news link userinfo/backslash, m3 embed port bypass, m4 / not cached | #2 |
+| T-057 | R1-23 security fixes of R1-sec | T2 | Opus 5.5 | qdash-data (hub, ics, weather, news), embed check, lints | done (merged 477032c): panicking fetch = failed attempt, 4 parser panics fixed, fuzz-style test, no-panic lints in qdash-data, bounded log-once, news links without userinfo/backslash, origin compare drops :443, / and /en/ cached per second and data generation; 397 Rust tests. Kept http:// news links and no host allow list (contract D1, RQ-03) | #2 |
+| T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
+| T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -119,6 +159,22 @@ Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Runni
 | 2026-12-18 | T-028 security review | T1 | Review in fresh context, different tier from the T2 builders |
 | 2026-12-18 | T-029 security fixes | T2 | Code fixes from a T1 review; fixer differs from reviewer |
 | 2026-12-18 | T-030 R0-16 review | T1 | Gate review in fresh context (§ 12) |
+| 2026-12-18 | T-031 R1 plan | T1 | Architecture (§ 3) |
+| 2026-12-18 | T-032 R0-1 fixes | T2 | Product code and design fixes from a T1 review |
+| 2026-12-18 | T-033 R1-00 | T2 | Reading two private-to-us repos for shapes needs judgement on what may become public |
+| 2026-12-18 | T-034 R1-01 | T2+ | Core seams every R1 task builds on |
+| 2026-12-18 | T-039..T-041 adapters started early | T3 / T2 / T3 | Independent of the kit; markets and news fully specified, Atom parsing is security-sensitive |
+| 2026-12-18 | T-035..T-038 wave 1 | T2+ / T2 / T2 / T3 | Per R1-PLAN rows: kit is core; almanac and holidays need judgement (partial answers, lunar dates); weather is fully specified |
+| 2026-12-18 | T-042..T-045 R1-09, R1-10, R1-12, R1-16 | T2 | UI cards on the new kit with owner decisions to apply; one slice each, 10-TEAM § 3 default |
+| 2026-12-18 | T-046, T-047 R1-11, R1-15 | T2 | Same: card slices with design judgement (plan rows say T2) |
+| 2026-12-18 | T-048, T-049 R1-14, R1-13 | T2 | Plan rows say T2; door carries most owner decisions |
+| 2026-12-18 | T-050 R1-17 | T2 | Plan row says T2 (icon export is a scripted one-off) |
+| 2026-12-18 | T-051 R1-18 | T3 high | Plan row: well-specified test work; started beside R1-17 (disjoint files) |
+| 2026-12-18 | T-052 R1-20 | T2+ | Cross-cutting performance and flake work needs judgement |
+| 2026-12-18 | T-053 R1-19 | T3, T1 check | Plan row; Fable reviews Vietnamese tone in fresh context |
+| 2026-12-18 | T-054, T-055 R1-21, R1-22 | T1 | Reviews in fresh context (10-TEAM § 3, R1-PLAN rows) |
+| 2026-12-18 | T-056 R1-23 fixes | T2 | Small CSS/template fixes with tests across cards; default tier |
+| 2026-12-18 | T-057 R1-23 security fixes | T2 | Rust parser hardening and panic isolation; default tier, findings already precise |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.

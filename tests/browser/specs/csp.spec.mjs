@@ -5,13 +5,16 @@
 
 import { expect, test } from "@playwright/test";
 
-import { PAGES, THEMES } from "../lib/fixture.mjs";
-import { closePopovers, guard, label, open, openPopover, popoverIds, settle } from "../lib/page.mjs";
+import { NOW, PAGES, THEMES } from "../lib/fixture.mjs";
+import { visitAll } from "../lib/measure.mjs";
+import { startQdash } from "../lib/seed.mjs";
+import { guardOrigin } from "../lib/states.mjs";
+import { closePopovers, guard, label, nextFrames, open, openPopover, popoverIds, settle } from "../lib/page.mjs";
 
 function watch(page) {
   const problems = [];
   page.on("console", (msg) => {
-    if (msg.type() === "error") problems.push(`console error: ${msg.text()}`);
+    if (msg.type() === "error") problems.push(`console error: ${msg.text()} (${msg.location().url})`);
   });
   page.on("pageerror", (err) => problems.push(`uncaught: ${err.message}`));
   page.on("requestfailed", (req) => {
@@ -78,4 +81,106 @@ for (const p of PAGES) {
       expect(outside, "requests outside the test server").toEqual([]);
     });
   }
+}
+
+// The example config with seeded data, every section and every kind of
+// interaction: a scroll through the whole page (the lazy features, the rain
+// map and ticker frames), the search with hits, the group headers, the Today
+// details, a news fold, the next calendar month (a /api/calendar read), the
+// refresh action (all /api/* again) and the donate box. No policy violation,
+// no console error, no failed feature; the only requests that leave the origin
+// are the two frames and the two donate pictures.
+let seeded;
+test.beforeAll(async () => {
+  seeded = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml" });
+});
+test.afterAll(async () => {
+  await seeded?.stop();
+});
+
+for (const p of PAGES) {
+  test(`csp every section ${p.path}`, async ({ page }, testInfo) => {
+    const problems = watch(page);
+    const outside = await guardOrigin(page, new URL(seeded.base).origin);
+    await page.addInitScript(() => {
+      window.__qdCsp = [];
+      document.addEventListener("securitypolicyviolation", (e) => {
+        window.__qdCsp.push(`${e.violatedDirective} blocked ${e.blockedURI || "inline"} at ${e.sourceFile}:${e.lineNumber} ${e.sample || ""}`);
+      });
+    });
+    await page.clock.setFixedTime(new Date(NOW));
+    const api = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname.startsWith("/api/")) api.push(new URL(r.url()).pathname);
+    });
+    await page.goto(new URL(p.path, seeded.base).href, { waitUntil: "load" });
+    await settle(page);
+    await visitAll(page);
+    await page.waitForTimeout(500);
+
+    // Search, with a query that has hits.
+    await openPopover(page, "qd-search");
+    await page.locator("#qd-search input[type=search]").fill("a");
+    await nextFrames(page);
+    await closePopovers(page);
+    // Group headers, the Today details, a news fold.
+    for (const toggle of await page.locator(".group__toggle").all()) {
+      await toggle.click();
+      await toggle.click();
+    }
+    const more = page.locator(".today__more").filter({ visible: true }).first();
+    if (await more.count()) {
+      await more.click();
+      await more.click();
+    }
+    const fold = page.locator(".news__more").filter({ visible: true }).first();
+    await fold.scrollIntoViewIfNeeded();
+    await fold.click();
+    // The next calendar month.
+    const next = page.locator(".cal__btn--next");
+    await next.scrollIntoViewIfNeeded();
+    await next.click();
+    await expect.poll(() => api.some((u) => u.startsWith("/api/calendar/"))).toBe(true);
+    // Refresh all data, from the control sheet.
+    const before = api.length;
+    await openPopover(page, "qd-controls");
+    await page.locator('#qd-controls [data-act="refresh"] button').click();
+    await expect.poll(() => api.length, "refresh re-reads the /api/* data").toBeGreaterThan(before);
+    await closePopovers(page);
+    // Donate box (the two pictures leave the origin by design).
+    await page.locator("button.foot__donate").scrollIntoViewIfNeeded();
+    await openPopover(page, "qd-donate");
+    await page.waitForTimeout(500);
+    await closePopovers(page);
+    await page.waitForTimeout(1500);
+
+    expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), "features that failed to start").toBe("");
+    expect(await violations(page), "securitypolicyviolation events").toEqual([]);
+    // The aborted donate pictures log ERR_BLOCKED_BY_CLIENT: that is this test's own guard.
+    expect(problems.filter((m) => !m.includes("ERR_BLOCKED_BY_CLIENT")), "console errors, exceptions, failed requests").toEqual([]);
+    const allowed = [/^https:\/\/embed\.windy\.com\//, /^https:\/\/feeds\.qhome\.cloud\/tradingview-ticker-lite\.html$/, /^https:\/\/r2\.qhome\.cloud\/qhome-imgs-(QRdonate\.jpeg|beer\.png)$/];
+    const stray = outside.filter((u) => !allowed.some((re) => re.test(u)));
+    expect(stray, "requests that leave the origin besides the two frames and the donate pictures").toEqual([]);
+    testInfo.annotations.push({ type: "api", description: [...new Set(api)].join(" ") });
+  });
+
+  // The 404 page sends the same policy and runs the same page script.
+  test(`csp 404 ${p.path}`, async ({ page }) => {
+    const problems = watch(page);
+    const outside = await guard(page);
+    await page.addInitScript(() => {
+      window.__qdCsp = [];
+      document.addEventListener("securitypolicyviolation", (e) => window.__qdCsp.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    const response = await open(page, `${p.path}no-such-page`.replace("//", "/"), { theme: "dark" });
+    expect(response.status()).toBe(404);
+    const csp = response.headers()["content-security-policy"] || "";
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).not.toContain("unsafe-");
+    await page.waitForTimeout(1500);
+    expect(await violations(page)).toEqual([]);
+    // Chromium logs the 404 status of the page itself as a console error.
+    expect(problems.filter((m) => !(m.includes("status of 404") && m.endsWith("no-such-page)")))).toEqual([]);
+    expect(outside).toEqual([]);
+  });
 }

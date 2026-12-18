@@ -1,0 +1,77 @@
+/* Sandboxed embeds (R1-02, views/kit.rs Embed): the placeholder has the
+   frame's final height, so the frame arriving moves nothing. The frame
+   covers the placeholder once loaded; on failure the placeholder shows
+   why, the "Mở …" link and "Thử lại". */
+.embed {
+  position: relative;
+  overflow: hidden;
+  height: var(--embed-h, 320px);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.embed[data-size="ticker"] {
+  --embed-h: 76px;
+}
+.embed[data-size="map"] {
+  --embed-h: 300px;
+}
+.embed__ph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 16px;
+  padding: 8px 14px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.embed__msg {
+  display: grid;
+}
+.embed__msg > span {
+  grid-area: 1 / 1;
+}
+.embed__msg [data-m="error"],
+.embed:not([data-state="error"]) [data-qd-embed-retry] {
+  visibility: hidden;
+}
+.embed[data-state="error"] .embed__msg [data-m="pending"] {
+  visibility: hidden;
+}
+.embed[data-state="error"] .embed__msg [data-m="error"] {
+  visibility: visible;
+  font-weight: 600;
+  color: var(--down);
+}
+.embed[data-state="error"] {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--dot-down) 45%, var(--line-2));
+}
+.embed__acts {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+}
+.embed__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--surface);
+}
+/* until it has loaded, the script's frame stays invisible over the
+   placeholder (the <noscript> one is a grandchild and always shows) */
+.embed:not([data-state="ready"]) > .embed__frame {
+  visibility: hidden;
+}
+@media (min-width: 760px) {
+  .embed[data-size="map"] {
+    --embed-h: 380px;
+  }
+}

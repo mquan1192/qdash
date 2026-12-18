@@ -32,7 +32,7 @@ pub async fn home_vi(State(state): State<AppState>, headers: HeaderMap) -> Respo
         )
             .into_response();
     }
-    let mut response = home(&state, Lang::Vi, &headers);
+    let mut response = home(&state, Lang::Vi, &headers).await;
     response
         .headers_mut()
         .append(VARY, HeaderValue::from_static("Cookie"));
@@ -41,7 +41,7 @@ pub async fn home_vi(State(state): State<AppState>, headers: HeaderMap) -> Respo
 
 /// `GET /en/`: English; never redirects by cookie.
 pub async fn home_en(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    home(&state, Lang::En, &headers)
+    home(&state, Lang::En, &headers).await
 }
 
 /// `GET /en` → `308 /en/`.
@@ -49,18 +49,39 @@ pub async fn en_slash() -> Response {
     (StatusCode::PERMANENT_REDIRECT, [(LOCATION, "/en/")]).into_response()
 }
 
-fn home(state: &AppState, lang: Lang, headers: &HeaderMap) -> Response {
+/// The home page, rendered and compressed at most once per second for each
+/// language and content coding while no source, status or config changed
+/// (R1-21 m4: about 5.5 ms per render). The ages on the page also move in
+/// the browser, so a body up to one second old shows nothing different.
+async fn home(state: &AppState, lang: Lang, headers: &HeaderMap) -> Response {
     let config = state.config();
+    let key = Key {
+        lang,
+        encoding: assets::negotiate(headers, true, true),
+        second: state.now(),
+        // Read before the data, so the copy is never older than its key.
+        generation: state.data_generation(),
+    };
+    if let Some(hit) = state.home.get(key, &config) {
+        return hit;
+    }
     let status = state.health.status();
+    let sources = state.sources();
     let inputs = Inputs {
         config: &config,
         i18n: &state.i18n,
         assets: &state.assets,
         status: &status,
-        now: state.now(),
+        sources: &sources,
+        now: key.second,
     };
     match views::index(&inputs, lang).render() {
-        Ok(body) => assets::html(body, headers),
+        Ok(body) => {
+            state
+                .home
+                .keep(key, config, assets::html(body, headers))
+                .await
+        }
         Err(e) => render_error(&e),
     }
 }
@@ -102,55 +123,63 @@ pub async fn not_found(State(state): State<AppState>, request: Request) -> Respo
     } else {
         Lang::Vi
     };
-    let encoding = assets::negotiate(request.headers(), true, true);
-    let now = state.now();
-    if let Some(hit) = state.not_found.get(lang, encoding, now, &config) {
+    let key = Key {
+        lang,
+        encoding: assets::negotiate(request.headers(), true, true),
+        second: state.now(),
+        generation: state.data_generation(),
+    };
+    if let Some(hit) = state.not_found.get(key, &config) {
         return hit;
     }
     let status = state.health.status();
+    let sources = state.sources();
     let inputs = Inputs {
         config: &config,
         i18n: &state.i18n,
         assets: &state.assets,
         status: &status,
-        now,
+        sources: &sources,
+        now: key.second,
     };
     match views::not_found(&inputs, lang).render() {
         Ok(body) => {
-            let (parts, body) =
-                assets::compressed(body, HTML_TYPE, NO_STORE, request.headers()).into_parts();
-            let Ok(body) = axum::body::to_bytes(body, usize::MAX).await else {
-                return render_error(&askama::Error::Fmt);
-            };
-            state.not_found.put(Cached {
-                lang,
-                encoding,
-                second: now,
-                config,
-                headers: parts.headers,
-                body,
-            })
+            let response = assets::compressed(body, HTML_TYPE, NO_STORE, request.headers());
+            let (mut parts, body) = response.into_parts();
+            parts.status = StatusCode::NOT_FOUND;
+            let response = Response::from_parts(parts, body);
+            state.not_found.keep(key, config, response).await
         }
         Err(e) => render_error(&e),
     }
 }
 
-/// The designed 404 page, rendered and compressed at most once per second
-/// for each language and content coding, so unknown paths cost little
-/// (R0 security review m5). An entry is used only in the second it was made
-/// and with the config it was made from.
+/// What a cached page depends on, besides the config.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Key {
+    lang: Lang,
+    encoding: Encoding,
+    /// The clock's second (ages on the page).
+    second: i64,
+    /// [`AppState::data_generation`] (sources and app status).
+    generation: u64,
+}
+
+/// A rendered and compressed page, used again only for the same language,
+/// content coding, second, data generation and config. For the designed
+/// 404 page (R0 security review m5) and the home page (R1-21 m4), so that
+/// many requests in one second cost one render.
 #[derive(Debug, Default)]
-pub struct NotFoundCache {
+pub struct PageCache {
     entries: Mutex<Vec<Cached>>,
     renders: AtomicU64,
 }
 
 #[derive(Debug)]
 struct Cached {
-    lang: Lang,
-    encoding: Encoding,
-    second: i64,
+    key: Key,
     config: Arc<Config>,
+    status: StatusCode,
     headers: HeaderMap,
     body: Bytes,
 }
@@ -158,45 +187,49 @@ struct Cached {
 impl Cached {
     fn response(&self) -> Response {
         let mut response = Response::new(Body::from(self.body.clone()));
-        *response.status_mut() = StatusCode::NOT_FOUND;
+        *response.status_mut() = self.status;
         *response.headers_mut() = self.headers.clone();
         response
     }
 }
 
-impl NotFoundCache {
+impl PageCache {
     /// How many times the page was rendered (for tests).
     pub fn renders(&self) -> u64 {
         self.renders.load(Ordering::Relaxed)
     }
 
-    fn get(
-        &self,
-        lang: Lang,
-        encoding: Encoding,
-        second: i64,
-        config: &Arc<Config>,
-    ) -> Option<Response> {
+    fn get(&self, key: Key, config: &Arc<Config>) -> Option<Response> {
         let entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
         entries
             .iter()
-            .find(|c| {
-                c.lang == lang
-                    && c.encoding == encoding
-                    && c.second == second
-                    && Arc::ptr_eq(&c.config, config)
-            })
+            .find(|c| c.key == key && Arc::ptr_eq(&c.config, config))
             .map(Cached::response)
     }
 
-    fn put(&self, cached: Cached) -> Response {
+    /// Stores `response` (whole body) under `key` and returns it. Entries of
+    /// another second, generation or config are dropped, so the cache holds
+    /// at most one page per language and content coding.
+    async fn keep(&self, key: Key, config: Arc<Config>, response: Response) -> Response {
+        let (parts, body) = response.into_parts();
+        let Ok(body) = axum::body::to_bytes(body, usize::MAX).await else {
+            return render_error(&askama::Error::Fmt);
+        };
         self.renders.fetch_add(1, Ordering::Relaxed);
+        let cached = Cached {
+            key,
+            config,
+            status: parts.status,
+            headers: parts.headers,
+            body,
+        };
         let response = cached.response();
         let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
         entries.retain(|c| {
-            c.second == cached.second
+            c.key.second == key.second
+                && c.key.generation == key.generation
                 && Arc::ptr_eq(&c.config, &cached.config)
-                && !(c.lang == cached.lang && c.encoding == cached.encoding)
+                && !(c.key.lang == key.lang && c.key.encoding == key.encoding)
         });
         entries.push(cached);
         response

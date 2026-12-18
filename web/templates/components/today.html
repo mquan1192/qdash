@@ -1,23 +1,92 @@
-{#- Today card (A1, B1, B2a), glass. R0 shows what the server computes itself:
-    clock, date, lunar date (qplat-astro), sunrise or sunset. Weather, the
-    day's almanac and the countdowns are R1 (sized placeholder below). -#}
+{#- Today card (A1, A2, B1, B2, B2a; views/today.rs), glass. Always shown,
+    whatever the sources: clock, dates, lunar date and can chi, the sun
+    arc and times, moon, solar term and season (computed). Each source is a
+    sub-block with its own state (data-qd-src, core/live.js): the day's
+    quality (almanac), weather now and its details (weather, two blocks of
+    one envelope), AQI (air) and the countdown (holidays). On a phone the
+    card is two lines (clock and weather; dates and day quality) and the
+    chevron opens the rest (features/today.js); without script the whole
+    card shows. -#}
 <div class="today-wrap">
 {%- if let Some(mascot) = today.mascot %}
 <img class="mascot" src="{{ mascot }}" width="68" height="68" alt="">
 {%- endif %}
-<section class="today lg" aria-labelledby="today-h">
+<section class="today lg" data-qd="today" aria-labelledby="today-h">
 <span class="lg__lens" aria-hidden="true"></span>
-<div class="today__head"><h2 class="eyebrow" id="today-h">{{ i18n.t(lang, "today-label") }}</h2><span class="today__greet">{{ today.greeting }}</span></div>
+{% include "components/today-glyphs.html" %}
+<div class="today__head"><h2 class="eyebrow" id="today-h">{{ i18n.t(lang, "today-label") }}</h2><span class="today__greet">{{ today.greeting }}</span>
+{%- let about = today.about %}{% include "components/today-about.html" %}</div>
+<div class="today__top">
+<div class="today__time">
 <p class="clock tnum" data-qd="clock" data-offset="{{ today.offset_s }}"><time datetime="{{ today.iso }}"><span data-qd-part="hm">{{ today.hm }}</span><span class="clock__s" data-qd-part="s">{{ today.s }}</span></time></p>
-<p class="date"><span class="date__long">{{ today.date_long }}</span><span class="date__short" aria-hidden="true">{{ today.date_short }}</span></p>
-<div class="lunar">
-<p class="lunar__d"><span class="lunar__long">{{ today.lunar }}</span><span class="lunar__short" aria-hidden="true">{{ today.lunar_short }}</span></p>
-<p class="lunar__y">{{ today.lunar_year }}</p>
+<p class="date">{{ today.date_long }}</p>
 </div>
-<p class="sunline"><svg class="ico" aria-hidden="true"><use href="#g-{{ today.sun_glyph }}"/></svg><span>{{ today.sun_line }}</span><svg class="sunbar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="sunbar__bg" width="100" height="4" rx="2"/><rect class="sunbar__fg" width="{{ today.day_progress }}" height="4" rx="2"/></svg></p>
-<div class="soon soon--today" data-soon="r1">
-<span class="soon__badge">{{ i18n.t(lang, "soon") }}</span>
-<p>{{ i18n.t(lang, "soon-today") }}</p>
+{%- let b = today.weather %}
+<div class="tb wxnow" data-qd-src="weather" data-state="{{ b.live.state }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
+<svg class="wxnow__g" viewBox="0 0 64 64" aria-hidden="true"><use data-qd-glyph href="#tg-{% if b.tx("sky_key").is_empty() %}cloud{% else %}{{ b.tx("sky_key") }}{% endif %}"/></svg>
+<p class="tb__v wxnow__v"><b class="wxnow__t tnum" data-qd-text="temp">{{ b.tx("temp") }}</b><span class="wxnow__s" data-qd-text="sky">{{ b.tx("sky") }}</span><span hidden data-qd-text="sky_key" data-qd-set="glyph">{{ b.tx("sky_key") }}</span></p>
+<p class="tb__skel" aria-hidden="true"><i></i><i></i></p>
+<p class="tb__dash" aria-hidden="true">—°</p>
+{% include "components/today-foot.html" %}
+</div>
+<button class="today__more" type="button" aria-expanded="false" aria-controls="today-full" aria-label="{{ today.more }}" data-qd-more><svg class="ico" aria-hidden="true"><use href="#tg-chev"/></svg></button>
+</div>
+<p class="today__line"><span>{{ today.date_short }}</span><span class="dot" aria-hidden="true">·</span><span>{{ today.lunar_short }}</span>
+{%- let b = today.almanac %}
+<span class="tb tbq" data-qd-src="almanac" data-state="{{ b.live.state }}" data-q="{{ b.tx("q") }}" data-until-s="{{ today.until_midnight_s }}"><span class="dot" aria-hidden="true">·</span><b class="tb__v" data-qd-text="quality">{{ b.tx("quality") }}</b><span hidden data-qd-text="q" data-qd-set="q">{{ b.tx("q") }}</span>{% include "components/today-foot.html" %}</span></p>
+<div class="today__full" id="today-full">
+<div class="tb alm" data-qd-src="almanac" data-state="{{ b.live.state }}" data-q="{{ b.tx("q") }}" data-until-s="{{ today.until_midnight_s }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
+<p class="seal"><span data-qd-text="quality">{{ b.tx("quality") }}</span><span hidden data-qd-text="q" data-qd-set="q">{{ b.tx("q") }}</span></p>
+<div class="alm__txt">
+<p class="lunar__d">{{ today.lunar }}</p>
+<p class="lunar__c">{{ today.can_chi }}</p>
+<p class="alm__god tb__v" data-qd-text="god">{{ b.tx("god") }}</p>
+<p class="tb__skel alm__skel" aria-hidden="true"><i></i></p>
+{%- let live = b.live %}
+<div class="tb__msg"><p>{{ live.expired }}</p>{% if let Some(src) = live.source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}</div>
+</div>
+{% include "components/today-foot.html" %}
+</div>
+<div class="wxrow">
+{%- let b = today.weather %}
+<div class="tb wxmore" data-qd-src="weather" data-state="{{ b.live.state }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
+<ul class="wxmore__l tb__v">
+<li><svg class="ico" aria-hidden="true"><use href="#tg-therm"/></svg><span data-qd-text="feels">{{ b.tx("feels") }}</span></li>
+<li><svg class="ico" aria-hidden="true"><use href="#tg-drop"/></svg><span data-qd-text="humidity">{{ b.tx("humidity") }}</span></li>
+<li><svg class="ico" aria-hidden="true"><use href="#tg-wind"/></svg><span data-qd-text="wind">{{ b.tx("wind") }}</span></li>
+</ul>
+<p class="tb__skel" aria-hidden="true"><i></i><i></i><i></i></p>
+{%- let live = b.live %}
+<div class="tb__msg"><p>{{ live.expired }}</p><form method="get" action="{{ live.action }}" data-qd-retry><button class="btn btn--ghost press" type="submit">{{ live.retry }}</button></form></div>
+<p class="wxmore__src">{% include "components/today-foot.html" %}
+{%- if let Some(src) = today.weather_source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}</p>
+</div>
+{%- let b = today.air %}
+<div class="tb aqi" data-qd-src="air" data-state="{{ b.live.state }}" data-aqi="{{ b.tx("aqi_key") }}" data-qd-twin="weather"{% if b.same_age %} data-same-age{% endif %}{% if b.live.busy %} aria-busy="true"{% endif %}>
+<p class="tb__v"><i class="aqi__dot" aria-hidden="true"></i><span data-qd-text="aqi">{{ b.tx("aqi") }}</span><span hidden data-qd-text="aqi_key" data-qd-set="aqi">{{ b.tx("aqi_key") }}</span></p>
+<p class="tb__skel" aria-hidden="true"><i></i></p>
+<p class="tb__msg">{{ b.live.expired }}</p>
+{% include "components/today-foot.html" %}
+</div>
+</div>
+<div class="sky" data-qd-sky data-rise="{{ today.arc.rise }}" data-set="{{ today.arc.set }}">
+<svg class="arc" viewBox="0 0 200 64" aria-hidden="true"><path class="arc__bg" d="M10 58A114 114 0 0 1 190 58"/><path class="arc__fg" d="M10 58A114 114 0 0 1 190 58" pathLength="100" stroke-dasharray="{{ today.arc.progress }} 100"/><line class="arc__hz" x1="2" y1="58.5" x2="198" y2="58.5"/><circle class="arc__sun{% if !today.arc.up %} arc__sun--down{% endif %}" cx="{{ today.arc.x }}" cy="{{ today.arc.y }}" r="6"/></svg>
+<div class="sky__txt">
+<p class="sunline"><svg class="ico" aria-hidden="true"><use data-qd-sun-glyph href="#g-{{ today.sun_glyph }}"/></svg><span data-qd-sun>{{ today.sun_line }}</span></p>
+<p class="sky__times">{{ today.arc.times }}</p>
+<p class="moon"><svg class="moon__g" viewBox="0 0 24 24" aria-hidden="true"><circle class="moon__dark" cx="12" cy="12" r="10"/><path class="moon__lit" d="{{ today.moon_path }}"/></svg><span>{{ today.moon }}</span></p>
+<p class="sky__season">{{ today.season }} · {{ today.term }}</p>
+</div>
+</div>
+{%- let b = today.holidays %}
+<div class="tb count" data-qd-src="holidays" data-state="{{ b.live.state }}">
+<ol class="count__l" aria-label="{{ today.countdown_label }}">
+{%- for c in today.coming %}
+<li{% if c.tet %} class="count__tet"{% endif %}><b title="{{ c.name }}" data-qd-text="c{{ loop.index0 }}"{% if c.vi_only %} lang="vi"{% endif %}>{{ c.name }}</b><span class="tnum" data-qd-text="c{{ loop.index0 }}_date">{{ c.date }}</span><span class="count__left" data-qd-text="c{{ loop.index0 }}_left">{{ c.left }}</span></li>
+{%- endfor %}
+</ol>
+{% include "components/today-foot.html" %}
+</div>
 </div>
 </section>
 </div>

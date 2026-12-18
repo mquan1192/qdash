@@ -1,5 +1,6 @@
 /* Header: over the sky on a phone (no glass), a sticky glass bar from 760 px.
-   The section links are the phone's bottom glass bar. */
+   The section links are the phone's bottom glass bar, with "Mở tìm kiếm" as
+   its last button; from 760 px search is a header chip (Ctrl K). */
 .hdr {
   position: relative;
   z-index: 40;
@@ -66,11 +67,30 @@
   padding: 0;
 }
 .chip--lang {
+  min-width: 44px;
   font-weight: 700;
   font-size: 13px;
 }
 .chip__long,
-.chip--theme {
+.chip--theme,
+.chip--search {
+  display: none;
+}
+.chip kbd::after {
+  /* the key hint is drawn, not text: the chip's name stays "Mở tìm kiếm" */
+  content: attr(data-k);
+}
+.chip kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.chip--search .chip__t,
+.chip--search kbd {
   display: none;
 }
 [data-theme="dark"] .chip--theme .ico--light,
@@ -90,11 +110,13 @@
   padding: 4px;
   border-radius: 24px;
 }
-.jump a {
+.jump > a,
+.jump__search {
   position: relative;
   isolation: isolate;
-  flex: 1 1 0;
-  min-width: 0;
+  /* by content: the short items (AI, Tin, Tìm) give room to the long ones */
+  flex: 1 1 auto;
+  min-width: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -108,17 +130,23 @@
   line-height: 1.3;
   white-space: nowrap;
 }
-.jump a span {
+.jump__search {
+  color: inherit;
+}
+.jump > a span,
+.jump__search span {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .jump a[aria-current="true"] {
+  /* colour and fill only: a bolder weight changes the item's width, and the
+     items are sized by their text, so the others would move (CLS) */
   background: var(--glass-press);
-  font-weight: 600;
   color: var(--glass-accent);
 }
-.jump a::before {
+.jump > a::before,
+.jump__search::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -128,8 +156,16 @@
   opacity: 0;
   transition: opacity 0.16s;
 }
+/* a bottom sheet (about box, controls) covers the bar's place: the bar steps
+   aside while one is open; the search dialog opens at the top and keeps it */
+@media (max-width: 759.98px) {
+  body:has(.pop:not(.srch):popover-open) .jump {
+    visibility: hidden;
+  }
+}
 @media (hover: hover) {
-  .jump a:hover::before {
+  .jump > a:hover::before,
+  .jump__search:hover::before {
     opacity: 1;
   }
 }
@@ -172,7 +208,8 @@
     gap: 2px;
     margin-left: 8px;
   }
-  .jump > .lg__lens {
+  .jump > .lg__lens,
+  .jump__search {
     display: none;
   }
   .jump a {
@@ -201,8 +238,13 @@
     width: 40px;
   }
   .chip--lang,
-  .chip--theme {
+  .chip--theme,
+  .chip--search {
     display: inline-flex;
+  }
+  .chip--search {
+    width: 40px;
+    padding: 0;
   }
 }
 @media (min-width: 900px) {
@@ -225,8 +267,19 @@
     clip-path: none;
   }
 }
+@media (min-width: 1100px) {
+  .chip--search {
+    width: auto;
+    padding: 0 12px 0 11px;
+    gap: 7px;
+  }
+  .chip--search .chip__t {
+    display: inline;
+  }
+}
 @media (min-width: 1240px) {
-  .chip__long {
+  .chip__long,
+  .chip--search kbd {
     display: inline;
   }
   .chip__short {
@@ -237,12 +290,14 @@
   .chip {
     min-height: 44px;
   }
-  .chip--icon {
+  .chip--icon,
+  .chip--search {
     min-width: 44px;
   }
 }
 @media (max-width: 359.98px) {
-  .jump a {
+  .jump > a,
+  .jump__search {
     font-size: 11px;
     letter-spacing: -0.02em;
   }

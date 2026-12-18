@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "id": "holidays",
+ "as_of": "2026-12-17T03:11:00Z",
+ "saved_at": "2026-12-17T03:11:30Z",
+ "value": {
+  "events": [
+   {
+    "id": "ngay-thanh-lap-quan-doi-nhan-dan-viet-nam",
+    "start": "2026-12-22",
+    "end": "2026-12-22",
+    "kind": "observance",
+    "name": "Ngày thành lập Quân đội nhân dân Việt Nam"
+   },
+   {
+    "id": "le-giang-sinh",
+    "start": "2026-12-25",
+    "end": "2026-12-25",
+    "kind": "observance",
+    "name": "Lễ Giáng sinh"
+   },
+   {
+    "id": "tet-duong-lich",
+    "start": "2027-01-01",
+    "end": "2027-01-01",
+    "kind": "day-off",
+    "name": "Tết Dương lịch"
+   },
+   {
+    "id": "nghi-tet-nguyen-dan",
+    "start": "2027-02-04",
+    "end": "2027-02-10",
+    "kind": "day-off",
+    "name": "Nghỉ Tết Nguyên Đán"
+   },
+   {
+    "id": "tet-nguyen-dan",
+    "start": "2027-02-06",
+    "end": "2027-02-06",
+    "kind": "lunar",
+    "name": "Tết Nguyên Đán"
+   }
+  ]
+ }
+}

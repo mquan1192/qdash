@@ -31,15 +31,37 @@ donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg", beer = "https
 # mode = "feed": qdash reads a file written by a feed job. This build has:
 # almanac native; dudinh native or feed; holidays, weather, markets, news feed.
 # Optional per source: refresh_s, stale_after_s, expire_after_s.
+# `credit`: the publisher shown beside the data with a link (never taken from
+# the payload). `part` names one block of a source: weather, air (weather);
+# usd, gold, fuel (markets); domestic, world (news).
 [sources]
-almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay" }
+almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qhome.cloud/khk/" }] }
 holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
-weather = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-weather.js" }
-markets = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-vn-markets.js" }
-# Native mode reads the channel's YouTube Atom feed
-# (https://www.youtube.com/feeds/videos.xml?channel_id=...).
-dudinh = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-du-dinh.js" }
-news = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-news-index.js" }
+# Native mode reads the channel's public YouTube Atom feed; feed mode reads
+# https://feeds.qhome.cloud/qhome-du-dinh.js instead.
+dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }
+
+[sources.weather]
+mode = "feed"
+url = "https://feeds.qhome.cloud/qhome-weather.js"
+credit = [{ name = "Open-Meteo.com", href = "https://open-meteo.com/" }]
+
+[sources.markets]
+mode = "feed"
+url = "https://feeds.qhome.cloud/qhome-vn-markets.js"
+credit = [
+    { part = "usd", name = "Vietcombank", href = "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia" },
+    { part = "gold", name = "PNJ", href = "https://www.pnj.com.vn/site/gia-vang" },
+    { part = "fuel", name = "Petrolimex (giaxanghomnay.com)", href = "https://giaxanghomnay.com/" },
+]
+
+[sources.news]
+mode = "feed"
+url = "https://feeds.qhome.cloud/qhome-news-index.js"
+credit = [
+    { part = "domestic", name = "VnExpress", href = "https://vnexpress.net/" },
+    { part = "world", name = "Google News", href = "https://news.google.com/" },
+]
 
 # ---------------------------------------------------------------------------
 # Apps (contract C1–C9), in launcher order. kind = "own" (built at home) or
@@ -184,6 +206,120 @@ id = "vps"
 name = "VPS"
 href = "https://smartone.vps.com.vn/"
 icon = "vps"
+
+# Bookmark area: every link as a logo (owner, 18/12/2026), by category.
+
+[[bookmarks]]
+id = "bm-ai"
+title = "AI"
+
+[[bookmarks.links]]
+id = "bm-chatgpt"
+name = "ChatGPT"
+href = "https://chatgpt.com/"
+icon = "openai"
+
+[[bookmarks.links]]
+id = "bm-gemini"
+name = "Gemini"
+href = "https://gemini.google.com/"
+icon = "google-gemini"
+
+[[bookmarks.links]]
+id = "bm-copilot"
+name = "Copilot"
+href = "https://copilot.microsoft.com/"
+icon = "microsoft-copilot"
+
+[[bookmarks.links]]
+id = "bm-claude"
+name = "Claude"
+href = "https://claude.ai/"
+icon = "claude-ai"
+
+[[bookmarks.links]]
+id = "bm-grok"
+name = "Grok"
+href = "https://grok.com/"
+icon = "grok"
+
+[[bookmarks.links]]
+id = "bm-perplexity"
+name = "Perplexity"
+href = "https://www.perplexity.ai/"
+icon = "perplexity"
+
+[[bookmarks]]
+id = "bm-stocks"
+title = { vi = "Chứng khoán", en = "Stocks" }
+
+[[bookmarks.links]]
+id = "bm-vpbs"
+name = "VPBS"
+href = "https://neoinvest.vpbanks.com.vn/"
+icon = "vpbs"
+
+[[bookmarks.links]]
+id = "bm-vcbs"
+name = "VCBS"
+href = "https://invest.vcbs.com.vn/"
+icon = "vcbs"
+
+[[bookmarks.links]]
+id = "bm-vps"
+name = "VPS"
+href = "https://smartone.vps.com.vn/"
+icon = "vps"
+
+[[bookmarks]]
+id = "bm-tools"
+title = { vi = "Công cụ", en = "Tools" }
+
+[[bookmarks.links]]
+id = "bm-gmail"
+name = "Gmail"
+href = "https://mail.google.com/"
+icon = "gmail"
+
+[[bookmarks.links]]
+id = "bm-drive"
+name = "Google Drive"
+href = "https://drive.google.com/"
+icon = "google-drive"
+
+[[bookmarks.links]]
+id = "bm-maps"
+name = { vi = "Bản đồ Google", en = "Google Maps" }
+href = "https://maps.google.com/"
+icon = "google-maps"
+
+[[bookmarks.links]]
+id = "bm-translate"
+name = { vi = "Google Dịch", en = "Google Translate" }
+href = "https://translate.google.com/"
+icon = "google-translate"
+
+[[bookmarks.links]]
+id = "bm-github"
+name = "GitHub"
+href = "https://github.com/"
+icon = "github"
+
+[[bookmarks.links]]
+id = "bm-youtube"
+name = "YouTube"
+href = "https://www.youtube.com/"
+icon = "youtube"
+
+[[bookmarks]]
+id = "bm-news"
+title = { vi = "Tin tức", en = "News" }
+
+[[bookmarks.links]]
+id = "bm-gnews"
+name = "Google News"
+href = "https://news.google.com/"
+icon = "google-news"
 
 # More categories go here, for example:
 #

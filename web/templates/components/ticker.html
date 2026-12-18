@@ -1,0 +1,11 @@
+{#- The ticker frame (B4; owner task R1-12): a card with the sandboxed embed
+    of the feeds.qhome.cloud ticker (components/embed.html: the frame comes
+    only near the viewport, "Mở TradingView" and "Thử lại" on failure).
+    View: views/markets.rs (Ticker). -#}
+{%- if let Some(ticker) = markets.ticker %}
+<article class="card ticker" aria-labelledby="ticker-h">
+<div class="ticker__head"><h3 id="ticker-h">{{ ticker.title }}</h3>{% if let Some(about) = ticker.about %}{% include "components/about.html" %}{% endif %}</div>
+{%- let embed = ticker.embed %}
+{% include "components/embed.html" %}
+</article>
+{%- endif %}

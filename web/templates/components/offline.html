@@ -1,0 +1,21 @@
+{#- The offline banner (R1-02): features/offline.js shows it while /api/*
+    cannot be reached; the cards keep their data and keep ageing
+    (core/live.js). Fixed, so it moves nothing; solid, not glass.
+    With feature test-hooks and QDASH_TEST_KIT=1 the kit's test cards
+    follow (views/kit.rs Demo). -#}
+<div class="offline" data-qd="offline" role="status" hidden><span class="offline__mark" aria-hidden="true"></span><span>{{ i18n.t(lang, "offline") }}</span><button class="offline__btn press" type="button" data-qd-reconnect>{{ i18n.t(lang, "offline-retry") }}</button></div>
+{%- if let Some(demo) = crate::views::kit::demo(i18n, lang) %}
+<section class="kit-demo wrap" aria-label="{{ demo.label }}">
+{%- for card in demo.cards %}
+{%- let live = card.live %}
+{%- let about = card.about %}
+<article class="card live" data-qd-src="{{ live.src }}" data-state="{{ live.state }}" data-demo="{{ card.case }}"{% if live.busy %} aria-busy="true"{% endif %}>
+<div class="live__head"><h3>{{ card.title }}</h3>{% include "components/about.html" %}</div>
+<div class="live__value"><p class="kit-demo__v" data-qd-text="value">{{ card.value }}</p><p class="kit-demo__n" data-qd-text="note">{{ card.note }}</p></div>
+{% include "components/card-state.html" %}
+</article>
+{%- endfor %}
+{%- let embed = demo.embed %}
+{% include "components/embed.html" %}
+</section>
+{%- endif %}

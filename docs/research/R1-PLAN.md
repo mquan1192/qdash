@@ -221,3 +221,54 @@ Still open from STATUS with their defaults unchanged: theme Auto by the sun; war
 - Scroll-reveal of cards (opacity and a small rise, staggered, none under reduced motion); the entrance; number roll and status pulse polish.
 - Headline marquee; hover light; press physics; refractive glass (RQ-05).
 - Full command palette (RQ-14), PWA and service worker (RQ-09), Open Graph image, GPU scenarios on a real GPU, polish score ≥ 8.
+
+## 9. Seams (written by R1-01; the contract for wave 1)
+
+Everything below exists on the branch as a stub with its final interface. The page renders byte for byte as before (asset hashes aside): every new slot prints nothing until its task lands. A worker edits only its own slice; a change to a shared file (§ 1 convention 1) is a coordinator PR.
+
+### Files per slice
+
+| Slice (task) | `crates/qdash/src/views/` | `routes/api/` | `web/templates/components/` | `web/css/` | `web/js/features/` | `locales/{vi,en}/` |
+|---|---|---|---|---|---|---|
+| kit (R1-02) | `kit.rs` | — | `group-head`, `card-state`, `about`, `embed`, `offline` | `cards.css`, `embed.css` | `groups`, `embed`, `offline` (+ `core/live.js`) | `states.ftl` |
+| today (R1-09) | `today.rs` | `today.rs` | `today.html` (+ `today-*.html`) | `today.css` | `today` | `today.ftl` |
+| calendar (R1-10) | `calendar.rs` | `calendar.rs` | `calendar.html` (+ `calendar-*.html`) | `calendar.css` | `calendar` | `calendar.ftl` |
+| rain (R1-11) | `rain.rs` | — | `rain.html` | `rain.css` | `rain` | `rain.ftl` |
+| markets (R1-12) | `markets.rs` | `markets.rs` | `prices`, `price-strip`, `ticker`, `brokers`, `dudinh` | `markets.css` | `prices`, `dudinh` | `markets.ftl` |
+| news (R1-13) | `news.rs` | `news.rs` | `news.html` | `news.css` | `news` | `news.ftl` |
+| door (R1-14) | `door.rs` | `status.rs` | `door.html`, `app-card.html` | `door.css` | `status` | `door.ftl` |
+| chrome (R1-15) | `chrome.rs` | — | `header`, `search`, `controls` | `header.css`, `overlays.css` | `search`, `controls`, `jump`, `mascot`, `idle` | `chrome.ftl` |
+| bookmarks (R1-16) | `bookmarks.rs` | — | `bookmarks.html`, `link-row.html` | `bookmarks.css` | `bookmarks` | `bookmarks.ftl` |
+| footer (R1-17) | `footer.rs` | — | `footer.html`, `404.html` | `footer.css`, `not-found.css` | — | `footer.ftl` |
+
+Shared, coordinator only: `views/mod.rs` (`Inputs`, `Page`, `IndexPage`, `island`, helpers `args`/`Num`/`Text`/`placeholders`/`hm`/`initial`/`worst`/`locale`), `routes/api/mod.rs`, `routes/mod.rs`, `web/templates/{base,index}.html`, `web/css/order.txt` (cards after `sections.css`, before `overlays.css`), `web/js/{main,registry}.js`, `locales/*/main.ftl` (brand, shared words: `soon`, `about-button`, `open-link`, `close`, `amount-vnd`), `crates/qdash/src/state.rs` (`LOCALE_FILES`). Data adapters (R1-03 to R1-08) own `crates/qdash-data/src/sources/<id>.rs` (and `ics.rs` for R1-04); `sources/mod.rs` is shared.
+
+### Interfaces
+
+- **View of a slice**: `pub fn build(inp: &Inputs<'_>, lang: Lang, …) -> <Card>` (today and calendar also take `&Moment`; markets adds `strip()` and `dudinh() -> Option<DuDinhTile>`, the tile's content printed by `dudinh.html` inside the Đu đỉnh tile). `pub fn island(inp, lang) -> Option<serde_json::Value>`: the slice's key in the JSON island (`None` adds nothing). Groups below the first screen carry `group: kit::Group { id, title }`; `index.html` prints the section and `group-head.html`, the card's components print the body. A card not built yet keeps `soon: Some(…)` (the R0 placeholder); its task sets it to `None`.
+- **Sources in a view**: `inp.sources` (`qdash_data::sources::Slots`): `Option<SlotHandle<V>>` per id; read with `slot.snapshot_at(now)` at the render's instant (`inp.now`, Unix seconds), never by waiting for a fetch.
+- **`text` maps** (`?lang=`, convention 2): one function per envelope in the slice's view module, `fn(&kit::Cx<'_>, &V) -> kit::Text` (`Text` = `BTreeMap<&'static str, String>`, key = `data-qd-text`): `today::{almanac_text, weather_text, air_text, holidays_text}`, `markets::{usd_text, gold_text, fuel_text, dudinh_text}`, `news::list_text(cx, &[Item])`. The handlers call them through `Req::sourced(id, part, envelope, value, text)`; `Req::absent(id, part)` answers a source that is not configured (`empty`).
+- **Adapters**: `sources/<id>.rs` exports `ID`, `BUILT` (`false` until the task flips it), `adapter(&Setup) -> impl Source<Value = V> + use<>`, `is_empty`. With `BUILT = false`, `sources::apply` *holds* the slot (`Hub::hold`): the disk copy loads and ages, nothing is fetched, no copy → `pending`. `apply` runs at start and after each accepted reload; an unchanged source (same settings and URL) keeps its job and value, a changed one restarts with its value, a removed one stops (test `reload_restarts_only_changed_sources`).
+- **Parts with their own age**: `Snapshot::part(now, Limits, pick)` (air: `weather::AIR`, 90 min / 6 h from `air.generated_at`; rows: `markets::USD_GOLD` 6 h / 72 h and `markets::FUEL` 8 d / 30 d from each row's `fetched_at`; news lists). `generated_at` of a feed is never a row's `as_of`.
+- **Computed data**: `occasions::{in_year, active}`, `holidays::upcoming(…) -> Vec<Upcoming>`, `calendar::{parse_month, month}` (`qdash-data`, which now depends on `qplat-astro`).
+- **Attribution**: `credit = [{ part?, name, href }]` on a `[sources]` entry (validated: `https` link, known part, no duplicate); a part without its own credit uses the source's. Parts: `weather` → `weather`, `air`; `markets` → `usd`, `gold`, `fuel`; `news` → `domestic`, `world`.
+- **Script**: registry entries of R1 features are marked `stub: true`; `main.js` never starts a stub and now loads a module only when its markup exists. `cargo xtask lint` refuses a stub that has markup, so the task removes the flag in the same PR as its `data-qd="<id>"`. `core/live.js` exports `watch(url, everySeconds, parts, root)` and `apply(node, envelope)` (R1-02 fills them).
+
+### Test data
+
+`QDASH_TEST_SOURCES` (binary feature `test-hooks` only), `;`-separated: `data=<dir>` replaces `data_dir` (its `cache/<id>.json` files load at start), `<id>=<url>` reads a source from that URL (loopback `http://` allowed), `<id>=never` or `*=never` never fetches. `AppState::new(…, check = false)` (Rust page tests) holds every source. `tests/fixtures/seed/fresh/cache/<id>.json` holds one synthetic value per source in the store's format (`{ schema, id, as_of, expires_at?, etag?, saved_at, value }`), fresh at `QDASH_TEST_NOW=2026-12-17T03:12:00Z`; news includes a `</script>` headline and a headline without time. A test that lets an adapter run must copy the seed directory first (a good read overwrites the copy). `tests/fixtures/qdash.toml` has no `[sources]` yet; each card task adds its source there with `*=never` or a mock URL.
+
+### `/api/*` shapes (ARCHITECTURE-D0 § 4.3 as changed by R1-PAYLOADS § 9)
+
+Envelope as in § 4.3, plus `source` only where the config credits one and `text` only with `?lang=vi|en` (an empty map when no value is shown). Times in answers are UTC with `Z`; upstream times with numeric offsets and microseconds are parsed by the adapters.
+
+- `/api/today`: `{ schema, generated_at, date, utc_offset, almanac, weather, air, holidays }`. `almanac.value` is the stored `Almanac` (no `solar_term`; `good_for` / `avoid` may be `null` for a partial `lich-ngay` answer). `weather.value` is `Weather` (`observed_at` may be `null`; `days`, `rain.hourly`, `sun` optional) and `air` is its own envelope. `holidays.value` is `{ upcoming: [{ id, date, days_left, name: { vi, en? }, from }] }`, computed at read time with the config occasions. R1-09 adds the computed blocks `lunar { day, month, leap, year_name, solar_term, from }`, `sun`, `moon` and `season` (moved out of `almanac` and `weather`).
+- `/api/markets`: `{ schema, generated_at, usd, gold, fuel, dudinh }`; each row its own envelope and limits (a `null` row is `empty`); `dudinh.value` adds `age_class` (`h12`, `h24`, `h48`, `h72`, `older`) at read time.
+- `/api/news`: `{ schema, generated_at, domestic, world }`, each `{ items: [{ title, url, source, published_at? }] }`.
+- `/api/calendar/{yyyy-mm}`: `{ schema, month, days: [{ date, lunar_day, lunar_month, leap, term?, holiday? }] }`; 404 outside 1900–2100 or for a bad month. `no-store` while the grid is a stub; R1-10 switches to `public, max-age=3600`.
+
+### Decided here
+
+- No new workspace dependency: the Atom reader (R1-07) and the ICS reader (R1-04) are small hand parsers in `qdash-data`; `cargo deny` stays as it was. `qdash` now uses the workspace `serde` (derive).
+- The example config reads Đu đỉnh in `native` mode (public channel id) and carries the source credits.
+- The rain card sits in the calendar group (`#calendar`) until the coordinator moves it.

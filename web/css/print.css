@@ -22,8 +22,7 @@
   .about,
   .skip,
   .chip,
-  .pop,
-  .soon {
+  .pop {
     display: none !important;
   }
   .hdr {

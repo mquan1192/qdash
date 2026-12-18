@@ -1,0 +1,23 @@
+{#- Glyphs of the Today card, drawn for qdash: weather in colour (64 × 64,
+    tg-<views::today glyph key>; features/today.js swaps the <use> when the
+    sky changes) and three line icons (24 × 24, stroke from css/base.css
+    .ico). Decorative: every use is aria-hidden. -#}
+<svg class="glyphs" aria-hidden="true" focusable="false">
+<defs>
+<path id="tgc" d="M17 50h30a11 11 0 0 0 1.5-21.9A14 14 0 0 0 21.4 25.2 12.5 12.5 0 0 0 17 50z" fill="#f7fbf9" stroke="#9db9ad" stroke-width="1.5"/>
+<path id="tgs" d="M7.4 42.6A12.5 12.5 0 0 0 17 50h30a11 11 0 0 0 10.4-7.4C54.6 45 51 46.2 47 46.2H17a12.4 12.4 0 0 1-9.6-3.6z" fill="#c4d8cf"/>
+<path id="tgm" d="M38 8a16 16 0 1 0 17 21A13 13 0 0 1 38 8z" fill="#efe2b6" stroke="#cdb879" stroke-width="1.2"/>
+</defs>
+<symbol id="tg-sun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="13" fill="#ffc94d"/><circle cx="32" cy="32" r="19" fill="none" stroke="#f2b632" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3.5 6.4"/></symbol>
+<symbol id="tg-moon" viewBox="0 0 64 64"><use href="#tgm" transform="translate(-6 6)"/></symbol>
+<symbol id="tg-cloud" viewBox="0 0 64 64"><use href="#tgc"/><use href="#tgs"/></symbol>
+<symbol id="tg-partly-day" viewBox="0 0 64 64"><circle cx="40" cy="22" r="11" fill="#ffc94d"/><use href="#tgc"/><use href="#tgs"/></symbol>
+<symbol id="tg-partly-night" viewBox="0 0 64 64"><use href="#tgm" transform="translate(4 -2) scale(.8)"/><use href="#tgc"/><use href="#tgs"/></symbol>
+<symbol id="tg-fog" viewBox="0 0 64 64"><use href="#tgc" transform="translate(0 -6)"/><path d="M12 52h40M18 58h30" stroke="#86a397" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="tg-rain" viewBox="0 0 64 64"><use href="#tgc" transform="translate(0 -6)"/><use href="#tgs" transform="translate(0 -6)"/><path d="M22 51l-3 7M32 51l-3 7M42 51l-3 7" stroke="#4f8fb0" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="tg-thunder" viewBox="0 0 64 64"><use href="#tgc" transform="translate(0 -6)"/><use href="#tgs" transform="translate(0 -6)"/><path d="M33 44h-6l-3 10h5l-2 8 9-12h-5l2-6z" fill="#f2b632"/></symbol>
+<symbol id="tg-therm" viewBox="0 0 24 24"><path d="M12 4a2 2 0 0 0-2 2v8.1a3.6 3.6 0 1 0 4 0V6a2 2 0 0 0-2-2zM12 10v6.5"/></symbol>
+<symbol id="tg-drop" viewBox="0 0 24 24"><path d="M12 4s5.5 6 5.5 10a5.5 5.5 0 0 1-11 0C6.5 10 12 4 12 4z"/></symbol>
+<symbol id="tg-wind" viewBox="0 0 24 24"><path d="M3.5 9H14a2.5 2.5 0 1 0-2.5-2.5M3.5 13h15a2.5 2.5 0 1 1-2.5 2.5M3.5 17h7"/></symbol>
+<symbol id="tg-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+</svg>
