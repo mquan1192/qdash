@@ -130,6 +130,27 @@ sh prune-releases.sh --apply "$RELEASES"  # then delete
 If a process may still run an older release than the one `current` names,
 keep it with `--protect vX.Y.Z`.
 
+What the dry run looks like right after a rollback (`current` points at
+v1.10.1 while v1.11.0 and v2.0.0 are installed but not running). Only the
+oldest folder is listed for deletion, so the cleanup is safe to run in this
+state; check that the `keep    … (current)` line names the release you expect
+before you add `--apply`:
+
+```text
+keep    v2.0.0 (newer than current)
+keep    v1.11.0 (newer than current)
+keep    v1.10.1 (current)
+keep    v1.10.0 (rollback 1)
+keep    v1.9.0 (rollback 2)
+would delete v1.8.0
+dry run: kept 5, would delete 1. Nothing was deleted; pass --apply to delete.
+```
+
+The bucket side needs no operator action: CI prunes it after each release and
+never deletes the version `channels/qdash.json` points to. To see its plan by
+hand, run `release/prune-r2.sh --pubkey release/minisign.pub` with the
+storage settings of `release/lib.sh`; without `--apply` it only prints.
+
 ## Cleaning up old versions in the bucket
 
 `prune-r2.sh` runs as the last step of every release. It keeps the 5 highest

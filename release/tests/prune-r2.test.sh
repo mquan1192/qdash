@@ -66,4 +66,17 @@ rm -f "$B/channels/qdash.json" "$B/channels/qdash.json.minisig"
 run prune-r2.sh --apply --pubkey "$PUB"
 check "bucket: no channel refused" '[ $rc -eq 3 ] && [ -d "$B/qdash/v0.3.0" ]'
 
+# 17-19. The channel points to a version older than the newest five (an
+# unfinished rollback): the default --max-delete refuses, and a wider limit
+# still keeps the channel's version, its previous and the one below.
+B2=$TMPROOT/bucket2
+export QDASH_STORE="dir:$B2"
+mkdir "$B2"
+$TEST_SH "$REL/tests/seed-bucket.sh" "$B2" "$PUB" 0.6.0 0.5.0 0.1.0 0.2.0 0.3.0 0.4.0 0.5.0 0.6.0 0.7.0 0.8.0 0.9.0 0.10.0 0.11.0
+run prune-r2.sh --apply --pubkey "$PUB"
+check "old channel: default --max-delete refuses, names the channel version" '[ $rc -eq 3 ] && has "channel: v0.6.0 (previous 0.5.0)" && has "keep    v0.6.0 (channel)" && has "keep    v0.5.0 (below channel, channel previous)" && has "keep    v0.11.0 (newest 5, newer than channel)" && has "delete  v0.4.0" && has "refused, nothing deleted: 4 versions would be deleted (more than --max-delete 3)" && lacks "deleted dir"'
+check "old channel: refusal deleted nothing" '[ -d "$B2/qdash/v0.1.0" ] && [ -d "$B2/qdash/v0.4.0" ] && [ -d "$B2/qdash/v0.5.0" ] && [ -d "$B2/qdash/v0.6.0" ] && [ -d "$B2/qdash/v0.11.0" ]'
+run prune-r2.sh --apply --pubkey "$PUB" --max-delete 4
+check "old channel: wider limit deletes the four below, keeps channel, previous and newer" '[ $rc -eq 0 ] && [ ! -e "$B2/qdash/v0.1.0" ] && [ ! -e "$B2/qdash/v0.4.0" ] && [ -d "$B2/qdash/v0.5.0" ] && [ -d "$B2/qdash/v0.6.0" ] && [ -d "$B2/qdash/v0.7.0" ] && [ -d "$B2/qdash/v0.11.0" ] && [ -f "$B2/channels/qdash.json" ]'
+
 finish

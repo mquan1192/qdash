@@ -108,4 +108,13 @@ check "--current LINK elsewhere" '[ $rc -eq 0 ] && ! exists "$T/g" v1.0.0 && exi
 run prune-releases.sh --help
 check "--help" '[ $rc -eq 0 ] && has "prune-releases.sh [--apply]"'
 
+# 27. Right after a rollback: current sits below two newer folders. Dry run
+# first (plan only), then --apply; the newer folders and the two below the
+# current one stay, only the oldest goes, and the link still resolves.
+mk "$T/h" v1.8.0 v1.9.0 v1.10.0 v1.10.1 v1.11.0 v2.0.0; link "$T/h" releases/v1.10.1
+run prune-releases.sh "$T/h/releases"
+check "after rollback, dry run: plan keeps newer, current and two below" '[ $rc -eq 0 ] && has "keep    v2.0.0 (newer than current)" && has "keep    v1.11.0 (newer than current)" && has "keep    v1.10.1 (current)" && has "keep    v1.10.0 (rollback 1)" && has "keep    v1.9.0 (rollback 2)" && has "would delete v1.8.0" && exists "$T/h" v1.8.0'
+run prune-releases.sh --apply "$T/h/releases"
+check "after rollback, apply: only the oldest goes, link intact" '[ $rc -eq 0 ] && ! exists "$T/h" v1.8.0 && exists "$T/h" v1.9.0 && exists "$T/h" v1.10.0 && exists "$T/h" v1.10.1 && exists "$T/h" v1.11.0 && exists "$T/h" v2.0.0 && [ "$(readlink "$T/h/current")" = releases/v1.10.1 ] && [ -f "$T/h/current/qdash" ]'
+
 finish
