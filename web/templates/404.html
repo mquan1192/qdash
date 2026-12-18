@@ -1,5 +1,6 @@
-{#- The designed 404 page: the same frame and sky, one glass card, a way home.
-    English under /en/, else Vietnamese. Sent with no-store. -#}
+{#- The designed 404 page: the same frame and sky, one glass card, a way home
+    and a link to each group of the home page. English under /en/, else
+    Vietnamese. Sent with no-store. Section links: views/footer.rs. -#}
 {% extends "base.html" %}
 {% block main %}
 <main id="main" class="nf" tabindex="-1">
@@ -14,6 +15,14 @@
 <h1 class="nf__h" id="nf-h">{{ i18n.t(lang, "not-found-title") }}</h1>
 <p class="nf__p">{{ i18n.t(lang, "not-found-text") }}</p>
 <p><a class="btn" href="{{ page.home }}"><svg class="ico" aria-hidden="true"><use href="#g-home"/></svg>{{ i18n.t(lang, "not-found-home") }}</a></p>
+<nav class="nf__nav" aria-labelledby="nf-sec">
+<p class="nf__sec" id="nf-sec">{{ i18n.t(lang, "not-found-sections") }}</p>
+<ul class="nf__list">
+{%- for s in page.footer.sections %}
+<li><a class="nf__a" href="{{ s.href }}"><svg class="ico" aria-hidden="true"><use href="#g-{{ s.glyph }}"/></svg>{{ s.label }}</a></li>
+{%- endfor %}
+</ul>
+</nav>
 </section>
 </div>
 </main>

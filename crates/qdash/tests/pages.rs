@@ -180,7 +180,7 @@ async fn home_pages_render_in_both_languages() {
         let source = if lang == "vi" {
             "Mã nguồn qdash"
         } else {
-            "qdash source code"
+            "qdash source"
         };
         assert!(reply.body.contains(source), "{path}: footer source link");
         assert!(

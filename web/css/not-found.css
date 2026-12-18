@@ -1,5 +1,6 @@
-/* 404: the same sky, one glass card, a way home. The sky is fixed behind the
-   page; the card sits in the middle of the room between the bars. */
+/* 404: the same sky, one glass card, a way home and a link to each group of
+   the home page. The sky is fixed behind the page; the card sits in the
+   middle of the room between the bars. */
 .nf {
   min-height: calc(100dvh - 60px);
 }
@@ -42,7 +43,47 @@
   margin: 6px 0 20px;
   color: var(--glass-muted);
 }
+.nf__nav {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--glass-press);
+}
+.nf__sec {
+  font-size: 13.5px;
+  color: var(--glass-muted);
+}
+.nf__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nf__a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--glass-accent);
+  font-weight: 500;
+}
+.nf__a .ico {
+  width: 17px;
+  height: 17px;
+}
+@media (hover: hover) {
+  .nf__a:hover {
+    background: var(--glass-press);
+  }
+}
 @media (min-width: 760px) {
+  .nf__a {
+    min-height: 36px;
+  }
   .hero--nf {
     padding: calc(var(--hdr-h) + 40px) 16px 40px;
   }
@@ -50,6 +91,7 @@
     font-size: 68px;
   }
   .nf__card {
+    width: min(600px, 100%);
     padding: 28px 32px 26px;
   }
 }

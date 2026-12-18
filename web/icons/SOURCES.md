@@ -17,6 +17,10 @@ Copied from the mockup kit (`docs/mockups/shared/icons/SOURCES.md`, `docs/mockup
 
 Bookmark logos (`web/icons/bookmarks/`, R1-16) are trademarks of the sites they link to; qdash shows each only on a link to that site, to identify it, and claims no right in them. No permissively licensed logo was found for VPBS, VCBS or VPS (not in homarr-labs/dashboard-icons or simple-icons on 2026-12-18): their links keep the stand-in badges above until the owner supplies files whose use is allowed.
 
+`web/icons/beer.svg` (the donate box's glyph when the beer picture fails) is drawn for qdash (R1-17), Apache-2.0.
+
+`web/static/favicon.ico` (16, 32 and 48 px, transparent, from `qn-mark-light.svg`) and `web/static/apple-touch-icon.png` (180 px, `qn-mark-dark.svg` at 132 px on `#0f1a16`) are generated once from the owner's QN marks above (R1-17): the marks are rendered at 512 px by the Chromium build that `tests/browser`'s pinned `@playwright/test` installs (`node render.mjs <repo> <out>`: an `<img>` of the SVG, screenshot with a transparent background), then packed with Pillow (`python3 -I pack.py <out> web/static "#0f1a16" qn-mark-dark`: ICO with `sizes=[16, 32, 48]`, the touch icon resized with Lanczos). Neither tool is a runtime dependency; the two scripts are in the R1-17 report. `web/static/manifest.webmanifest` is written by hand.
+
 `web/art/mascot-ngo.svg` and `mascot-mui.svg` are drawn for qdash (docs/mockups/h1v2/art), Apache-2.0.
 
 To re-check a third-party file: download the upstream file named above from `https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/` and compare `sha256sum` (the two modified files differ by design).
