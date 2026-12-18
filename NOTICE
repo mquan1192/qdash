@@ -8,3 +8,5 @@ independent implementation.
 
 Third-party material, if added, is listed below with its licence.
 - Service icons may be loaded from homarr-labs/dashboard-icons (Apache-2.0).
+- Be Vietnam Pro (web/fonts/): Copyright 2021 The Be Vietnam Pro Project Authors, SIL Open Font
+  License 1.1 (web/fonts/OFL.txt). Modified: subset, weight axis limited to 400–700, tabular figures added.

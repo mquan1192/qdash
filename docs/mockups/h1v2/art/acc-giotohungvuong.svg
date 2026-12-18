@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-giotohungvuong" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="none" stroke="var(--acc-red, #D8433A)" stroke-width="2.4" d="M42 79q18 9 36 0"/>
+<circle fill="var(--acc-bronze, #C8913F)" cx="60" cy="92" r="10"/>
+<circle fill="none" stroke="var(--acc-bronze-2, #8A5A22)" stroke-width="1.2" cx="60" cy="92" r="6.6"/>
+<path fill="var(--acc-gold, #F2C14E)" stroke="none" d="M60 86.4l1.4 3.6l3.8.2l-3 2.4l1 3.7l-3.2-2.1l-3.2 2.1l1-3.7l-3-2.4l3.8-.2z"/>
+</g>
+</svg>

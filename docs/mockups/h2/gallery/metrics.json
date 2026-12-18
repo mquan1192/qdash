@@ -1,0 +1,519 @@
+{
+  "dir": "h2",
+  "generated": "2026-12-17T21:26:49.206Z",
+  "note": "entrance=0, lang=vi; transferred = compressed bytes on the wire (brotli)",
+  "results": {
+    "390-light": {
+      "consoleErrors": {
+        "count": 0,
+        "messages": []
+      },
+      "overflow": {
+        "horizontal": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "animations": {
+        "total": 0,
+        "running": 0,
+        "infinite": 0,
+        "items": []
+      },
+      "backdropFilterInViewport": {
+        "count": 1,
+        "elements": [
+          "nav#secbar > span.glass__lens"
+        ]
+      },
+      "documentHeight": 5326,
+      "checks": {
+        "tabularDigits": {
+          "w1111": 106.4,
+          "w0000": 106.4,
+          "pass": true
+        },
+        "collapse": {
+          "toggle": "apps-body",
+          "before": 5326,
+          "after": 4991,
+          "groupBefore": 394,
+          "groupAfter": 59,
+          "pass": true
+        },
+        "touchTargets": {
+          "total": 82,
+          "under44": 0,
+          "examples": []
+        }
+      },
+      "transferredBytes": {
+        "html": 1765,
+        "css": 15581,
+        "js": 30011,
+        "font": 26785,
+        "image": 41128,
+        "other": 648,
+        "total": 115918,
+        "requests": 28
+      },
+      "decodedBytes": {
+        "html": 4067,
+        "css": 60993,
+        "js": 90406,
+        "font": 26608,
+        "image": 166032,
+        "other": 929,
+        "total": 349035
+      },
+      "demoCalls": [
+        {
+          "call": "entrance()",
+          "ms": 554
+        },
+        {
+          "call": "press()",
+          "ms": 547
+        },
+        {
+          "call": "setTheme(\"dark\")",
+          "ms": 315
+        },
+        {
+          "call": "setTheme(\"light\")",
+          "ms": 314
+        },
+        {
+          "call": "tick()",
+          "ms": 1031
+        },
+        {
+          "call": "tick()",
+          "ms": 1031
+        },
+        {
+          "call": "palette(true)",
+          "ms": 248
+        },
+        {
+          "call": "palette(false)",
+          "ms": 249
+        },
+        {
+          "call": "setState(\"loading\")",
+          "ms": 331
+        },
+        {
+          "call": "setState(\"ok\")",
+          "ms": 331
+        },
+        {
+          "call": "effects(false)",
+          "ms": 31
+        },
+        {
+          "call": "effects(true)",
+          "ms": 31
+        },
+        {
+          "call": "idle(true)",
+          "ms": 613
+        },
+        {
+          "call": "idle(false)",
+          "ms": 215
+        }
+      ]
+    },
+    "390-dark": {
+      "consoleErrors": {
+        "count": 0,
+        "messages": []
+      },
+      "overflow": {
+        "horizontal": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "animations": {
+        "total": 0,
+        "running": 0,
+        "infinite": 0,
+        "items": []
+      },
+      "backdropFilterInViewport": {
+        "count": 1,
+        "elements": [
+          "nav#secbar > span.glass__lens"
+        ]
+      },
+      "documentHeight": 5326,
+      "checks": {
+        "tabularDigits": {
+          "w1111": 106.4,
+          "w0000": 106.4,
+          "pass": true
+        },
+        "collapse": {
+          "toggle": "apps-body",
+          "before": 5326,
+          "after": 4991,
+          "groupBefore": 394,
+          "groupAfter": 59,
+          "pass": true
+        },
+        "touchTargets": {
+          "total": 82,
+          "under44": 0,
+          "examples": []
+        }
+      },
+      "transferredBytes": {
+        "html": 1765,
+        "css": 15581,
+        "js": 30011,
+        "font": 26785,
+        "image": 41128,
+        "other": 648,
+        "total": 115918,
+        "requests": 28
+      },
+      "decodedBytes": {
+        "html": 4067,
+        "css": 60993,
+        "js": 90406,
+        "font": 26608,
+        "image": 166032,
+        "other": 929,
+        "total": 349035
+      },
+      "demoCalls": [
+        {
+          "call": "entrance()",
+          "ms": 555
+        },
+        {
+          "call": "press()",
+          "ms": 546
+        },
+        {
+          "call": "setTheme(\"light\")",
+          "ms": 330
+        },
+        {
+          "call": "setTheme(\"dark\")",
+          "ms": 315
+        },
+        {
+          "call": "tick()",
+          "ms": 1014
+        },
+        {
+          "call": "tick()",
+          "ms": 1031
+        },
+        {
+          "call": "palette(true)",
+          "ms": 248
+        },
+        {
+          "call": "palette(false)",
+          "ms": 248
+        },
+        {
+          "call": "setState(\"loading\")",
+          "ms": 331
+        },
+        {
+          "call": "setState(\"ok\")",
+          "ms": 331
+        },
+        {
+          "call": "effects(false)",
+          "ms": 31
+        },
+        {
+          "call": "effects(true)",
+          "ms": 31
+        },
+        {
+          "call": "idle(true)",
+          "ms": 615
+        },
+        {
+          "call": "idle(false)",
+          "ms": 215
+        }
+      ]
+    },
+    "1440-light": {
+      "consoleErrors": {
+        "count": 0,
+        "messages": []
+      },
+      "overflow": {
+        "horizontal": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      },
+      "animations": {
+        "total": 0,
+        "running": 0,
+        "infinite": 0,
+        "items": []
+      },
+      "backdropFilterInViewport": {
+        "count": 0,
+        "elements": []
+      },
+      "documentHeight": 2824,
+      "checks": {
+        "tabularDigits": {
+          "w1111": 137.9,
+          "w0000": 137.9,
+          "pass": true
+        },
+        "collapse": {
+          "toggle": "apps-body",
+          "before": 2824,
+          "after": 2824,
+          "groupBefore": 577,
+          "groupAfter": 73,
+          "pass": true
+        },
+        "touchTargets": {
+          "total": 84,
+          "under44": 49,
+          "examples": [
+            "a 22x22 \"QHome\"",
+            "a 97x36 \"Tổng quan\"",
+            "a 90x36 \"Ứng dụng\"",
+            "a 96x36 \"Thị trường\"",
+            "a 43x36 \"Tin\"",
+            "a 35x36 \"AI\"",
+            "button 230x36 \"Tìm kiếm · Ctrl K\"",
+            "a 221x36 \"Dịch vụ: 9/9 đang chạy. \"",
+            "button 44x36 \"English\"",
+            "button 36x36 \"Điều khiển nhanh\"",
+            "button 32x32 \"Giới thiệu Hôm nay\"",
+            "summary 115x32 \"Chi tiết ngày\"",
+            "button 117x26 \"Ứng dụng\"",
+            "a 62x22 \"Dịch vụ: 9/9 đang chạy. \"",
+            "button 32x32 \"Giới thiệu Ứng dụng\""
+          ]
+        }
+      },
+      "transferredBytes": {
+        "html": 1765,
+        "css": 15581,
+        "js": 30011,
+        "font": 26785,
+        "image": 41128,
+        "other": 648,
+        "total": 115918,
+        "requests": 28
+      },
+      "decodedBytes": {
+        "html": 4067,
+        "css": 60993,
+        "js": 90406,
+        "font": 26608,
+        "image": 166032,
+        "other": 929,
+        "total": 349035
+      },
+      "demoCalls": [
+        {
+          "call": "entrance()",
+          "ms": 556
+        },
+        {
+          "call": "press()",
+          "ms": 547
+        },
+        {
+          "call": "setTheme(\"dark\")",
+          "ms": 345
+        },
+        {
+          "call": "setTheme(\"light\")",
+          "ms": 343
+        },
+        {
+          "call": "tick()",
+          "ms": 1050
+        },
+        {
+          "call": "tick()",
+          "ms": 1031
+        },
+        {
+          "call": "palette(true)",
+          "ms": 255
+        },
+        {
+          "call": "palette(false)",
+          "ms": 243
+        },
+        {
+          "call": "setState(\"loading\")",
+          "ms": 330
+        },
+        {
+          "call": "setState(\"ok\")",
+          "ms": 331
+        },
+        {
+          "call": "effects(false)",
+          "ms": 31
+        },
+        {
+          "call": "effects(true)",
+          "ms": 31
+        },
+        {
+          "call": "idle(true)",
+          "ms": 615
+        },
+        {
+          "call": "idle(false)",
+          "ms": 215
+        }
+      ]
+    },
+    "1440-dark": {
+      "consoleErrors": {
+        "count": 0,
+        "messages": []
+      },
+      "overflow": {
+        "horizontal": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      },
+      "animations": {
+        "total": 0,
+        "running": 0,
+        "infinite": 0,
+        "items": []
+      },
+      "backdropFilterInViewport": {
+        "count": 0,
+        "elements": []
+      },
+      "documentHeight": 2824,
+      "checks": {
+        "tabularDigits": {
+          "w1111": 137.9,
+          "w0000": 137.9,
+          "pass": true
+        },
+        "collapse": {
+          "toggle": "apps-body",
+          "before": 2824,
+          "after": 2824,
+          "groupBefore": 577,
+          "groupAfter": 73,
+          "pass": true
+        },
+        "touchTargets": {
+          "total": 84,
+          "under44": 49,
+          "examples": [
+            "a 22x22 \"QHome\"",
+            "a 97x36 \"Tổng quan\"",
+            "a 90x36 \"Ứng dụng\"",
+            "a 96x36 \"Thị trường\"",
+            "a 43x36 \"Tin\"",
+            "a 35x36 \"AI\"",
+            "button 230x36 \"Tìm kiếm · Ctrl K\"",
+            "a 221x36 \"Dịch vụ: 9/9 đang chạy. \"",
+            "button 44x36 \"English\"",
+            "button 36x36 \"Điều khiển nhanh\"",
+            "button 32x32 \"Giới thiệu Hôm nay\"",
+            "summary 115x32 \"Chi tiết ngày\"",
+            "button 117x26 \"Ứng dụng\"",
+            "a 62x22 \"Dịch vụ: 9/9 đang chạy. \"",
+            "button 32x32 \"Giới thiệu Ứng dụng\""
+          ]
+        }
+      },
+      "transferredBytes": {
+        "html": 1765,
+        "css": 15581,
+        "js": 30011,
+        "font": 26785,
+        "image": 41128,
+        "other": 648,
+        "total": 115918,
+        "requests": 28
+      },
+      "decodedBytes": {
+        "html": 4067,
+        "css": 60993,
+        "js": 90406,
+        "font": 26608,
+        "image": 166032,
+        "other": 929,
+        "total": 349035
+      },
+      "demoCalls": [
+        {
+          "call": "entrance()",
+          "ms": 551
+        },
+        {
+          "call": "press()",
+          "ms": 545
+        },
+        {
+          "call": "setTheme(\"light\")",
+          "ms": 334
+        },
+        {
+          "call": "setTheme(\"dark\")",
+          "ms": 361
+        },
+        {
+          "call": "tick()",
+          "ms": 1048
+        },
+        {
+          "call": "tick()",
+          "ms": 1032
+        },
+        {
+          "call": "palette(true)",
+          "ms": 258
+        },
+        {
+          "call": "palette(false)",
+          "ms": 244
+        },
+        {
+          "call": "setState(\"loading\")",
+          "ms": 326
+        },
+        {
+          "call": "setState(\"ok\")",
+          "ms": 332
+        },
+        {
+          "call": "effects(false)",
+          "ms": 31
+        },
+        {
+          "call": "effects(true)",
+          "ms": 32
+        },
+        {
+          "call": "idle(true)",
+          "ms": 615
+        },
+        {
+          "call": "idle(false)",
+          "ms": 215
+        }
+      ]
+    }
+  }
+}

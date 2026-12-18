@@ -1,0 +1,716 @@
+//! Pass 2: checks over the parsed model that serde cannot express. Every
+//! problem is collected in one run, each pointing into the file through the
+//! `Spanned` fields (RQ-02 decision 3).
+
+use std::collections::HashMap;
+use std::net::{IpAddr, SocketAddr};
+use std::ops::Range;
+
+use toml::Spanned;
+
+use crate::model::{App, Calendar, Config, Health, Mode, MonthDay, Occasion, Text};
+use crate::{Location, Problem, Severity};
+
+/// Paths qdash answers itself (ARCHITECTURE-D0 § 3.1), by first segment.
+const OWN_ROUTES: &[&str] = &[
+    "en",
+    "api",
+    "assets",
+    "healthz",
+    "version",
+    "sw.js",
+    "favicon.ico",
+    "apple-touch-icon.png",
+    "manifest.webmanifest",
+    "og.png",
+    "robots.txt",
+];
+
+/// Collects problems and turns byte ranges into file positions.
+pub(crate) struct Report<'a> {
+    source: &'a str,
+    file: &'a str,
+    problems: Vec<(usize, Problem)>,
+}
+
+impl<'a> Report<'a> {
+    pub(crate) fn new(source: &'a str, file: &'a str) -> Self {
+        Self {
+            source,
+            file,
+            problems: Vec::new(),
+        }
+    }
+
+    pub(crate) fn push(
+        &mut self,
+        severity: Severity,
+        span: Option<Range<usize>>,
+        message: impl Into<String>,
+        help: Option<String>,
+    ) {
+        // Defaults carry the empty span 0..0: they have no place in the file.
+        let span = span.filter(|s| !(s.start == 0 && s.end == 0));
+        let order = span.as_ref().map_or(0, |s| s.start);
+        let location = span.map(|s| self.locate(s));
+        self.problems.push((
+            order,
+            Problem::located(severity, message.into(), location, help),
+        ));
+    }
+
+    fn error(&mut self, span: Range<usize>, message: impl Into<String>, help: Option<&str>) {
+        self.push(
+            Severity::Error,
+            Some(span),
+            message,
+            help.map(str::to_owned),
+        );
+    }
+
+    fn locate(&self, span: Range<usize>) -> Location {
+        let src = self.source;
+        let start = floor_char_boundary(src, span.start.min(src.len()));
+        let end = floor_char_boundary(src, span.end.min(src.len())).max(start);
+        let line_start = src[..start].rfind('\n').map_or(0, |i| i + 1);
+        let line_end = src[start..].find('\n').map_or(src.len(), |i| start + i);
+        let source_line = src[line_start..line_end].trim_end_matches('\r').to_owned();
+        let column = src[line_start..start].chars().count() + 1;
+        let width = src[start..end.min(line_end)]
+            .trim_end_matches('\r')
+            .chars()
+            .count()
+            .max(1);
+        Location {
+            file: self.file.to_owned(),
+            line: src[..start].matches('\n').count() + 1,
+            column,
+            source_line,
+            width,
+        }
+    }
+
+    /// Problems in file order (problems without a position first).
+    pub(crate) fn finish(mut self) -> Vec<Problem> {
+        self.problems.sort_by_key(|(order, _)| *order);
+        self.problems.into_iter().map(|(_, p)| p).collect()
+    }
+}
+
+fn floor_char_boundary(s: &str, mut i: usize) -> usize {
+    while !s.is_char_boundary(i) {
+        i -= 1;
+    }
+    i
+}
+
+/// Runs every pass-2 check.
+pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
+    let mut ids = Ids::default();
+
+    if cfg.listen.get_ref().parse::<SocketAddr>().is_err() {
+        r.error(
+            cfg.listen.span(),
+            format!(
+                "`listen` is not an address and port: {:?}",
+                cfg.listen.get_ref()
+            ),
+            Some("write an IP address and a port, like \"127.0.0.1:8080\""),
+        );
+    }
+    check_public_origin(cfg, r);
+    if parse_utc_offset(cfg.utc_offset.get_ref()).is_none() {
+        r.error(
+            cfg.utc_offset.span(),
+            format!(
+                "`utc_offset` is not a UTC offset: {:?}",
+                cfg.utc_offset.get_ref()
+            ),
+            Some("write a sign, hours and minutes, like \"+07:00\""),
+        );
+    }
+    for proxy in &cfg.trusted_proxies {
+        if proxy.get_ref().parse::<IpAddr>().is_err() {
+            r.error(
+                proxy.span(),
+                format!("trusted proxy {:?} is not an IP address", proxy.get_ref()),
+                Some("write one address per entry, like \"127.0.0.1\""),
+            );
+        }
+    }
+    check_reserved_prefixes(cfg, r);
+
+    check_text(r, "place.name", &cfg.place.name);
+    let lat = *cfg.place.lat.get_ref();
+    if !(-90.0..=90.0).contains(&lat) {
+        r.error(
+            cfg.place.lat.span(),
+            format!("`place.lat` {lat} is outside -90..90"),
+            None,
+        );
+    }
+    let lon = *cfg.place.lon.get_ref();
+    if !(-180.0..=180.0).contains(&lon) {
+        r.error(
+            cfg.place.lon.span(),
+            format!("`place.lon` {lon} is outside -180..180"),
+            None,
+        );
+    }
+
+    check_health(r, "[health]", &cfg.health);
+
+    if let Some(repo) = &cfg.site.repo {
+        check_https(r, "`site.repo`", repo);
+    }
+    for engine in &cfg.site.search {
+        ids.claim(r, &engine.id);
+        let what = format!("search engine `{}`", engine.id.get_ref());
+        check_text(r, &format!("{what}: `name`"), &engine.name);
+        check_https(r, &format!("{what}: `action`"), &engine.action);
+    }
+    if let Some(donate) = &cfg.site.donate {
+        check_https(r, "`site.donate.qr`", &donate.qr);
+        if let Some(beer) = &donate.beer {
+            check_https(r, "`site.donate.beer`", beer);
+        }
+    }
+
+    for (id, source) in cfg.sources.iter() {
+        let what = format!("source `{id}`");
+        let allowed: &[Mode] = match id {
+            "almanac" => &[Mode::Native],
+            "dudinh" => &[Mode::Native, Mode::Feed],
+            _ => &[Mode::Feed],
+        };
+        if !allowed.contains(source.mode.get_ref()) {
+            let mode = mode_name(*source.mode.get_ref());
+            let help = format!(
+                "this build reads `{id}` only with mode = \"{}\"",
+                mode_name(allowed[0])
+            );
+            r.push(
+                Severity::Error,
+                Some(source.mode.span()),
+                format!("{what}: mode \"{mode}\" is not available for this source"),
+                Some(help),
+            );
+        }
+        check_https(r, &format!("{what}: `url`"), &source.url);
+        if let Some(refresh) = &source.refresh_s {
+            check_positive(r, &format!("{what}: `refresh_s`"), refresh);
+        }
+        if let (Some(stale), Some(expire)) = (&source.stale_after_s, &source.expire_after_s)
+            && stale.get_ref() >= expire.get_ref()
+        {
+            r.error(
+                stale.span(),
+                format!(
+                    "{what}: `stale_after_s` ({}) must be shorter than `expire_after_s` ({})",
+                    stale.get_ref(),
+                    expire.get_ref()
+                ),
+                None,
+            );
+        }
+    }
+
+    for app in &cfg.apps {
+        ids.claim(r, &app.id);
+        check_app(r, &cfg.health, app);
+    }
+
+    for group in &cfg.bookmarks {
+        ids.claim(r, &group.id);
+        let what = format!("bookmark category `{}`", group.id.get_ref());
+        check_text(r, &format!("{what}: `title`"), &group.title);
+        if group.links.is_empty() {
+            r.push(
+                Severity::Warning,
+                Some(group.id.span()),
+                format!("{what} has no links and is not shown"),
+                Some("add [[bookmarks.links]] entries below it, or remove it".to_owned()),
+            );
+        }
+        for link in &group.links {
+            ids.claim(r, &link.id);
+            let what = format!("link `{}`", link.id.get_ref());
+            check_text(r, &format!("{what}: `name`"), &link.name);
+            check_https(r, &format!("{what}: `href`"), &link.href);
+            if let Some(icon) = &link.icon {
+                check_icon(r, &what, icon);
+            }
+            if let Some(about) = &link.about {
+                check_text(r, &format!("{what}: `about`"), about);
+            }
+        }
+    }
+
+    if let Some(dd) = &cfg.dudinh {
+        check_text(r, "[dudinh]: `name`", &dd.name);
+        check_https(r, "[dudinh]: `href`", &dd.href);
+        if let Some(icon) = &dd.icon {
+            check_icon(r, "[dudinh]", icon);
+        }
+        if let Some(about) = &dd.about {
+            check_text(r, "[dudinh]: `about`", about);
+        }
+    }
+
+    let own_origin = https_origin(cfg.public_origin.get_ref());
+    for embed in &cfg.embeds {
+        ids.claim(r, &embed.id);
+        let what = format!("embed `{}`", embed.id.get_ref());
+        check_text(r, &format!("{what}: `title`"), &embed.title);
+        check_https(r, &format!("{what}: `src`"), &embed.src);
+        check_https(r, &format!("{what}: `href`"), &embed.href);
+        if let Some(about) = &embed.about {
+            check_text(r, &format!("{what}: `about`"), about);
+        }
+        if own_origin.is_some() && https_origin(embed.src.get_ref()) == own_origin {
+            r.error(
+                embed.src.span(),
+                format!("{what}: a frame may not have the page's own origin"),
+                Some(
+                    "the sandbox allows scripts and same-origin access, so a frame from \
+                     `public_origin` could act as the page; serve it from another host",
+                ),
+            );
+        }
+    }
+
+    for occasion in &cfg.occasions {
+        ids.claim(r, &occasion.id);
+        check_occasion(r, occasion);
+    }
+}
+
+fn mode_name(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Native => "native",
+        Mode::Feed => "feed",
+    }
+}
+
+/// Every id in one namespace: they become DOM ids, `/api/status` keys and
+/// storage keys.
+#[derive(Default)]
+struct Ids {
+    seen: HashMap<String, usize>,
+}
+
+impl Ids {
+    fn claim(&mut self, r: &mut Report<'_>, id: &Spanned<String>) {
+        let text = id.get_ref();
+        let valid = !text.is_empty()
+            && text.len() <= 40
+            && text.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && text
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        if !valid {
+            r.error(
+                id.span(),
+                format!("id {text:?} is not a valid id"),
+                Some("use 1 to 40 lower-case letters, digits and dashes, like \"rain-map\""),
+            );
+            return;
+        }
+        if let Some(&first) = self.seen.get(text) {
+            let line = r.locate(first..first + 1).line;
+            r.push(
+                Severity::Error,
+                Some(id.span()),
+                format!("duplicate id `{text}`"),
+                Some(format!(
+                    "first used on line {line}; ids must be unique in the whole file"
+                )),
+            );
+        } else {
+            self.seen.insert(text.clone(), id.span().start);
+        }
+    }
+}
+
+fn check_public_origin(cfg: &Config, r: &mut Report<'_>) {
+    let value = cfg.public_origin.get_ref();
+    if https_origin(value) != Some(value.as_str()) {
+        r.error(
+            cfg.public_origin.span(),
+            format!("`public_origin` must be an https:// origin without a path: {value:?}"),
+            Some("write only the scheme and the host, like \"https://qhome.cloud\""),
+        );
+    }
+}
+
+fn check_reserved_prefixes(cfg: &Config, r: &mut Report<'_>) {
+    let mut seen: Vec<&str> = Vec::new();
+    for prefix in &cfg.reserved_prefixes {
+        let p = prefix.get_ref().as_str();
+        let rest = p.strip_prefix('/').unwrap_or("");
+        let valid = !rest.is_empty()
+            && !rest.ends_with('/')
+            && rest.split('/').all(|seg| {
+                !seg.is_empty()
+                    && seg
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-._~".contains(c))
+            });
+        if !p.starts_with('/') || !valid {
+            r.error(
+                prefix.span(),
+                format!("reserved prefix {p:?} is not a path prefix"),
+                Some("start with a slash and end without one, like \"/khk\""),
+            );
+            continue;
+        }
+        let first = rest.split('/').next().unwrap_or("");
+        if OWN_ROUTES.contains(&first) {
+            r.error(
+                prefix.span(),
+                format!("reserved prefix {p:?} covers qdash's own route `/{first}`"),
+                Some("a reserved prefix may only name another app's path"),
+            );
+        }
+        if seen.contains(&p) {
+            r.error(
+                prefix.span(),
+                format!("reserved prefix {p:?} is listed twice"),
+                None,
+            );
+        }
+        seen.push(p);
+    }
+}
+
+fn check_health(r: &mut Report<'_>, what: &str, h: &Health) {
+    check_positive(r, &format!("{what}: `interval_s`"), &h.interval_s);
+    check_positive(r, &format!("{what}: `timeout_ms`"), &h.timeout_ms);
+    check_timing(
+        r,
+        what,
+        (*h.interval_s.get_ref(), None),
+        (*h.timeout_ms.get_ref(), h.timeout_ms.span()),
+        (*h.slow_ms.get_ref(), h.slow_ms.span()),
+    );
+}
+
+/// `timeout < interval` and `slow < timeout` (slow 0 = off). `interval` has a
+/// span only when the value under check set it.
+fn check_timing(
+    r: &mut Report<'_>,
+    what: &str,
+    interval: (u32, Option<Range<usize>>),
+    timeout: (u32, Range<usize>),
+    slow: (u32, Range<usize>),
+) {
+    let interval_ms = u64::from(interval.0) * 1000;
+    if interval.0 > 0 && u64::from(timeout.0) >= interval_ms {
+        let span = interval
+            .1
+            .filter(|_| timeout.1 == (0..0))
+            .unwrap_or(timeout.1);
+        r.error(
+            span,
+            format!(
+                "{what}: health timeout ({} ms) must be shorter than the interval ({} s)",
+                timeout.0, interval.0
+            ),
+            Some("a check must end before the next one starts; the defaults are 5000 ms and 60 s"),
+        );
+    }
+    if slow.0 > 0 && slow.0 >= timeout.0 {
+        r.error(
+            slow.1,
+            format!(
+                "{what}: `slow_ms` ({}) must be shorter than the timeout ({} ms)",
+                slow.0, timeout.0
+            ),
+            Some("set `slow_ms = 0` to turn \"slow\" off"),
+        );
+    }
+}
+
+fn check_positive(r: &mut Report<'_>, what: &str, value: &Spanned<u32>) {
+    if *value.get_ref() == 0 {
+        r.error(value.span(), format!("{what} must be greater than 0"), None);
+    }
+}
+
+fn check_app(r: &mut Report<'_>, defaults: &Health, app: &App) {
+    let what = format!("app `{}`", app.id.get_ref());
+    check_text(r, &format!("{what}: `name`"), &app.name);
+    check_text(r, &format!("{what}: `subtitle`"), &app.subtitle);
+    if let Some(about) = &app.about {
+        check_text(r, &format!("{what}: `about`"), about);
+    }
+    check_https(r, &format!("{what}: `href`"), &app.href);
+    check_icon(r, &what, &app.icon);
+    let Some(check) = &app.check else {
+        return;
+    };
+    if let Some(url) = &check.url {
+        check_https(r, &format!("{what}: `check.url`"), url);
+    }
+    if let Some(expect) = &check.expect {
+        if expect.get_ref().is_empty() {
+            r.error(
+                expect.span(),
+                format!("{what}: `check.expect` is empty"),
+                Some("list the status codes that mean \"up\", like [200]"),
+            );
+        }
+        for code in expect.get_ref() {
+            if !(100..=599).contains(code) {
+                r.error(
+                    expect.span(),
+                    format!("{what}: `check.expect` has {code}, which is not an HTTP status"),
+                    None,
+                );
+            }
+        }
+    }
+    for value in [&check.interval_s, &check.timeout_ms].into_iter().flatten() {
+        check_positive(r, &format!("{what}: check"), value);
+    }
+    let interval = check
+        .interval_s
+        .as_ref()
+        .map_or((*defaults.interval_s.get_ref(), None), |v| {
+            (*v.get_ref(), Some(v.span()))
+        });
+    let timeout = check.timeout_ms.as_ref().unwrap_or(&defaults.timeout_ms);
+    let slow = check.slow_ms.as_ref().unwrap_or(&defaults.slow_ms);
+    // Only report what this app changed; the defaults are checked once.
+    if check.interval_s.is_some() || check.timeout_ms.is_some() || check.slow_ms.is_some() {
+        check_timing(
+            r,
+            &what,
+            interval,
+            (*timeout.get_ref(), timeout.span()),
+            (*slow.get_ref(), slow.span()),
+        );
+    }
+}
+
+fn check_icon(r: &mut Report<'_>, what: &str, icon: &Spanned<String>) {
+    let name = icon.get_ref();
+    if name.contains("://") {
+        check_https(r, &format!("{what}: `icon`"), icon);
+        return;
+    }
+    // shortcut: names are checked for shape only. Check them against the icons
+    // embedded in the binary once web/icons/ exists (R0-07, R0-09).
+    let valid = !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !valid {
+        r.error(
+            icon.span(),
+            format!("{what}: icon {name:?} is neither an icon name nor an https:// URL"),
+            Some("name an embedded icon, like \"vaultwarden\", or give a full https:// URL"),
+        );
+    }
+}
+
+fn check_occasion(r: &mut Report<'_>, o: &Occasion) {
+    let what = format!("occasion `{}`", o.id.get_ref());
+    check_text(r, &format!("{what}: `name`"), &o.name);
+    let (calendar, day) = match (&o.solar, &o.lunar) {
+        (Some(d), None) => (Calendar::Solar, d),
+        (None, Some(d)) => (Calendar::Lunar, d),
+        (Some(_), Some(l)) => {
+            r.error(
+                l.span(),
+                format!("{what}: give `solar` or `lunar`, not both"),
+                None,
+            );
+            return;
+        }
+        (None, None) => {
+            r.error(
+                o.id.span(),
+                format!("{what}: no date"),
+                Some("add `solar = \"MM-DD\"` or `lunar = \"MM-DD\"`"),
+            );
+            return;
+        }
+    };
+    for (key, value) in [
+        ("date", Some(day)),
+        ("from", o.from.as_ref()),
+        ("to", o.to.as_ref()),
+    ] {
+        let Some(value) = value else { continue };
+        if !valid_month_day(calendar, value.get_ref()) {
+            let (cal, help) = match calendar {
+                Calendar::Solar => ("solar", "write month and day, like \"12-25\""),
+                Calendar::Lunar => (
+                    "lunar",
+                    "write lunar month and day, like \"01-01\"; a lunar month has at most 30 days",
+                ),
+            };
+            r.error(
+                value.span(),
+                format!("{what}: {:?} is not a {cal} {key}", value.get_ref()),
+                Some(help),
+            );
+        }
+    }
+}
+
+fn valid_month_day(calendar: Calendar, s: &str) -> bool {
+    let Some(MonthDay { month, day }) = MonthDay::parse(s) else {
+        return false;
+    };
+    let max = match (calendar, month) {
+        (_, 0) | (_, 13..) => return false,
+        (Calendar::Lunar, _) => 30,
+        (Calendar::Solar, 2) => 29,
+        (Calendar::Solar, 4 | 6 | 9 | 11) => 30,
+        (Calendar::Solar, _) => 31,
+    };
+    (1..=max).contains(&day)
+}
+
+/// Vietnamese text must be present; a missing English text is a warning.
+fn check_text(r: &mut Report<'_>, what: &str, text: &Spanned<Text>) {
+    let t = text.get_ref();
+    if t.vi().trim().is_empty() {
+        r.error(
+            text.span(),
+            format!("{what}: the `vi` text is empty"),
+            Some("Vietnamese is the reference language; every text needs it"),
+        );
+    }
+    match t.en() {
+        None => r.push(
+            Severity::Warning,
+            Some(text.span()),
+            format!("{what}: no `en` text; the English page shows the Vietnamese one"),
+            Some("add en = \"...\" to the table".to_owned()),
+        ),
+        Some(en) if en.trim().is_empty() => r.error(
+            text.span(),
+            format!("{what}: the `en` text is empty"),
+            Some("write the English text, or remove `en` to fall back to Vietnamese"),
+        ),
+        Some(_) => {}
+    }
+}
+
+fn check_https(r: &mut Report<'_>, what: &str, url: &Spanned<String>) {
+    let value = url.get_ref();
+    if https_origin(value).is_some() {
+        return;
+    }
+    let message = if value.starts_with("http://") {
+        format!("{what} must use https://, not http://")
+    } else {
+        format!("{what} is not an https:// URL: {value:?}")
+    };
+    r.error(
+        url.span(),
+        message,
+        Some("write the full address, like \"https://luupass.qhome.cloud\""),
+    );
+}
+
+/// `https://host[:port]` of a valid https URL, or `None`. The host must be
+/// lower case (origins are compared as text).
+pub fn https_origin(url: &str) -> Option<&str> {
+    let rest = url.strip_prefix("https://")?;
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return None;
+    }
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..end];
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((h, p)) => (h, Some(p)),
+        None => (authority, None),
+    };
+    let host_ok = !host.is_empty()
+        && !host.starts_with(['.', '-'])
+        && !host.ends_with(['.', '-'])
+        && !host.contains("..")
+        && host
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.');
+    let port_ok =
+        port.is_none_or(|p| !p.is_empty() && p.len() <= 5 && p.bytes().all(|b| b.is_ascii_digit()));
+    (host_ok && port_ok).then(|| &url[.."https://".len() + end])
+}
+
+/// `±HH:MM` → minutes east of UTC, for offsets up to ±14:00.
+pub fn parse_utc_offset(s: &str) -> Option<i32> {
+    let b = s.as_bytes();
+    if b.len() != 6 || b[3] != b':' {
+        return None;
+    }
+    let sign = match b[0] {
+        b'+' => 1,
+        b'-' => -1,
+        _ => return None,
+    };
+    let two = |i: usize| -> Option<i32> {
+        let (a, c) = (b[i], b[i + 1]);
+        (a.is_ascii_digit() && c.is_ascii_digit())
+            .then(|| i32::from(a - b'0') * 10 + i32::from(c - b'0'))
+    };
+    let (h, m) = (two(1)?, two(4)?);
+    (m < 60 && h * 60 + m <= 14 * 60).then_some(sign * (h * 60 + m))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn https_origin_accepts_only_https() {
+        assert_eq!(
+            https_origin("https://qhome.cloud/khk/"),
+            Some("https://qhome.cloud")
+        );
+        assert_eq!(
+            https_origin("https://embed.windy.com/embed2.html?lat=1"),
+            Some("https://embed.windy.com")
+        );
+        assert_eq!(https_origin("https://a.b:8443"), Some("https://a.b:8443"));
+        for bad in [
+            "http://qhome.cloud",
+            "https://",
+            "https:///x",
+            "https://Qhome.cloud",
+            "https://a b",
+            "https://user@host",
+            "https://host:",
+            "https://host:abc",
+            "ftp://host",
+            "qhome.cloud",
+        ] {
+            assert_eq!(https_origin(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn utc_offsets() {
+        assert_eq!(parse_utc_offset("+07:00"), Some(420));
+        assert_eq!(parse_utc_offset("-03:30"), Some(-210));
+        assert_eq!(parse_utc_offset("+14:00"), Some(840));
+        for bad in ["07:00", "+7:00", "+07:60", "+15:00", "+07-00", "+0700"] {
+            assert_eq!(parse_utc_offset(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn month_days() {
+        assert!(valid_month_day(Calendar::Solar, "02-29"));
+        assert!(valid_month_day(Calendar::Solar, "1-1"));
+        assert!(!valid_month_day(Calendar::Solar, "04-31"));
+        assert!(valid_month_day(Calendar::Lunar, "12-30"));
+        assert!(!valid_month_day(Calendar::Lunar, "01-31"));
+        assert!(!valid_month_day(Calendar::Lunar, "13-01"));
+        assert!(!valid_month_day(Calendar::Lunar, "001-01"));
+    }
+}

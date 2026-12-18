@@ -1,0 +1,51 @@
+/* Footer: brand, maintainer, "Mã nguồn qdash" and the version. On a phone it
+   keeps room for the section bar. */
+.foot {
+  position: relative;
+  margin-top: 40px;
+  padding: 22px 0 calc(96px + var(--safe-b));
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+  border-top: 1px solid var(--line);
+}
+.foot__in {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+}
+.foot__mark {
+  width: 28px;
+  height: 28px;
+}
+.foot__brand {
+  font-weight: 700;
+  color: var(--text);
+}
+.foot__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  width: 100%;
+}
+.foot__ver {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (min-width: 760px) {
+  .foot {
+    margin-top: 56px;
+    padding-bottom: calc(32px + var(--safe-b));
+  }
+  .foot__nav {
+    width: auto;
+    margin-left: auto;
+  }
+}

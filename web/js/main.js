@@ -1,0 +1,66 @@
+// Starts every feature of registry.js at its time. Each init runs in its own
+// try: one broken feature cannot stop the others (03 Lesson 3); its id is
+// added to <html data-qd-failed>; a started one to <html data-qd-ready>. A feature finds its markup by
+// data-qd="<id>", never by class name, and may return a dispose function.
+
+import { features } from "./registry.js";
+
+const root = document.documentElement;
+const failed = new Set();
+const ready = new Set();
+
+function fail(id, error) {
+  failed.add(id);
+  root.dataset.qdFailed = Array.from(failed).join(" ");
+  console.warn(`qdash: feature ${id} failed`, error);
+}
+
+async function start(entry) {
+  try {
+    const mod = await entry.load();
+    const nodes = Array.from(document.querySelectorAll(`[data-qd="${entry.id}"]`));
+    if (!entry.headless && nodes.length === 0) return;
+    await mod.init({ id: entry.id, nodes });
+    ready.add(entry.id);
+    root.dataset.qdReady = Array.from(ready).join(" ");
+  } catch (error) {
+    fail(entry.id, error);
+  }
+}
+
+function whenIdle(fn) {
+  if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
+  else setTimeout(fn, 200);
+}
+
+function whenVisible(entry) {
+  const nodes = document.querySelectorAll(`[data-qd="${entry.id}"]`);
+  if (!nodes.length || !("IntersectionObserver" in window)) {
+    start(entry);
+    return;
+  }
+  const io = new IntersectionObserver((seen) => {
+    if (seen.some((e) => e.isIntersecting)) {
+      io.disconnect();
+      start(entry);
+    }
+  });
+  nodes.forEach((n) => io.observe(n));
+}
+
+function onInteraction(entry) {
+  const go = () => {
+    for (const type of ["pointerdown", "keydown"]) window.removeEventListener(type, go, true);
+    start(entry);
+  };
+  for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, go, true);
+}
+
+root.dataset.qdFailed = "";
+for (const entry of features) {
+  if (entry.when === "boot") start(entry);
+  else if (entry.when === "idle") whenIdle(() => start(entry));
+  else if (entry.when === "visible") whenVisible(entry);
+  else if (entry.when === "interaction") onInteraction(entry);
+  else fail(entry.id, new Error(`unknown time ${entry.when}`));
+}

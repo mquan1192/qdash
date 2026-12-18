@@ -1,0 +1,952 @@
+//! `cargo xtask assets [--web DIR] [--out DIR]`: reads `web/`, writes
+//! `dist/` (ARCHITECTURE-D0 § 3.2).
+//!
+//! - `css/*.css` are concatenated in `css/order.txt` order into
+//!   `css/app.css` (one file name per line, `#` comments; every CSS file
+//!   listed exactly once). Disk mode in `qplat-web` concatenates the same way.
+//! - Every other file keeps its folder and gets `<stem>.<hash>.<ext>`, the
+//!   hash being the first 16 hex digits of the SHA-256 of its final bytes.
+//! - References are rewritten leaf-first, so a changed font changes the
+//!   stylesheet's name too: `url("…")` in CSS, `from "…"`, `import "…"` and
+//!   `import("…")` in JS. Only the one linted form is accepted (double
+//!   quotes, a literal path); a relative path or `/assets/…` must name a file
+//!   that exists, and an import cycle is an error.
+//! - `static/` holds the fixed-name files (`favicon.ico`, …), copied under
+//!   their own names; `js/boot.js` (the inline bootstrap) is copied as
+//!   `boot.js`; `templates/`, hidden files, `*.md` and `*.txt` are skipped.
+//! - Text files get `.br` (quality 11) and `.gz` (level 9, no time stamp)
+//!   copies when they are smaller. Output is byte-reproducible.
+//! - `manifest.json` lists every file (logical name, URL, file, hash, sizes
+//!   raw / br / gzip) and the bootstrap's SHA-256; `crates/qdash/build.rs`
+//!   reads it.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+/// Kept in step with `qplat_web::assets::FIXED_NAMES` (the closed route list).
+const FIXED_NAMES: [&str; 4] = [
+    "favicon.ico",
+    "apple-touch-icon.png",
+    "manifest.webmanifest",
+    "og.png",
+];
+const STYLESHEET: &str = "css/app.css";
+const BOOT_SCRIPT: &str = "js/boot.js";
+const COMPRESSIBLE: [&str; 9] = [
+    "css",
+    "js",
+    "mjs",
+    "svg",
+    "json",
+    "webmanifest",
+    "ico",
+    "xml",
+    "html",
+];
+
+pub fn run(args: &[String]) -> Result<(), String> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .ok_or("no workspace root")?
+        .to_path_buf();
+    let mut web = root.join("web");
+    let mut out = root.join("dist");
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--web" => web = PathBuf::from(args.next().ok_or("--web needs a folder")?),
+            "--out" => out = PathBuf::from(args.next().ok_or("--out needs a folder")?),
+            other => return Err(format!("unexpected argument: {other}")),
+        }
+    }
+    let summary = build(&web, &out)?;
+    println!(
+        "xtask assets: {} files in {}: {} bytes raw, {} br, {} gzip",
+        summary.files,
+        out.display(),
+        summary.raw,
+        summary.br,
+        summary.gzip
+    );
+    Ok(())
+}
+
+/// Totals of one build (the best copy of each file counts for br / gzip).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Summary {
+    pub files: usize,
+    pub raw: usize,
+    pub br: usize,
+    pub gzip: usize,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Css,
+    Js,
+    Other,
+}
+
+struct Source {
+    bytes: Vec<u8>,
+    kind: Kind,
+}
+
+/// A reference found in a CSS or JS file: the byte range of the path
+/// inside the quotes, and the logical name it points at.
+struct Ref {
+    start: usize,
+    end: usize,
+    target: String,
+}
+
+/// Builds `out` from `web`. `out` is replaced only when it is empty or an
+/// earlier output (holds `manifest.json`).
+pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
+    let (mut sources, fixed, boot) = collect(web)?;
+
+    // Leaf-first: each file's references are final before its hash.
+    let mut done: BTreeMap<String, (String, Vec<u8>)> = BTreeMap::new();
+    let names: Vec<String> = sources.keys().cloned().collect();
+    for name in &names {
+        finish(name, &mut sources, &mut done, &mut Vec::new())?;
+    }
+
+    prepare_out(out)?;
+    let mut entries = Vec::new();
+    let mut summary = Summary::default();
+    for (logical, (hashed, bytes)) in &done {
+        let url = format!("/assets/{hashed}");
+        entries.push(write_file(out, logical, &url, hashed, bytes, &mut summary)?);
+    }
+    for (name, bytes) in &fixed {
+        let file = format!("static/{name}");
+        entries.push(write_file(
+            out,
+            name,
+            &format!("/{name}"),
+            &file,
+            bytes,
+            &mut summary,
+        )?);
+    }
+    entries.sort_by(|a, b| a["logical"].as_str().cmp(&b["logical"].as_str()));
+    write(&out.join("boot.js"), boot.as_bytes())?;
+    let manifest = json!({
+        "version": 1,
+        "boot": {
+            "file": "boot.js",
+            "sha256": hex(&Sha256::digest(boot.as_bytes())),
+            "raw": boot.len(),
+        },
+        "files": entries,
+    });
+    let mut text = serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?;
+    text.push('\n');
+    write(&out.join("manifest.json"), text.as_bytes())?;
+    Ok(summary)
+}
+
+type Collected = (BTreeMap<String, Source>, BTreeMap<String, Vec<u8>>, String);
+
+/// Sorts `web/` into hashed sources, fixed-name files and the bootstrap.
+fn collect(web: &Path) -> Result<Collected, String> {
+    if !web.is_dir() {
+        return Err(format!("{}: not a folder", web.display()));
+    }
+    let mut files = Vec::new();
+    walk(web, "", &mut files)?;
+    let mut sources = BTreeMap::new();
+    let mut fixed = BTreeMap::new();
+    let mut css_files = Vec::new();
+    let mut boot = None;
+    for rel in files {
+        let read = || std::fs::read(web.join(&rel)).map_err(|e| format!("{rel}: {e}"));
+        let ext = rel.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
+        if rel.starts_with("templates/") || matches!(ext, "md" | "txt") {
+            continue;
+        }
+        if let Some(name) = rel.strip_prefix("static/") {
+            if !FIXED_NAMES.contains(&name) {
+                return Err(format!(
+                    "{rel}: static/ holds only {} (closed route list)",
+                    FIXED_NAMES.join(", ")
+                ));
+            }
+            fixed.insert(name.to_owned(), read()?);
+        } else if rel == BOOT_SCRIPT {
+            boot = Some(String::from_utf8(read()?).map_err(|_| format!("{rel}: not UTF-8"))?);
+        } else if rel.starts_with("css/") && ext == "css" {
+            if rel == STYLESHEET || rel["css/".len()..].contains('/') {
+                return Err(format!(
+                    "{rel}: CSS files live directly in css/ and none is called app.css"
+                ));
+            }
+            css_files.push(rel);
+        } else {
+            let kind = if matches!(ext, "js" | "mjs") {
+                Kind::Js
+            } else {
+                Kind::Other
+            };
+            sources.insert(
+                rel.clone(),
+                Source {
+                    bytes: read()?,
+                    kind,
+                },
+            );
+        }
+    }
+    let boot = boot.ok_or_else(|| format!("{BOOT_SCRIPT}: missing"))?;
+    if let Some(css) = stylesheet(web, &css_files)? {
+        sources.insert(
+            STYLESHEET.to_owned(),
+            Source {
+                bytes: css,
+                kind: Kind::Css,
+            },
+        );
+    }
+    Ok((sources, fixed, boot))
+}
+
+/// Every file under `dir` as a `/`-separated path, hidden entries skipped.
+fn walk(dir: &Path, prefix: &str, out: &mut Vec<String>) -> Result<(), String> {
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .collect::<Result<_, _>>()
+        .map_err(|e| format!("{}: {e}", dir.display()))?;
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    for entry in entries {
+        let name = entry.file_name();
+        let name = name
+            .to_str()
+            .ok_or_else(|| format!("{}: file name is not UTF-8", entry.path().display()))?;
+        if name.starts_with('.') {
+            continue;
+        }
+        let rel = format!("{prefix}{name}");
+        let kind = entry.file_type().map_err(|e| format!("{rel}: {e}"))?;
+        if kind.is_dir() {
+            walk(&entry.path(), &format!("{rel}/"), out)?;
+        } else {
+            out.push(rel);
+        }
+    }
+    Ok(())
+}
+
+/// `css/app.css` from `css/order.txt`; `None` when there is no CSS at all.
+fn stylesheet(web: &Path, css_files: &[String]) -> Result<Option<Vec<u8>>, String> {
+    let order_path = web.join("css/order.txt");
+    if !order_path.exists() {
+        return if css_files.is_empty() {
+            Ok(None)
+        } else {
+            Err("css/order.txt: missing, but css/ holds CSS files".to_owned())
+        };
+    }
+    let order = std::fs::read_to_string(&order_path).map_err(|e| format!("css/order.txt: {e}"))?;
+    let mut listed = Vec::new();
+    let mut out = Vec::new();
+    for (n, line) in order.lines().enumerate() {
+        let name = line.trim();
+        if name.is_empty() || name.starts_with('#') {
+            continue;
+        }
+        let rel = format!("css/{name}");
+        if name.contains('/') || !css_files.contains(&rel) {
+            return Err(format!(
+                "css/order.txt:{}: {name}: not a CSS file in css/",
+                n + 1
+            ));
+        }
+        if listed.contains(&rel) {
+            return Err(format!("css/order.txt:{}: {name}: listed twice", n + 1));
+        }
+        let mut part = std::fs::read(web.join(&rel)).map_err(|e| format!("{rel}: {e}"))?;
+        // Checked per file so that errors name the file and line; the
+        // concatenation resolves the same (same folder).
+        css_refs(&rel, &part)?;
+        if part.last().is_some_and(|b| *b != b'\n') {
+            part.push(b'\n');
+        }
+        out.extend_from_slice(&part);
+        listed.push(rel);
+    }
+    if let Some(missing) = css_files.iter().find(|f| !listed.contains(f)) {
+        return Err(format!("{missing}: not listed in css/order.txt"));
+    }
+    Ok(Some(out))
+}
+
+/// Gives `name` its final bytes and hashed name, after its references.
+fn finish(
+    name: &str,
+    sources: &mut BTreeMap<String, Source>,
+    done: &mut BTreeMap<String, (String, Vec<u8>)>,
+    stack: &mut Vec<String>,
+) -> Result<(), String> {
+    if done.contains_key(name) {
+        return Ok(());
+    }
+    if let Some(at) = stack.iter().position(|s| s == name) {
+        let mut cycle = stack[at..].to_vec();
+        cycle.push(name.to_owned());
+        return Err(format!("reference cycle: {}", cycle.join(" → ")));
+    }
+    let source = sources
+        .get(name)
+        .ok_or_else(|| format!("{name}: no such file"))?;
+    let refs = match source.kind {
+        Kind::Css => css_refs(name, &source.bytes)?,
+        Kind::Js => js_refs(name, &source.bytes)?,
+        Kind::Other => Vec::new(),
+    };
+    stack.push(name.to_owned());
+    for r in &refs {
+        if !sources.contains_key(&r.target) {
+            return Err(format!(
+                "{name}: references {}, which does not exist",
+                r.target
+            ));
+        }
+        finish(&r.target, sources, done, stack)?;
+    }
+    stack.pop();
+
+    let source = &sources[name];
+    let mut bytes = Vec::with_capacity(source.bytes.len());
+    let mut at = 0;
+    for r in &refs {
+        let spec = std::str::from_utf8(&source.bytes[r.start..r.end]).unwrap_or_default();
+        let (path, suffix) = split_suffix(spec);
+        let hashed = &done[&r.target].0;
+        let base = hashed.rsplit('/').next().unwrap_or(hashed);
+        let dir = path.rsplit_once('/').map_or("", |(d, _)| d);
+        bytes.extend_from_slice(&source.bytes[at..r.start]);
+        if dir.is_empty() {
+            bytes.extend_from_slice(base.as_bytes());
+        } else {
+            bytes.extend_from_slice(format!("{dir}/{base}").as_bytes());
+        }
+        bytes.extend_from_slice(suffix.as_bytes());
+        at = r.end;
+    }
+    bytes.extend_from_slice(&source.bytes[at..]);
+
+    let hash = hex(&Sha256::digest(&bytes[..]))[..16].to_owned();
+    let (dir, file) = match name.rsplit_once('/') {
+        Some((d, f)) => (format!("{d}/"), f),
+        None => (String::new(), name),
+    };
+    let hashed = match file.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => format!("{dir}{stem}.{hash}.{ext}"),
+        _ => format!("{dir}{file}.{hash}"),
+    };
+    done.insert(name.to_owned(), (hashed, bytes));
+    Ok(())
+}
+
+/// `url("…")` references. Data URIs, fragments and absolute URLs with a
+/// scheme are left alone; `/favicon.ico`-style fixed names too.
+fn css_refs(name: &str, bytes: &[u8]) -> Result<Vec<Ref>, String> {
+    let text = std::str::from_utf8(bytes).map_err(|_| format!("{name}: not UTF-8"))?;
+    let mut refs = Vec::new();
+    for (pos, _) in text.match_indices("url(") {
+        if pos > 0 && is_ident(text.as_bytes()[pos - 1]) {
+            continue;
+        }
+        let start = pos + "url(".len();
+        let Some(end) = quoted(text, start) else {
+            return Err(format!(
+                "{name}:{}: write url(\"…\") with double quotes",
+                line(text, pos)
+            ));
+        };
+        if !text[end + 1..].starts_with(')') {
+            return Err(format!("{name}:{}: url(\"…\") must close", line(text, pos)));
+        }
+        if let Some(target) = resolve(name, text, start + 1, end)? {
+            refs.push(Ref {
+                start: start + 1,
+                end,
+                target,
+            });
+        }
+    }
+    Ok(refs)
+}
+
+/// `from "…"`, `import "…"` and `import("…")` references whose path is
+/// relative or under `/assets/`; other strings are not module paths.
+fn js_refs(name: &str, bytes: &[u8]) -> Result<Vec<Ref>, String> {
+    let text = std::str::from_utf8(bytes).map_err(|_| format!("{name}: not UTF-8"))?;
+    let b = text.as_bytes();
+    let mut refs = Vec::new();
+    let mut found: Vec<(usize, usize)> = Vec::new();
+    for keyword in ["from", "import"] {
+        for (pos, _) in text.match_indices(keyword) {
+            let after = pos + keyword.len();
+            if (pos > 0 && (is_ident(b[pos - 1]) || b[pos - 1] == b'.'))
+                || b.get(after).is_some_and(|c| is_ident(*c))
+            {
+                continue;
+            }
+            let mut i = after;
+            while b.get(i) == Some(&b' ') {
+                i += 1;
+            }
+            let dynamic = keyword == "import" && b.get(i) == Some(&b'(');
+            if dynamic {
+                i += 1;
+                if b.get(i) != Some(&b'"') {
+                    return Err(format!(
+                        "{name}:{}: import(…) needs a literal path in double quotes",
+                        line(text, pos)
+                    ));
+                }
+            }
+            match b.get(i) {
+                Some(b'"') => {}
+                Some(b'\'' | b'`') if looks_like_path(&text[i + 1..]) => {
+                    return Err(format!(
+                        "{name}:{}: write module paths in double quotes",
+                        line(text, pos)
+                    ));
+                }
+                _ => continue,
+            }
+            let Some(end) = quoted(text, i) else { continue };
+            if !looks_like_path(&text[i + 1..end]) {
+                continue;
+            }
+            found.push((i + 1, end));
+        }
+    }
+    found.sort_unstable();
+    found.dedup();
+    for (start, end) in found {
+        if let Some(target) = resolve(name, text, start, end)? {
+            refs.push(Ref { start, end, target });
+        }
+    }
+    Ok(refs)
+}
+
+fn looks_like_path(s: &str) -> bool {
+    s.starts_with("./") || s.starts_with("../") || s.starts_with("/assets/")
+}
+
+/// With `text[open] == '"'`, the index of the closing quote on that line.
+fn quoted(text: &str, open: usize) -> Option<usize> {
+    if text.as_bytes().get(open) != Some(&b'"') {
+        return None;
+    }
+    let rest = &text[open + 1..];
+    let close = rest.find(['"', '\n'])?;
+    (rest.as_bytes()[close] == b'"').then_some(open + 1 + close)
+}
+
+/// The logical name `text[start..end]` points at, seen from file `name`;
+/// `None` for what is not a local asset path.
+fn resolve(name: &str, text: &str, start: usize, end: usize) -> Result<Option<String>, String> {
+    let spec = &text[start..end];
+    let (path, _) = split_suffix(spec);
+    let err = |why: &str| Err(format!("{name}:{}: {spec}: {why}", line(text, start)));
+    if path.is_empty() || path.starts_with('#') || path.starts_with("//") || path.contains(':') {
+        return Ok(None);
+    }
+    if let Some(rest) = path.strip_prefix("/assets/") {
+        return Ok(Some(rest.to_owned()));
+    }
+    if let Some(fixed) = path.strip_prefix('/') {
+        return if FIXED_NAMES.contains(&fixed) {
+            Ok(None)
+        } else {
+            err("absolute paths must start with /assets/")
+        };
+    }
+    let mut parts: Vec<&str> = name.split('/').collect();
+    parts.pop();
+    for segment in path.split('/') {
+        match segment {
+            "." => {}
+            ".." => {
+                if parts.pop().is_none() {
+                    return err("leaves web/");
+                }
+            }
+            "" => return err("empty path segment"),
+            s => parts.push(s),
+        }
+    }
+    Ok(Some(parts.join("/")))
+}
+
+/// `a.woff2?v=1#x` → (`a.woff2`, `?v=1#x`).
+fn split_suffix(spec: &str) -> (&str, &str) {
+    spec.split_at(spec.find(['?', '#']).unwrap_or(spec.len()))
+}
+
+fn is_ident(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_' || c == b'$'
+}
+
+fn line(text: &str, pos: usize) -> usize {
+    text[..pos].bytes().filter(|b| *b == b'\n').count() + 1
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().fold(String::new(), |mut s, b| {
+        let _ = write!(s, "{b:02x}");
+        s
+    })
+}
+
+/// Replaces `out` only when it is safe to: missing, empty, or an earlier
+/// output of this command.
+fn prepare_out(out: &Path) -> Result<(), String> {
+    if out.exists() {
+        let empty = std::fs::read_dir(out)
+            .map_err(|e| format!("{}: {e}", out.display()))?
+            .next()
+            .is_none();
+        if !empty && !out.join("manifest.json").is_file() {
+            return Err(format!(
+                "{}: not empty and not an earlier output (no manifest.json); refusing to replace it",
+                out.display()
+            ));
+        }
+        std::fs::remove_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    }
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))
+}
+
+fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Writes one file and its smaller compressed copies; returns its manifest
+/// entry.
+fn write_file(
+    out: &Path,
+    logical: &str,
+    url: &str,
+    file: &str,
+    bytes: &[u8],
+    summary: &mut Summary,
+) -> Result<Value, String> {
+    let path = out.join(file);
+    write(&path, bytes)?;
+    let ext = file.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
+    let (mut br, mut gzip) = (None, None);
+    if COMPRESSIBLE.contains(&ext) {
+        let b = brotli(bytes)?;
+        if b.len() < bytes.len() {
+            write(&PathBuf::from(format!("{}.br", path.display())), &b)?;
+            br = Some(b.len());
+        }
+        let g = gzip_best(bytes)?;
+        if g.len() < bytes.len() {
+            write(&PathBuf::from(format!("{}.gz", path.display())), &g)?;
+            gzip = Some(g.len());
+        }
+    }
+    summary.files += 1;
+    summary.raw += bytes.len();
+    summary.br += br.unwrap_or(bytes.len());
+    summary.gzip += gzip.unwrap_or(bytes.len());
+    Ok(json!({
+        "logical": logical,
+        "url": url,
+        "file": file,
+        "hash": hex(&Sha256::digest(bytes))[..16],
+        "raw": bytes.len(),
+        "br": br,
+        "gzip": gzip,
+    }))
+}
+
+fn brotli(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let params = brotli::enc::BrotliEncoderParams {
+        quality: 11,
+        lgwin: 22,
+        ..Default::default()
+    };
+    let mut out = Vec::new();
+    brotli::BrotliCompress(&mut &bytes[..], &mut out, &params).map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+/// Gzip at level 9 with a zero time stamp, so the output is reproducible.
+fn gzip_best(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let mut w = flate2::GzBuilder::new()
+        .mtime(0)
+        .write(Vec::new(), flate2::Compression::best());
+    w.write_all(bytes).map_err(|e| e.to_string())?;
+    w.finish().map_err(|e| e.to_string())
+}
+
+/// Logical name → URL, from a written manifest (used by the tests).
+#[cfg(test)]
+fn urls(out: &Path) -> std::collections::HashMap<String, String> {
+    let text = std::fs::read_to_string(out.join("manifest.json")).unwrap();
+    let manifest: Value = serde_json::from_str(&text).unwrap();
+    manifest["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["logical"].as_str().unwrap().to_owned(),
+                f["url"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Read;
+
+    /// A throw-away folder holding `web/` and `dist/`, removed on drop.
+    struct Temp(PathBuf);
+
+    impl Temp {
+        fn new(name: &str, files: &[(&str, &str)]) -> Self {
+            let root = std::env::temp_dir()
+                .join(format!("qdash-xtask-assets-{}-{name}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            for (path, data) in files {
+                write(&root.join("web").join(path), data.as_bytes()).unwrap();
+            }
+            Self(root)
+        }
+        fn web(&self) -> PathBuf {
+            self.0.join("web")
+        }
+        fn out(&self) -> PathBuf {
+            self.0.join("dist")
+        }
+        fn build(&self) -> Result<Summary, String> {
+            build(&self.web(), &self.out())
+        }
+        fn read(&self, url: &str) -> String {
+            let file = url.strip_prefix("/assets/").unwrap();
+            std::fs::read_to_string(self.out().join(file)).unwrap()
+        }
+    }
+
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    const BOOT: &str = "try{document.documentElement.dataset.theme=\"light\"}catch(e){}\n";
+
+    fn site() -> Vec<(&'static str, &'static str)> {
+        vec![
+            ("js/boot.js", BOOT),
+            ("css/order.txt", "# order\ntokens.css\nbase.css\n"),
+            (
+                "css/tokens.css",
+                ":root{--bg:#fff}\n@font-face{src:url(\"../fonts/f.woff2#x\") format(\"woff2\")}",
+            ),
+            (
+                "css/base.css",
+                "body{background:url(\"/assets/icons/sun.svg\") no-repeat}\n\
+                 .a{background:url(\"data:image/svg+xml,%3Csvg%3E\")}\n\
+                 .b{background:url(\"/favicon.ico\")}\n",
+            ),
+            ("fonts/f.woff2", "wOF2"),
+            ("fonts/OFL.txt", "licence"),
+            ("fonts/README.md", "notes"),
+            (
+                "icons/sun.svg",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>",
+            ),
+            (
+                "js/main.js",
+                "import { list } from \"./registry.js\";\nimport \"./core/dom.js\";\nconst s = \"from \\\"x\\\"\";\n",
+            ),
+            (
+                "js/registry.js",
+                "export const list = [\n  { id: \"theme\", when: \"boot\", load: () => import(\"./features/theme.js\") },\n];\n",
+            ),
+            ("js/core/dom.js", "export const dom = 1;\n"),
+            (
+                "js/features/theme.js",
+                "import { dom } from \"../core/dom.js\";\nexport function init() { return dom; }\n",
+            ),
+            ("static/favicon.ico", "ico"),
+            (
+                "static/manifest.webmanifest",
+                "{\"name\":\"QHome\",\"icons\":[]}",
+            ),
+            (
+                "templates/base.html",
+                "<html>{{ assets.url(\"css/app.css\") }}",
+            ),
+            (".hidden", "x"),
+        ]
+    }
+
+    fn is_hashed(url: &str, dir_stem: &str, ext: &str) -> bool {
+        let Some(rest) = url.strip_prefix(&format!("/assets/{dir_stem}.")) else {
+            return false;
+        };
+        let Some(hash) = rest.strip_suffix(&format!(".{ext}")) else {
+            return false;
+        };
+        hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+    }
+
+    #[test]
+    fn names_carry_the_content_hash_and_references_are_rewritten() {
+        let t = Temp::new("names", &site());
+        let summary = t.build().unwrap();
+        let urls = urls(&t.out());
+        let mut keys: Vec<_> = urls.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(
+            keys,
+            [
+                "css/app.css",
+                "favicon.ico",
+                "fonts/f.woff2",
+                "icons/sun.svg",
+                "js/core/dom.js",
+                "js/features/theme.js",
+                "js/main.js",
+                "js/registry.js",
+                "manifest.webmanifest",
+            ]
+        );
+        assert_eq!(summary.files, 9);
+        assert!(is_hashed(&urls["css/app.css"], "css/app", "css"));
+        assert!(is_hashed(&urls["fonts/f.woff2"], "fonts/f", "woff2"));
+        assert!(is_hashed(&urls["js/main.js"], "js/main", "js"));
+        assert_eq!(urls["favicon.ico"], "/favicon.ico");
+
+        let base = |u: &str| u.rsplit('/').next().unwrap().to_owned();
+        let css = t.read(&urls["css/app.css"]);
+        assert!(css.starts_with(":root{--bg:#fff}\n@font-face"), "{css}");
+        assert!(css.contains(&format!(
+            "url(\"../fonts/{}#x\")",
+            base(&urls["fonts/f.woff2"])
+        )));
+        assert!(css.contains(&format!("url(\"{}\")", urls["icons/sun.svg"])));
+        assert!(css.contains("url(\"data:image/svg+xml,%3Csvg%3E\")"));
+        assert!(css.contains("url(\"/favicon.ico\")"));
+
+        let main = t.read(&urls["js/main.js"]);
+        assert!(main.contains(&format!("from \"./{}\"", base(&urls["js/registry.js"]))));
+        assert!(main.contains(&format!(
+            "import \"./core/{}\"",
+            base(&urls["js/core/dom.js"])
+        )));
+        assert!(main.contains("const s = \"from \\\"x\\\"\";"));
+        let registry = t.read(&urls["js/registry.js"]);
+        assert!(registry.contains(&format!(
+            "import(\"./features/{}\")",
+            base(&urls["js/features/theme.js"])
+        )));
+        let theme = t.read(&urls["js/features/theme.js"]);
+        assert!(theme.contains(&format!(
+            "from \"../core/{}\"",
+            base(&urls["js/core/dom.js"])
+        )));
+
+        // Each name's hash is the hash of the bytes served under it.
+        for (logical, url) in &urls {
+            if let Some(file) = url.strip_prefix("/assets/") {
+                let bytes = std::fs::read(t.out().join(file)).unwrap();
+                let hash = &hex(&Sha256::digest(&bytes))[..16];
+                assert!(url.contains(&format!(".{hash}")), "{logical} {url}");
+            }
+        }
+        assert_eq!(
+            std::fs::read_to_string(t.out().join("boot.js")).unwrap(),
+            BOOT
+        );
+        assert!(!t.out().join("templates").exists());
+    }
+
+    #[test]
+    fn compressed_copies_decode_to_the_file_and_manifest_has_sizes() {
+        let t = Temp::new("compress", &site());
+        t.build().unwrap();
+        let text = std::fs::read_to_string(t.out().join("manifest.json")).unwrap();
+        let manifest: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            manifest["boot"]["sha256"],
+            hex(&Sha256::digest(BOOT.as_bytes()))
+        );
+        let css = "x{color:red}\n".repeat(200);
+        let t2 = Temp::new(
+            "compress-big",
+            &[
+                ("js/boot.js", BOOT),
+                ("css/order.txt", "a.css\n"),
+                ("css/a.css", &css),
+                ("fonts/f.woff2", "wOF2"),
+            ],
+        );
+        t2.build().unwrap();
+        let text = std::fs::read_to_string(t2.out().join("manifest.json")).unwrap();
+        let manifest: Value = serde_json::from_str(&text).unwrap();
+        let files = manifest["files"].as_array().unwrap();
+        let app = files
+            .iter()
+            .find(|f| f["logical"] == "css/app.css")
+            .unwrap();
+        let path = t2.out().join(app["file"].as_str().unwrap());
+        let raw = std::fs::read(&path).unwrap();
+        assert_eq!(app["raw"], raw.len());
+
+        let br = std::fs::read(format!("{}.br", path.display())).unwrap();
+        assert_eq!(app["br"], br.len());
+        let mut decoded = Vec::new();
+        brotli::Decompressor::new(&br[..], 4096)
+            .read_to_end(&mut decoded)
+            .unwrap();
+        assert_eq!(decoded, raw);
+
+        let gz = std::fs::read(format!("{}.gz", path.display())).unwrap();
+        assert_eq!(app["gzip"], gz.len());
+        let mut decoded = Vec::new();
+        flate2::read::GzDecoder::new(&gz[..])
+            .read_to_end(&mut decoded)
+            .unwrap();
+        assert_eq!(decoded, raw);
+
+        // A font is never compressed again.
+        let font = files
+            .iter()
+            .find(|f| f["logical"] == "fonts/f.woff2")
+            .unwrap();
+        assert!(font["br"].is_null() && font["gzip"].is_null());
+    }
+
+    #[test]
+    fn output_is_reproducible_and_a_leaf_change_renames_its_parents() {
+        let t = Temp::new("repro", &site());
+        t.build().unwrap();
+        let first = std::fs::read(t.out().join("manifest.json")).unwrap();
+        t.build().unwrap();
+        assert_eq!(std::fs::read(t.out().join("manifest.json")).unwrap(), first);
+        let before = urls(&t.out());
+
+        write(&t.web().join("js/core/dom.js"), b"export const dom = 2;\n").unwrap();
+        t.build().unwrap();
+        let after = urls(&t.out());
+        for changed in [
+            "js/core/dom.js",
+            "js/features/theme.js",
+            "js/registry.js",
+            "js/main.js",
+        ] {
+            assert_ne!(before[changed], after[changed], "{changed}");
+        }
+        for same in ["css/app.css", "fonts/f.woff2", "icons/sun.svg"] {
+            assert_eq!(before[same], after[same], "{same}");
+        }
+    }
+
+    #[test]
+    fn mistakes_are_reported() {
+        type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a str);
+        let cases: &[Case] = &[
+            ("no-boot", &[("js/main.js", "")], "js/boot.js: missing"),
+            (
+                "cycle",
+                &[
+                    ("js/boot.js", BOOT),
+                    ("js/a.js", "import \"./b.js\";\n"),
+                    ("js/b.js", "import \"./a.js\";\n"),
+                ],
+                "reference cycle: js/a.js → js/b.js → js/a.js",
+            ),
+            (
+                "missing",
+                &[("js/boot.js", BOOT), ("js/a.js", "import \"./nope.js\";\n")],
+                "js/a.js: references js/nope.js, which does not exist",
+            ),
+            (
+                "single-quotes",
+                &[
+                    ("js/boot.js", BOOT),
+                    ("js/a.js", "import x from './b.js';\n"),
+                ],
+                "js/a.js:1: write module paths in double quotes",
+            ),
+            (
+                "dynamic",
+                &[
+                    ("js/boot.js", BOOT),
+                    ("js/a.js", "const m = import(name);\n"),
+                ],
+                "js/a.js:1: import(…) needs a literal path",
+            ),
+            (
+                "css-quotes",
+                &[
+                    ("js/boot.js", BOOT),
+                    ("css/order.txt", "a.css\n"),
+                    ("css/a.css", "a{b:url(x.svg)}"),
+                ],
+                "css/a.css:1: write url(\"…\") with double quotes",
+            ),
+            (
+                "unlisted",
+                &[
+                    ("js/boot.js", BOOT),
+                    ("css/order.txt", "a.css\n"),
+                    ("css/a.css", ""),
+                    ("css/b.css", ""),
+                ],
+                "css/b.css: not listed in css/order.txt",
+            ),
+            (
+                "outside",
+                &[
+                    ("js/boot.js", BOOT),
+                    ("css/order.txt", "a.css\n"),
+                    ("css/a.css", "a{b:url(\"../../x.svg\")}"),
+                ],
+                "leaves web/",
+            ),
+            (
+                "static",
+                &[("js/boot.js", BOOT), ("static/robots.txt.gz", "")],
+                "static/ holds only",
+            ),
+        ];
+        for (name, files, expected) in cases {
+            let t = Temp::new(name, files);
+            let err = t.build().unwrap_err();
+            assert!(err.contains(expected), "{name}: {err}");
+        }
+    }
+
+    #[test]
+    fn refuses_to_replace_a_folder_it_did_not_write() {
+        let t = Temp::new("guard", &site());
+        write(&t.out().join("keep.txt"), b"precious").unwrap();
+        let err = t.build().unwrap_err();
+        assert!(err.contains("refusing to replace"), "{err}");
+        assert!(t.out().join("keep.txt").exists());
+    }
+}

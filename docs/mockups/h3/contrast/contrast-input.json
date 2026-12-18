@@ -1,0 +1,1294 @@
+{
+ "name": "qdash D0 mockup H3 \"Trạm điều khiển\" — light and dark",
+ "scope": "Modeled token pairs of docs/mockups/h3/style.css: text, muted, links, status text and dots (up, slow, down, unknown), price up/down, chart strokes, focus ring, gold fills, sky window, glass composites (alpha .88) over real backdrops and #000/#FFF. Sky-glow composites use the largest alpha of each slot over both modes (light alphas, the stronger ones). T-013 adds: unknown status, incident banner, down-tile tint, price row tint, Today masthead sky tint per slot. T-013 pass 2 adds: offline banner status line (muted), phone control sheet tiles (press tint over the glass) and the switch ring.",
+ "modes": {
+  "dark": {
+   "canvas": "#0E0D0B",
+   "header": "#12110F",
+   "surface": "#1B1916",
+   "surface2": "#25221E",
+   "inset": "#141310",
+   "popbg": "#26231F",
+   "text": "#F4EFE7",
+   "muted": "#B4AB9D",
+   "goldtext": "#F2C76A",
+   "gold": "#E9B64C",
+   "goldfill": "#E9B64C",
+   "ongold": "#1E1405",
+   "mark": "#E9B64C",
+   "up": "#5DD39E",
+   "slow": "#FF9B4A",
+   "down": "#FF7468",
+   "rain": "#74B4FF",
+   "sun": "#F5B547",
+   "focus": "#FFD685",
+   "linestrong": "#423B33",
+   "lgtint": "#1E1C19",
+   "lgsolid": "#1E1C19",
+   "lgtext": "#F4EFE7",
+   "black": "#000000",
+   "white": "#FFFFFF",
+   "sky-golden": "#F0963C",
+   "sky-dawn": "#F08296",
+   "sky-day": "#5A96F0",
+   "sky-dusk": "#AA6EDC",
+   "sky-night": "#5064DC",
+   "sky-rain": "#788CAA",
+   "skywin-golden-0": "#2A1E2A",
+   "skywin-golden-1": "#3B261F",
+   "skywin-golden-2": "#4A2E1A",
+   "skywin-dawn-0": "#281C2C",
+   "skywin-dawn-1": "#3A2930",
+   "skywin-dawn-2": "#46302A",
+   "skywin-day-0": "#12233A",
+   "skywin-day-1": "#1B3049",
+   "skywin-day-2": "#22394F",
+   "skywin-dusk-0": "#1F1A36",
+   "skywin-dusk-1": "#33213A",
+   "skywin-dusk-2": "#44272E",
+   "skywin-night-0": "#0C1026",
+   "skywin-night-1": "#141A33",
+   "skywin-night-2": "#1A1F36",
+   "skywin-rain-0": "#181D25",
+   "skywin-rain-1": "#222932",
+   "skywin-rain-2": "#282F38",
+   "unk": "#A9A39A",
+   "lgpress": "#FFF0DC"
+  },
+  "light": {
+   "canvas": "#F1ECE3",
+   "header": "#FBF8F3",
+   "surface": "#FFFFFF",
+   "surface2": "#F7F3EC",
+   "inset": "#F6F2EB",
+   "popbg": "#FFFFFF",
+   "text": "#1C1713",
+   "muted": "#5E554A",
+   "goldtext": "#885700",
+   "gold": "#D9A13A",
+   "goldfill": "#EDBE5A",
+   "ongold": "#1E1405",
+   "mark": "#A86E00",
+   "up": "#12784A",
+   "slow": "#A34F00",
+   "down": "#BD3127",
+   "rain": "#2864B4",
+   "sun": "#A86400",
+   "focus": "#885700",
+   "linestrong": "#CFC5B5",
+   "lgtint": "#FFFDF9",
+   "lgsolid": "#FFFDF9",
+   "lgtext": "#1C1713",
+   "black": "#000000",
+   "white": "#FFFFFF",
+   "sky-golden": "#F5A546",
+   "sky-dawn": "#F08CA0",
+   "sky-day": "#6EA5F0",
+   "sky-dusk": "#AF78E1",
+   "sky-night": "#6473E1",
+   "sky-rain": "#788CAA",
+   "skywin-golden-0": "#FFF3DF",
+   "skywin-golden-1": "#FFE6C2",
+   "skywin-golden-2": "#FFDDB0",
+   "skywin-dawn-0": "#FCEAF0",
+   "skywin-dawn-1": "#FCEAF0",
+   "skywin-dawn-2": "#FFF0E4",
+   "skywin-day-0": "#E4EFFC",
+   "skywin-day-1": "#E4EFFC",
+   "skywin-day-2": "#F3F8FE",
+   "skywin-dusk-0": "#EEE6FA",
+   "skywin-dusk-1": "#EEE6FA",
+   "skywin-dusk-2": "#FCE8DF",
+   "skywin-night-0": "#E2E6F6",
+   "skywin-night-1": "#E2E6F6",
+   "skywin-night-2": "#EEF0FA",
+   "skywin-rain-0": "#E6EBF1",
+   "skywin-rain-1": "#E6EBF1",
+   "skywin-rain-2": "#F1F3F6",
+   "unk": "#67625B",
+   "lgpress": "#462D14"
+  }
+ },
+ "checks": [
+  {
+   "id": "text-on-canvas",
+   "foreground": "text",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-canvas",
+   "foreground": "muted",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-gold-on-canvas",
+   "foreground": "goldtext",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-vs-canvas",
+   "foreground": "focus",
+   "background": "canvas",
+   "minimum": 3.0
+  },
+  {
+   "id": "text-on-header",
+   "foreground": "text",
+   "background": "header",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-header",
+   "foreground": "muted",
+   "background": "header",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-gold-on-header",
+   "foreground": "goldtext",
+   "background": "header",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-vs-header",
+   "foreground": "focus",
+   "background": "header",
+   "minimum": 3.0
+  },
+  {
+   "id": "text-on-surface",
+   "foreground": "text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface",
+   "foreground": "muted",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-gold-on-surface",
+   "foreground": "goldtext",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-vs-surface",
+   "foreground": "focus",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "text-on-surface2",
+   "foreground": "text",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface2",
+   "foreground": "muted",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-gold-on-surface2",
+   "foreground": "goldtext",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-vs-surface2",
+   "foreground": "focus",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "text-on-inset",
+   "foreground": "text",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-inset",
+   "foreground": "muted",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-gold-on-inset",
+   "foreground": "goldtext",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-vs-inset",
+   "foreground": "focus",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "text-on-popbg",
+   "foreground": "text",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-popbg",
+   "foreground": "muted",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-gold-on-popbg",
+   "foreground": "goldtext",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-vs-popbg",
+   "foreground": "focus",
+   "background": "popbg",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-up-text-on-surface",
+   "foreground": "up",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-up-dot-on-surface",
+   "foreground": "up",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-slow-text-on-surface",
+   "foreground": "slow",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-dot-on-surface",
+   "foreground": "slow",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-down-text-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-dot-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "price-up-on-surface",
+   "foreground": "up",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-down-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "chart-spark-up-on-surface",
+   "foreground": "up",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "chart-spark-down-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "chart-rain-on-surface",
+   "foreground": "rain",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "rain-pct-text-on-surface",
+   "foreground": "rain",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "good-day-mark-on-surface",
+   "foreground": "mark",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "brand-tick-gold-on-surface",
+   "foreground": "gold",
+   "background": "surface",
+   "minimum": 1.5
+  },
+  {
+   "id": "status-up-text-on-surface2",
+   "foreground": "up",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-up-dot-on-surface2",
+   "foreground": "up",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-slow-text-on-surface2",
+   "foreground": "slow",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-dot-on-surface2",
+   "foreground": "slow",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-down-text-on-surface2",
+   "foreground": "down",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-dot-on-surface2",
+   "foreground": "down",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "price-up-on-surface2",
+   "foreground": "up",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-down-on-surface2",
+   "foreground": "down",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "chart-spark-up-on-surface2",
+   "foreground": "up",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "chart-spark-down-on-surface2",
+   "foreground": "down",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "chart-rain-on-surface2",
+   "foreground": "rain",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "rain-pct-text-on-surface2",
+   "foreground": "rain",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "good-day-mark-on-surface2",
+   "foreground": "mark",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "brand-tick-gold-on-surface2",
+   "foreground": "gold",
+   "background": "surface2",
+   "minimum": 1.5
+  },
+  {
+   "id": "status-up-text-on-inset",
+   "foreground": "up",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-up-dot-on-inset",
+   "foreground": "up",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-slow-text-on-inset",
+   "foreground": "slow",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-dot-on-inset",
+   "foreground": "slow",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-down-text-on-inset",
+   "foreground": "down",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-dot-on-inset",
+   "foreground": "down",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "price-up-on-inset",
+   "foreground": "up",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-down-on-inset",
+   "foreground": "down",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "chart-spark-up-on-inset",
+   "foreground": "up",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "chart-spark-down-on-inset",
+   "foreground": "down",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "chart-rain-on-inset",
+   "foreground": "rain",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "rain-pct-text-on-inset",
+   "foreground": "rain",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "good-day-mark-on-inset",
+   "foreground": "mark",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "brand-tick-gold-on-inset",
+   "foreground": "gold",
+   "background": "inset",
+   "minimum": 1.5
+  },
+  {
+   "id": "holiday-and-sunday-text-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "aqi-category-text-on-inset",
+   "foreground": "slow",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "on-gold-text-on-gold-fill (today cell, active theme, skip link, primary button)",
+   "foreground": "ongold",
+   "background": "goldfill",
+   "minimum": 4.5
+  },
+  {
+   "id": "today-cell-fill-vs-surface (selected state also has text + weight)",
+   "foreground": "goldfill",
+   "background": "surface",
+   "minimum": 1.2
+  },
+  {
+   "id": "sun-on-surface (sun icon)",
+   "foreground": "sun",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-golden-0: text",
+   "foreground": "text",
+   "background": "skywin-golden-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-golden-0: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-golden-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-golden-0: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-golden-0",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-golden-1: text",
+   "foreground": "text",
+   "background": "skywin-golden-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-golden-1: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-golden-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-golden-1: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-golden-1",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-golden-2: text",
+   "foreground": "text",
+   "background": "skywin-golden-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-golden-2: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-golden-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-golden-2: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-golden-2",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-dawn-0: text",
+   "foreground": "text",
+   "background": "skywin-dawn-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dawn-0: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-dawn-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dawn-0: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-dawn-0",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-dawn-1: text",
+   "foreground": "text",
+   "background": "skywin-dawn-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dawn-1: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-dawn-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dawn-1: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-dawn-1",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-dawn-2: text",
+   "foreground": "text",
+   "background": "skywin-dawn-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dawn-2: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-dawn-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dawn-2: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-dawn-2",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-day-0: text",
+   "foreground": "text",
+   "background": "skywin-day-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-day-0: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-day-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-day-0: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-day-0",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-day-1: text",
+   "foreground": "text",
+   "background": "skywin-day-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-day-1: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-day-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-day-1: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-day-1",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-day-2: text",
+   "foreground": "text",
+   "background": "skywin-day-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-day-2: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-day-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-day-2: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-day-2",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-dusk-0: text",
+   "foreground": "text",
+   "background": "skywin-dusk-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dusk-0: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-dusk-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dusk-0: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-dusk-0",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-dusk-1: text",
+   "foreground": "text",
+   "background": "skywin-dusk-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dusk-1: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-dusk-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dusk-1: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-dusk-1",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-dusk-2: text",
+   "foreground": "text",
+   "background": "skywin-dusk-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dusk-2: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-dusk-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-dusk-2: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-dusk-2",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-night-0: text",
+   "foreground": "text",
+   "background": "skywin-night-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-night-0: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-night-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-night-0: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-night-0",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-night-1: text",
+   "foreground": "text",
+   "background": "skywin-night-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-night-1: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-night-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-night-1: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-night-1",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-night-2: text",
+   "foreground": "text",
+   "background": "skywin-night-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-night-2: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-night-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-night-2: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-night-2",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-rain-0: text",
+   "foreground": "text",
+   "background": "skywin-rain-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-rain-0: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-rain-0",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-rain-0: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-rain-0",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-rain-1: text",
+   "foreground": "text",
+   "background": "skywin-rain-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-rain-1: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-rain-1",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-rain-1: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-rain-1",
+   "minimum": 3.0
+  },
+  {
+   "id": "sky-window-rain-2: text",
+   "foreground": "text",
+   "background": "skywin-rain-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-rain-2: muted (sunrise/sunset labels)",
+   "foreground": "muted",
+   "background": "skywin-rain-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "sky-window-rain-2: sun path stroke",
+   "foreground": "sun",
+   "background": "skywin-rain-2",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-surface",
+   "foreground": "unk",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-surface",
+   "foreground": "unk",
+   "background": "surface",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-surface2",
+   "foreground": "unk",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-surface2",
+   "foreground": "unk",
+   "background": "surface2",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-inset",
+   "foreground": "unk",
+   "background": "inset",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-inset",
+   "foreground": "unk",
+   "background": "inset",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-unknown-text-on-popbg",
+   "foreground": "unk",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-dot-on-popbg",
+   "foreground": "unk",
+   "background": "popbg",
+   "minimum": 3.0
+  },
+  {
+   "id": "status-up-text-on-popbg",
+   "foreground": "up",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-text-on-popbg",
+   "foreground": "slow",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-text-on-popbg",
+   "foreground": "down",
+   "background": "popbg",
+   "minimum": 4.5
+  },
+  {
+   "id": "sheet switch off: ring and knob (muted) on the solid sheet",
+   "foreground": "muted",
+   "background": "lgsolid",
+   "minimum": 3.0
+  },
+  {
+   "id": "sheet switch on: knob (on-gold) on the gold track",
+   "foreground": "ongold",
+   "background": "goldfill",
+   "minimum": 3.0
+  }
+ ],
+ "composites": [
+  {
+   "id": "glass-dock-bar-palette: text",
+   "surface": "lgtint",
+   "alpha": 0.88,
+   "backdrops": [
+    "canvas",
+    "surface",
+    "surface2",
+    "inset",
+    "text",
+    "goldfill",
+    "up",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "lgtext",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-dock-bar-palette: focus ring and active icon",
+   "surface": "lgtint",
+   "alpha": 0.88,
+   "backdrops": [
+    "canvas",
+    "surface",
+    "surface2",
+    "inset",
+    "text",
+    "goldfill",
+    "up",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "focus",
+    "goldtext"
+   ],
+   "minimum": 3.0
+  },
+  {
+   "id": "gold-soft (lunar tile, Hoàng đạo badge, Tết card) over surface/inset",
+   "surface": "gold",
+   "alpha": 0.11,
+   "backdrops": [
+    "surface",
+    "inset",
+    "surface2"
+   ],
+   "foregrounds": [
+    "text",
+    "goldtext",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "stale badge (slow 10%) over surface",
+   "surface": "slow",
+   "alpha": 0.1,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "slow",
+    "text"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "error badge (down 10%) over surface",
+   "surface": "down",
+   "alpha": 0.1,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "down"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "offline banner (slow 12%) over surface",
+   "surface": "slow",
+   "alpha": 0.12,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "offline banner icon",
+   "surface": "slow",
+   "alpha": 0.12,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "slow"
+   ],
+   "minimum": 3.0
+  },
+  {
+   "id": "sky glow golden over canvas (page glow behind the header and the Today masthead)",
+   "surface": "sky-golden",
+   "alpha": 0.26,
+   "backdrops": [
+    "canvas"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "sky glow dawn over canvas (page glow behind the header and the Today masthead)",
+   "surface": "sky-dawn",
+   "alpha": 0.24,
+   "backdrops": [
+    "canvas"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "sky glow day over canvas (page glow behind the header and the Today masthead)",
+   "surface": "sky-day",
+   "alpha": 0.22,
+   "backdrops": [
+    "canvas"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "sky glow dusk over canvas (page glow behind the header and the Today masthead)",
+   "surface": "sky-dusk",
+   "alpha": 0.2,
+   "backdrops": [
+    "canvas"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "sky glow night over canvas (page glow behind the header and the Today masthead)",
+   "surface": "sky-night",
+   "alpha": 0.2,
+   "backdrops": [
+    "canvas"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "sky glow rain over canvas (page glow behind the header and the Today masthead)",
+   "surface": "sky-rain",
+   "alpha": 0.24,
+   "backdrops": [
+    "canvas"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "incident banner (down 9%) over surface",
+   "surface": "down",
+   "alpha": 0.09,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "incident banner glyph and retry",
+   "surface": "down",
+   "alpha": 0.09,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "down"
+   ],
+   "minimum": 3.0
+  },
+  {
+   "id": "down tile tint (down 7%) over surface",
+   "surface": "down",
+   "alpha": 0.07,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "down"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "price row tint on a live change (up 13%) over surface",
+   "surface": "up",
+   "alpha": 0.13,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext",
+    "up"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint golden (strongest alpha) over surface",
+   "surface": "sky-golden",
+   "alpha": 0.26,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint dawn (strongest alpha) over surface",
+   "surface": "sky-dawn",
+   "alpha": 0.24,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint day (strongest alpha) over surface",
+   "surface": "sky-day",
+   "alpha": 0.22,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint dusk (strongest alpha) over surface",
+   "surface": "sky-dusk",
+   "alpha": 0.2,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint night (strongest alpha) over surface",
+   "surface": "sky-night",
+   "alpha": 0.2,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "Today masthead sky tint rain (strongest alpha) over surface",
+   "surface": "sky-rain",
+   "alpha": 0.24,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "offline banner status line (muted) over the slow 12% tint",
+   "surface": "slow",
+   "alpha": 0.12,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "phone sheet tile (press tint 10%) over the sheet: labels, off icons, donation icon",
+   "surface": "lgpress",
+   "alpha": 0.1,
+   "backdrops": [
+    "lgsolid",
+    "lgtint"
+   ],
+   "foregrounds": [
+    "lgtext",
+    "muted",
+    "goldtext"
+   ],
+   "minimum": 4.5
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+globalThis.__QHOME_VN_MARKETS__={"generatedAt":"2026-12-17T03:00:04.218765+00:00","staleAfterHours":6,"usd":null,"gold":null,"fuel":null,"dayOpen":{"date":"2026-12-17"},"history":[{"date":"2026-12-17"}]};

@@ -1,0 +1,255 @@
+/* Header: over the sky on a phone (no glass), a sticky glass bar from 760 px.
+   The section links are the phone's bottom glass bar. */
+.hdr {
+  position: relative;
+  z-index: 40;
+  height: 60px;
+}
+.hdr > .lg__lens {
+  display: none;
+}
+.hdr__in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 6px 4px 2px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  border-radius: 12px;
+  flex: none;
+}
+.brand__mark {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.2));
+}
+.hdr__end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--chip-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--chip-line), 0 6px 16px -10px rgb(0 0 0 / 0.4);
+}
+.chip .ico {
+  width: 19px;
+  height: 19px;
+}
+.chip--icon {
+  width: 44px;
+  padding: 0;
+}
+.chip--lang {
+  font-weight: 700;
+  font-size: 13px;
+}
+.chip__long,
+.chip--theme {
+  display: none;
+}
+[data-theme="dark"] .chip--theme .ico--light,
+:root:not([data-theme="dark"]) .chip--theme .ico--dark {
+  display: none;
+}
+
+/* phone section bar (glass) */
+.jump {
+  position: fixed;
+  z-index: 45;
+  left: 6px;
+  right: 6px;
+  bottom: calc(8px + var(--safe-b));
+  display: flex;
+  justify-content: space-between;
+  padding: 4px;
+  border-radius: 24px;
+}
+.jump a {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 4px 2px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.jump a span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jump a[aria-current="true"] {
+  background: var(--glass-press);
+  font-weight: 600;
+  color: var(--glass-accent);
+}
+.jump a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-press);
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+@media (hover: hover) {
+  .jump a:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 760px) {
+  .hdr {
+    position: sticky;
+    top: 0;
+    height: var(--hdr-h);
+    color: var(--glass-text);
+  }
+  .hdr > .lg__lens {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--glass-solid);
+    box-shadow: 0 1px 0 var(--chip-line), 0 10px 24px -18px rgb(0 0 0 / 0.35);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .hdr > .lg__lens {
+      background: var(--glass-tint);
+      -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      backdrop-filter: blur(18px) saturate(1.4);
+    }
+  }
+  .brand {
+    color: var(--glass-text);
+  }
+  .brand span {
+    display: none;
+  }
+  .jump.lg,
+  .jump.lg:has(> .lg__lens) {
+    position: static;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 2px;
+    margin-left: 8px;
+  }
+  .jump > .lg__lens {
+    display: none;
+  }
+  .jump a {
+    flex: none;
+    flex-direction: row;
+    min-height: 44px;
+    width: 44px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 14px;
+  }
+  .jump a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .chip {
+    min-height: 40px;
+    box-shadow: 0 0 0 1px var(--chip-line);
+    background: var(--glass-press);
+    color: var(--glass-text);
+  }
+  .chip--icon {
+    width: 40px;
+  }
+  .chip--lang,
+  .chip--theme {
+    display: inline-flex;
+  }
+}
+@media (min-width: 900px) {
+  .brand span {
+    display: inline;
+  }
+}
+@media (min-width: 1000px) {
+  .jump a {
+    width: auto;
+    padding: 0 13px;
+  }
+  .jump a .ico {
+    display: none;
+  }
+  .jump a span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+@media (min-width: 1240px) {
+  .chip__long {
+    display: inline;
+  }
+  .chip__short {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+  .chip--icon {
+    min-width: 44px;
+  }
+}
+@media (max-width: 359.98px) {
+  .jump a {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .hdr__end {
+    gap: 6px;
+  }
+}

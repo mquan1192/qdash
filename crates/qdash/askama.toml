@@ -1,0 +1,5 @@
+# Askama settings (RQ-01 rule 1): templates live in web/templates/ so they sit
+# beside the CSS and JS they style; whitespace between tags is minimised.
+[general]
+dirs = ["../../web/templates"]
+whitespace = "minimize"

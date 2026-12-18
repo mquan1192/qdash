@@ -1,0 +1,35 @@
+/* RQ-04 sky bench. Palette and page chrome shared by the three prototypes.
+   Written for this benchmark only; not product code. */
+:root{--page:#f4f6fb;--ink:#0f172a;--card:#fff;--tile:#e4e9f4}
+html[data-theme=dark]{--page:#0b1020;--ink:#e8edf7;--card:#171f38;--tile:#1c2542}
+
+/* One block per time slot; the dark theme deepens the same sky. Colours that
+   need alpha are stored as "r g b" triplets so CSS, SVG and canvas can share them. */
+html[data-sky=noon]{--sky-0:#2f7fd6;--sky-1:#6fb3ee;--sky-2:#cfe8fb;
+  --halo-rgb:255 244 200;--halo-a:.6;--glow-rgb:255 255 255;--glow-a:.55;
+  --puff-rgb:255 255 255;--disc-0:#fffdf0;--disc-1:#ffe08a}
+html[data-sky=noon][data-theme=dark]{--sky-0:#1b4f8f;--sky-1:#3f7fbe;--sky-2:#8db9de;
+  --halo-a:.45;--glow-a:.3;--puff-rgb:226 236 250}
+html[data-sky=night]{--sky-0:#0f1738;--sky-1:#1c2a5c;--sky-2:#454d86;
+  --halo-rgb:200 215 255;--halo-a:.3;--glow-rgb:120 130 210;--glow-a:.45;
+  --puff-rgb:150 165 215;--disc-0:#f4f0dc;--disc-1:#f4f0dc}
+html[data-sky=night][data-theme=dark]{--sky-0:#070b1f;--sky-1:#111a3d;--sky-2:#2a2f5e;
+  --halo-a:.22;--glow-a:.3;--puff-rgb:110 125 180}
+
+*{box-sizing:border-box}
+html{background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+body{margin:0}
+.hero{position:relative;height:100vh;overflow:hidden}
+.sky{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.today{position:absolute;left:50%;bottom:10%;width:min(92vw,560px);
+  margin-left:calc(min(92vw,560px)/-2);padding:20px 24px;border-radius:24px;
+  background:var(--card);box-shadow:0 12px 40px rgb(0 0 0/.18)}
+.today h1{margin:0 0 4px;font-size:28px;line-height:1.2}
+.today p{margin:0;font-variant-numeric:tabular-nums}
+main{padding:24px;max-width:1100px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.grid i{aspect-ratio:1;border-radius:20px;background:var(--tile)}
+
+/* Shooting star: created by shared.js only with ?star=1; moves with transform and opacity only. */
+.shoot{position:absolute;left:78%;top:12%;width:96px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,#fff,rgb(255 255 255/0));opacity:0;pointer-events:none}

@@ -1,0 +1,1222 @@
+{
+ "name": "qdash D0 mockup H1 \"Bầu trời nhà mình\" (T-013 revision)",
+ "scope": "H1 tokens in docs/mockups/h1/style.css after T-013. Glass = Today card, phone section bar, dock, palette (same tint); the desktop jump bar is solid (glassSolid). Sky stops of all six slots; #000/#fff stress backdrops; combined file uses the lower alpha of the two themes for each glass composite. Focus ring is a pair (gold #ffd98a inside, dark halo #1a1206 outside): each background is checked against the ring that faces it with contrast (role focusCarrier = halo in light, gold in dark; focusOn_<sky stop> = the carrying ring for that stop), plus gold vs halo. Service status: dotUnk (unknown, dashed ring), down app card tint (dotDown 5 % in oklab over surface), status pills. Footer tint = s2 7 % over canvas (oklab), per slot. Fix pass 2: incident row (incBg = dotDown 8 % in oklab over surface), the one-second wash behind a changed price (dotUp 17 % / dotDown 15 % alpha over surface), the control-sheet switch (glassSolid knob on the up track); the sheet itself uses the glass tint already checked for the palette.",
+ "requiredRoles": [
+  "canvas",
+  "surface",
+  "surface2",
+  "text",
+  "muted",
+  "link",
+  "goldInk",
+  "up",
+  "down",
+  "slow",
+  "dotUp",
+  "dotSlow",
+  "dotDown",
+  "dotAqi",
+  "focus",
+  "glassSolid",
+  "glassTint",
+  "glassText",
+  "glassMuted",
+  "tetN",
+  "glassGold",
+  "aqiEdge",
+  "chipBg",
+  "chipText",
+  "rainP",
+  "tooltipBg",
+  "tooltipText",
+  "piUsdBg",
+  "piUsd",
+  "piSjcBg",
+  "piSjc",
+  "piPetrolBg",
+  "piPetrol",
+  "focusHalo",
+  "focusCarrier",
+  "dotUnk",
+  "sealA",
+  "sealB",
+  "sealText",
+  "downCard",
+  "incBg",
+  "kpiWashUp",
+  "kpiWashDown",
+  "switchKnob",
+  "switchOn"
+ ],
+ "modes": {
+  "light": {
+   "canvas": "#f3f0e9",
+   "surface": "#ffffff",
+   "surface2": "#f7f4ee",
+   "text": "#16181d",
+   "muted": "#555964",
+   "link": "#8a520a",
+   "goldInk": "#7d4b06",
+   "up": "#11703e",
+   "down": "#b3261e",
+   "slow": "#855400",
+   "dotUp": "#1b9752",
+   "dotSlow": "#b87300",
+   "dotDown": "#d92d20",
+   "dotAqi": "#a07c00",
+   "focus": "#ffd98a",
+   "glassSolid": "#fbfaf7",
+   "glassTint": "#ffffff",
+   "glassText": "#14161b",
+   "glassMuted": "#464a54",
+   "tetN": "#8a1912",
+   "glassGold": "#6e4204",
+   "aqiEdge": "#6b5000",
+   "chipBg": "#ffffff",
+   "chipText": "#16181d",
+   "rainP": "#2f6db3",
+   "tooltipBg": "#16181d",
+   "tooltipText": "#f3f0e9",
+   "piUsdBg": "#e5f2ea",
+   "piUsd": "#0f5b33",
+   "piSjcBg": "#f0c35a",
+   "piSjc": "#5a3700",
+   "piPetrolBg": "#e8edf8",
+   "piPetrol": "#24438a",
+   "dayTodayA": "#f6c552",
+   "dayTodayB": "#d4952a",
+   "dayTodayText": "#2a1800",
+   "goodBadgeA": "#fff1c4",
+   "goodBadgeB": "#f3c96a",
+   "goodBadgeText": "#4a2c00",
+   "bannerBg": "#3b2f12",
+   "bannerText": "#ffe7b0",
+   "black": "#000000",
+   "white": "#ffffff",
+   "sky_dawn_0": "#2c3e74",
+   "sky_dawn_1": "#8a7fb5",
+   "sky_dawn_2": "#f4b9a2",
+   "sky_dawn_head": "#3f4b81",
+   "ink_dawn": "#ffffff",
+   "sky_day_0": "#4f9ee4",
+   "sky_day_1": "#8ec5ef",
+   "sky_day_2": "#d8edfb",
+   "sky_day_head": "#5ca6e6",
+   "ink_day": "#0b1a30",
+   "sky_golden_0": "#33508f",
+   "sky_golden_1": "#c98d9b",
+   "sky_golden_2": "#ffc98a",
+   "sky_golden_head": "#515c91",
+   "ink_golden": "#ffffff",
+   "sky_dusk_0": "#121b3c",
+   "sky_dusk_1": "#483b72",
+   "sky_dusk_2": "#d47f6c",
+   "sky_dusk_head": "#1d2147",
+   "ink_dusk": "#ffffff",
+   "sky_night_0": "#050a1c",
+   "sky_night_1": "#0c1736",
+   "sky_night_2": "#1d2c55",
+   "sky_night_head": "#060d21",
+   "ink_night": "#ffffff",
+   "sky_rain_0": "#353f4e",
+   "sky_rain_1": "#566373",
+   "sky_rain_2": "#8592a1",
+   "sky_rain_head": "#3c4655",
+   "ink_rain": "#ffffff",
+   "focusHalo": "#1a1206",
+   "focusCarrier": "#1a1206",
+   "dotUnk": "#6f737d",
+   "sealA": "#c13420",
+   "sealB": "#9a1f13",
+   "sealText": "#fff3dc",
+   "downCard": "#fff6f4",
+   "foot_dawn": "#ebe8e6",
+   "focusOn_dawn_0": "#ffd98a",
+   "focusOn_dawn_1": "#1a1206",
+   "focusOn_dawn_2": "#1a1206",
+   "focusOn_dawn_head": "#ffd98a",
+   "foot_day": "#ecedea",
+   "focusOn_day_0": "#1a1206",
+   "focusOn_day_1": "#1a1206",
+   "focusOn_day_2": "#1a1206",
+   "focusOn_day_head": "#1a1206",
+   "foot_golden": "#f0e9e3",
+   "focusOn_golden_0": "#ffd98a",
+   "focusOn_golden_1": "#1a1206",
+   "focusOn_golden_2": "#1a1206",
+   "focusOn_golden_head": "#ffd98a",
+   "foot_dusk": "#e6e2e1",
+   "focusOn_dusk_0": "#ffd98a",
+   "focusOn_dusk_1": "#ffd98a",
+   "focusOn_dusk_2": "#1a1206",
+   "focusOn_dusk_head": "#ffd98a",
+   "foot_night": "#e0dfdc",
+   "focusOn_night_0": "#ffd98a",
+   "focusOn_night_1": "#ffd98a",
+   "focusOn_night_2": "#ffd98a",
+   "focusOn_night_head": "#ffd98a",
+   "foot_rain": "#e7e5e0",
+   "focusOn_rain_0": "#ffd98a",
+   "focusOn_rain_1": "#ffd98a",
+   "focusOn_rain_2": "#1a1206",
+   "focusOn_rain_head": "#ffd98a",
+   "incBg": "#fff0ed",
+   "kpiWashUp": "#d8ede2",
+   "kpiWashDown": "#f9e0de",
+   "switchKnob": "#fbfaf7",
+   "switchOn": "#11703e"
+  },
+  "dark": {
+   "canvas": "#090c14",
+   "surface": "#161b28",
+   "surface2": "#1d2333",
+   "text": "#eef0f5",
+   "muted": "#a7aebd",
+   "link": "#f0c36a",
+   "goldInk": "#f0c36a",
+   "up": "#5fd394",
+   "down": "#ff8f80",
+   "slow": "#f0b54a",
+   "dotUp": "#34c77b",
+   "dotSlow": "#e9a23b",
+   "dotDown": "#ff6b5b",
+   "dotAqi": "#e7c341",
+   "focus": "#ffd98a",
+   "glassSolid": "#151a27",
+   "glassTint": "#0d111c",
+   "glassText": "#f3f5f9",
+   "glassMuted": "#c3c9d6",
+   "tetN": "#ffb0a3",
+   "glassGold": "#f0c36a",
+   "aqiEdge": "#e7c341",
+   "chipBg": "#0e121e",
+   "chipText": "#f2f4f8",
+   "rainP": "#8cc0ff",
+   "tooltipBg": "#eef0f5",
+   "tooltipText": "#090c14",
+   "piUsdBg": "#183326",
+   "piUsd": "#8fe0b2",
+   "piSjcBg": "#f0c35a",
+   "piSjc": "#5a3700",
+   "piPetrolBg": "#1c2742",
+   "piPetrol": "#a9c0ff",
+   "dayTodayA": "#f6c552",
+   "dayTodayB": "#d4952a",
+   "dayTodayText": "#2a1800",
+   "goodBadgeA": "#fff1c4",
+   "goodBadgeB": "#f3c96a",
+   "goodBadgeText": "#4a2c00",
+   "bannerBg": "#3b2f12",
+   "bannerText": "#ffe7b0",
+   "black": "#000000",
+   "white": "#ffffff",
+   "sky_dawn_0": "#2c3e74",
+   "sky_dawn_1": "#8a7fb5",
+   "sky_dawn_2": "#f4b9a2",
+   "sky_dawn_head": "#3f4b81",
+   "ink_dawn": "#ffffff",
+   "sky_day_0": "#4f9ee4",
+   "sky_day_1": "#8ec5ef",
+   "sky_day_2": "#d8edfb",
+   "sky_day_head": "#5ca6e6",
+   "ink_day": "#0b1a30",
+   "sky_golden_0": "#33508f",
+   "sky_golden_1": "#c98d9b",
+   "sky_golden_2": "#ffc98a",
+   "sky_golden_head": "#515c91",
+   "ink_golden": "#ffffff",
+   "sky_dusk_0": "#121b3c",
+   "sky_dusk_1": "#483b72",
+   "sky_dusk_2": "#d47f6c",
+   "sky_dusk_head": "#1d2147",
+   "ink_dusk": "#ffffff",
+   "sky_night_0": "#050a1c",
+   "sky_night_1": "#0c1736",
+   "sky_night_2": "#1d2c55",
+   "sky_night_head": "#060d21",
+   "ink_night": "#ffffff",
+   "sky_rain_0": "#353f4e",
+   "sky_rain_1": "#566373",
+   "sky_rain_2": "#8592a1",
+   "sky_rain_head": "#3c4655",
+   "ink_rain": "#ffffff",
+   "focusHalo": "#1a1206",
+   "focusCarrier": "#ffd98a",
+   "dotUnk": "#8d94a3",
+   "sealA": "#c13420",
+   "sealB": "#9a1f13",
+   "sealText": "#fff3dc",
+   "downCard": "#211f2b",
+   "foot_dawn": "#10131d",
+   "focusOn_dawn_0": "#ffd98a",
+   "focusOn_dawn_1": "#1a1206",
+   "focusOn_dawn_2": "#1a1206",
+   "focusOn_dawn_head": "#ffd98a",
+   "foot_day": "#111620",
+   "focusOn_day_0": "#1a1206",
+   "focusOn_day_1": "#1a1206",
+   "focusOn_day_2": "#1a1206",
+   "focusOn_day_head": "#1a1206",
+   "foot_golden": "#14141c",
+   "focusOn_golden_0": "#ffd98a",
+   "focusOn_golden_1": "#1a1206",
+   "focusOn_golden_2": "#1a1206",
+   "focusOn_golden_head": "#ffd98a",
+   "foot_dusk": "#0d0f1a",
+   "focusOn_dusk_0": "#ffd98a",
+   "focusOn_dusk_1": "#ffd98a",
+   "focusOn_dusk_2": "#1a1206",
+   "focusOn_dusk_head": "#ffd98a",
+   "foot_night": "#090d16",
+   "focusOn_night_0": "#ffd98a",
+   "focusOn_night_1": "#ffd98a",
+   "focusOn_night_2": "#ffd98a",
+   "focusOn_night_head": "#ffd98a",
+   "foot_rain": "#0e111a",
+   "focusOn_rain_0": "#ffd98a",
+   "focusOn_rain_1": "#ffd98a",
+   "focusOn_rain_2": "#1a1206",
+   "focusOn_rain_head": "#ffd98a",
+   "incBg": "#27222d",
+   "kpiWashUp": "#1b3836",
+   "kpiWashDown": "#392730",
+   "switchKnob": "#151a27",
+   "switchOn": "#5fd394"
+  }
+ },
+ "checks": [
+  {
+   "id": "text-on-canvas",
+   "foreground": "text",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-canvas",
+   "foreground": "muted",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-on-canvas",
+   "foreground": "link",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "gold-ink-on-canvas",
+   "foreground": "goldInk",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "up-on-canvas",
+   "foreground": "up",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "down-on-canvas",
+   "foreground": "down",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "slow-on-canvas",
+   "foreground": "slow",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-up-on-canvas",
+   "foreground": "dotUp",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "dot-slow-on-canvas",
+   "foreground": "dotSlow",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "dot-down-on-canvas",
+   "foreground": "dotDown",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "text-on-surface",
+   "foreground": "text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface",
+   "foreground": "muted",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-on-surface",
+   "foreground": "link",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "gold-ink-on-surface",
+   "foreground": "goldInk",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "up-on-surface",
+   "foreground": "up",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "down-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "slow-on-surface",
+   "foreground": "slow",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-up-on-surface",
+   "foreground": "dotUp",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "dot-slow-on-surface",
+   "foreground": "dotSlow",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "dot-down-on-surface",
+   "foreground": "dotDown",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "text-on-surface2",
+   "foreground": "text",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface2",
+   "foreground": "muted",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-on-surface2",
+   "foreground": "link",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "gold-ink-on-surface2",
+   "foreground": "goldInk",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "up-on-surface2",
+   "foreground": "up",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "down-on-surface2",
+   "foreground": "down",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "slow-on-surface2",
+   "foreground": "slow",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-up-on-surface2",
+   "foreground": "dotUp",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "dot-slow-on-surface2",
+   "foreground": "dotSlow",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "dot-down-on-surface2",
+   "foreground": "dotDown",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "rain-pct-on-surface2",
+   "foreground": "rainP",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "tooltip-toast-button",
+   "foreground": "tooltipText",
+   "background": "tooltipBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "calendar-today-light-end",
+   "foreground": "dayTodayText",
+   "background": "dayTodayA",
+   "minimum": 4.5
+  },
+  {
+   "id": "calendar-today-dark-end",
+   "foreground": "dayTodayText",
+   "background": "dayTodayB",
+   "minimum": 4.5
+  },
+  {
+   "id": "auspicious-badge-light-end",
+   "foreground": "goodBadgeText",
+   "background": "goodBadgeA",
+   "minimum": 4.5
+  },
+  {
+   "id": "auspicious-badge-dark-end",
+   "foreground": "goodBadgeText",
+   "background": "goodBadgeB",
+   "minimum": 4.5
+  },
+  {
+   "id": "offline-banner",
+   "foreground": "bannerText",
+   "background": "bannerBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-tile-usd",
+   "foreground": "piUsd",
+   "background": "piUsdBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-tile-sjc",
+   "foreground": "piSjc",
+   "background": "piSjcBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-tile-petrol",
+   "foreground": "piPetrol",
+   "background": "piPetrolBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-solid-fallback-text",
+   "foreground": "glassText",
+   "background": "glassSolid",
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-solid-fallback-muted",
+   "foreground": "glassMuted",
+   "background": "glassSolid",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-dawn-0",
+   "foreground": "ink_dawn",
+   "background": "sky_dawn_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-dawn-head",
+   "foreground": "ink_dawn",
+   "background": "sky_dawn_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-day-0",
+   "foreground": "ink_day",
+   "background": "sky_day_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-day-head",
+   "foreground": "ink_day",
+   "background": "sky_day_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-golden-0",
+   "foreground": "ink_golden",
+   "background": "sky_golden_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-golden-head",
+   "foreground": "ink_golden",
+   "background": "sky_golden_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-dusk-0",
+   "foreground": "ink_dusk",
+   "background": "sky_dusk_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-dusk-head",
+   "foreground": "ink_dusk",
+   "background": "sky_dusk_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-night-0",
+   "foreground": "ink_night",
+   "background": "sky_night_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-night-head",
+   "foreground": "ink_night",
+   "background": "sky_night_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-rain-0",
+   "foreground": "ink_rain",
+   "background": "sky_rain_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "brand-ink-on-sky-rain-head",
+   "foreground": "ink_rain",
+   "background": "sky_rain_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-canvas",
+   "foreground": "focusCarrier",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-unknown-on-canvas",
+   "foreground": "dotUnk",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "focus-ring-on-surface",
+   "foreground": "focusCarrier",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-unknown-on-surface",
+   "foreground": "dotUnk",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "focus-ring-on-surface2",
+   "foreground": "focusCarrier",
+   "background": "surface2",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-unknown-on-surface2",
+   "foreground": "dotUnk",
+   "background": "surface2",
+   "minimum": 3
+  },
+  {
+   "id": "focus-ring-on-glassSolid",
+   "foreground": "focusCarrier",
+   "background": "glassSolid",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-unknown-on-glassSolid",
+   "foreground": "dotUnk",
+   "background": "glassSolid",
+   "minimum": 3
+  },
+  {
+   "id": "focus-gold-vs-halo",
+   "foreground": "focus",
+   "background": "focusHalo",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dawn-0",
+   "foreground": "focusOn_dawn_0",
+   "background": "sky_dawn_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dawn-1",
+   "foreground": "focusOn_dawn_1",
+   "background": "sky_dawn_1",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dawn-2",
+   "foreground": "focusOn_dawn_2",
+   "background": "sky_dawn_2",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dawn-head",
+   "foreground": "focusOn_dawn_head",
+   "background": "sky_dawn_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-muted-on-dawn",
+   "foreground": "muted",
+   "background": "foot_dawn",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-link-on-dawn",
+   "foreground": "link",
+   "background": "foot_dawn",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-text-on-dawn",
+   "foreground": "text",
+   "background": "foot_dawn",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-day-0",
+   "foreground": "focusOn_day_0",
+   "background": "sky_day_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-day-1",
+   "foreground": "focusOn_day_1",
+   "background": "sky_day_1",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-day-2",
+   "foreground": "focusOn_day_2",
+   "background": "sky_day_2",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-day-head",
+   "foreground": "focusOn_day_head",
+   "background": "sky_day_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-muted-on-day",
+   "foreground": "muted",
+   "background": "foot_day",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-link-on-day",
+   "foreground": "link",
+   "background": "foot_day",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-text-on-day",
+   "foreground": "text",
+   "background": "foot_day",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-golden-0",
+   "foreground": "focusOn_golden_0",
+   "background": "sky_golden_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-golden-1",
+   "foreground": "focusOn_golden_1",
+   "background": "sky_golden_1",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-golden-2",
+   "foreground": "focusOn_golden_2",
+   "background": "sky_golden_2",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-golden-head",
+   "foreground": "focusOn_golden_head",
+   "background": "sky_golden_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-muted-on-golden",
+   "foreground": "muted",
+   "background": "foot_golden",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-link-on-golden",
+   "foreground": "link",
+   "background": "foot_golden",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-text-on-golden",
+   "foreground": "text",
+   "background": "foot_golden",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dusk-0",
+   "foreground": "focusOn_dusk_0",
+   "background": "sky_dusk_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dusk-1",
+   "foreground": "focusOn_dusk_1",
+   "background": "sky_dusk_1",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dusk-2",
+   "foreground": "focusOn_dusk_2",
+   "background": "sky_dusk_2",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-dusk-head",
+   "foreground": "focusOn_dusk_head",
+   "background": "sky_dusk_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-muted-on-dusk",
+   "foreground": "muted",
+   "background": "foot_dusk",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-link-on-dusk",
+   "foreground": "link",
+   "background": "foot_dusk",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-text-on-dusk",
+   "foreground": "text",
+   "background": "foot_dusk",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-night-0",
+   "foreground": "focusOn_night_0",
+   "background": "sky_night_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-night-1",
+   "foreground": "focusOn_night_1",
+   "background": "sky_night_1",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-night-2",
+   "foreground": "focusOn_night_2",
+   "background": "sky_night_2",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-night-head",
+   "foreground": "focusOn_night_head",
+   "background": "sky_night_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-muted-on-night",
+   "foreground": "muted",
+   "background": "foot_night",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-link-on-night",
+   "foreground": "link",
+   "background": "foot_night",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-text-on-night",
+   "foreground": "text",
+   "background": "foot_night",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-rain-0",
+   "foreground": "focusOn_rain_0",
+   "background": "sky_rain_0",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-rain-1",
+   "foreground": "focusOn_rain_1",
+   "background": "sky_rain_1",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-rain-2",
+   "foreground": "focusOn_rain_2",
+   "background": "sky_rain_2",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-sky-rain-head",
+   "foreground": "focusOn_rain_head",
+   "background": "sky_rain_head",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-muted-on-rain",
+   "foreground": "muted",
+   "background": "foot_rain",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-link-on-rain",
+   "foreground": "link",
+   "background": "foot_rain",
+   "minimum": 4.5
+  },
+  {
+   "id": "footer-text-on-rain",
+   "foreground": "text",
+   "background": "foot_rain",
+   "minimum": 4.5
+  },
+  {
+   "id": "seal-text-top",
+   "foreground": "sealText",
+   "background": "sealA",
+   "minimum": 4.5
+  },
+  {
+   "id": "seal-text-bottom",
+   "foreground": "sealText",
+   "background": "sealB",
+   "minimum": 4.5
+  },
+  {
+   "id": "app-down-label-on-down-card",
+   "foreground": "down",
+   "background": "downCard",
+   "minimum": 4.5
+  },
+  {
+   "id": "app-name-on-down-card",
+   "foreground": "text",
+   "background": "downCard",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-down-card",
+   "foreground": "muted",
+   "background": "downCard",
+   "minimum": 4.5
+  },
+  {
+   "id": "dot-down-on-down-card",
+   "foreground": "dotDown",
+   "background": "downCard",
+   "minimum": 3
+  },
+  {
+   "id": "app-unknown-label",
+   "foreground": "muted",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "incident-title-on-incident-bg",
+   "foreground": "text",
+   "background": "incBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "incident-muted-on-incident-bg",
+   "foreground": "muted",
+   "background": "incBg",
+   "minimum": 4.5
+  },
+  {
+   "id": "incident-down-mark-on-incident-bg",
+   "foreground": "dotDown",
+   "background": "incBg",
+   "minimum": 3
+  },
+  {
+   "id": "incident-focus-on-incident-bg",
+   "foreground": "focusCarrier",
+   "background": "incBg",
+   "minimum": 3
+  },
+  {
+   "id": "price-figure-on-up-wash",
+   "foreground": "text",
+   "background": "kpiWashUp",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-figure-on-down-wash",
+   "foreground": "text",
+   "background": "kpiWashDown",
+   "minimum": 4.5
+  },
+  {
+   "id": "stale-figure-on-up-wash",
+   "foreground": "muted",
+   "background": "kpiWashUp",
+   "minimum": 4.5
+  },
+  {
+   "id": "sheet-switch-knob-on-track",
+   "foreground": "switchKnob",
+   "background": "switchOn",
+   "minimum": 3
+  },
+  {
+   "id": "legend-word-on-canvas",
+   "foreground": "text",
+   "background": "canvas",
+   "minimum": 4.5
+  }
+ ],
+ "composites": [
+  {
+   "id": "today-card-text-over-sky",
+   "surface": "glassTint",
+   "alpha": 0.74,
+   "backdrops": [
+    "sky_dawn_0",
+    "sky_dawn_1",
+    "sky_dawn_2",
+    "sky_day_0",
+    "sky_day_1",
+    "sky_day_2",
+    "sky_golden_0",
+    "sky_golden_1",
+    "sky_golden_2",
+    "sky_dusk_0",
+    "sky_dusk_1",
+    "sky_dusk_2",
+    "sky_night_0",
+    "sky_night_1",
+    "sky_night_2",
+    "sky_rain_0",
+    "sky_rain_1",
+    "sky_rain_2",
+    "canvas",
+    "surface",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "glassText",
+    "glassMuted",
+    "tetN",
+    "glassGold"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "today-card-focus-over-sky",
+   "surface": "glassTint",
+   "alpha": 0.74,
+   "backdrops": [
+    "sky_dawn_0",
+    "sky_dawn_1",
+    "sky_dawn_2",
+    "sky_day_0",
+    "sky_day_1",
+    "sky_day_2",
+    "sky_golden_0",
+    "sky_golden_1",
+    "sky_golden_2",
+    "sky_dusk_0",
+    "sky_dusk_1",
+    "sky_dusk_2",
+    "sky_night_0",
+    "sky_night_1",
+    "sky_night_2",
+    "sky_rain_0",
+    "sky_rain_1",
+    "sky_rain_2",
+    "canvas",
+    "surface",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "focusCarrier"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "today-card-aqi-dot",
+   "surface": "glassTint",
+   "alpha": 0.74,
+   "backdrops": [
+    "sky_dawn_0",
+    "sky_dawn_1",
+    "sky_dawn_2",
+    "sky_day_0",
+    "sky_day_1",
+    "sky_day_2",
+    "sky_golden_0",
+    "sky_golden_1",
+    "sky_golden_2",
+    "sky_dusk_0",
+    "sky_dusk_1",
+    "sky_dusk_2",
+    "sky_night_0",
+    "sky_night_1",
+    "sky_night_2",
+    "sky_rain_0",
+    "sky_rain_1",
+    "sky_rain_2",
+    "canvas",
+    "surface",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "aqiEdge"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "header-chip-over-sky",
+   "surface": "chipBg",
+   "alpha": 0.82,
+   "backdrops": [
+    "sky_dawn_0",
+    "sky_dawn_1",
+    "sky_dawn_2",
+    "sky_day_0",
+    "sky_day_1",
+    "sky_day_2",
+    "sky_golden_0",
+    "sky_golden_1",
+    "sky_golden_2",
+    "sky_dusk_0",
+    "sky_dusk_1",
+    "sky_dusk_2",
+    "sky_night_0",
+    "sky_night_1",
+    "sky_night_2",
+    "sky_rain_0",
+    "sky_rain_1",
+    "sky_rain_2",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "chipText"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "price-up-pill",
+   "surface": "dotUp",
+   "alpha": 0.12,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "up"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "price-down-pill",
+   "surface": "dotDown",
+   "alpha": 0.11,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "down"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "stale-badge",
+   "surface": "dotSlow",
+   "alpha": 0.16,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "slow"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "good-activity-chips",
+   "surface": "dotUp",
+   "alpha": 0.12,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "up"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "down-badge",
+   "surface": "dotDown",
+   "alpha": 0.12,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "down"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "slow-badge-and-slow-label",
+   "surface": "dotSlow",
+   "alpha": 0.16,
+   "backdrops": [
+    "surface"
+   ],
+   "foregrounds": [
+    "slow"
+   ],
+   "minimum": 4.5
+  }
+ ]
+}

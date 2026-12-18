@@ -1,0 +1,144 @@
+//! The sky of the hero (RQ-04): the time slot that tints the day scene, the
+//! theme colours for `<meta name="theme-color">`, and the moon of the night
+//! scene drawn from the real phase as SVG path data (per-request geometry
+//! goes into attributes, never into inline style).
+
+use qplat_astro::moon::PhaseName;
+
+/// `<meta name="theme-color">` of the light theme (the mint canvas).
+pub const THEME_COLOR_LIGHT: &str = "#eef6f2";
+/// `<meta name="theme-color">` of the dark theme (near-black, never #000).
+pub const THEME_COLOR_DARK: &str = "#070a09";
+
+/// Time slot of the sky (`data-sky`), from sunrise and sunset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    Dawn,
+    Day,
+    Golden,
+    Dusk,
+    Night,
+}
+
+impl Slot {
+    /// Dawn from 30 min before to 45 min after sunrise; golden hour the
+    /// 75 min before sunset; dusk the 40 min after it.
+    pub fn at(now: i64, sunrise: i64, sunset: i64) -> Self {
+        const MIN: i64 = 60;
+        // Compare times of day, so a page rendered on another day still works.
+        let day = 86_400;
+        let since_rise = (now - sunrise).rem_euclid(day);
+        let since_set = (now - sunset).rem_euclid(day);
+        let until_rise = (sunrise - now).rem_euclid(day);
+        let until_set = (sunset - now).rem_euclid(day);
+        let daylight = (sunset - sunrise).rem_euclid(day);
+        if until_rise <= 30 * MIN || since_rise < 45 * MIN {
+            Slot::Dawn
+        } else if since_set < 40 * MIN {
+            Slot::Dusk
+        } else if until_set <= 75 * MIN && since_rise < daylight {
+            Slot::Golden
+        } else if since_rise < daylight {
+            Slot::Day
+        } else {
+            Slot::Night
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Slot::Dawn => "dawn",
+            Slot::Day => "day",
+            Slot::Golden => "golden",
+            Slot::Dusk => "dusk",
+            Slot::Night => "night",
+        }
+    }
+}
+
+/// What the scene partials print.
+pub struct Scene {
+    /// Lit part of the moon disc at (878, 86), r 25, in the night scene.
+    pub moon_path: String,
+}
+
+impl Scene {
+    pub fn new(now: i64, moment: &super::Moment) -> Self {
+        let phase = qplat_astro::moon_phase(now, moment.offset_s / 60);
+        let waxing = matches!(
+            phase.name,
+            PhaseName::NewMoon
+                | PhaseName::WaxingCrescent
+                | PhaseName::FirstQuarter
+                | PhaseName::WaxingGibbous
+        ) && phase.age_days < 14.77;
+        Self {
+            moon_path: moon_path(878.0, 86.0, 25.0, phase.illumination, waxing),
+        }
+    }
+}
+
+/// SVG path of the lit part of a moon disc centred at (`cx`, `cy`) with
+/// radius `r`: the bright limb (a half circle) and the terminator (a half
+/// ellipse of width `r·|1 − 2k|`). Waxing lights the right side, as seen
+/// from Vietnam's latitude.
+pub fn moon_path(cx: f64, cy: f64, r: f64, illumination: f64, waxing: bool) -> String {
+    let k = illumination.clamp(0.0, 1.0);
+    if k < 0.02 {
+        return String::new();
+    }
+    let (top, bottom) = (cy - r, cy + r);
+    if k > 0.98 {
+        return format!(
+            "M{cx} {top}a{r} {r} 0 1 1 0 {d}a{r} {r} 0 1 1 0 -{d}z",
+            d = 2.0 * r
+        );
+    }
+    let rx = (r * (1.0 - 2.0 * k).abs() * 10.0).round() / 10.0;
+    // Limb from the top round the lit side to the bottom; terminator back.
+    let (limb, term) = match (waxing, k < 0.5) {
+        (true, true) => (1, 0),
+        (true, false) => (1, 1),
+        (false, true) => (0, 1),
+        (false, false) => (0, 0),
+    };
+    format!("M{cx} {top}A{r} {r} 0 0 {limb} {cx} {bottom}A{rx} {r} 0 0 {term} {cx} {top}z")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(h: i64, m: i64) -> i64 {
+        // 2026-12-17 00:00 +07:00 = 2026-12-16T17:00:00Z.
+        1_797_440_400 + h * 3600 + m * 60
+    }
+
+    #[test]
+    fn slots_follow_the_sun() {
+        let (rise, set) = (at(6, 3), at(17, 34));
+        assert_eq!(Slot::at(at(5, 40), rise, set), Slot::Dawn);
+        assert_eq!(Slot::at(at(6, 40), rise, set), Slot::Dawn);
+        assert_eq!(Slot::at(at(11, 40), rise, set), Slot::Day);
+        assert_eq!(Slot::at(at(17, 0), rise, set), Slot::Golden);
+        assert_eq!(Slot::at(at(17, 50), rise, set), Slot::Dusk);
+        assert_eq!(Slot::at(at(21, 30), rise, set), Slot::Night);
+        assert_eq!(Slot::at(at(2, 0), rise, set), Slot::Night);
+        // A day later, with yesterday's times: still right by time of day.
+        assert_eq!(Slot::at(at(24 + 11, 40), rise, set), Slot::Day);
+    }
+
+    #[test]
+    fn moon_paths() {
+        assert_eq!(moon_path(0.0, 0.0, 10.0, 0.0, true), "");
+        assert!(moon_path(0.0, 0.0, 10.0, 1.0, true).starts_with("M0 -10a10 10"));
+        assert_eq!(
+            moon_path(0.0, 0.0, 10.0, 0.5, true),
+            "M0 -10A10 10 0 0 1 0 10A0 10 0 0 1 0 -10z"
+        );
+        assert_eq!(
+            moon_path(0.0, 0.0, 10.0, 0.25, false),
+            "M0 -10A10 10 0 0 0 0 10A5 10 0 0 1 0 -10z"
+        );
+    }
+}

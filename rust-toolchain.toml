@@ -1,0 +1,8 @@
+# Pinned stable toolchain: the same compiler and lints locally and in CI.
+# Bump with a PR (clippy may add lints). The release build (R0-15) also needs
+# the musl target: `rustup target add x86_64-unknown-linux-musl`; it is not
+# listed here so that everyday builds do not download it.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

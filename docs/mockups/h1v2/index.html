@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi" data-theme="light" data-fx="on" data-may="on" data-state="ok" data-page="home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="QHome: the family's home page. Lunar calendar, weather, prices, apps and news.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef6f2">
+<title>QHome</title>
+<link rel="icon" type="image/svg+xml" href="../shared/brand/qn-mark-small-on-light.svg">
+<link rel="apple-touch-icon" href="../shared/brand/qn-favicon.svg">
+<link rel="alternate" hreflang="vi" href="?lang=vi">
+<link rel="alternate" hreflang="en" href="?lang=en">
+<link rel="preload" href="../shared/fonts/be-vietnam-pro-qdash-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+/* Theme, effects, theme-color and favicon before first paint so nothing flashes. app.js refines them.
+   Auto = by the sun in Ho Chi Minh City (dark before 06:03 and from 17:34). */
+(function(){var p=new URLSearchParams(location.search),d=document.documentElement,s;try{s=localStorage}catch(e){s=null}
+var th=p.get("theme")||(s&&s.getItem("h1v2-theme"))||"auto";if(th!=="light"&&th!=="dark"){var n=p.get("now"),k={dawn:"06:10",day:"11:40",golden:"17:12",dusk:"17:58",night:"21:30",rain:"15:20"}[p.get("sky")],t=n?new Date(n):new Date("2026-12-17T"+(k||"17:12")+":00+07:00"),m=(t.getUTCHours()+7)%24*60+t.getUTCMinutes();th=(m<363||m>=1054)?"dark":"light"}
+d.dataset.theme=th;d.dataset.fx=p.get("fx")||(s&&s.getItem("h1v2-fx"))||"on";if(p.get("entrance")!=="0")d.classList.add("pre-entrance");
+var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.content=th==="dark"?"#070a09":"#eef6f2";
+var fi=document.querySelector('link[rel="icon"]');if(fi&&th==="dark")fi.href="../shared/brand/qn-mark-small.svg"})();
+</script>
+<style>.pre-entrance .scene,.pre-entrance .today,.pre-entrance .door,.pre-entrance .tile,.pre-entrance .mascot{opacity:0}</style>
+</head>
+<body>
+<a class="skip" href="#main" data-t="skip"></a>
+<div class="banner" id="offline" role="status" hidden></div>
+
+<header class="hdr" id="hdr">
+  <span class="lg__lens" aria-hidden="true"></span>
+  <div class="hdr__in wrap" id="topbar"></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <h1 class="sr">QHome</h1>
+  <div class="hero" id="top">
+    <div class="scene" id="scene" aria-hidden="true"><div class="scene__art" id="scene-art"></div><div class="scene__deco" id="deco"></div><span class="shoot"></span></div>
+    <div class="hero__body wrap">
+      <div class="today-wrap">
+        <div class="mascot" id="mascot"></div>
+        <section class="today lg" id="today" aria-labelledby="today-h"></section>
+      </div>
+      <section class="door" id="apps" aria-labelledby="door-h"></section>
+    </div>
+    <div class="fxlayer" id="fxlayer" aria-hidden="true"></div>
+  </div>
+  <div id="below"></div>
+</main>
+<footer class="foot" id="foot" hidden></footer>
+
+<dialog class="palette lg" id="palette" data-demo="palette"></dialog>
+<dialog class="sheet lg" id="sheet"></dialog>
+<div class="pop" id="about" popover role="dialog" tabindex="-1"></div>
+<div class="pop menu" id="thememenu" popover role="menu"></div>
+<div class="pop" id="donate" popover role="dialog" tabindex="-1"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="idle-veil" id="idle"><span></span></div>
+
+<script src="../shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

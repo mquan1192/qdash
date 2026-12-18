@@ -1,0 +1,5 @@
+# The checks are strings run by eval (check), so $ in single quotes and
+# variables read there only are intended.
+source-path=SCRIPTDIR
+external-sources=true
+disable=SC2016,SC2034

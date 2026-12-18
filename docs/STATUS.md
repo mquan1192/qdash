@@ -1,0 +1,124 @@
+# qdash status
+Updated: 2026-12-18 06:10 UTC by Opus 5.5, coordinator
+Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 06:10 UTC)
+Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Running: R0-16 review. Next: Vietnamese report docs/reports/R0.md and a live preview for the owner (R0 gate).
+
+## Owner decisions needed
+- (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
+- (non-blocking, before v1.0.0) Should the GitHub Environment `release` require the owner as reviewer (one click per release)? Recommendation: yes (RQ-11).
+- (owner, before v1.0.0) Release setup: six secrets in Environment `release`, tag rule `v*`, R2 lifecycle rule (abort multipart after 1 day); see RQ-11.
+- (owner action) Merge PR #1 (D0 docs and mockups), or tell the coordinator to merge it.
+- (non-blocking) Group names: "QHome" / "Tiện ích" proposed in place of "Nhà làm" / "Selfhost".
+- (non-blocking) H3's 30-check service history kept in memory (lost on restart): build it or not.
+- (inferred from the owner's day/night scenes, 18/12/2026: A, by the sun; owner may still say otherwise) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
+- (non-blocking, wording) Service status words: the glossary says "Đang hoạt động / Chậm / Ngừng"; the mockups use the warmer "Nhanh / Hơi chậm / Đang ngừng / Chưa rõ" on cards (glossary terms in tooltips). Recommendation: keep the warm words on cards, glossary terms in details; owner confirms.
+- (for the home operator, in the D0 report) The config file will be `/etc/qdash/qdash.toml` (RQ-02).
+- (for the home operator, in the D0 report) The CSP uses a script hash (RQ-06): Cloudflare features that inject scripts into HTML (JS detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation) must stay off for qhome.cloud, or qdash switches to the tested nonce variant.
+- (R0, non-blocking) Real icon files for QMystic, QLaw, the brokers and the QN brand: add them to this repo (recommended, self-hosted) or load by URL.
+- (after CI is green in R0) Turn on a `main` ruleset requiring CI.
+- (only if needed) QMystic: English fields in `lich-ngay`, or a month endpoint if the clean-room lunar function fails its checks (another repository).
+- (non-blocking, outside this repo) Feed jobs in the dashboard repo could also write plain `.json` with a schema number, and a check time in the Đu đỉnh file. qdash works without it (RQ-03). Recommendation: later, after R1.
+
+## Tasks
+| ID | Task | Tier | Model used | Files | State | PR |
+|---|---|---|---|---|---|---|
+| T-001 | Create STATUS.md, plan D0 | T2 | Opus 5.5 | docs/STATUS.md | done | — |
+| T-002 | RQ-01 templates, RQ-02 config, RQ-10 i18n, RQ-13 fonts | T1 | Fable 5.2 high | docs/research/RQ-01.md, RQ-02.md, RQ-10.md, RQ-13.md | done | — |
+| T-003 | RQ-03 live data, RQ-08 health, RQ-12 routing | T1 | Fable 5.2 high | docs/research/RQ-03.md, RQ-08.md, RQ-12.md | done | — |
+| T-004 | RQ-04 sky drawing (measured), RQ-06 CSP | T1 | Fable 5.2 high | docs/research/RQ-04.md, RQ-06.md, docs/research/bench/ | done | — |
+| T-005 | ARCHITECTURE-D0.md from the RQ answers | T1 | Fable 5.2 high | docs/research/ARCHITECTURE-D0.md | done (18 R0 tasks in § 12) | — |
+| T-006 | Complete 02-CONTRACT from https://qhome.cloud/ | T2 | Opus 5.5 | docs/brief/02-CONTRACT.md | done (13 rows added, 7 made precise) | — |
+| T-007 | Shared mockup kit: content (vi/en), icons, fonts, demo contract | T2 | Opus 5.5 | docs/mockups/shared/, docs/mockups/README.md | done | — |
+| T-008 | Mockup H1 "Bầu trời nhà mình" | T2 | Opus 5.5 high | docs/mockups/h1/ | done (gate exit 0; rendered contrast 0 failures) | — |
+| T-009 | Mockup H2 "Bản tin buổi sáng" | T2 | Opus 5.5 high | docs/mockups/h2/ | done (gate exit 0; rendered contrast 0 failures) | — |
+| T-010 | Mockup H3 "Trạm điều khiển" | T2 | Opus 5.5 high | docs/mockups/h3/ | done (gate exit 0; rendered contrast 0 failures) | — |
+| T-011a | Capture and rendered-contrast scripts | T3 | Sonnet 5.5 high | docs/mockups/tools/ | done (tested on a fake page) | — |
+| T-011b | Run captures and contrast for H1–H3 | T3 → done by coordinator | Opus 5.5 (one script run each; no subagent needed) | docs/mockups/*/shots/, clips/, contrast/ | done: 0 failed steps × 3 | — |
+| T-012 | Polish review and scores, fresh context | T1 | Fable 5.2 high | docs/reviews/D0-1.md | done: H1 7.6, H2 6.8, H3 7.2 (none ≥ 8) | — |
+| T-013 | Fix review findings until every score ≥ 8 (pass 1: 3 subagents, one per direction) | T2 | Opus 5.5 high | docs/mockups/h1/, h2/, h3/ | pass 1 and pass 2 done, all re-captured (capture checks pass) | — |
+| T-013s | Shared fix S1: one variable WOFF2 (26.6 KB, tnum) for all mockups; `svc=mixed` demo state | T2 | Opus 5.5 | docs/mockups/shared/, README | done | — |
+| T-015 | Fresh polish re-review after fixes | T1 | Fable 5.2 high | docs/reviews/D0-2.md (done: H1 7.8, H2 8.0, H3 7.6), D0-3.md | done: D0-3 H1 8.3, H2 8.2, H3 8.0, 0 blocking | — |
+| T-014 | D0 gate report (Vietnamese) | T2 | Opus 5.5 | docs/reports/D0.md, mockups gallery/ | done | — |
+| T-016 | H1 v2 art: day city (mint), night countryside (OLED), zodiac mascots (horse, goat), accessories, occasion decorations | T2 | Opus 5.5 | docs/mockups/h1v2/art/ | done | — |
+| T-017 | H1 v2 page: front-door launcher, own/selfhost groups, palettes, occasions, desktop glass, repo link, D0-3 fixes | T2 | Opus 5.5 | docs/mockups/h1v2/ | done (3 fix passes) | — |
+| T-018 | Fresh reviews of H1 v2 | T1 | Fable 5.2 high | docs/reviews/D0-4.md (8.2), D0-5.md (8.6), D0-6.md (8.8, last major fixed after it) | done | — |
+
+## Decisions and assumptions
+| Date | Decision / Assumption | Why | How to undo |
+|---|---|---|---|
+| 2026-12-18 | HTTP client hyper + hyper-rustls, rustls with the ring provider (allowed despite the post-quantum deprecation note: public data only), system root store (webpki-roots licence not in deny.toml), `log` facade, `jiff` without tz database | R0-11; avoids C toolchain and OpenSSL licence | Switch provider when ring support ends |
+| 2026-12-18 | Data: plain http only to loopback in tests; no redirects followed; state order expired > stale > empty > fresh; almanac expires at local midnight; per-source adapters in R1 | R0-11 | — |
+| 2026-12-18 | Assets: CSS joined by order.txt; `<stem>.<16 hex>.<ext>`; br q11 + gzip; immutable for hashed, 86400 for 4 fixed names; release build fails without dist/; debug falls back to disk mode | R0-07 | — |
+| 2026-12-18 | Budgets in CI: Playwright only (no Lighthouse); "simulated 4G" = 150 ms per request, 1.6 Mbit/s, CPU 4×; timings gate on the median of 5; limits in tests/budgets.json | RQ-07 | Change the profile in RQ-07 |
+| 2026-12-18 | Release: minisign Ed25519 gate, attestation optional; publish job alone in Environment `release`; R2 keeps newest 5 + channel version and its predecessor, aborts if > 3 deletions; host script keeps current + 2 | RQ-11, owner's cleanup request | Change N in the workflow |
+| 2026-12-18 | Font check verifies the committed WOFF2 against pinned hashes and reads tnum/HVAR with skrifa; no rebuild (RQ-13 prototype was not committed) | R0-06 | Commit a reproducible build script later |
+| 2026-12-18 | Config model uses `[[apps]]` with `kind = own/selfhost`, `[[bookmarks]]` with categories and `section`, `[dudinh]`, `[[embeds]]`, `[[occasions]]` (solar or lunar MM-DD) instead of ARCHITECTURE-D0 § 5 groups/cards | Owner's H1 v2 wishes; § 5's card `kind` clashed | Rename keys before v1.0.0 |
+| 2026-12-18 | Six data source ids: almanac, holidays, weather, markets, dudinh, news; Đu đỉnh read in feed mode until the channel id is known | RQ-03 | Native mode when the id is set |
+| 2026-12-18 | App short names use the owner's capitalised form ("Mật Khẩu", "Kế Hoạch") | Owner's wording 18/12 | Glossary update |
+| 2026-12-18 | CSP: non-page responses get only CSP and nosniff; csp-report rate limits (20 per client then 1/3 s; 200 global then 2/s), logs origin only, no IP or body | RQ-06 | Tune after T1 security review |
+| 2026-12-18 | Logging through a `Log` callback until R0-11 picks a crate; trusted_proxies and listen/data_dir changes need a restart | Small R0 surface | Hot reload later |
+| 2026-12-18 | qplat-astro has no dependencies; month can chi by lunar month (leap month repeats); dates before 1968 assume UTC+7 | Vietnamese almanac practice; R0-08 report | Add UTC+8 era if ever needed |
+| 2026-12-18 | Correction to RQ-10 / § 4.5: ICU's 7/2/2027 for Tết is not a time-zone effect (UTC+8 also gives 6/2); still never use ICU for the lunar calendar | R0-08 measurement | — |
+| 2026-12-18 | Page shell: group names "QHome" / "Tiện ích" used until the owner confirms; markets, calendar, news are "Sắp có" placeholders in R0 | R0-09; owner feedback 04 § H1 v2 | Rename in locales |
+| 2026-12-18 | Health: of two samples the lower latency counts; checker state stays "starting" while any app has no result | RQ-08, R0-12 | — |
+| 2026-12-18 | Test hooks are cargo feature `test-hooks` (QDASH_TEST_CHECKS, QDASH_TEST_NOW); never in release builds | § 9 | — |
+| 2026-12-18 | Popovers sit next to their button where CSS anchor positioning exists, else centred; about box is a bottom sheet on phones; about buttons hidden below 760 px (open point for R1) | R0-09 | — |
+| 2026-12-18 | Dark surfaces one step lighter than the mockup (owner: night cards stand out more); black brand icons inverted in dark | Owner feedback | — |
+| 2026-12-18 | Vitals in the browser job use a glibc release build, budgets use musl; Playwright 1.63.0 pinned to match the local Chromium (Dependabot bumps it) | R0-14 | Upload the musl binary from the budgets job |
+| 2026-12-18 | Release ShellCheck runs at default severity, so info findings (SC2015) fail; scripts use explicit if | CI run on PR #1 | — |
+| 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turned on (deny) at the end of R0, 18/12 |
+| 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
+| 2026-12-18 | Owner: H1, revised as H1 v2 (04 § Owner choice); mockup and review first, R0 waits | Owner's D0 answer | Owner chooses again |
+| 2026-12-18 | Owner: QTask (Kế hoạch) is own-built, so it is in "Nhà làm"; its repository stays out of the project (too heavy) | Owner | Config field `kind` |
+| 2026-12-18 | Owner: mascot of the zodiac year, must be cute; changes at Tết | Owner | Config |
+| 2026-12-18 | QMystic and QLaw icons copied from the owner's repositories (both Apache-2.0) | Real icons, self-hosted | Use stand-ins |
+| 2026-12-17 | D0 work goes on one branch `claude/project-thread-fzj5tw` and one PR (D0 is one step) | The platform session may push only to this branch; D0 is docs and mockups only | Split into `d0/...` branches later |
+| 2026-12-17 | Mockups are static HTML/CSS/JS under `docs/mockups/`, viewable from a file or any static server, no build | Cheapest to review; no product code before the direction is chosen | Delete the folder after R0 |
+| 2026-12-17 | Assumption: theme Auto follows the sun in Ho Chi Minh City, system setting as fallback (as on the live page) | Users know it; brief said "system" | Switch Auto to `prefers-color-scheme` only |
+| 2026-12-17 | Mockup icons: real ones for third-party apps (dashboard-icons, Apache-2.0) and the owner's QN kit; drawn stand-ins for QMystic, QLaw and brokers | Those files are on qhome.cloud, unreachable from the container | R1 self-hosts the real files |
+| 2026-12-17 | Clarification: contract B2 gets the Open-Meteo attribution, D1 lists the real news sources; glossary adds "Chưa rõ" / Unknown | From RQ-03 / RQ-08 | Revert the lines |
+| 2026-12-17 | Clarification: Unicode-3.0 (`unicode-ident`, `tinystr`) counts as permissive under 10-TEAM § 7 | Same terms as MIT-style; needed by every proc-macro | Replace the crates (not practical) |
+| 2026-12-17 | Tết Đinh Mùi = 6/2/2027 (Vietnamese calendar, UTC+7); ICU's Chinese calendar says 7/2, so qdash never uses ICU for lunar dates | Checked: thuvienphapluat.vn, vtcnews.vn, cafef.vn (search 2026-12-17) | — |
+| 2026-12-17 | Only a gallery is committed (`docs/mockups/hX/gallery/`, ≈ 2.3 MB each: key shots as WebP, 5 clips, metrics.json, made by `tools/gallery.py`); raw `shots/`, `clips/` and `rendered.json` stay ignored and are regenerated by `capture.mjs` | Keep the public repo small (≈ 15 MB per raw capture run) | Commit every raw run |
+| 2026-12-17 | Strings the mockups keep locally (about texts, labels) move to Fluent files in R0, not to shared/data.js | The mockups are throw-away | — |
+| 2026-12-17 | Clarification: A12 "control dock" may be a top-bar button that opens a control sheet (H2) instead of a floating dock; the contract fixes the controls, not their container | Layout is free (02-CONTRACT intro) | Restore a floating dock |
+| 2026-12-17 | Live-site facts come from the public page through a browser on the owner's computer (the cloud container cannot reach qhome.cloud) | Network policy of the container | — |
+| T-019 | R0-00a/b RQ-07 budgets in CI, RQ-11 signing and old-build cleanup | T1 | Fable 5.2 high | docs/research/RQ-07.md, RQ-11.md | done | #1 |
+| T-020 | R0-01 workspace, CI; R0-02 config; R0-03/04 web security, i18n; R0-08 astro | T2 | Opus 5.5 | Cargo.toml, crates/*, .github/workflows/ci.yml | done | #1 |
+| T-021 | R0-06 fonts | T3 | Sonnet 5.5 high | xtask/src/fonts.rs, web/fonts/ | done | #1 |
+| T-022 | R0-07 assets, R0-11 data core | T2+ | Opus 5.5 high | xtask/src/assets.rs, crates/qdash-data/ | done | #1 |
+| T-023 | R0-15 release workflow, prune scripts | T2 | Opus 5.5 | .github/workflows/release.yml, release/ | done (SC2015 fixed by coordinator) | #1 |
+| T-024 | R0-09/10/12 page shell, JS modules, app health | T2 | Opus 5.5 high | crates/qdash, web/, xtask/src/lint.rs | done (172 tests, budgets well under) | #1 |
+| T-025 | R0-05 locale content | T3 (+T1 check in R0-16) | Sonnet 5.5 | locales/ | done (13 glossary gaps for the T1 terms check) | #1 |
+| T-026 | R0-13 budget gates | T3 high | Sonnet 5.5 high | xtask/src/{budget,loadtest}.rs, ci.yml | done: all gates pass (JS 9.2 KB, CSS 10.6 KB, p95 3.5 ms, RSS 10.8 MB peak) | #1 |
+| T-027 | R0-14 browser tests | T2 | Opus 5.5 | tests/browser/, ci.yml | done: 88 + 8 vitals pass, 3 product fixes | #1 |
+| T-028 | Security review of R0-03 surface | T1 | Fable 5.2 high | docs/reviews/R0-sec.md | done: 0 blocking, 1 major (no per-connection limits), 5 minor | #1 |
+| T-029 | Fix R0-sec M1 and m1..m5 | T2 | Opus 5.5 | crates/qdash/src/serve.rs, qplat-web security.rs, qdash-config | done, each with a test | #1 |
+| T-030 | R0-16 review | T1 | Fable 5.2 high | docs/reviews/R0-1.md | running | #1 |
+
+## Model log
+| Date | Task | Tier chosen | Why |
+|---|---|---|---|
+| 2026-12-17 | T-002..T-005 research | T1 | 07-RESEARCH D0 questions; choices costly to reverse |
+| 2026-12-17 | T-006 contract | T2 | Needs judgement on the live page; coordinator work |
+| 2026-12-17 | T-007..T-010 mockups | T2 | CSS, motion, design craft (default tier) |
+| 2026-12-17 | T-011a capture scripts | T3 (high, touches code) | Fully specified; tested against a fake page |
+| 2026-12-17 | T-011b capture runs | T3 | Mechanical runs of a checked script |
+| 2026-12-17 | T-011b capture runs | T2 (coordinator) | Three script runs; a subagent would cost more than the run |
+| 2026-12-17 | T-012 polish scores | T1 | Gate review, fresh context, never same tier as the builder |
+| 2026-12-17 | T-013 fix passes 1 and 2 | T2 | Design and code fixes from review findings, one subagent per direction |
+| 2026-12-17 | T-015 reviews D0-2, D0-3 | T1 | Fresh-context gate re-review, different tier from the fixers |
+| 2026-12-18 | T-019 RQ-07, RQ-11 | T1 | Research before R0 (§ 3: research is T1) |
+| 2026-12-18 | T-020 core crates | T2 | Default tier; specs in ARCHITECTURE-D0 § 12 |
+| 2026-12-18 | T-021 fonts | T3 | Fully specified pin-and-check task |
+| 2026-12-18 | T-022 assets, data core | T2+ (high) | Core code every later step builds on |
+| 2026-12-18 | T-023 release | T2 | Security-sensitive scripts, needs judgement |
+| 2026-12-18 | T-024 page shell | T2 (high) | Design craft plus code |
+| 2026-12-18 | T-025 locale content, T-026 budgets | T3 | Specified by § 6 and RQ-07; T1 checks in R0-16 |
+| 2026-12-18 | T-027 browser tests | T2 | Many judgement calls on flaky-free checks |
+| 2026-12-18 | T-028 security review | T1 | Review in fresh context, different tier from the T2 builders |
+| 2026-12-18 | T-029 security fixes | T2 | Code fixes from a T1 review; fixer differs from reviewer |
+| 2026-12-18 | T-030 R0-16 review | T1 | Gate review in fresh context (§ 12) |
+
+## Gate results
+- D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.

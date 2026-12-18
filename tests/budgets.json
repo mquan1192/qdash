@@ -1,0 +1,15 @@
+{
+  "budgets": {
+    "js_first_load_bytes": 60000, "css_bytes": 40000, "html_bytes": 60000,
+    "font_files": 2, "font_bytes": 80000,
+    "rss_steady_bytes": 40000000, "rss_peak_bytes": 80000000, "p95_ms": 20,
+    "lcp_phone_ms": 1000, "lcp_desktop_ms": 500, "cls_load": 0.05, "cls_after_entrance": 0,
+    "inp_ms": 100, "animations_idle": 0, "glass_per_view": 3, "frames_idle": 0
+  },
+  "tripwires": { "binary_bytes": 16000000, "first_load_requests": 30 },
+  "method": {
+    "runs": 5, "load": { "connections": 8, "rate": 100, "warmup_s": 2, "measure_s": 8 },
+    "phone": { "width": 390, "height": 844, "cpu": 4, "latency_ms": 150, "down_bps": 1600000, "up_bps": 750000 },
+    "desktop": { "width": 1440, "height": 900, "cpu": 1 }
+  }
+}

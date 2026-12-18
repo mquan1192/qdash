@@ -1,0 +1,153 @@
+# CI for every pull request and every push to main (docs/brief/10-TEAM.md § 7,
+# ARCHITECTURE-D0 § 9). `cargo xtask ci` runs the same steps locally.
+# No secrets; read-only token. Actions are pinned to a commit (Dependabot bumps them).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  rust:
+    name: fmt, clippy, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (from rust-toolchain.toml)
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          cargo --version
+          cargo clippy --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: cargo fmt
+        run: cargo fmt --all --check
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: cargo test
+        run: cargo test --workspace --locked
+      - name: cargo xtask lint (templates, registry, Trusted Types)
+        run: cargo xtask lint
+
+  deny:
+    name: cargo deny
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-deny@0.22.3
+      - name: cargo deny (licences, bans, sources, advisories)
+        run: cargo deny --locked check
+
+  budgets:
+    name: budgets (sizes, RSS, p95)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (from rust-toolchain.toml) and musl target
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add x86_64-unknown-linux-musl
+          # ring (rustls' crypto provider) compiles C for the target: musl-gcc.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends musl-tools
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: cargo xtask assets
+        run: cargo xtask assets
+      - name: Release build (static musl binary)
+        run: cargo build --release --locked --target x86_64-unknown-linux-musl -p qdash
+      - name: cargo xtask budget (sizes)
+        run: cargo xtask budget --require --binary target/x86_64-unknown-linux-musl/release/qdash
+      - name: cargo xtask loadtest (RSS, p95)
+        run: cargo xtask loadtest --require --binary target/x86_64-unknown-linux-musl/release/qdash
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Budgets"
+            for f in target/budget/budget.json target/budget/load.json; do
+              if [ -f "$f" ]; then
+                echo "#### $f"
+                jq -r '.gates[] | "- " + (if .pass then "pass" else "FAIL" end) + " " + .gate + ": " + (.value|tostring) + " " + .unit + " (limit " + .compare + " " + (.limit|tostring) + "); " + .note' "$f"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: budget-reports
+          path: target/budget/
+          if-no-files-found: warn
+          retention-days: 14
+
+  browser:
+    # R0-14 (ARCHITECTURE-D0 § 9, RQ-07 D4, D6): functional specs on the
+    # test-hook build at 390 and 1440 px, then the timings on the release
+    # build. Chromium is the build pinned by @playwright/test in
+    # tests/browser/package-lock.json; everything runs on loopback.
+    name: browser (axe, CSP, motion, glass, contrast, states, theme, vitals)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (from rust-toolchain.toml)
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          node --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Node packages and the pinned Chromium
+        working-directory: tests/browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Browser tests (functional, then timings)
+        run: QDASH_VITALS=1 tests/browser/run.sh
+      - name: Job summary
+        if: always()
+        run: |
+          f=target/budget/browser.jsonl
+          if [ -f "$f" ]; then
+            {
+              echo "### Browser timings (median of 5; CLS max of 5)"
+              echo "| Profile | Page | Theme | LCP ms | CLS load | CLS after entrance | INP theme ms | INP press ms |"
+              echo "|---|---|---|---|---|---|---|---|"
+              jq -r '"| \(.profile) | \(.path) | \(.theme) | \(.lcp_ms.median) (\(.lcp_ms.element | join(" "))) / \(.lcp_ms.limit) | \(.cls_load.max) | \(.cls_after_entrance.max) | \(.inp_ms.theme.median) | \(.inp_ms.press.median) |"' "$f"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-reports
+          path: |
+            tests/browser/test-results/
+            tests/browser/playwright-report/
+            tests/browser/shots/
+            target/budget/browser.jsonl
+            target/browser/qdash.log
+          if-no-files-found: warn
+          retention-days: 14

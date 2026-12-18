@@ -27,6 +27,7 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Chế độ nghỉ | Idle mode | |
 | Cũ (dữ liệu) | Stale | data badge |
 | Đang hoạt động / Chậm / Ngừng | Up / Slow / Down | service status |
+| Chưa rõ | Unknown | service status when the last check is too old (RQ-08) |
 | Mật khẩu | Passwords | app |
 | Lưu trữ | Files | app |
 | Ảnh | Photos | app |

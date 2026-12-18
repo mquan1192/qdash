@@ -1,0 +1,1 @@
+globalThis.__QHOME_DU_DINH__={"title":"Video mẫu hỏng: liên kết sai máy chủ, giờ ở tương lai","link":"https://example.com/watch?v=qdTestVid02","published":"2026-12-17T09:00:00+00:00","alertHours":12,"hotHours":24,"freshHours":48,"recentHours":72};

@@ -1,0 +1,235 @@
+/* Hero layout and the Today card (glass). A phone gets the compact card
+   (clock beside the short dates), so the whole front door fits above the
+   section bar; from 1100 px Today and the front door sit side by side. */
+.hero__body {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 14px;
+}
+.today-wrap {
+  position: relative;
+  min-width: 0;
+}
+.today {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "head head"
+    "clock date"
+    "clock lunar"
+    "sun sun";
+  column-gap: 14px;
+  align-items: center;
+  height: 100%;
+  border-radius: 24px;
+  padding: 12px 14px 12px 18px;
+}
+.today__head {
+  grid-area: head;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.eyebrow {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--glass-muted);
+}
+.today__greet {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--glass-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clock {
+  grid-area: clock;
+  white-space: nowrap;
+  font-size: 38px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.clock__s {
+  display: inline-block;
+  min-width: 2.2ch;
+  margin-left: 3px;
+  font-size: 0.42em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--glass-muted);
+}
+.date {
+  grid-area: date;
+  align-self: end;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  min-width: 0;
+}
+.lunar {
+  grid-area: lunar;
+  align-self: start;
+  min-width: 0;
+}
+.lunar__d {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--glass-gold);
+}
+.lunar__y {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--glass-muted);
+}
+.date__long,
+.lunar__long,
+.lunar__y {
+  display: none;
+}
+.sunline {
+  grid-area: sun;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--glass-press);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.sunline .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+.sunline span {
+  white-space: nowrap;
+}
+.sunbar {
+  flex: 1;
+  min-width: 36px;
+  height: 4px;
+}
+.sunbar__bg {
+  fill: color-mix(in srgb, var(--glass-text) 14%, transparent);
+}
+.sunbar__fg {
+  fill: var(--gold);
+}
+.today .soon--today {
+  display: none;
+}
+
+/* the mascot of the year sits on the card's top edge (still in R0) */
+.mascot {
+  position: absolute;
+  z-index: 3;
+  right: 10px;
+  bottom: calc(100% - 10px);
+  width: 50px;
+  height: 50px;
+  filter: drop-shadow(0 4px 6px rgb(10 40 30 / 0.22));
+  pointer-events: none;
+}
+
+@media (min-width: 760px) {
+  .hero__body {
+    gap: 16px;
+  }
+  .today {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 18px 16px 22px;
+    border-radius: 26px;
+  }
+  .clock {
+    font-size: 60px;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    margin: 4px 0 4px;
+  }
+  .clock__s {
+    font-size: 0.4em;
+    margin-left: 4px;
+  }
+  .date {
+    font-size: 16.5px;
+  }
+  .date__long,
+  .lunar__long {
+    display: inline;
+  }
+  .date__short,
+  .lunar__short {
+    display: none;
+  }
+  .lunar {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+  }
+  .lunar__d {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .lunar__y {
+    display: block;
+  }
+  .sunline {
+    margin-top: 12px;
+  }
+  .date,
+  .lunar {
+    align-self: auto;
+  }
+  .today .soon--today {
+    display: flex;
+    margin-top: 12px;
+  }
+  .mascot {
+    right: 28px;
+    bottom: calc(100% - 14px);
+    width: 68px;
+    height: 68px;
+  }
+}
+@media (min-width: 1100px) {
+  .hero__body {
+    grid-template-columns: minmax(0, 432px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+  .today {
+    padding: 20px 22px 18px;
+    border-radius: 28px;
+  }
+  .today .soon--today {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    margin-top: 0;
+  }
+  .sunline {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 359.98px) {
+  .clock {
+    font-size: 32px;
+  }
+  .today {
+    column-gap: 10px;
+  }
+}

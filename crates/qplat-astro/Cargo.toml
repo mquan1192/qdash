@@ -1,0 +1,15 @@
+[package]
+name = "qplat-astro"
+description = "Pure calendar and sun arithmetic: Vietnamese lunar dates, can chi, sun times, moon phase"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# No I/O and no dependencies (ARCHITECTURE-D0 § 2).
+[dependencies]
+
+[lints]
+workspace = true

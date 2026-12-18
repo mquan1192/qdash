@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qdash H1 v2 · art preview</title>
+<style>
+  /* Preview sheet only. Serve docs/mockups over HTTP (python3 -m http.server) and open /h1v2/art/preview.html:
+     the SVGs are fetched and inlined so their CSS custom properties take effect, as on the real page. */
+  :root { font: 13px/1.4 system-ui, sans-serif; }
+  body { margin: 0; }
+  section { padding: 20px 24px 28px; }
+  .light { background: #EEF6F2; color: #1F2E29; }
+  .dark { background: #070A09; color: #E9E3D2; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 22px 0 8px; }
+  p.note { margin: 0 0 8px; opacity: .8; }
+  .scene { position: relative; overflow: hidden; height: 360px; border-radius: 6px; }
+  .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .w1440 { width: 1440px; }
+  .w390 { width: 390px; }
+  .h260 { height: 260px; }
+  .h200 { height: 200px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .cap { font-size: 12px; opacity: .75; margin-top: 4px; }
+  /* decorations: absolutely placed overlays on a scene */
+  .deco { position: absolute; pointer-events: none; }
+  .deco svg { display: block; width: 100%; height: 100%; }
+  .deco.tl { left: 0; top: 0; width: 300px; height: 200px; }
+  .deco.tr { right: 0; top: 0; width: 300px; height: 200px; transform: scaleX(-1); }
+  .w390 .deco.tl, .w390 .deco.tr { width: 200px; height: 133px; }
+  .deco.top { left: 0; right: 0; top: 0; height: 80px; }
+  .deco.full { inset: 0; }
+  .ring { position: absolute; pointer-events: none; }
+  /* mascot grid */
+  .mg { display: grid; grid-template-columns: 92px repeat(5, auto); gap: 10px 22px; align-items: end; }
+  .mg .lab { font-size: 12px; opacity: .75; align-self: center; }
+  .cell { display: flex; gap: 10px; align-items: flex-end; }
+  .m svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .s40 { width: 40px; height: 40px; } .s56 { width: 56px; height: 56px; } .s72 { width: 72px; height: 72px; } .s120 { width: 120px; height: 120px; }
+  /* slot tints for the day scene (proposed values, see README) */
+  .slot-dawn { --scene-sky-top: #CFE5E0; --scene-sky-mid: #E5EFE9; --scene-sky-bot: #F3EFE7; --scene-sun: #FFEBD2; --scene-sun-glow: #FFE6CC; --scene-canvas: #F1F3EE; }
+  .slot-golden { --scene-sky-top: #CDE6D7; --scene-sky-mid: #E8EFDC; --scene-sky-bot: #F5EEDD; --scene-sun: #FFE9BC; --scene-sun-glow: #FFE4B2; --scene-far: #BCD8C3; --scene-far-2: #D6E6D6; --scene-near: #93C2AB; --scene-tree: #7FB59C; --scene-canvas: #F2F2E8; }
+  .slot-dusk { --scene-sky-top: #AFD0C9; --scene-sky-mid: #D3E2DC; --scene-sky-bot: #EEE4E1; --scene-sun: #FFDCC8; --scene-sun-glow: #FFD6C2; --scene-cloud: #F5F1F0; --scene-far: #A9C9BF; --scene-far-2: #C4DBD3; --scene-near: #86B3A5; --scene-tree: #76A897; --scene-window: #F6E6CF; --scene-canvas: #ECEFEC; }
+  .dark .scene { --scene-canvas: #070A09; }
+</style>
+</head>
+<body>
+<section class="light">
+  <h1>qdash H1 v2 · art (light canvas #EEF6F2)</h1>
+  <p class="note">Day = Ho Chi Minh City in soft mint. All art is static inline SVG; the page animates once from outside.</p>
+  <h2>scene-day-city.svg · 1440 × 360</h2>
+  <div class="scene w1440" data-art="scene-day-city"></div>
+  <h2>scene-day-city.svg · 390 × 360 and 390 × 260 (phone slice)</h2>
+  <div class="row"><div class="scene w390" data-art="scene-day-city"></div><div class="scene w390 h260" data-art="scene-day-city"></div></div>
+  <h2>Time-slot tints (custom properties only, same file)</h2>
+  <div class="row">
+    <div><div class="scene w390 h200 slot-dawn" data-art="scene-day-city"></div><div class="cap">dawn</div></div>
+    <div><div class="scene w390 h200" data-art="scene-day-city"></div><div class="cap">day (defaults)</div></div>
+    <div><div class="scene w390 h200 slot-golden" data-art="scene-day-city"></div><div class="cap">golden hour</div></div>
+    <div><div class="scene w390 h200 slot-dusk" data-art="scene-day-city"></div><div class="cap">dusk</div></div>
+  </div>
+  <h2>Mascots × accessories at 40 / 56 / 72 / 120 px</h2>
+  <div class="mg" data-grid></div>
+  <h2>Decorations on the day scene</h2>
+  <div class="row">
+    <div><div class="scene w1440" data-art="scene-day-city"><div class="deco tl" data-art="deco-tet"></div><div class="deco tr" data-art="deco-tet"></div></div><div class="cap">deco-tet (top-left, mirrored top-right)</div></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <div><div class="scene w390" data-art="scene-day-city"><div class="deco tl" data-art="deco-tet"></div></div><div class="cap">deco-tet · 390</div></div>
+    <div><div class="scene w390" data-art="scene-day-city"><div class="deco top" data-art="deco-noel"></div></div><div class="cap">deco-noel · 390</div></div>
+    <div><div class="scene w390" data-art="scene-day-city"><div class="deco full" data-art="deco-rain"></div></div><div class="cap">deco-rain · 390</div></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <div><div class="scene w1440 h200" data-art="scene-day-city"><div class="deco top" data-art="deco-noel"></div></div><div class="cap">deco-noel · 1440</div></div>
+  </div>
+</section>
+<section class="dark">
+  <h1>Dark canvas #070A09</h1>
+  <p class="note">Night = gentle countryside, near-black (never #000), ivory moon, one warm window, static fireflies.</p>
+  <h2>scene-night-country.svg · 1440 × 360</h2>
+  <div class="scene w1440" data-art="scene-night-country"></div>
+  <h2>scene-night-country.svg · 390 × 360 and 390 × 260</h2>
+  <div class="row"><div class="scene w390" data-art="scene-night-country"></div><div class="scene w390 h260" data-art="scene-night-country"></div></div>
+  <h2>Mascots × accessories at 40 / 56 / 72 / 120 px</h2>
+  <div class="mg" data-grid></div>
+  <h2>Decorations on the night scene</h2>
+  <div class="row">
+    <div><div class="scene w1440" data-art="scene-night-country" data-ring><div class="deco tr" data-art="deco-trungthu" style="transform:none"></div></div><div class="cap">deco-trungthu (top-right) + its #trungthu-ring symbol placed around the moon</div></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <div><div class="scene w390" data-art="scene-night-country" data-ring><div class="deco tr" data-art="deco-trungthu" style="transform:none"></div></div><div class="cap">deco-trungthu · 390</div></div>
+    <div><div class="scene w390" data-art="scene-night-country"><div class="deco tl" data-art="deco-tet"></div></div><div class="cap">deco-tet · night</div></div>
+    <div><div class="scene w390" data-art="scene-night-country"><div class="deco top" data-art="deco-noel"></div></div><div class="cap">deco-noel · night</div></div>
+    <div><div class="scene w390" data-art="scene-night-country"><div class="deco full" data-art="deco-rain"></div></div><div class="cap">deco-rain · night</div></div>
+  </div>
+</section>
+<script>
+(async () => {
+  const names = ['scene-day-city', 'scene-night-country', 'mascot-ngo', 'mascot-mui', 'acc-tet', 'acc-trungthu', 'acc-noel', 'acc-quockhanh', 'deco-tet', 'deco-trungthu', 'deco-noel', 'deco-rain'];
+  const src = {};
+  await Promise.all(names.map(async n => { try { const r = await fetch(n + '.svg'); if (r.ok) src[n] = await r.text(); } catch (e) {} }));
+  const parse = t => new DOMParser().parseFromString(t, 'image/svg+xml').documentElement;
+  for (const el of document.querySelectorAll('[data-art]')) {
+    const t = src[el.dataset.art];
+    if (!t) { el.insertAdjacentHTML('beforeend', '<div class="cap">missing ' + el.dataset.art + '</div>'); continue; }
+    el.insertAdjacentElement('afterbegin', document.importNode(parse(t), true));
+  }
+  // Trung thu ring: <use> the symbol from the inlined deco, centred on the scene's moon.
+  for (const sc of document.querySelectorAll('[data-ring]')) {
+    const moon = sc.querySelector('#moon circle:nth-of-type(2)');
+    if (!moon || !src['deco-trungthu']) continue;
+    const m = moon.getBoundingClientRect(), s = sc.getBoundingClientRect();
+    const d = m.width * 2.6;
+    sc.insertAdjacentHTML('beforeend', `<svg class="ring" aria-hidden="true" style="left:${m.left - s.left + m.width / 2 - d / 2}px;top:${m.top - s.top + m.height / 2 - d / 2}px;width:${d}px;height:${d}px"><use href="#trungthu-ring"/></svg>`);
+  }
+  // Mascot grid: accessory content goes into the mascot's own #acc group.
+  const accs = [null, 'acc-tet', 'acc-trungthu', 'acc-noel', 'acc-quockhanh'];
+  for (const g of document.querySelectorAll('[data-grid]')) {
+    g.insertAdjacentHTML('beforeend', '<div></div>' + accs.map(a => `<div class="lab">${a || 'no accessory'}</div>`).join(''));
+    for (const m of ['mascot-ngo', 'mascot-mui']) {
+      g.insertAdjacentHTML('beforeend', `<div class="lab">${m}</div>`);
+      for (const a of accs) {
+        const cell = document.createElement('div'); cell.className = 'cell';
+        for (const s of [40, 56, 72, 120]) {
+          const box = document.createElement('div'); box.className = 'm s' + s;
+          if (src[m]) {
+            const svg = document.importNode(parse(src[m]), true);
+            if (a && src[a]) { const accSvg = parse(src[a]); for (const c of [...accSvg.children]) svg.querySelector('#acc').appendChild(document.importNode(c, true)); }
+            box.appendChild(svg);
+          }
+          cell.appendChild(box);
+        }
+        g.appendChild(cell);
+      }
+    }
+  }
+  document.documentElement.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>

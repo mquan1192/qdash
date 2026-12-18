@@ -1,0 +1,504 @@
+//! Loading: the example, RQ-02's five-problem file, RQ-02's seven traps and
+//! the other pass-2 rules.
+
+use std::path::{Path, PathBuf};
+
+use qdash_config::model::{AppKind, Calendar, Mode, MonthDay, Section};
+use qdash_config::{Lang, Problem, Severity, load, load_str};
+
+fn workspace_file(rel: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(rel)
+}
+
+fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name)
+}
+
+const HEAD: &str = r#"public_origin = "https://qhome.cloud"
+place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }
+"#;
+
+/// Loads `HEAD` + `body` and returns every problem (errors and warnings).
+fn problems(body: &str) -> Vec<Problem> {
+    match load_str(&format!("{HEAD}{body}"), "t.toml") {
+        Ok(loaded) => loaded.warnings,
+        Err(problems) => problems,
+    }
+}
+
+/// The only problem of `body`, which must be an error.
+fn one_error(body: &str) -> Problem {
+    let p = problems(body);
+    assert_eq!(p.len(), 1, "expected one problem, got:\n{}", render(&p));
+    assert!(p[0].is_error(), "{}", p[0]);
+    p.into_iter().next().unwrap()
+}
+
+fn render(p: &[Problem]) -> String {
+    p.iter().map(|p| format!("{p}\n")).collect()
+}
+
+fn line(p: &Problem) -> usize {
+    p.location().expect("problem has a position").line
+}
+
+const APP: &str = r#"
+[[apps]]
+id = "passwords"
+kind = "selfhost"
+name = { vi = "Mật khẩu", en = "Passwords" }
+subtitle = { vi = "Vaultwarden: két mật khẩu", en = "Vaultwarden: password vault" }
+href = "https://luupass.qhome.cloud"
+icon = "vaultwarden"
+"#;
+
+// --- the example -----------------------------------------------------------
+
+#[test]
+fn example_loads_without_any_warning() {
+    let path = workspace_file("config/example/qdash.toml");
+    let loaded = load(&path).unwrap_or_else(|p| panic!("example is invalid:\n{}", render(&p)));
+    assert!(
+        loaded.warnings.is_empty(),
+        "the example must have no warning:\n{}",
+        render(&loaded.warnings)
+    );
+    let cfg = loaded.config;
+
+    // C1–C9, four own and five self-hosted, in launcher order.
+    let ids: Vec<&str> = cfg.apps.iter().map(|a| a.id.get_ref().as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "astrology",
+            "law",
+            "plans",
+            "stocks",
+            "passwords",
+            "files",
+            "photos",
+            "music",
+            "films"
+        ]
+    );
+    let own = cfg.apps.iter().filter(|a| a.kind == AppKind::Own).count();
+    assert_eq!(own, 4);
+    let names: Vec<&str> = cfg.apps[..4]
+        .iter()
+        .map(|a| a.name.get_ref().get(Lang::Vi))
+        .collect();
+    assert_eq!(names, ["Tử Vi", "Tra Luật", "Kế Hoạch", "Chứng Khoán"]);
+
+    // AI on the front door, brokers in markets.
+    let ai = &cfg.bookmarks[0];
+    assert_eq!(
+        (ai.id.get_ref().as_str(), ai.section),
+        ("ai", Section::Door)
+    );
+    assert_eq!(ai.links.len(), 5);
+    let brokers = &cfg.bookmarks[1];
+    assert_eq!(brokers.section, Section::Markets);
+    assert_eq!(brokers.links.len(), 3);
+    assert!(cfg.dudinh.is_some());
+
+    // Every source of ARCHITECTURE-D0 § 4.2 is configured.
+    let sources: Vec<&str> = cfg.sources.iter().map(|(id, _)| id).collect();
+    assert_eq!(
+        sources,
+        [
+            "almanac", "holidays", "weather", "markets", "dudinh", "news"
+        ]
+    );
+    assert_eq!(
+        *cfg.sources.almanac.as_ref().unwrap().mode.get_ref(),
+        Mode::Native
+    );
+
+    // Occasions of 04 § Owner choice 6.
+    assert_eq!(cfg.occasions.len(), 10);
+    let tet = &cfg.occasions[0];
+    assert_eq!(
+        tet.day(),
+        Some((Calendar::Lunar, MonthDay { month: 1, day: 1 }))
+    );
+    assert_eq!(
+        tet.window(),
+        Some((
+            MonthDay { month: 12, day: 23 },
+            MonthDay { month: 1, day: 7 }
+        ))
+    );
+
+    // Derived values (CSP inputs, ARCHITECTURE-D0 § 8).
+    assert_eq!(cfg.listen_addr().port(), 8080);
+    assert_eq!(cfg.utc_offset_minutes(), 420);
+    assert_eq!(
+        cfg.frame_origins(),
+        ["https://embed.windy.com", "https://feeds.qhome.cloud"]
+    );
+    assert_eq!(cfg.image_origins(), ["https://r2.qhome.cloud"]);
+    assert_eq!(cfg.form_origins(), ["https://www.google.com"]);
+}
+
+#[test]
+fn smallest_file_gets_the_defaults() {
+    let cfg = load(&fixture("minimal.toml")).unwrap().config;
+    assert_eq!(cfg.listen.get_ref(), "127.0.0.1:8080");
+    assert_eq!(cfg.default_lang, Lang::Vi);
+    assert_eq!(cfg.utc_offset_minutes(), 420);
+    assert_eq!(*cfg.health.interval_s.get_ref(), 60);
+    assert_eq!(*cfg.health.timeout_ms.get_ref(), 5000);
+    assert_eq!(*cfg.health.slow_ms.get_ref(), 1000);
+    assert!(cfg.apps.is_empty() && cfg.sources.iter().next().is_none());
+}
+
+// --- RQ-02: the five-problem file ------------------------------------------
+
+#[test]
+fn five_problem_file_reports_all_five_in_one_run() {
+    let path = fixture("five-problems.toml");
+    let problems = load(&path).unwrap_err();
+    let summary: Vec<(Severity, usize, &str)> = problems
+        .iter()
+        .map(|p| (p.severity(), line(p), p.message()))
+        .collect();
+    let expected = [
+        (
+            Severity::Warning,
+            8,
+            "app `passwords`: `name`: no `en` text",
+        ),
+        (
+            Severity::Error,
+            10,
+            "app `passwords`: `href` must use https://",
+        ),
+        (
+            Severity::Error,
+            12,
+            "health timeout (3000 ms) must be shorter than the interval (2 s)",
+        ),
+        (Severity::Error, 15, "duplicate id `passwords`"),
+        (Severity::Error, 17, "the `vi` text is empty"),
+    ];
+    assert_eq!(problems.len(), expected.len(), "{}", render(&problems));
+    for ((sev, ln, msg), (want_sev, want_ln, want_msg)) in summary.iter().zip(expected) {
+        assert_eq!((*sev, *ln), (want_sev, want_ln), "{msg}");
+        assert!(
+            msg.contains(want_msg),
+            "{msg:?} should contain {want_msg:?}"
+        );
+    }
+    // Every problem points into the file, rustc style.
+    let text = problems[3].to_string();
+    let file = path.display().to_string();
+    assert!(
+        text.starts_with("error: duplicate id `passwords`"),
+        "{text}"
+    );
+    assert!(text.contains(&format!("--> {file}:15:6")), "{text}");
+    assert!(text.contains("15 | id = \"passwords\""), "{text}");
+    assert!(text.contains("   |      ^^^^^^^^^^^"), "{text}");
+    assert!(text.contains("= help: first used on line 6"), "{text}");
+}
+
+// --- RQ-02: the seven traps --------------------------------------------------
+
+/// Trap 1 (YAML: an unquoted ": " breaks a subtitle). TOML quotes every
+/// string, so subtitles full of colons load as written.
+#[test]
+fn trap1_colons_in_text_are_plain_text() {
+    let cfg = load_str(&format!("{HEAD}{APP}"), "t.toml").unwrap().config;
+    assert_eq!(
+        cfg.apps[0].subtitle.get_ref().get(Lang::Vi),
+        "Vaultwarden: két mật khẩu"
+    );
+}
+
+/// Trap 2 (YAML: indentation moves a key to another table). Indentation means
+/// nothing in TOML; a key under the wrong header is reported where it is.
+#[test]
+fn trap2_indentation_does_not_matter_and_misplaced_keys_point_at_themselves() {
+    let indented = APP.replace("href =", "        href =");
+    let cfg = load_str(&format!("{HEAD}{indented}"), "t.toml")
+        .unwrap()
+        .config;
+    assert_eq!(cfg.apps[0].href.get_ref(), "https://luupass.qhome.cloud");
+
+    // A required key written under the next header: reported missing at the
+    // header of the table that lacks it, with a help line.
+    let body = APP.replace("href = \"https://luupass.qhome.cloud\"\n", "")
+        + "\n[site]\nhref = \"https://luupass.qhome.cloud\"\n";
+    let p = one_error(&body);
+    assert!(p.message().contains("missing field `href`"), "{p}");
+    assert_eq!(line(&p), 4, "{p}");
+    assert!(p.help().unwrap().contains("belongs to that table"), "{p}");
+
+    // An optional key written there: reported on its own line.
+    let body = format!("{APP}\n[site]\nabout = \"Két mật khẩu\"\n");
+    let p = one_error(&body);
+    assert!(p.message().contains("unknown field `about`"), "{p}");
+    assert_eq!(line(&p), 13, "{p}");
+}
+
+/// Trap 3 (YAML: `null` read as the text "null"). TOML has no null; an empty
+/// text is caught by pass 2.
+#[test]
+fn trap3_no_null_and_empty_text_is_an_error() {
+    let p = one_error(&APP.replace("vi = \"Mật khẩu\"", "vi = null"));
+    assert_eq!(line(&p), 7);
+    assert!(p.help().unwrap().contains("TOML has no null"), "{p}");
+
+    let p = one_error(&APP.replace("vi = \"Mật khẩu\"", "vi = \"  \""));
+    assert!(p.message().contains("the `vi` text is empty"), "{p}");
+}
+
+/// Trap 4 (YAML: implicit typing of `no`, `1.10`). Quoted TOML strings stay
+/// text; an unquoted value of the wrong type is a type error.
+#[test]
+fn trap4_values_keep_their_written_type() {
+    let body = APP
+        .replace(
+            "name = { vi = \"Mật khẩu\", en = \"Passwords\" }",
+            "name = \"no\"",
+        )
+        .replace("Vaultwarden: két mật khẩu", "1.10");
+    let cfg = load_str(&format!("{HEAD}{body}"), "t.toml").unwrap().config;
+    assert_eq!(cfg.apps[0].name.get_ref().get(Lang::En), "no");
+    assert_eq!(cfg.apps[0].subtitle.get_ref().vi(), "1.10");
+
+    let p = one_error("health = { interval_s = \"fast\" }\n");
+    assert!(
+        p.message()
+            .contains("invalid type: string \"fast\", expected u32"),
+        "{p}"
+    );
+    assert_eq!(line(&p), 3);
+}
+
+/// Trap 5 (TOML: a `[[parent.child]]` table before its first `[[parent]]`
+/// says "duplicate key" at the later header). The position is right; a
+/// `help:` line explains it.
+#[test]
+fn trap5_child_table_before_its_parent_gets_a_help_line() {
+    let body = r#"
+[[bookmarks.links]]
+id = "chatgpt"
+name = "ChatGPT"
+href = "https://chatgpt.com/"
+
+[[bookmarks]]
+id = "ai"
+title = "AI"
+"#;
+    let p = one_error(body);
+    assert!(p.message().contains("duplicate key"), "{p}");
+    assert_eq!(line(&p), 9, "{p}");
+    assert!(
+        p.help()
+            .unwrap()
+            .contains("must come after its `[[parent]]` header"),
+        "{p}"
+    );
+}
+
+/// Trap 6 (TOML: a bare word). Clear message, with a help line.
+#[test]
+fn trap6_bare_word_must_be_quoted() {
+    let p = one_error(&APP.replace("icon = \"vaultwarden\"", "icon = vaultwarden"));
+    assert!(p.message().contains("string values must be quoted"), "{p}");
+    assert_eq!(line(&p), 10);
+    assert!(p.help().unwrap().contains("double quotes"), "{p}");
+}
+
+/// Trap 7 (any format: an untagged text type swallows typos). The hand-written
+/// visitor names the bad key, the missing key and the accepted shapes.
+#[test]
+fn trap7_text_typos_are_reported_not_dropped() {
+    let p = one_error(&APP.replace("en = \"Passwords\"", "eng = \"Passwords\""));
+    assert!(
+        p.message()
+            .contains("unknown field `eng`, expected `vi` or `en`"),
+        "{p}"
+    );
+    assert_eq!(line(&p), 7);
+
+    let p = one_error(&APP.replace("vi = \"Mật khẩu\", ", ""));
+    assert!(p.message().contains("missing field `vi`"), "{p}");
+
+    let p = one_error(&APP.replace(
+        "name = { vi = \"Mật khẩu\", en = \"Passwords\" }",
+        "name = 7",
+    ));
+    assert!(
+        p.message()
+            .contains("expected a string, or a table { vi = \"...\", en = \"...\" }"),
+        "{p}"
+    );
+}
+
+// --- other rules -------------------------------------------------------------
+
+#[test]
+fn unknown_and_missing_keys_are_errors() {
+    let p = one_error(&APP.replace("subtitle =", "subtitel ="));
+    assert!(p.message().contains("unknown field `subtitel`"), "{p}");
+    let p = one_error(&APP.replace("href = \"https://luupass.qhome.cloud\"\n", ""));
+    assert!(p.message().contains("missing field `href`"), "{p}");
+    let p = one_error("default_lang = \"fr\"\n");
+    assert!(
+        p.message()
+            .contains("unknown variant `fr`, expected `vi` or `en`"),
+        "{p}"
+    );
+    let p = one_error(
+        "[sources]\nprices = { mode = \"feed\", url = \"https://feeds.qhome.cloud/x.js\" }\n",
+    );
+    assert!(p.message().contains("unknown field `prices`"), "{p}");
+}
+
+#[test]
+fn missing_file_is_one_error() {
+    let p = load(Path::new("/nonexistent/qdash.toml")).unwrap_err();
+    assert_eq!(p.len(), 1);
+    assert!(p[0].message().contains("cannot read the file"), "{}", p[0]);
+}
+
+#[test]
+fn top_level_values_are_checked() {
+    let p = problems(
+        "listen = \"localhost\"\nutc_offset = \"+7\"\ntrusted_proxies = [\"proxy\"]\n\
+         reserved_prefixes = [\"/api\", \"khk\", \"/luat\", \"/luat\"]\n",
+    );
+    let msgs: Vec<&str> = p.iter().map(Problem::message).collect();
+    assert_eq!(p.len(), 6, "{}", render(&p));
+    assert!(msgs[0].contains("`listen` is not an address"));
+    assert!(msgs[1].contains("`utc_offset` is not a UTC offset"));
+    assert!(msgs[2].contains("is not an IP address"));
+    assert!(msgs[3].contains("covers qdash's own route `/api`"));
+    assert!(msgs[4].contains("\"khk\" is not a path prefix"));
+    assert!(msgs[5].contains("listed twice"));
+
+    let src = "public_origin = \"https://qhome.cloud/\"\n\
+               place = { name = \"X\", lat = 91.0, lon = 106.7 }\n";
+    let p = load_str(src, "t.toml").unwrap_err();
+    assert_eq!(p.len(), 2, "{}", render(&p));
+    assert!(p[0].message().contains("without a path"));
+    assert!(p[1].message().contains("outside -90..90"));
+}
+
+#[test]
+fn source_modes_follow_the_build() {
+    let p = one_error(
+        "[sources]\nweather = { mode = \"native\", url = \"https://feeds.qhome.cloud/qhome-weather.js\" }\n",
+    );
+    assert!(
+        p.message().contains("mode \"native\" is not available"),
+        "{p}"
+    );
+    assert!(p.help().unwrap().contains("mode = \"feed\""), "{p}");
+    let p = one_error(
+        "[sources]\nnews = { mode = \"feed\", url = \"https://feeds.qhome.cloud/n.js\", \
+         stale_after_s = 600, expire_after_s = 60 }\n",
+    );
+    assert!(
+        p.message()
+            .contains("must be shorter than `expire_after_s`"),
+        "{p}"
+    );
+}
+
+#[test]
+fn health_timing_is_checked() {
+    let p = one_error("health = { interval_s = 60, timeout_ms = 60000 }\n");
+    assert!(
+        p.message().contains("must be shorter than the interval"),
+        "{p}"
+    );
+    let p = one_error("health = { timeout_ms = 900 }\n");
+    assert!(
+        p.message()
+            .contains("`slow_ms` (1000) must be shorter than the timeout"),
+        "{p}"
+    );
+    assert!(problems("health = { timeout_ms = 900, slow_ms = 0 }\n").is_empty());
+    let p = one_error(&format!("{APP}check = {{ expect = [200, 999] }}\n"));
+    assert!(
+        p.message().contains("999, which is not an HTTP status"),
+        "{p}"
+    );
+}
+
+#[test]
+fn embed_from_the_page_origin_is_an_error() {
+    let body = r#"
+[[embeds]]
+id = "ticker"
+title = "Ticker"
+src = "https://qhome.cloud/ticker.html"
+href = "https://www.tradingview.com/"
+"#;
+    let p = one_error(body);
+    assert!(
+        p.message().contains("may not have the page's own origin"),
+        "{p}"
+    );
+}
+
+#[test]
+fn ids_icons_and_occasions_are_checked() {
+    let p = one_error(&APP.replace("id = \"passwords\"", "id = \"Pass words\""));
+    assert!(p.message().contains("is not a valid id"), "{p}");
+    let p = one_error(&APP.replace("icon = \"vaultwarden\"", "icon = \"Vault Warden.svg\""));
+    assert!(
+        p.message()
+            .contains("neither an icon name nor an https:// URL"),
+        "{p}"
+    );
+
+    let occasion = |dates: &str| {
+        format!(
+            "\n[[occasions]]\nid = \"gio\"\nname = {{ vi = \"Giỗ\", en = \"Anniversary\" }}\n{dates}\n"
+        )
+    };
+    assert!(problems(&occasion("lunar = \"03-10\"")).is_empty());
+    assert!(problems(&occasion("solar = \"02-29\"\nfrom = \"02-28\"")).is_empty());
+    let p = one_error(&occasion("lunar = \"01-31\""));
+    assert!(p.message().contains("is not a lunar date"), "{p}");
+    let p = one_error(&occasion("solar = \"12-25\"\nto = \"12-32\""));
+    assert!(p.message().contains("is not a solar to"), "{p}");
+    let p = one_error(&occasion("solar = \"12-25\"\nlunar = \"01-01\""));
+    assert!(p.message().contains("not both"), "{p}");
+    let p = one_error(&occasion(""));
+    assert!(p.message().contains("no date"), "{p}");
+    let p = one_error(&occasion("solar = \"12-25\"\neffect = \"fireworks\""));
+    assert!(p.message().contains("unknown variant `fireworks`"), "{p}");
+}
+
+#[test]
+fn english_falls_back_to_vietnamese() {
+    let body = APP.replace(", en = \"Passwords\"", "");
+    let loaded = load_str(&format!("{HEAD}{body}"), "t.toml").unwrap();
+    assert_eq!(loaded.warnings.len(), 1);
+    assert_eq!(loaded.warnings[0].severity(), Severity::Warning);
+    let name = loaded.config.apps[0].name.get_ref();
+    assert_eq!(name.get(Lang::En), "Mật khẩu");
+    assert_eq!(name.en(), None);
+}
+
+#[test]
+fn caret_counts_characters_not_bytes() {
+    // "Mật khẩu" has multi-byte letters before the bad value.
+    let body = APP.replace(
+        "subtitle = { vi = \"Vaultwarden: két mật khẩu\", en = \"Vaultwarden: password vault\" }",
+        "subtitle = { vi = \"Mật\", en = \"\" }",
+    );
+    let p = one_error(&body);
+    let at = p.location().unwrap();
+    assert_eq!((at.line, at.column), (8, 12));
+    assert_eq!(at.width, "{ vi = \"Mật\", en = \"\" }".chars().count());
+}

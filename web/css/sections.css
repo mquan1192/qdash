@@ -1,0 +1,139 @@
+/* Sections under the first screen. In R0 Markets, Calendar and News hold a
+   sized placeholder that says what comes in R1, plus the bookmark rows the
+   config already has (brokers, other categories). */
+.below {
+  position: relative;
+  z-index: 1;
+  padding-top: 8px;
+}
+.group {
+  padding-block: 14px 18px;
+}
+.group__head {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+.group__head h2 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+.group__rule {
+  flex: 1 1 40px;
+  height: 1px;
+  min-width: 40px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 55%, var(--line)), transparent 80%);
+}
+.card {
+  position: relative;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-rim), var(--card-shadow);
+  padding: 16px;
+}
+/* placeholder: never a loading state, never a half feature */
+.soon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.soon.card {
+  min-height: 96px;
+  border-style: dashed;
+  border-color: var(--line-2);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.soon--today {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--glass-text) 22%, transparent);
+  color: var(--glass-muted);
+  font-size: 13.5px;
+}
+.soon__badge {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.soon--today .soon__badge {
+  background: var(--glass-press);
+  color: var(--glass-accent);
+  box-shadow: none;
+}
+.links {
+  margin-top: 14px;
+}
+.links__h {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.links__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.links__a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px 0 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-rim);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.links__a img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.links__initial {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (hover: hover) and (pointer: fine) {
+  .links__a:hover {
+    background: var(--surface-2);
+  }
+}
+@media (min-width: 760px) {
+  .group {
+    padding-block: 18px 22px;
+  }
+  .group__head h2 {
+    font-size: 21px;
+  }
+  .card {
+    padding: 18px 20px;
+  }
+}

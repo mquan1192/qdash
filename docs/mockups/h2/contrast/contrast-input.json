@@ -1,0 +1,907 @@
+{
+ "name": "QHome mockup H2 Bản tin buổi sáng (Morning paper)",
+ "scope": "H2 mockup tokens from h2/style.css: text, muted, links, status text and marks (up, slow, down, unknown), status pills, price colours, focus ring, stale badge, inverted controls, control-sheet switches, change-line washes (composited at their strongest), masthead over every sky tint (pre-composited at its strongest), and the glass surfaces (phone section bar, control sheet, command palette, popovers) over the real page backdrops (paper, surface, ink text scrolling beneath) and over #000/#fff. Blur and saturation are not modelled; the solid fallback is checked too. The sky band under the masthead is decorative (aria-hidden) and carries no text; bé Mây's first-visit hint may float over it on a solid surface (text on surface). The offline bar and its retry button (label, 1.5 px outline and focus ring in the paper colour) sit on ink.",
+ "requiredRoles": [
+  "paper",
+  "surface",
+  "text",
+  "muted",
+  "accent",
+  "focus",
+  "dot-up",
+  "dot-slow",
+  "dot-down",
+  "up",
+  "down",
+  "glass-tint",
+  "glass-solid",
+  "dot-unknown",
+  "st-slow-text",
+  "st-down-text",
+  "st-unknown-text"
+ ],
+ "modes": {
+  "light": {
+   "paper": "#F4EFE5",
+   "surface": "#FFFCF6",
+   "surface-2": "#EFE8DC",
+   "tile": "#FFFFFF",
+   "ink": "#1C1714",
+   "text": "#1C1714",
+   "muted": "#5B5148",
+   "accent": "#7A4E08",
+   "seal": "#A5301C",
+   "up": "#0B7041",
+   "down": "#B42318",
+   "flat": "#5B5148",
+   "dot-up": "#138A4E",
+   "dot-slow": "#B26E00",
+   "dot-down": "#CC3125",
+   "aqi": "#A57500",
+   "focus": "#7A4E08",
+   "stale-bg": "#F6E7C8",
+   "stale-text": "#6E4300",
+   "rule-ink": "#1C1714",
+   "bar": "#3F7BC0",
+   "glass-tint": "#FFFCF6",
+   "glass-solid": "#FFFCF6",
+   "black": "#000000",
+   "white": "#FFFFFF",
+   "sky-dawn": "#E89696",
+   "sky-day": "#96BEE6",
+   "sky-golden": "#E8A846",
+   "sky-dusk": "#B078AA",
+   "sky-night": "#465A96",
+   "sky-rain": "#6E8296",
+   "paper-sky-dawn": "#F2E1D8",
+   "paper-sky-day": "#E3E6E5",
+   "paper-sky-golden": "#F2E1C5",
+   "paper-sky-dusk": "#E9DCDC",
+   "paper-sky-night": "#D8D7D8",
+   "paper-sky-rain": "#D9D9D5",
+   "hover": "#EFE8DC",
+   "dot-unknown": "#7A6F64",
+   "soft": "#7A6F64",
+   "st-slow-text": "#7E4C00",
+   "st-slow-bg": "#FAEBD0",
+   "st-down-text": "#A61F14",
+   "st-down-bg": "#FBE3DE",
+   "st-unknown-text": "#5B5148",
+   "st-unknown-bg": "#EFE8DC",
+   "wash-up": "#138A4E",
+   "wash-down": "#CC3125"
+  },
+  "dark": {
+   "paper": "#14110F",
+   "surface": "#211C18",
+   "surface-2": "#2C2520",
+   "tile": "#2E2722",
+   "ink": "#F3ECE1",
+   "text": "#F3ECE1",
+   "muted": "#B9AD9C",
+   "accent": "#EDBF5C",
+   "seal": "#FF8F75",
+   "up": "#5AD39A",
+   "down": "#FF8B7B",
+   "flat": "#B9AD9C",
+   "dot-up": "#3FC07F",
+   "dot-slow": "#F0B13F",
+   "dot-down": "#FF6B5C",
+   "aqi": "#F0C53E",
+   "focus": "#F4C766",
+   "stale-bg": "#3A2E1A",
+   "stale-text": "#F5C770",
+   "rule-ink": "#E9E0D2",
+   "bar": "#7FAEE6",
+   "glass-tint": "#211C18",
+   "glass-solid": "#241E1A",
+   "black": "#000000",
+   "white": "#FFFFFF",
+   "sky-dawn": "#AA648C",
+   "sky-day": "#5064AA",
+   "sky-golden": "#C88232",
+   "sky-dusk": "#AA648C",
+   "sky-night": "#5064AA",
+   "sky-rain": "#5064AA",
+   "paper-sky-dawn": "#281C1F",
+   "paper-sky-day": "#1C1D25",
+   "paper-sky-golden": "#2B2014",
+   "paper-sky-dusk": "#281C1F",
+   "paper-sky-night": "#1C1D25",
+   "paper-sky-rain": "#1C1D25",
+   "hover": "#2C2520",
+   "dot-unknown": "#9A8F80",
+   "soft": "#8D8273",
+   "st-slow-text": "#F5C770",
+   "st-slow-bg": "#3A2D17",
+   "st-down-text": "#FF9C8E",
+   "st-down-bg": "#3D211C",
+   "st-unknown-text": "#C2B7A7",
+   "st-unknown-bg": "#2E2722",
+   "wash-up": "#5AD39A",
+   "wash-down": "#FF8B7B"
+  }
+ },
+ "checks": [
+  {
+   "id": "text-on-paper",
+   "foreground": "text",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-paper",
+   "foreground": "muted",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "text-on-surface",
+   "foreground": "text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface",
+   "foreground": "muted",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "text-on-surface-2",
+   "foreground": "text",
+   "background": "surface-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-surface-2",
+   "foreground": "muted",
+   "background": "surface-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "link-accent-on-paper",
+   "foreground": "accent",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "seal-stamp-on-paper",
+   "foreground": "seal",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-up-on-paper",
+   "foreground": "up",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-down-on-paper",
+   "foreground": "down",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-flat-on-paper",
+   "foreground": "flat",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-dot-up-on-paper",
+   "foreground": "dot-up",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-slow-on-paper",
+   "foreground": "dot-slow",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-down-on-paper",
+   "foreground": "dot-down",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "aqi-dot-on-paper",
+   "foreground": "aqi",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "focus-ring-on-paper",
+   "foreground": "focus",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "link-accent-on-surface",
+   "foreground": "accent",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "seal-stamp-on-surface",
+   "foreground": "seal",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-up-on-surface",
+   "foreground": "up",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-down-on-surface",
+   "foreground": "down",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "price-flat-on-surface",
+   "foreground": "flat",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-dot-up-on-surface",
+   "foreground": "dot-up",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-slow-on-surface",
+   "foreground": "dot-slow",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-down-on-surface",
+   "foreground": "dot-down",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "aqi-dot-on-surface",
+   "foreground": "aqi",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "focus-ring-on-surface",
+   "foreground": "focus",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "focus-ring-on-surface-2",
+   "foreground": "focus",
+   "background": "surface-2",
+   "minimum": 3
+  },
+  {
+   "id": "focus-ring-on-tile",
+   "foreground": "focus",
+   "background": "tile",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-up-on-tile",
+   "foreground": "dot-up",
+   "background": "tile",
+   "minimum": 3
+  },
+  {
+   "id": "link-accent-on-surface-2",
+   "foreground": "accent",
+   "background": "surface-2",
+   "minimum": 4.5
+  },
+  {
+   "id": "stale-badge-text",
+   "foreground": "stale-text",
+   "background": "stale-bg",
+   "minimum": 4.5
+  },
+  {
+   "id": "today-cell-text",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 4.5
+  },
+  {
+   "id": "button-label-on-ink",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 4.5
+  },
+  {
+   "id": "offline-banner-text",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 4.5
+  },
+  {
+   "id": "palette-selected-text",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 4.5
+  },
+  {
+   "id": "sheet-pressed-segment-text",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 4.5
+  },
+  {
+   "id": "focus-ring-on-ink-button",
+   "foreground": "focus",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "rain-bar-fill-vs-track",
+   "foreground": "bar",
+   "background": "surface-2",
+   "minimum": 3
+  },
+  {
+   "id": "rule-ink-vs-paper",
+   "foreground": "rule-ink",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-unknown-on-paper",
+   "foreground": "dot-unknown",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-unknown-on-surface",
+   "foreground": "dot-unknown",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-unknown-on-tile",
+   "foreground": "dot-unknown",
+   "background": "tile",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-slow-on-tile",
+   "foreground": "dot-slow",
+   "background": "tile",
+   "minimum": 3
+  },
+  {
+   "id": "status-dot-down-on-tile",
+   "foreground": "dot-down",
+   "background": "tile",
+   "minimum": 3
+  },
+  {
+   "id": "status-pill-slow-text",
+   "foreground": "st-slow-text",
+   "background": "st-slow-bg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-text-on-paper",
+   "foreground": "st-slow-text",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-text-on-surface",
+   "foreground": "st-slow-text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-slow-text-on-tile",
+   "foreground": "st-slow-text",
+   "background": "tile",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-pill-down-text",
+   "foreground": "st-down-text",
+   "background": "st-down-bg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-text-on-paper",
+   "foreground": "st-down-text",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-text-on-surface",
+   "foreground": "st-down-text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-down-text-on-tile",
+   "foreground": "st-down-text",
+   "background": "tile",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-pill-unknown-text",
+   "foreground": "st-unknown-text",
+   "background": "st-unknown-bg",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-text-on-paper",
+   "foreground": "st-unknown-text",
+   "background": "paper",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-text-on-surface",
+   "foreground": "st-unknown-text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "status-unknown-text-on-tile",
+   "foreground": "st-unknown-text",
+   "background": "tile",
+   "minimum": 4.5
+  },
+  {
+   "id": "text-on-tile",
+   "foreground": "text",
+   "background": "tile",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-on-tile",
+   "foreground": "muted",
+   "background": "tile",
+   "minimum": 4.5
+  },
+  {
+   "id": "switch-knob-off-vs-track",
+   "foreground": "soft",
+   "background": "surface-2",
+   "minimum": 3
+  },
+  {
+   "id": "switch-track-off-outline-vs-sheet",
+   "foreground": "soft",
+   "background": "glass-solid",
+   "minimum": 3
+  },
+  {
+   "id": "switch-on-knob-vs-track",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 3
+  },
+  {
+   "id": "separator-soft-on-paper",
+   "foreground": "soft",
+   "background": "paper",
+   "minimum": 3
+  },
+  {
+   "id": "offline-retry-label",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 4.5
+  },
+  {
+   "id": "offline-retry-outline-and-focus",
+   "foreground": "paper",
+   "background": "ink",
+   "minimum": 3
+  }
+ ],
+ "composites": [
+  {
+   "id": "masthead-sky-dawn",
+   "surface": "paper-sky-dawn",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "accent",
+    "seal"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "masthead-sky-day",
+   "surface": "paper-sky-day",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "accent",
+    "seal"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "masthead-sky-golden",
+   "surface": "paper-sky-golden",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "accent",
+    "seal"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "masthead-sky-dusk",
+   "surface": "paper-sky-dusk",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "accent",
+    "seal"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "masthead-sky-night",
+   "surface": "paper-sky-night",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "accent",
+    "seal"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "masthead-sky-rain",
+   "surface": "paper-sky-rain",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "accent",
+    "seal"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "masthead-sky-dawn-focus",
+   "surface": "paper-sky-dawn",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "masthead-sky-day-focus",
+   "surface": "paper-sky-day",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "masthead-sky-golden-focus",
+   "surface": "paper-sky-golden",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "masthead-sky-dusk-focus",
+   "surface": "paper-sky-dusk",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "masthead-sky-night-focus",
+   "surface": "paper-sky-night",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "masthead-sky-rain-focus",
+   "surface": "paper-sky-rain",
+   "alpha": 1.0,
+   "backdrops": [
+    "paper"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "glass-text-muted-light-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.86,
+   "backdrops": [
+    "paper",
+    "surface",
+    "surface-2",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-focus-ring-light-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.86,
+   "backdrops": [
+    "paper",
+    "surface",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "glass-control-icons-light-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.86,
+   "backdrops": [
+    "paper",
+    "surface",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "text"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "glass-solid-fallback-light-alpha",
+   "surface": "glass-solid",
+   "alpha": 1.0,
+   "backdrops": [
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "focus"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-text-muted-dark-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.88,
+   "backdrops": [
+    "paper",
+    "surface",
+    "surface-2",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "text",
+    "muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-focus-ring-dark-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.88,
+   "backdrops": [
+    "paper",
+    "surface",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "focus"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "glass-control-icons-dark-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.88,
+   "backdrops": [
+    "paper",
+    "surface",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "text"
+   ],
+   "minimum": 3
+  },
+  {
+   "id": "glass-solid-fallback-dark-alpha",
+   "surface": "glass-solid",
+   "alpha": 1.0,
+   "backdrops": [
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "focus"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "change-wash-up",
+   "surface": "wash-up",
+   "alpha": 0.14,
+   "backdrops": [
+    "surface",
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "up",
+    "flat"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "change-wash-down",
+   "surface": "wash-down",
+   "alpha": 0.14,
+   "backdrops": [
+    "surface",
+    "paper"
+   ],
+   "foregrounds": [
+    "text",
+    "muted",
+    "down",
+    "flat"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-status-text-light-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.86,
+   "backdrops": [
+    "paper",
+    "surface",
+    "surface-2",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "st-slow-text",
+    "st-down-text",
+    "st-unknown-text"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-status-text-dark-alpha",
+   "surface": "glass-tint",
+   "alpha": 0.88,
+   "backdrops": [
+    "paper",
+    "surface",
+    "surface-2",
+    "ink",
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "st-slow-text",
+    "st-down-text",
+    "st-unknown-text"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-status-text-solid",
+   "surface": "glass-solid",
+   "alpha": 1.0,
+   "backdrops": [
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "st-slow-text",
+    "st-down-text",
+    "st-unknown-text"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-status-marks-solid",
+   "surface": "glass-solid",
+   "alpha": 1.0,
+   "backdrops": [
+    "black",
+    "white"
+   ],
+   "foregrounds": [
+    "dot-up",
+    "dot-slow",
+    "dot-down",
+    "dot-unknown",
+    "soft"
+   ],
+   "minimum": 3
+  }
+ ]
+}

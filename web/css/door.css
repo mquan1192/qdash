@@ -1,0 +1,343 @@
+/* "Cửa chính" (front door): solid surface, app tiles are data, not glass.
+   Groups by `kind` (own, selfhost) and the door link categories (AI with
+   Đu đỉnh). Short names on the tile; the description is in the about
+   popover and the tooltip (owner, H1 v2 point 5). */
+.door {
+  position: relative;
+  min-width: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-rim), var(--card-shadow);
+  padding: 6px 10px 12px;
+}
+.door__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-left: 4px;
+}
+.door__h {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.door__head .about {
+  margin-left: auto;
+}
+.svc-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.svc-sum b {
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.svc-sum[data-state="slow"] b {
+  color: var(--slow);
+}
+.svc-sum[data-state="down"] b {
+  color: var(--down);
+}
+.svc-sum__n {
+  display: none;
+}
+.svc-sum__n::before {
+  content: "·";
+  margin-right: 7px;
+}
+.lz + .lz {
+  margin-top: 6px;
+}
+.lz__h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 22px;
+  padding-left: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.lz__t {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lz__note {
+  display: none;
+  font-weight: 400;
+  color: var(--muted);
+}
+.lz__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px 2px;
+  margin-top: 2px;
+}
+.lz--selfhost .lz__grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.lz--links .lz__grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.tile {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--r-tile);
+}
+.tile__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 4px 0;
+  border-radius: inherit;
+  text-align: center;
+}
+.tile__icon {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 16%, var(--surface)), color-mix(in oklab, var(--accent) 6%, var(--surface)));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, transparent),
+    0 6px 14px -9px color-mix(in oklab, var(--accent) 70%, transparent);
+  transition: transform 0.2s var(--ease-out);
+}
+.tile__icon img {
+  width: 30px;
+  height: 30px;
+}
+.tile__initial {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-ink);
+}
+.tile--ai .tile__icon,
+.tile--dd .tile__icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tile--ai .tile__icon img,
+.tile--dd .tile__icon img {
+  width: 26px;
+  height: 26px;
+}
+/* the status mark has its own box at the icon's corner: it never meets the name */
+.tile__icon > .mark {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 2.5px var(--surface);
+}
+.tile[data-state="unknown"] .tile__icon > .mark {
+  background: var(--surface);
+  border-width: 2px;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+.tile[data-state="down"] .tile__icon img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.tile__txt {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+}
+.tile__name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-block: 0.1em;
+}
+.tile--ai .tile__name,
+.lz--selfhost .tile__name {
+  font-size: 11.5px;
+  letter-spacing: -0.025em;
+}
+.tile__sub {
+  display: none;
+}
+.tile__about {
+  display: none !important;
+}
+.svc-legend {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile__link:hover {
+    background: var(--surface-2);
+  }
+  [data-motion="full"] .tile:hover .tile__icon {
+    transform: translateY(-2px);
+  }
+}
+@media (min-width: 760px) {
+  .door {
+    padding: 10px 16px 14px;
+  }
+  .door__h {
+    font-size: 18px;
+  }
+  .svc-sum__n {
+    display: inline;
+  }
+  .lz + .lz {
+    margin-top: 10px;
+  }
+  .lz__note {
+    display: inline;
+  }
+  .lz__grid {
+    gap: 6px 8px;
+    margin-top: 6px;
+  }
+  .lz--own .lz__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .lz--links .lz__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2fr);
+  }
+  .tile--app .tile__link {
+    padding: 10px 4px;
+    gap: 7px;
+  }
+  .tile--app .tile__icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+  .tile--app .tile__icon img {
+    width: 32px;
+    height: 32px;
+  }
+  .tile__name {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .lz--selfhost .tile__name {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .tile--ai .tile__name {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .tile--ai .tile__link {
+    padding: 6px 2px;
+  }
+  .tile--dd .tile__link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .tile__about {
+    display: grid !important;
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 32px;
+    height: 32px;
+    opacity: 0.4;
+    transition: opacity 0.15s;
+  }
+  .tile:hover .tile__about,
+  .tile:focus-within .tile__about {
+    opacity: 1;
+  }
+  .svc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    margin: 10px 4px 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .svc-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .svc-legend b {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .svc-legend .mark {
+    width: 10px;
+    height: 10px;
+  }
+  .svc-legend__every {
+    margin-left: auto;
+  }
+}
+@media (pointer: coarse) and (min-width: 760px) {
+  .tile__about {
+    opacity: 1;
+    width: 44px;
+    height: 44px;
+    right: -4px;
+    top: -4px;
+  }
+}
+@media (max-width: 359.98px) {
+  .door {
+    padding-inline: 6px;
+  }
+  .tile__name {
+    font-size: 11px;
+    letter-spacing: -0.03em;
+  }
+  .tile--ai .tile__name {
+    font-size: 10.5px;
+  }
+  .tile__icon,
+  .tile--ai .tile__icon,
+  .tile--dd .tile__icon {
+    width: 40px;
+    height: 40px;
+  }
+  .svc-sum b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+[data-theme="dark"] .invert-dark {
+  filter: invert(1) brightness(1.05) sepia(0.15);
+}

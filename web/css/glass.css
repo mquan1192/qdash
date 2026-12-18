@@ -1,0 +1,62 @@
+/* Glass (liquid-glass path A): a solid base, upgraded to a blurred lens where
+   backdrop-filter exists, solid again for reduced transparency, more contrast
+   and forced colours. At most three glass surfaces per view: the Today card,
+   the header from 760 px or the phone section bar, the 404 card. */
+.lg {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-solid);
+  color: var(--glass-text);
+  border: 1px solid var(--line);
+  box-shadow: var(--glass-shadow);
+}
+.lg__lens {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg:has(> .lg__lens) {
+    background: transparent;
+    border-color: transparent;
+  }
+  .lg > .lg__lens {
+    background: var(--glass-tint);
+    box-shadow: var(--glass-rim);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lg,
+  .lg:has(> .lg__lens) {
+    background: var(--glass-solid);
+    border-color: var(--line);
+  }
+  .lg > .lg__lens {
+    display: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .lg,
+  .lg:has(> .lg__lens) {
+    background: var(--glass-solid);
+    border: 2px solid currentColor;
+  }
+  .lg > .lg__lens {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .lg,
+  .lg:has(> .lg__lens) {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+  .lg > .lg__lens {
+    display: none;
+  }
+}

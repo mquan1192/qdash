@@ -1,0 +1,120 @@
+// Starts the mock upstream and the test-hook build of qdash on loopback ports
+// for one Playwright run (globalSetup), and stops both (globalTeardown).
+//
+// QDASH_BIN      the binary (default: target/test-hooks/debug/qdash, built
+//                by run.sh with --features test-hooks)
+// QDASH_VITALS   "1": the binary is the release build (no test hooks); only
+//                /healthz is awaited, the apps all read down (closed port)
+// QDASH_BASE_URL set here for the specs; when it is already set, nothing is
+//                started and the specs use that server as it is.
+
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { startUpstream } from "./upstream.mjs";
+import { NOW, STATES } from "./fixture.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const ROOT = path.resolve(HERE, "../../..");
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.once("error", reject);
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(what, fn, limitMs) {
+  const until = Date.now() + limitMs;
+  let last;
+  while (Date.now() < until) {
+    try {
+      if (await fn()) return;
+    } catch (e) {
+      last = e;
+    }
+    await sleep(200);
+  }
+  throw new Error(`timed out after ${limitMs} ms waiting for ${what}${last ? `: ${last.message}` : ""}`);
+}
+
+let stop = null;
+
+export default async function globalSetup() {
+  if (process.env.QDASH_BASE_URL) return;
+  const bin = path.resolve(ROOT, process.env.QDASH_BIN || "target/test-hooks/debug/qdash");
+  if (!fs.existsSync(bin)) throw new Error(`${bin}: missing; run tests/browser/run.sh (it builds it)`);
+  const upstream = await startUpstream();
+  const port = await freePort();
+  const target = (state) => (state === "unknown" ? "never" : `${upstream.origin}/${state}`);
+  const checks = Object.entries(STATES)
+    .map(([id, state]) => `${id}=${target(state)}`)
+    .join(";");
+  const logPath = path.join(ROOT, "target/browser/qdash.log");
+  fs.mkdirSync(path.dirname(logPath), { recursive: true });
+  const log = fs.openSync(logPath, "w");
+  const child = spawn(bin, ["serve", "--config", "tests/fixtures/qdash.toml"], {
+    cwd: ROOT,
+    env: {
+      PATH: process.env.PATH,
+      QDASH_LISTEN: `127.0.0.1:${port}`,
+      QDASH_TEST_NOW: NOW,
+      QDASH_TEST_CHECKS: checks,
+    },
+    stdio: ["ignore", log, log],
+  });
+  let exited = null;
+  child.on("exit", (code, signal) => {
+    exited = { code, signal };
+  });
+  const base = `http://127.0.0.1:${port}`;
+  stop = async () => {
+    if (!exited) {
+      child.kill("SIGTERM");
+      for (let i = 0; i < 50 && !exited; i++) await sleep(100);
+      if (!exited) child.kill("SIGKILL");
+    }
+    await upstream.close();
+  };
+  try {
+    await waitFor(
+      "/healthz",
+      async () => {
+        if (exited) throw new Error(`qdash exited ${JSON.stringify(exited)}; see ${logPath}`);
+        return (await fetch(`${base}/healthz`)).ok;
+      },
+      15000,
+    );
+    // Every app has its first result (the first round is spread over 5 s).
+    if (process.env.QDASH_VITALS !== "1") await waitFor(
+      "every app state",
+      async () => {
+        const body = await (await fetch(`${base}/api/status`)).json();
+        return body.services.every((s) => s.state === STATES[s.id]);
+      },
+      20000,
+    );
+  } catch (e) {
+    await stop();
+    throw e;
+  }
+  const html = await (await fetch(`${base}/`)).text();
+  if (!/href="\/assets\/css\/app\.[0-9a-f]+\.css"/.test(html)) {
+    await stop();
+    throw new Error(`${bin} serves web/ from disk; build it after \`cargo xtask assets\` (run.sh does)`);
+  }
+  process.env.QDASH_BASE_URL = base;
+  globalThis.__qdashStop = stop;
+  return async () => {
+    await stop();
+  };
+}

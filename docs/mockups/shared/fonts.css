@@ -1,0 +1,6 @@
+/* Be Vietnam Pro, self-hosted (SIL OFL 1.1, see fonts/OFL.txt and fonts/README.md).
+   One variable WOFF2, weight 400-700, Vietnamese + Latin-1 subset, generated `tnum` feature (RQ-13).
+   Arrows, triangles, ticks and the ⌘ glyph are NOT in the subset: draw them as SVG. */
+@font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/be-vietnam-pro-qdash-var.woff2) format("woff2")}
+/* Metric-compatible fallback (RQ-13, weight 400 values) so a late font swap does not shift layout. */
+@font-face{font-family:"Be Vietnam Pro Fallback";src:local("Arial"),local("Liberation Sans"),local("Helvetica");size-adjust:106.6%;ascent-override:93.81%;descent-override:24.86%;line-gap-override:0%}

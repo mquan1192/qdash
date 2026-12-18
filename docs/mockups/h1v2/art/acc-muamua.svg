@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-muamua" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-straw, #EBCB86)" d="M60 2L94 27q-34 9-68 0z"/>
+<path fill="none" stroke="var(--acc-straw-2, #C29A4E)" stroke-width="1.1" d="M60 2L47 29M60 2L60 31M60 2L73 29M44 13q16 4 32 0"/>
+</g>
+</svg>

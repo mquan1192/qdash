@@ -1,0 +1,52 @@
+[package]
+name = "qdash"
+description = "QHome home page: one binary that serves the dashboard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Expected from [workspace.dependencies] as the R0 tasks fill this crate:
+# askama, axum, qdash-data, qplat-astro, qplat-web, serde, serde_json, tokio.
+# Cargo warns about unused dependencies, so each task adds the lines it needs.
+[dependencies]
+qdash-config.workspace = true
+# R0-07: assets (embedded table or disk mode).
+qplat-web.workspace = true
+# R0-09: page shell (templates, routes, serve).
+askama.workspace = true
+axum.workspace = true
+tokio.workspace = true
+log.workspace = true
+jiff.workspace = true
+qplat-astro.workspace = true
+qdash-data.workspace = true
+# R0-12: /api/status.
+serde_json.workspace = true
+# R0 security review M1: the listener with per-connection limits (header
+# timeout, buffer size). All three are already in the tree through axum.
+hyper = { workspace = true, features = ["server"] }
+hyper-util = { workspace = true, features = ["server", "server-graceful"] }
+tower-service.workspace = true
+
+[features]
+# Test hooks for browser tests and screenshots (fixed clock, local check
+# targets); never in a release build (ARCHITECTURE-D0 § 9).
+test-hooks = []
+
+[build-dependencies]
+# R0-07: build.rs reads dist/manifest.json.
+serde_json.workspace = true
+
+[dev-dependencies]
+# R0-07: tests/assets.rs checks the embedded table.
+brotli.workspace = true
+flate2.workspace = true
+sha2.workspace = true
+# R0-09: tests/pages.rs drives the router.
+tower = { workspace = true, features = ["util"] }
+
+[lints]
+workspace = true
