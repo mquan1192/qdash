@@ -1,6 +1,10 @@
-/* Hero layout and the Today card (glass). A phone gets the compact card
-   (clock beside the short dates), so the whole front door fits above the
-   section bar; from 1100 px Today and the front door sit side by side. */
+/* Hero layout and the Today card (glass; R1-09). A phone gets the compact
+   card: the head, then clock and weather now, then one line of dates and
+   day quality; the chevron (features/today.js) opens the rest. Without
+   script (no data-motion from the bootstrap) the whole card shows. From
+   760 px the card is whole; from 1100 px Today and the front door sit side
+   by side. Each source block (.tb, data-qd-src) keeps its box in every
+   state: value, placeholder and message share one cell. */
 .hero__body {
   position: relative;
   z-index: 2;
@@ -12,25 +16,39 @@
   min-width: 0;
 }
 .today {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "head head"
-    "clock date"
-    "clock lunar"
-    "sun sun";
-  column-gap: 14px;
-  align-items: center;
+  --today-red: #a3241b;
+  --aqi-good: #2f9a55;
+  --aqi-moderate: #c99a06;
+  --aqi-sensitive: #e07b22;
+  --aqi-unhealthy: #d6352a;
+  --aqi-very: #8f3f97;
+  --aqi-hazard: #7e0023;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   border-radius: 24px;
-  padding: 12px 14px 12px 18px;
+  padding: 8px 10px 12px 18px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+[data-theme="dark"] .today {
+  --today-red: #f0a093;
+  --aqi-hazard: #c75a7a;
+  --aqi-very: #b77cc0;
+}
+.today p,
+.today ul,
+.today ol {
+  margin: 0;
 }
 .today__head {
-  grid-area: head;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   min-width: 0;
+}
+.today__head .about {
+  margin-left: auto;
 }
 .eyebrow {
   font-size: 12.5px;
@@ -49,8 +67,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.today__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.today__time {
+  min-width: 0;
+}
 .clock {
-  grid-area: clock;
   white-space: nowrap;
   font-size: 38px;
   line-height: 1.1;
@@ -67,74 +93,488 @@
   color: var(--glass-muted);
 }
 .date {
-  grid-area: date;
-  align-self: end;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.45;
-  min-width: 0;
-}
-.lunar {
-  grid-area: lunar;
-  align-self: start;
-  min-width: 0;
-}
-.lunar__d {
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--glass-gold);
-}
-.lunar__y {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--glass-muted);
-}
-.date__long,
-.lunar__long,
-.lunar__y {
   display: none;
+  font-weight: 600;
 }
-.sunline {
-  grid-area: sun;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  padding: 6px 12px;
+.today__more {
+  flex: none;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
   border-radius: 14px;
   background: var(--glass-press);
-  font-size: 13.5px;
-  line-height: 1.45;
+  color: var(--glass-text);
+}
+.today__more .ico {
+  width: 22px;
+  height: 22px;
+}
+.today__more[aria-expanded="true"] .ico {
+  rotate: 180deg;
+}
+.today__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin-top: 2px;
+  padding-right: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.today__line .dot {
+  color: var(--glass-muted);
+}
+.today__full {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 12px;
+  padding-right: 8px;
+}
+/* phone: two lines until the chevron opens the rest (script only) */
+@media (max-width: 759.98px) {
+  [data-motion] .today__more {
+    display: grid;
+  }
+  [data-motion] .today:not(.is-open) .today__full {
+    display: none;
+  }
+}
+
+/* --- source blocks: one cell for value, placeholder and message --- */
+.tb__skel,
+.tb__msg,
+.tb__dash {
+  visibility: hidden;
+}
+.tb__skel {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+}
+.tb__skel i {
+  display: block;
+  width: 72px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--skel);
+}
+.tb:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .tb__v {
+  visibility: hidden;
+}
+.tb[data-state="pending"] .tb__skel,
+.tb:is([data-state="expired"], [data-state="empty"]) :is(.tb__msg, .tb__dash) {
+  visibility: visible;
+}
+.tb__msg {
+  color: var(--glass-muted);
+  font-weight: 600;
+}
+.tb__foot {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.tb[data-state="stale"] .live__badge {
+  display: inline-flex;
+}
+
+/* weather now */
+.wxnow {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  min-width: 0;
+}
+.wxnow__g {
+  grid-area: 1 / 1;
+  width: 36px;
+  height: 36px;
+}
+.wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+  grid-area: 1 / 2;
+  /* one width in every state and language ("Partly cloudy" fits) */
+  width: 84px;
+}
+.tb:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .wxnow__g {
+  visibility: hidden;
+}
+.wxnow__v {
+  display: grid;
+  line-height: 1.15;
+}
+.wxnow__t {
+  min-height: 1.15em;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.wxnow__s {
+  min-height: 1.15em;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--glass-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tb__dash {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--glass-muted);
+}
+.wxnow .tb__skel i:first-child {
+  width: 44px;
+  height: 20px;
+}
+.wxnow .tb__skel i:last-child {
+  width: 56px;
+  height: 10px;
+}
+
+/* day quality on the phone's second line */
+.tbq:not([data-state="fresh"], [data-state="stale"]) {
+  display: none;
+}
+.tbq {
+  display: inline-flex;
+  gap: 6px;
+}
+.tbq b {
+  color: var(--glass-gold);
+}
+.tbq[data-q="hac-dao"] b {
+  color: var(--glass-muted);
+}
+
+/* the almanac row: seal, lunar date, can chi, Trực and god */
+.alm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+}
+.seal {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 58px;
+  padding: 0 4px;
+  border-radius: 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--glass-text) 25%, transparent);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  visibility: visible;
+}
+.alm[data-state="pending"] .seal {
+  border: 0;
+  background: var(--skel);
+}
+.alm:is([data-state="fresh"], [data-state="stale"]) .seal {
+  border: 2px solid #f6d48f;
+  background: #b3261e;
+  color: #fff4dc;
+  rotate: -4deg;
+  box-shadow: inset 0 0 0 2px #b3261e, inset 0 0 0 3.5px #f6d48f;
+}
+.alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
+  border-color: color-mix(in srgb, var(--glass-text) 35%, transparent);
+  background: color-mix(in srgb, var(--glass-text) 10%, transparent);
+  color: var(--glass-text);
+  box-shadow: none;
+}
+:lang(en) .seal {
+  width: 96px;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+.alm:not([data-state="fresh"], [data-state="stale"]) .seal span {
+  visibility: hidden;
+}
+.alm__txt {
+  display: grid;
+  min-width: 0;
+}
+.alm__txt > :is(.alm__god, .alm__skel, .tb__msg) {
+  grid-area: 3 / 1;
+  min-height: 20px;
+}
+.lunar__d {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--glass-gold);
+}
+.lunar__c,
+.alm__god {
+  font-size: 13px;
+  color: var(--glass-muted);
+}
+.alm__god {
+  font-weight: 500;
+  color: var(--glass-text);
+}
+.alm .tb__msg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  font-size: 12.5px;
+}
+.alm .tb__msg .lnk {
+  min-height: 24px;
+}
+.alm .tb__skel i {
+  width: 60%;
+}
+
+/* weather details, AQI and the attribution */
+.wxrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 12px;
+}
+/* the weather block's parts sit in the row's grid, around the AQI */
+.wxmore {
+  display: contents;
+}
+.wxmore > :is(.wxmore__l, .tb__skel, .tb__msg) {
+  grid-area: 1 / 1;
+  min-height: 24px;
+}
+.wxmore__l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 0;
+  list-style: none;
+}
+.wxmore__l li,
+.aqi .tb__v {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.wxmore .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--glass-muted);
+}
+.wxmore .tb__skel {
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 16px;
+}
+.wxmore .tb__msg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+/* two fixed lines: the age (or the "cũ" badge), then the source link */
+.wxmore__src {
+  grid-area: 3 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--glass-muted);
+}
+.wxmore__src .lnk {
+  min-height: 24px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.wxmore .tb__foot,
+.aqi .tb__foot {
+  display: inline-flex;
+}
+.wxmore .tb__foot {
+  min-height: 26px;
+}
+.wxmore .live__age:empty {
+  display: none;
+}
+.aqi {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: 10px;
+  grid-area: 2 / 1;
+  min-height: 24px;
+}
+.aqi > :is(.tb__v, .tb__skel, .tb__msg) {
+  grid-area: 1 / 1;
+}
+.aqi .live__age {
+  display: none;
+}
+.aqi__dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--aqi-moderate);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--glass-text) 18%, transparent);
+}
+.aqi[data-aqi="good"] .aqi__dot {
+  background: var(--aqi-good);
+}
+.aqi[data-aqi="sensitive"] .aqi__dot {
+  background: var(--aqi-sensitive);
+}
+.aqi[data-aqi="unhealthy"] .aqi__dot {
+  background: var(--aqi-unhealthy);
+}
+.aqi[data-aqi="very-unhealthy"] .aqi__dot {
+  background: var(--aqi-very);
+}
+.aqi[data-aqi="hazardous"] .aqi__dot {
+  background: var(--aqi-hazard);
+}
+.aqi .tb__msg {
+  font-weight: 500;
+}
+
+/* sun arc, moon, season and solar term (computed: never a state) */
+.sky {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--glass-press);
+}
+.arc {
+  width: 118px;
+  height: 38px;
+  overflow: visible;
+}
+.arc__bg,
+.arc__fg {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.arc__bg {
+  stroke: color-mix(in srgb, var(--glass-text) 16%, transparent);
+  stroke-dasharray: 2 5;
+}
+.arc__fg {
+  stroke: var(--gold);
+}
+.arc__hz {
+  stroke: color-mix(in srgb, var(--glass-text) 22%, transparent);
+  stroke-width: 1.5;
+}
+.arc__sun {
+  fill: #ffc94d;
+  stroke: #fff6dc;
+  stroke-width: 2;
+}
+.arc__sun--down {
+  display: none;
+}
+.sky__txt {
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sunline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .sunline .ico {
   width: 18px;
   height: 18px;
   color: var(--gold);
 }
-.sunline span {
-  white-space: nowrap;
+.sky__times,
+.sky__season {
+  color: var(--glass-muted);
 }
-.sunbar {
-  flex: 1;
-  min-width: 36px;
-  height: 4px;
+.moon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.sunbar__bg {
-  fill: color-mix(in srgb, var(--glass-text) 14%, transparent);
+.moon__g {
+  flex: none;
+  width: 15px;
+  height: 15px;
 }
-.sunbar__fg {
-  fill: var(--gold);
+.moon__dark {
+  fill: color-mix(in srgb, var(--glass-text) 16%, transparent);
 }
-.today .soon--today {
-  display: none;
+.moon__lit {
+  fill: #e9d9a6;
+  stroke: #b89a4c;
+  stroke-width: 0.8;
 }
 
-/* the mascot of the year sits on the card's top edge (still in R0) */
+/* countdown: the next days, Tết always among them */
+.count {
+  margin-top: auto;
+}
+.count__l {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 0 0;
+  list-style: none;
+  border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+}
+.count__l li {
+  display: grid;
+  grid-template-rows: minmax(38px, auto) auto auto;
+  align-content: start;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.count__l b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.count__l span {
+  color: var(--glass-muted);
+}
+.count__l .count__left {
+  color: var(--glass-text);
+  font-weight: 600;
+}
+.count__tet .count__left {
+  color: var(--today-red);
+}
+
+/* the mascot of the year sits on the card's top edge (R1-15 switches it) */
 .mascot {
   position: absolute;
   z-index: 3;
-  right: 10px;
+  right: 64px;
   bottom: calc(100% - 10px);
   width: 50px;
   height: 50px;
@@ -142,60 +582,107 @@
   pointer-events: none;
 }
 
+@media (max-width: 759.98px) {
+  .tb__msg .btn {
+    min-height: 44px;
+  }
+  /* the sun's two lines beside a smaller arc; moon and season below */
+  .sky {
+    grid-template-columns: 96px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .arc {
+    grid-row: 1 / 3;
+    width: 96px;
+    height: 31px;
+  }
+  .sky__txt {
+    display: contents;
+  }
+  .sunline,
+  .sky__times {
+    grid-column: 2;
+  }
+  .moon,
+  .sky__season {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+  .moon {
+    margin-top: 4px;
+  }
+}
 @media (min-width: 760px) {
   .hero__body {
     gap: 16px;
   }
   .today {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 16px 18px 16px 22px;
+    padding: 12px 14px 16px 22px;
     border-radius: 26px;
+  }
+  .today__top {
+    justify-content: space-between;
+    padding-right: 8px;
   }
   .clock {
     font-size: 60px;
     line-height: 1.05;
     letter-spacing: -0.035em;
-    margin: 4px 0 4px;
+    margin: 2px 0 2px;
   }
   .clock__s {
     font-size: 0.4em;
     margin-left: 4px;
   }
   .date {
-    font-size: 16.5px;
+    display: block;
+    font-size: 15.5px;
   }
-  .date__long,
-  .lunar__long {
-    display: inline;
+  .today__time {
+    flex: 1 1 auto;
   }
-  .date__short,
-  .lunar__short {
+  .wxnow {
+    flex: none;
+  }
+  .today__line {
     display: none;
   }
-  .lunar {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+  .wxnow__g {
+    width: 50px;
+    height: 50px;
   }
-  .lunar__d {
-    font-size: 16px;
-    font-weight: 600;
+  .wxnow__t,
+  .tb__dash {
+    font-size: 34px;
   }
-  .lunar__y {
-    display: block;
+  .wxnow__s {
+    font-size: 13.5px;
   }
-  .sunline {
-    margin-top: 12px;
+  .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+    width: 96px;
   }
-  .date,
-  .lunar {
-    align-self: auto;
+  .wxnow .tb__skel i:first-child {
+    width: 64px;
+    height: 28px;
   }
-  .today .soon--today {
-    display: flex;
-    margin-top: 12px;
+  .today__full {
+    flex: 1;
+    gap: 14px;
+  }
+  /* the AQI takes what the attribution leaves: the same box with a badge */
+  .wxrow {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .wxmore > :is(.wxmore__l, .tb__skel, .tb__msg) {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .wxmore__src {
+    grid-area: 2 / 2;
+    align-items: flex-end;
+  }
+  .tb__msg .btn {
+    min-height: 32px;
+    padding: 0 14px;
   }
   .mascot {
     right: 28px;
@@ -211,25 +698,45 @@
     align-items: stretch;
   }
   .today {
-    padding: 20px 22px 18px;
+    padding: 14px 16px 18px 24px;
     border-radius: 28px;
   }
-  .today .soon--today {
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    margin-top: 0;
+}
+/* narrow phones: a smaller clock and glyph, so the top row stays one row */
+@media (max-width: 389.98px) {
+  .clock {
+    font-size: 34px;
   }
-  .sunline {
-    margin-bottom: 12px;
+  .wxnow__g {
+    width: 30px;
+    height: 30px;
+  }
+  .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+    width: 66px;
+  }
+  .today__line {
+    gap: 0 4px;
+    font-size: 13px;
   }
 }
 @media (max-width: 359.98px) {
   .clock {
-    font-size: 32px;
+    font-size: 30px;
   }
-  .today {
-    column-gap: 10px;
+  .today__top {
+    gap: 6px;
   }
+  .wxnow__s {
+    display: none;
+  }
+  .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+    width: 44px;
+  }
+}
+
+/* the about popover's two source links: apart, each its own target */
+.pop--today .pop__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
 }

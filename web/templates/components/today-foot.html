@@ -1,0 +1,6 @@
+{#- The age line of one Today sub-block (core/live.js reads data-age-s,
+    data-stale-s, data-expire-s and keeps .live__age and .live__badge
+    current). Inline, so it fits a <span> block. The weather block shows its
+    age; the others show only the "cũ · N" badge while stale.
+    Variable: b (views/today.rs Block). -#}
+<span class="tb__foot" data-qd-age data-age-s="{{ b.live.age_s }}" data-stale-s="{{ b.live.stale_s }}" data-expire-s="{{ b.live.expire_s }}"><span class="live__badge">{{ b.live.badge }}</span><span class="live__age">{{ b.live.foot }}</span></span>

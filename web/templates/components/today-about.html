@@ -1,0 +1,25 @@
+{#- About the Today card (A16) and its details (B2a "details by tap and
+    focus"): a 44 px button and a popover that opens by tap, click and
+    keyboard. Hợp and Kỵ are QMystic's Vietnamese words, lang="vi" on the
+    English page (owner decision). Variable: about (views/kit.rs About),
+    today (views/today.rs Today). -#}
+<button class="about" type="button" popovertarget="about-{{ about.id }}" aria-label="{{ about.label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
+<div class="pop pop--today" id="about-{{ about.id }}" popover role="dialog" aria-labelledby="about-{{ about.id }}-h">
+<h3 id="about-{{ about.id }}-h">{{ about.title }}</h3>
+{%- for line in about.body %}<p>{{ line }}</p>{% endfor %}
+<p class="pop__links">{% if let Some(src) = today.almanac_source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}{% if let Some(src) = today.weather_source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}</p>
+<ul class="pop__list">
+<li>{{ today.lunar }}</li>
+<li>{{ today.can_chi }}</li>
+{%- if !today.good_for.is_empty() %}
+<li><b>{{ i18n.t(lang, "today-good-for") }}:</b> <span lang="vi">{{ today.good_for }}</span></li>
+{%- endif %}
+{%- if !today.avoid.is_empty() %}
+<li><b>{{ i18n.t(lang, "today-avoid") }}:</b> <span lang="vi">{{ today.avoid }}</span></li>
+{%- endif %}
+{%- if !today.yiji_note.is_empty() %}<li>{{ today.yiji_note }}</li>{% endif %}
+{%- for line in today.details %}<li>{{ line }}</li>{% endfor %}
+{%- if !today.uv.is_empty() %}<li>{{ today.uv }}</li><li>{{ today.pm }}</li>{% endif %}
+</ul>
+<p class="pop__note">{{ i18n.t(lang, "today-about-sky") }}</p>
+</div>

@@ -1,4 +1,37 @@
-{#- The Đu đỉnh tile content (B7; owner task R1-12), inside the tile of
-    components/app-card.html: "Mới nhất · N trước", age class, warning in
-    the about popover. Variable: dd (views/markets.rs DuDinhTile). Prints
-    nothing until R1-12. -#}
+{#- Đu đỉnh (B7; owner task R1-12). Variable: dd (views/markets.rs
+    DuDinhTile), its own live node (data-qd-src="dudinh"); age class in
+    data-age; features/dudinh.js pulses it once per new video id.
+    dd.wide: the large card at the top of the markets group: latest video
+    title (link), "Mới nhất · N trước", the age label, the owner's warning in
+    full, the channel link, the about box (warning again, age classes).
+    Otherwise: the compact line inside the front door's tile link (phrasing
+    content only, no link of its own): "N trước" with the age dot; the
+    tile's about box keeps the warning. -#}
+{%- if dd.wide %}
+<article class="card ddc" data-qd="dudinh" data-qd-src="dudinh" data-state="{{ dd.live.state }}" data-age="{{ dd.age }}"{% if dd.live.busy %} aria-busy="true"{% endif %} aria-labelledby="ddc-h">
+<div class="ddc__head">
+<span class="ddc__icon">{% if let Some(icon) = dd.icon %}<img class="{{ dd.icon_class }}" src="{{ icon }}" width="26" height="26" alt="" loading="lazy" decoding="async">{% endif %}</span>
+<h3 id="ddc-h">{{ dd.name }}</h3>
+<span class="dd__chip"><span class="dd__dot" aria-hidden="true"></span><span data-qd-text="age">{{ dd.val("age") }}</span></span>
+{%- let about = dd.about %}{% include "components/about.html" %}
+</div>
+<div class="ddc__body">
+<span class="ddc__play" aria-hidden="true"></span>
+<div class="ddc__value">
+<a class="ddc__video" href="{{ dd.video_href }}" target="_blank" rel="noopener" data-dd-video><span data-qd-text="title">{{ dd.val("title") }}</span></a>
+<p class="ddc__latest tnum" data-qd-text="latest">{{ dd.val("latest") }}</p>
+</div>
+<div class="ddc__skel" aria-hidden="true"><i></i><i></i><i></i></div>
+<p class="ddc__empty">{{ dd.empty }}</p>
+</div>
+<p class="ddc__warn"><svg class="ddc__warn-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15.2 14H.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.6M8 11.4v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>{{ dd.warning }}</span></p>
+<p class="ddc__foot"><a class="lnk" href="{{ dd.channel.href }}" target="_blank" rel="noopener">{{ dd.channel.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a><span class="ddc__age" data-qd-age data-age-s="{{ dd.live.age_s }}" data-stale-s="{{ dd.live.stale_s }}" data-expire-s="{{ dd.live.expire_s }}"><span class="live__badge">{{ dd.live.badge }}</span><span class="live__age">{{ dd.live.foot }}</span></span></p>
+<span hidden data-qd-text="vid">{{ dd.val("vid") }}</span><span hidden data-qd-text="age_class">{{ dd.age }}</span>
+</article>
+{%- else %}
+<span class="dd" data-qd="dudinh" data-qd-src="dudinh" data-state="{{ dd.live.state }}" data-age="{{ dd.age }}">
+<span class="dd__line"><span class="dd__dot" aria-hidden="true"></span><span class="dd__latest tnum" data-qd-text="ago">{{ dd.val("ago") }}</span></span>
+<span class="dd__age" data-qd-age data-age-s="{{ dd.live.age_s }}" data-stale-s="{{ dd.live.stale_s }}" data-expire-s="{{ dd.live.expire_s }}"><span class="live__badge">{{ dd.live.badge }}</span></span>
+<span hidden data-qd-text="vid">{{ dd.val("vid") }}</span><span hidden data-qd-text="age_class">{{ dd.age }}</span>
+</span>
+{%- endif %}

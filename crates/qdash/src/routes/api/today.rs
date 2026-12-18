@@ -1,21 +1,29 @@
-//! `GET /api/today` (B1, B2, B2a; owner task R1-09). Shape: R1-PLAN
-//! § Seams "/api/today". R1-01 answers the envelopes; R1-09 adds the
-//! computed blocks (`lunar`, `sun`, `moon`, `season`) and the `text` maps.
+//! `GET /api/today` (B1, B2, B2a; task R1-09). Shape: R1-PLAN § Seams
+//! "/api/today": the envelopes `almanac`, `weather`, `air`, `holidays` and
+//! the computed blocks `lunar`, `sun`, `moon`, `season`
+//! (`views::today::computed`).
+//!
+//! The almanac expires at the next local midnight; the answer's `date` and
+//! `utc_offset` tell a client when that is, so no extra field is needed.
+//! `holidays.value` is the countdown (`views::today::countdown`): computed
+//! at read time from the feed's days, the config occasions and Tết; while
+//! the feed holds nothing the envelope carries no value (the page still
+//! counts down to the occasions and Tết, which it computes itself).
 
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::response::Response;
 use qdash_data::hub::{Part, to_json};
-use qdash_data::sources::{holidays, occasions, weather};
+use qdash_data::source::State as SourceState;
+use qdash_data::sources::weather;
 use qplat_web::assets::NO_STORE;
 use serde::Serialize;
 
 use super::{LangQuery, Req, SCHEMA, Sourced, json};
 use crate::state::AppState;
-use crate::views::today as view;
+use crate::views::today::{self as view, LunarBlock, MoonBlock, SeasonBlock, SunBlock};
 
-/// How many upcoming days the countdown lists.
-pub const UPCOMING: usize = 3;
+pub use crate::views::today::UPCOMING;
 
 #[derive(Debug, Serialize)]
 pub struct Today {
@@ -25,6 +33,11 @@ pub struct Today {
     pub date: String,
     /// `+07:00`.
     pub utc_offset: String,
+    /// Computed by `qplat-astro`; `null` outside its range (1900–2100).
+    pub lunar: Option<LunarBlock>,
+    pub sun: SunBlock,
+    pub moon: MoonBlock,
+    pub season: SeasonBlock,
     pub almanac: Sourced,
     pub weather: Sourced,
     pub air: Sourced,
@@ -61,11 +74,15 @@ pub fn answer(state: &AppState, req: &Req<'_>) -> Today {
         }
         None => req.absent("almanac", None),
     };
+    let mut fresh_weather = None;
     let (weather, air) = match &slots.weather {
         Some(slot) => {
             let snap = slot.snapshot_at(req.now);
             let value = snap.value.clone();
             let file = value.as_deref().map(|v| &v.value);
+            if snap.state == SourceState::Fresh {
+                fresh_weather = file.map(|f| f.weather.clone());
+            }
             let weather = req.sourced(
                 "weather",
                 Some("weather"),
@@ -90,26 +107,25 @@ pub fn answer(state: &AppState, req: &Req<'_>) -> Today {
             req.absent("weather", Some("air")),
         ),
     };
-    // Holidays: the countdown is computed at read time from the feed's
-    // events and the config's occasions.
-    let occasions = occasions::active(req.config, date, zone.offset_seconds() / 60);
+    let offset = zone.offset_seconds();
     let holidays = match &slots.holidays {
         Some(slot) => {
             let snap = slot.snapshot_at(req.now);
-            let countdown = holidays::Countdown {
-                upcoming: holidays::upcoming(
-                    snap.value.as_deref().map(|v| &v.value),
-                    &occasions,
-                    date,
-                    UPCOMING,
-                ),
-            };
+            let countdown = view::countdown(
+                req.config,
+                req.i18n,
+                snap.value.as_deref().map(|v| &v.value),
+                date,
+                offset / 60,
+            );
+            // `envelope_of` gives no value while the feed holds none.
             let env = snap.envelope_of(|_| Some(to_json(&countdown)));
             req.sourced("holidays", None, env, Some(&countdown), view::holidays_text)
         }
         None => req.absent("holidays", None),
     };
-    let offset = zone.offset_seconds();
+    let (lunar, sun, moon, season) =
+        view::computed(req.config, req.now.as_second(), fresh_weather.as_ref());
     Today {
         schema: SCHEMA,
         generated_at: req.generated_at(),
@@ -120,6 +136,10 @@ pub fn answer(state: &AppState, req: &Req<'_>) -> Today {
             offset.abs() / 3600,
             offset.abs() % 3600 / 60
         ),
+        lunar,
+        sun,
+        moon,
+        season,
         almanac,
         weather,
         air,

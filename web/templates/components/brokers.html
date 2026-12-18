@@ -1,5 +1,8 @@
 {#- The brokers' links (B6; owner task R1-12): the config's categories with
-    section = "markets". View: views/markets.rs (Markets.brokers). -#}
+    section = "markets", each a card of logo links (components/link-row.html).
+    View: views/markets.rs (Markets.brokers). -#}
 {%- for links in markets.brokers %}
+<div class="card brokers">
 {% include "components/link-row.html" %}
+</div>
 {%- endfor %}

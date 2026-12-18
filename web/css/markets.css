@@ -1,2 +1,759 @@
-/* Markets group: price strip, prices card, ticker, brokers, Đu đỉnh tile content.
-   Owner task R1-12; empty until then (R1-01 seams). */
+/* Markets group (R1-12, views/markets.rs): the one-line price strip of the
+   first screen, the Đu đỉnh card and its compact line in the front door's
+   tile, the compact prices card, the ticker frame and the brokers. Each
+   price row and each Đu đỉnh node is its own live node (data-qd-src,
+   data-state): the value, the "—" and the still placeholder share one cell,
+   so every state keeps the box. Solid surfaces, never glass. Nothing moves
+   at rest; the one decorative motion is the Đu đỉnh pulse, once per new
+   video, only under data-motion="full" (a fade under "reduced"). */
+
+/* ---- the price strip (B8): one line, 36 px, under the Today card ---- */
+.pstrip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-rim), var(--card-shadow);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pstrip__i {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.pstrip__i + .pstrip__i {
+  padding-left: 9px;
+  margin-left: 5px;
+  border-left: 1px solid var(--line);
+}
+.pstrip__k {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.pstrip__cell {
+  display: inline-grid;
+  align-items: baseline;
+}
+.pstrip__v,
+.pstrip__none,
+.pstrip__skel {
+  grid-area: 1 / 1;
+}
+.pstrip__v {
+  font-weight: 650;
+}
+.pstrip__none,
+.pstrip__skel {
+  visibility: hidden;
+}
+.pstrip__none {
+  color: var(--muted);
+}
+.pstrip__skel {
+  align-self: center;
+  width: 100%;
+  min-width: 52px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--skel);
+}
+/* pending: the bar; expired and empty: "—" in the value's box */
+.pstrip__i:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .pstrip__v {
+  visibility: hidden;
+}
+.pstrip__i[data-state="pending"] .pstrip__skel,
+.pstrip__i:is([data-state="expired"], [data-state="empty"]) .pstrip__none {
+  visibility: visible;
+}
+/* a value nobody has read yet takes no width away from the others */
+.pstrip__i:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .pstrip__v {
+  display: none;
+}
+/* stale: muted value and the "slow" diamond; the words for screen readers */
+.pstrip__age .live__badge {
+  display: none;
+}
+.pstrip__i[data-state="stale"] .pstrip__v {
+  color: var(--stale-ink);
+}
+.pstrip__i[data-state="stale"] .pstrip__age {
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--stale-ink);
+  transform: rotate(45deg);
+}
+.pstrip__i[data-state="stale"] .pstrip__age .live__badge {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pstrip__go {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pstrip:hover {
+    background: var(--surface-2);
+  }
+  .pstrip:hover .pstrip__go {
+    color: var(--link);
+  }
+}
+/* From 1100 px Today and the front door sit side by side: the strip takes
+   the foot of Today's column, the door spans both rows. */
+@media (min-width: 1100px) {
+  .hero__body:has(> .pstrip) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .hero__body > .pstrip {
+    grid-column: 1;
+    grid-row: 2;
+    height: 40px;
+    padding-inline: 14px 8px;
+    font-size: 13.5px;
+  }
+  .hero__body:has(> .pstrip) > .today-wrap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hero__body:has(> .pstrip) > .door {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+/* ---- the group: Đu đỉnh and prices, then the ticker, then brokers ---- */
+@media (min-width: 900px) {
+  #markets:has(> .ddc, > .prices) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: stretch;
+  }
+  #markets > :not(.ddc, .prices) {
+    grid-column: 1 / -1;
+  }
+  #markets > .ddc:not(:has(~ .prices)),
+  #markets > .prices:not(.ddc ~ .prices) {
+    grid-column: 1 / -1;
+  }
+}
+#markets > .card + .card {
+  margin-top: 14px;
+}
+@media (min-width: 900px) {
+  #markets > .ddc + .prices {
+    margin-top: 0;
+  }
+}
+.prices__head,
+.ticker__head,
+.ddc__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.prices__head h3,
+.ticker__head h3,
+.ddc__head h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.prices__head .about,
+.ticker__head .about,
+.ddc__head .about {
+  margin: -4px -6px -4px 0;
+}
+
+/* ---- the prices card (B8, B8a): three compact rows ---- */
+.prices__rows {
+  display: grid;
+  margin-top: 4px;
+}
+.prow {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pi name v"
+    "pi sub sub"
+    "pi src src";
+  column-gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+}
+/* name and value centred on one line: no baseline, so an empty or hidden
+   value never moves the row */
+.prow__name,
+.prow__v {
+  align-self: center;
+}
+.prow + .prow {
+  border-top: 1px solid var(--line);
+}
+.prow__pi {
+  grid-area: pi;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.prow[data-k="gold"] .prow__pi {
+  color: var(--gold-ink);
+}
+.prow__name {
+  grid-area: name;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.prow__name b {
+  font-weight: 600;
+}
+.prow__name small,
+.prow__unit {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.prow__v {
+  grid-area: v;
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.prow__val,
+.prow__none,
+.prow__skel {
+  grid-area: 1 / 1;
+}
+.prow__unit {
+  margin-left: 2px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.prow__none,
+.prow__skel {
+  visibility: hidden;
+}
+.prow__none {
+  color: var(--muted);
+}
+.prow__skel {
+  align-self: center;
+  width: 96px;
+  height: 18px;
+  border-radius: 7px;
+  background: var(--skel);
+}
+.prow__sub {
+  grid-area: sub;
+  min-height: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.prow__buy:empty,
+.prow__basis:empty,
+.chg:empty {
+  display: none;
+}
+.chg {
+  font-weight: 650;
+}
+.chg--up {
+  color: var(--up);
+}
+.chg--down {
+  color: var(--down);
+}
+.chg--flat {
+  color: var(--muted);
+}
+.prow__basis {
+  margin-left: -4px;
+}
+.prow__src {
+  grid-area: src;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.prow__src .lnk {
+  display: inline-block;
+  flex-shrink: 0;
+  max-width: 100%;
+  min-height: 26px;
+  padding-block: 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.prow__src .lnk .ico {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+.prow__src .lnk .ico {
+  width: 13px;
+  height: 13px;
+}
+.prow__age {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.prow__age .live__age {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prow[data-state="stale"] .live__badge {
+  display: inline-flex;
+  height: 20px;
+  font-size: 12px;
+}
+.prow[data-state="stale"] .prow__val {
+  color: var(--stale-ink);
+}
+/* pending: still bars; expired and empty: "—", the source link stays */
+.prow:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) :is(.prow__val, .prow__sub) {
+  visibility: hidden;
+}
+.prow[data-state="pending"] .prow__skel,
+.prow:is([data-state="expired"], [data-state="empty"]) .prow__none {
+  visibility: visible;
+}
+.prow[data-state="pending"] .prow__src {
+  visibility: hidden;
+}
+/* a phone: no note (the about box names each source), the source link
+   and the update time on lines of their own, so a row keeps its height
+   whatever the words */
+@media (max-width: 479.98px) {
+  .prow__note {
+    display: none;
+  }
+  .prow__src {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .prow__src .lnk .ico {
+    display: none;
+  }
+  .prow__age {
+    min-height: 20px;
+  }
+  .prow__v {
+    font-size: 18px;
+  }
+}
+@media (min-width: 760px) {
+  .prow__v {
+    font-size: 21px;
+  }
+}
+
+/* ---- the ticker frame (B4) ---- */
+.ticker .embed {
+  margin-top: 6px;
+}
+
+/* ---- brokers (B6): logo links ---- */
+.brokers .links {
+  margin-top: 0;
+}
+.brokers .links__h {
+  margin-bottom: 10px;
+}
+.brokers .links__a img {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+/* ---- Đu đỉnh: age classes (shape: a dot that fills less as it ages) ---- */
+[data-qd="dudinh"] {
+  --dd-dot: var(--dot-unk);
+}
+[data-qd="dudinh"][data-age="h12"] {
+  --dd-dot: var(--dot-down);
+}
+[data-qd="dudinh"][data-age="h24"] {
+  --dd-dot: var(--dot-slow);
+}
+[data-qd="dudinh"][data-age="h48"] {
+  --dd-dot: var(--gold);
+}
+[data-qd="dudinh"][data-age="h72"] {
+  --dd-dot: var(--accent);
+}
+.dd__dot {
+  position: relative;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dd-dot);
+}
+[data-qd="dudinh"]:is([data-age="h72"], [data-age="older"]) .dd__dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--dd-dot);
+}
+.dd__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-qd="dudinh"]:not([data-age^="h"]):not([data-age="older"]) .dd__chip {
+  visibility: hidden;
+}
+
+/* the pulse: one ring from the dot, once per new video (features/dudinh.js) */
+.dd__dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--dd-dot);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-motion="full"] .dd--pulse .dd__dot::after {
+  animation: qd-dd-pulse 1.1s var(--ease-out) 2;
+}
+[data-motion="reduced"] .dd--pulse .dd__chip,
+[data-motion="reduced"] .dd--pulse .dd__line {
+  animation: qd-dd-glow 1.2s linear 1;
+}
+@keyframes qd-dd-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+@keyframes qd-dd-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---- the large Đu đỉnh card (B7) ---- */
+.ddc {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  row-gap: 12px;
+}
+.ddc__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ddc__head h3 {
+  flex: 0 1 auto;
+  margin-right: auto;
+}
+.ddc__body {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: start;
+  min-height: 78px;
+}
+.ddc__value,
+.ddc__skel,
+.ddc__empty {
+  grid-area: 1 / 2;
+  min-width: 0;
+}
+/* a still "video" panel (decorative, drawn here: no image leaves the
+   origin); the title link's hit area stretches over it, so the card has
+   one control for the video, not two */
+.ddc__play {
+  grid-area: 1 / 1;
+  position: relative;
+  display: block;
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2a2f2d, #121614);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.ddc__play::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 34px;
+  height: 24px;
+  translate: -50% -50%;
+  border-radius: 7px;
+  background: #e5372c;
+}
+.ddc__play::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -35% -50%;
+  border-style: solid;
+  border-width: 6px 0 6px 10px;
+  border-color: transparent transparent transparent #fff;
+}
+@media (min-width: 760px) {
+  .ddc__play {
+    width: 152px;
+  }
+}
+@media (min-width: 1100px) {
+  .ddc__play {
+    width: 208px;
+  }
+}
+@media (min-width: 760px) {
+  .ddc__play::before {
+    width: 46px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .ddc__play::after {
+    border-width: 8px 0 8px 13px;
+  }
+  .ddc__video {
+    font-size: 18px;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+.ddc__video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.ddc__video {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.ddc__latest {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ddc__video:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ddc__skel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding-top: 4px;
+}
+.ddc__skel i {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--skel);
+}
+.ddc__skel i:first-child {
+  width: 88%;
+  height: 18px;
+}
+.ddc__skel i:nth-child(2) {
+  width: 60%;
+}
+.ddc__skel i:nth-child(3) {
+  width: 34%;
+}
+.ddc__empty {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ddc__skel,
+.ddc__empty {
+  visibility: hidden;
+}
+.ddc:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .ddc__value {
+  visibility: hidden;
+}
+.ddc[data-state="pending"] .ddc__skel,
+.ddc:is([data-state="expired"], [data-state="empty"]) .ddc__empty {
+  visibility: visible;
+}
+/* the owner's warning, always in full */
+.ddc__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--stale-bg);
+  color: var(--stale-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ddc__warn-i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.ddc__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ddc__age {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ddc[data-state="stale"] .live__badge {
+  display: inline-flex;
+}
+
+/* ---- the compact line inside the front door's tile ---- */
+.dd {
+  display: flex;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.dd__line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dd__line .dd__dot {
+  width: 7px;
+  height: 7px;
+}
+.dd__latest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dd:not([data-state="fresh"], [data-state="stale"]) .dd__line {
+  visibility: hidden;
+}
+.dd__age .live__badge {
+  display: none;
+}
+/* the tile is narrow on a phone (one of six): only the dot shows there */
+@media (max-width: 759.98px) {
+  .tile--dd .dd {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 26px);
+  }
+  .tile--dd .dd__latest {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 760px) {
+  .tile--dd .tile__txt {
+    min-width: 0;
+  }
+  .tile--dd .tile__link:has(.dd) {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 0;
+  }
+  .tile--dd .dd {
+    flex: 1 0 100%;
+    padding-left: 52px;
+    margin-top: -6px;
+  }
+}
