@@ -76,10 +76,7 @@ skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
 unsafe_code = "forbid"
 
 [workspace.lints.cargo]
-# shortcut: R0-01 pins every chosen version before any crate uses it, so this
-# lint is off during R0. Set it back to "warn" (delete the line) once the R0
-# tasks have added each dependency to its crate.
-unused_workspace_dependencies = "allow"
+unused_workspace_dependencies = "deny"
 
 [profile.release]
 lto = "thin"

@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-18 06:10 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 06:10 UTC)
-Phase: R0. Done: R0-00a/b, 01, 02, 03, 04, 06, 07, 08, 09, 10, 11, 12, 15. Running: R0-13, R0-14, fixes for the security review (T-029). Done since: R0-05, security review. Next: turn the unused-dependency lint back on, R0-16 review, Vietnamese report, live preview for the owner.
+Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Running: R0-16 review. Next: Vietnamese report docs/reports/R0.md and a live preview for the owner (R0 gate).
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -64,8 +64,9 @@ Phase: R0. Done: R0-00a/b, 01, 02, 03, 04, 06, 07, 08, 09, 10, 11, 12, 15. Runni
 | 2026-12-18 | Test hooks are cargo feature `test-hooks` (QDASH_TEST_CHECKS, QDASH_TEST_NOW); never in release builds | § 9 | — |
 | 2026-12-18 | Popovers sit next to their button where CSS anchor positioning exists, else centred; about box is a bottom sheet on phones; about buttons hidden below 760 px (open point for R1) | R0-09 | — |
 | 2026-12-18 | Dark surfaces one step lighter than the mockup (owner: night cards stand out more); black brand icons inverted in dark | Owner feedback | — |
+| 2026-12-18 | Vitals in the browser job use a glibc release build, budgets use musl; Playwright 1.63.0 pinned to match the local Chromium (Dependabot bumps it) | R0-14 | Upload the musl binary from the budgets job |
 | 2026-12-18 | Release ShellCheck runs at default severity, so info findings (SC2015) fail; scripts use explicit if | CI run on PR #1 | — |
-| 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turn on at the end of R0 |
+| 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turned on (deny) at the end of R0, 18/12 |
 | 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
 | 2026-12-18 | Owner: H1, revised as H1 v2 (04 § Owner choice); mockup and review first, R0 waits | Owner's D0 answer | Owner chooses again |
 | 2026-12-18 | Owner: QTask (Kế hoạch) is own-built, so it is in "Nhà làm"; its repository stays out of the project (too heavy) | Owner | Config field `kind` |
@@ -89,10 +90,11 @@ Phase: R0. Done: R0-00a/b, 01, 02, 03, 04, 06, 07, 08, 09, 10, 11, 12, 15. Runni
 | T-023 | R0-15 release workflow, prune scripts | T2 | Opus 5.5 | .github/workflows/release.yml, release/ | done (SC2015 fixed by coordinator) | #1 |
 | T-024 | R0-09/10/12 page shell, JS modules, app health | T2 | Opus 5.5 high | crates/qdash, web/, xtask/src/lint.rs | done (172 tests, budgets well under) | #1 |
 | T-025 | R0-05 locale content | T3 (+T1 check in R0-16) | Sonnet 5.5 | locales/ | done (13 glossary gaps for the T1 terms check) | #1 |
-| T-026 | R0-13 budget gates | T3 high | Sonnet 5.5 high | xtask/src/{budget,loadtest}.rs, ci.yml | running | #1 |
-| T-027 | R0-14 browser tests | T2 | Opus 5.5 | tests/browser/, ci.yml | running | #1 |
+| T-026 | R0-13 budget gates | T3 high | Sonnet 5.5 high | xtask/src/{budget,loadtest}.rs, ci.yml | done: all gates pass (JS 9.2 KB, CSS 10.6 KB, p95 3.5 ms, RSS 10.8 MB peak) | #1 |
+| T-027 | R0-14 browser tests | T2 | Opus 5.5 | tests/browser/, ci.yml | done: 88 + 8 vitals pass, 3 product fixes | #1 |
 | T-028 | Security review of R0-03 surface | T1 | Fable 5.2 high | docs/reviews/R0-sec.md | done: 0 blocking, 1 major (no per-connection limits), 5 minor | #1 |
-| T-029 | Fix R0-sec M1 and m1..m5 | T2 | Opus 5.5 | crates/qdash/src/serve.rs, qplat-web security.rs, qdash-config | running | #1 |
+| T-029 | Fix R0-sec M1 and m1..m5 | T2 | Opus 5.5 | crates/qdash/src/serve.rs, qplat-web security.rs, qdash-config | done, each with a test | #1 |
+| T-030 | R0-16 review | T1 | Fable 5.2 high | docs/reviews/R0-1.md | running | #1 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -116,6 +118,7 @@ Phase: R0. Done: R0-00a/b, 01, 02, 03, 04, 06, 07, 08, 09, 10, 11, 12, 15. Runni
 | 2026-12-18 | T-027 browser tests | T2 | Many judgement calls on flaky-free checks |
 | 2026-12-18 | T-028 security review | T1 | Review in fresh context, different tier from the T2 builders |
 | 2026-12-18 | T-029 security fixes | T2 | Code fixes from a T1 review; fixer differs from reviewer |
+| 2026-12-18 | T-030 R0-16 review | T1 | Gate review in fresh context (§ 12) |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
