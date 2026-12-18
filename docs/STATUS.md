@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Running (wave 3): R1-09 Today, R1-10 calendar, R1-12 markets + Đu đỉnh, R1-16 bookmarks. Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
+Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Done in wave 3: R1-10 calendar, R1-16 bookmarks. Running: R1-09 Today, R1-12 markets + Đu đỉnh. Known: kit.spec offline/live tests flaky under full-suite load (different test each run, pass alone); fix before R1-20. Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -15,6 +15,8 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit,
 - (non-blocking, wording) Service status words: the glossary says "Đang hoạt động / Chậm / Ngừng"; the mockups use the warmer "Nhanh / Hơi chậm / Đang ngừng / Chưa rõ" on cards (glossary terms in tooltips). Recommendation: keep the warm words on cards, glossary terms in details; owner confirms.
 - (for the home operator, in the D0 report) The config file will be `/etc/qdash/qdash.toml` (RQ-02).
 - (for the home operator, in the D0 report) The CSP uses a script hash (RQ-06): Cloudflare features that inject scripts into HTML (JS detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation) must stay off for qhome.cloud, or qdash switches to the tested nonce variant.
+- (R1, non-blocking, ask in the R1 report) Broker logos (VPBS, VCBS, VPS): no permissively licensed file exists (not in homarr-labs/dashboard-icons or simple-icons); the live site hotlinks each broker's favicon, which the CSP forbids. Options: A) a local icon folder on the server, outside the repo (`<data_dir>/icons/`), where the operator drops the three favicons (recommended: the public repo carries no file of unclear licence); B) owner confirms the files may be committed; C) keep the letter badges. Until answered: badges.
+- (R1-14 note) Perplexity and other bookmark logos are looked up through `bookmarks::icon_url`; the door uses `icons::url`, so R1-14 moves the bookmark logo table into `icons.rs` if the door needs them.
 - (R0, non-blocking) Real icon files for QMystic, QLaw, the brokers and the QN brand: add them to this repo (recommended, self-hosted) or load by URL.
 - (after CI is green in R0) Turn on a `main` ruleset requiring CI.
 - (only if needed) QMystic: English fields in `lich-ngay`, or a month endpoint if the clean-room lunar function fails its checks (another repository).
@@ -116,9 +118,9 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit,
 | T-040 | R1-07 Đu đỉnh adapter | T2 | Opus 5.5 | sources/dudinh.rs | done: 18 tests, fuzzed Atom reader | #2 |
 | T-041 | R1-08 news adapter | T3 high | Sonnet 5.5 | sources/news.rs | done: 16 tests | #2 |
 | T-042 | R1-09 Today card, /api/today | T2 | Opus 5.5 | views/today.rs, routes/api/today.rs, today* | running | #2 |
-| T-043 | R1-10 calendar card, /api/calendar | T2 | Opus 5.5 | views/calendar.rs, qdash-data calendar.rs, calendar* | running | #2 |
+| T-043 | R1-10 calendar card, /api/calendar | T2 | Opus 5.5 | views/calendar.rs, qdash-data calendar.rs, calendar* | done: 14 Rust, 34 browser tests; notes in commit cd0c2b2 | #2 |
 | T-044 | R1-12 markets group, price strip, large Đu đỉnh card | T2 | Opus 5.5 | views/markets.rs, routes/api/markets.rs, prices/strip/ticker/brokers/dudinh | running | #2 |
-| T-045 | R1-16 bookmarks as logo-only icons by category | T2 | Opus 5.5 | views/bookmarks.rs, bookmarks*, web/icons/bookmarks/ | running | #2 |
+| T-045 | R1-16 bookmarks as logo-only icons by category | T2 | Opus 5.5 | views/bookmarks.rs, bookmarks*, web/icons/bookmarks/ | done: 7 Rust, 16 browser tests; 60 links fit 1 screen at 1440 | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
