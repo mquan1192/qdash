@@ -1,7 +1,7 @@
 # qdash status
-Updated: 2026-12-18 06:10 UTC by Opus 5.5, coordinator
-Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 06:10 UTC)
-Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Running: R0-16 review. Next: Vietnamese report docs/reports/R0.md and a live preview for the owner (R0 gate).
+Updated: 2026-12-18 07:35 UTC by Opus 5.5, coordinator
+Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 07:35 UTC)
+Phase: R1 (PR #2, draft). R0 PASS and merged (PR #1, 18/12, owner's standing permission to merge). Done: R1-00 payloads and fixtures, R0-1 fixes. Running: R1-01 seams (alone). Next: wave 1 (R1-02 card kit, R1-03 almanac, R1-04 holidays, R1-05 weather) per docs/research/R1-PLAN.md.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -65,6 +65,8 @@ Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Runni
 | 2026-12-18 | Popovers sit next to their button where CSS anchor positioning exists, else centred; about box is a bottom sheet on phones; about buttons hidden below 760 px (open point for R1) | R0-09 | — |
 | 2026-12-18 | Dark surfaces one step lighter than the mockup (owner: night cards stand out more); black brand icons inverted in dark | Owner feedback | — |
 | 2026-12-18 | Vitals in the browser job use a glibc release build, budgets use musl; Playwright 1.63.0 pinned to match the local Chromium (Dependabot bumps it) | R0-14 | Upload the musl binary from the budgets job |
+| 2026-12-18 | PRs merge with a merge commit (not squash) so the one allowed branch stays valid; the branch is fast-forwarded to main after each merge | Single-branch rule of this session | — |
+| 2026-12-18 | Solar term from qplat-astro, not lich-ngay; partial lich-ngay answers accepted; market rows age per kind; parsers accept numeric offsets | R1-PAYLOADS § 9 | — |
 | 2026-12-18 | Release ShellCheck runs at default severity, so info findings (SC2015) fail; scripts use explicit if | CI run on PR #1 | — |
 | 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turned on (deny) at the end of R0, 18/12 |
 | 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
@@ -94,7 +96,11 @@ Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Runni
 | T-027 | R0-14 browser tests | T2 | Opus 5.5 | tests/browser/, ci.yml | done: 88 + 8 vitals pass, 3 product fixes | #1 |
 | T-028 | Security review of R0-03 surface | T1 | Fable 5.2 high | docs/reviews/R0-sec.md | done: 0 blocking, 1 major (no per-connection limits), 5 minor | #1 |
 | T-029 | Fix R0-sec M1 and m1..m5 | T2 | Opus 5.5 | crates/qdash/src/serve.rs, qplat-web security.rs, qdash-config | done, each with a test | #1 |
-| T-030 | R0-16 review | T1 | Fable 5.2 high | docs/reviews/R0-1.md | running | #1 |
+| T-030 | R0-16 review | T1 | Fable 5.2 high | docs/reviews/R0-1.md | done: R0 PASS, 0 blocking, 2 major | #1 |
+| T-031 | R1 plan | T1 | Fable 5.2 high | docs/research/R1-PLAN.md | done: 24 tasks, 7 waves | #1 |
+| T-032 | R0-1 fixes (M1, M2, terms, licences, CI, layout) | T2 | Opus 5.5 | web/, locales/, NOTICE, CI | done: 209 Rust, 106 browser tests | #2 |
+| T-033 | R1-00 payload shapes and fixtures | T2 | Opus 5.5 | docs/research/R1-PAYLOADS.md, tests/fixtures/upstream/ | done | #1 |
+| T-034 | R1-01 seams | T2+ | Opus 5.5 high | crates/*, web/, locales/ (split) | running | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -119,6 +125,10 @@ Phase: R0. All R0 build tasks done (R0-00a..R0-15) and the security fixes. Runni
 | 2026-12-18 | T-028 security review | T1 | Review in fresh context, different tier from the T2 builders |
 | 2026-12-18 | T-029 security fixes | T2 | Code fixes from a T1 review; fixer differs from reviewer |
 | 2026-12-18 | T-030 R0-16 review | T1 | Gate review in fresh context (§ 12) |
+| 2026-12-18 | T-031 R1 plan | T1 | Architecture (§ 3) |
+| 2026-12-18 | T-032 R0-1 fixes | T2 | Product code and design fixes from a T1 review |
+| 2026-12-18 | T-033 R1-00 | T2 | Reading two private-to-us repos for shapes needs judgement on what may become public |
+| 2026-12-18 | T-034 R1-01 | T2+ | Core seams every R1 task builds on |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
