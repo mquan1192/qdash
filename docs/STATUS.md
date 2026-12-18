@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-20 (full suite 511 passed, 3 skipped; vitals 10/10 on a clean tree at e622784). CI browser job split into two functional shards and a vitals job (5231898). R1-22 gate review done: PASS WITH FIXES, 0 blocking, 3 major, 11 minor (docs/reviews/R1-1.md). Running: R1-21 security review (T1); R1-23 fixes of R1-1 (T2, worktree); CI vitals 'CLS after the entrance' tiny non-zero (≤ 0.0003) under investigation. Next: Vietnamese report and live preview; merge PR #2.
+Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-20 (full suite 511 passed, 3 skipped; vitals 10/10 on a clean tree at e622784). CI browser job split into two functional shards and a vitals job (5231898). R1-22 gate review done: PASS WITH FIXES, 0 blocking, 3 major, 11 minor (docs/reviews/R1-1.md). R1-21 security review done: PASS WITH FIXES, 1 major (docs/reviews/R1-sec.md). Running: R1-23 security fixes (T2, worktree); R1-23 fixes of R1-1 (T2, worktree); CI vitals 'CLS after the entrance' tiny non-zero (≤ 0.0003) under investigation. Next: Vietnamese report and live preview; merge PR #2.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -129,7 +129,8 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-20 (full suite 511 
 | T-051 | R1-18 contract.json and suite tests, generated R1-contract.md | T3 high | Sonnet 5.5 | tests/contract.json, specs, docs/reports/R1-contract.md | done: 176/176 contract cells, suites extended to every section and overlay | #2 |
 | T-052 | R1-20 integration and budgets; CI vitals (phone LCP ~1.6 s, CLS 0.0004), door legend clip, kit flakes, strip spacing | T2+ | Opus 5.5 | any product file (not R1-18 specs, not locales) | done: all gates green (phone LCP 832-924 ms median, thin margin: R2 risk; option A = no font preload, 730-800 ms with load CLS 0.001); first-load requests 37 by load+1 s vs tripwire 30 (icon sprite or new value in R2) | #2 |
 | T-053 | R1-19 language pass + T1 tone check | T3 (T1 check) | Sonnet 5.5 + Fable 5.2 | locales/**, 08-GLOSSARY | done: calendar names stay Vietnamese in en, 13 glossary rows; T1 check PASS WITH FIXES (0 blocking, 2 major + 11 minor; major and most minor applied in 911c082; kept: \"Cả nhà đều ổn\", \"QHome Dashboard\" brand line, mixed end stops) | #2 |
-| T-054 | R1-21 security review | T1 | Fable 5.2 | docs/reviews/R1-sec.md | running | #2 |
+| T-054 | R1-21 security review | T1 | Fable 5.2 | docs/reviews/R1-sec.md | done: PASS WITH FIXES; 0 blocking, M1 a panic in a feed parser stops the source for good (4 inputs), m1 unbounded log-once sets, m2 news link userinfo/backslash, m3 embed port bypass, m4 / not cached | #2 |
+| T-057 | R1-23 security fixes of R1-sec | T2 | Opus 5.5 | qdash-data (hub, ics, weather, news), embed check, lints | running (worktree) | #2 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | running (worktree) | #2 |
 
@@ -171,6 +172,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-20 (full suite 511 
 | 2026-12-18 | T-053 R1-19 | T3, T1 check | Plan row; Fable reviews Vietnamese tone in fresh context |
 | 2026-12-18 | T-054, T-055 R1-21, R1-22 | T1 | Reviews in fresh context (10-TEAM § 3, R1-PLAN rows) |
 | 2026-12-18 | T-056 R1-23 fixes | T2 | Small CSS/template fixes with tests across cards; default tier |
+| 2026-12-18 | T-057 R1-23 security fixes | T2 | Rust parser hardening and panic isolation; default tier, findings already precise |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
