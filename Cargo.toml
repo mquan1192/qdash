@@ -1,0 +1,61 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/qdash",
+    "crates/qdash-config",
+    "crates/qdash-data",
+    "crates/qplat-web",
+    "crates/qplat-astro",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+repository = "https://github.com/mquan1192/qdash"
+publish = false
+
+# One place for every external version. Crates use `name.workspace = true`.
+# Choices: docs/research/ARCHITECTURE-D0.md § 1 and the RQ files it cites.
+# Not chosen yet (left to their R0 task, ARCHITECTURE-D0 § 11): HTTP client
+# and TLS stack, logging, time, XML / ICS parsing.
+[workspace.dependencies]
+# Internal crates.
+qdash-config = { path = "crates/qdash-config" }
+qdash-data = { path = "crates/qdash-data" }
+qplat-web = { path = "crates/qplat-web" }
+qplat-astro = { path = "crates/qplat-astro" }
+
+# Server (RQ-01: axum 0.8.9 + tokio; HTTP/1.1 only, ARCHITECTURE-D0 § 3).
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "matched-path", "original-uri", "query", "tokio"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+# Templates (RQ-01).
+askama = "0.16.1"
+# Config (RQ-02).
+toml = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+# JSON APIs (RQ-10, ARCHITECTURE-D0 § 4.3).
+serde_json = "1.0.157"
+# i18n (RQ-10).
+fluent-bundle = "0.16.0"
+unic-langid = "0.9.6"
+# Hashing and compression (CSP script hash, asset names, br / gzip; ARCHITECTURE-D0 § 3.2, § 3.3).
+sha2 = "0.11.3"
+brotli = "9.1.6"
+flate2 = "1.1.11"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.cargo]
+# shortcut: R0-01 pins every chosen version before any crate uses it, so this
+# lint is off during R0. Set it back to "warn" (delete the line) once the R0
+# tasks have added each dependency to its crate.
+unused_workspace_dependencies = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

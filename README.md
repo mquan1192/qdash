@@ -16,4 +16,16 @@ The new home page of QHome, written in Rust: one binary, light and fast, with ri
 
 The project is being prepared. See [docs/brief/](docs/brief/00-PROMPT.md) for the goals, architecture and phases.
 
+### Build
+
+You need [rustup](https://rustup.rs/); `rust-toolchain.toml` pins the compiler (1.100.1, with rustfmt and clippy) and rustup installs it on first use.
+
+```sh
+cargo build                      # debug build of the whole workspace
+cargo run -p qdash -- --version  # prints "qdash <version>"
+cargo xtask ci                   # the CI checks: fmt, clippy, test, cargo deny
+```
+
+`cargo xtask ci` needs `cargo-deny` (`cargo install cargo-deny --locked`). The workspace is a skeleton: `qdash serve` and `qdash check-config <path>` answer "not implemented yet" until the R0 tasks fill them (see `docs/research/ARCHITECTURE-D0.md` § 12).
+
 Licence: [Apache-2.0](LICENSE).

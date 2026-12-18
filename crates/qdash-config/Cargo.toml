@@ -1,0 +1,17 @@
+[package]
+name = "qdash-config"
+description = "qdash configuration: model, loader, validation, reload"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Expected from [workspace.dependencies] as the R0 tasks fill this crate: serde,
+# toml. Cargo warns about unused dependencies, so each task adds the lines it
+# needs.
+[dependencies]
+
+[lints]
+workspace = true

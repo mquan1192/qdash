@@ -1,0 +1,18 @@
+[package]
+name = "qdash-data"
+description = "qdash data layer: background jobs, cache, health checker, source adapters"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Expected from [workspace.dependencies] as the R0 tasks fill this crate:
+# qdash-config, qplat-astro, serde, serde_json, tokio; the HTTP client is
+# chosen by R0-11. Cargo warns about unused dependencies, so each task adds the lines it
+# needs.
+[dependencies]
+
+[lints]
+workspace = true

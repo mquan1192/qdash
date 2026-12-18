@@ -1,0 +1,18 @@
+[package]
+name = "qplat-web"
+description = "Shared web parts for QHome apps: security headers, assets, i18n, formatters, ops routes, client IP"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Expected from [workspace.dependencies] as the R0 tasks fill this crate: axum,
+# brotli, flate2, fluent-bundle, serde, serde_json, sha2, tokio, unic-langid;
+# never a qdash-* crate. Cargo warns about unused dependencies, so each task
+# adds the lines it needs.
+[dependencies]
+
+[lints]
+workspace = true

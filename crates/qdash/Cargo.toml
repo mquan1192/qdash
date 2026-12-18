@@ -1,0 +1,18 @@
+[package]
+name = "qdash"
+description = "QHome home page: one binary that serves the dashboard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Expected from [workspace.dependencies] as the R0 tasks fill this crate:
+# askama, axum, qdash-data, qplat-astro, qplat-web, serde, serde_json, tokio.
+# Cargo warns about unused dependencies, so each task adds the lines it needs.
+[dependencies]
+qdash-config.workspace = true
+
+[lints]
+workspace = true
