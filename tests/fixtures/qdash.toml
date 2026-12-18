@@ -17,6 +17,15 @@ health = { interval_s = 60, timeout_ms = 3000, slow_ms = 600 }
 repo = "https://github.com/mquan1192/qdash"
 maintainer = "mquan1192"
 
+# Live sources (R1). Public URLs only; the test servers never fetch them
+# (QDASH_TEST_SOURCES "*=never" or a mock URL per spec).
+[sources]
+almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qhome.cloud/khk/" }] }
+holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
+weather = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-weather.js", credit = [{ name = "Open-Meteo.com", href = "https://open-meteo.com/" }] }
+markets = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-vn-markets.js", credit = [{ part = "usd", name = "Vietcombank", href = "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia" }, { part = "gold", name = "PNJ", href = "https://www.pnj.com.vn/site/gia-vang" }, { part = "fuel", name = "Petrolimex (giaxanghomnay.com)", href = "https://giaxanghomnay.com/" }] }
+dudinh = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-du-dinh.js" }
+
 # Four own apps, one per health state (up, slow, down, unknown), then two
 # self-hosted ones that are up. Every check points at a closed loopback port:
 # the test-hook build replaces it (QDASH_TEST_CHECKS), the release build used

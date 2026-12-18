@@ -1,0 +1,31 @@
+{#- Today's details (B1b) inside the calendar card: a short summary that
+    reads the `almanac` source with the kit's states (components/
+    card-state.html), and the panel with everything (a popover: tap, click
+    and keyboard, no script needed). The panel keeps the computed facts
+    (lunar date, can chi, solar term) when QMystic has nothing for today.
+    Variable: day (views/calendar.rs DayPanel). -#}
+<section class="cal__day live" data-qd-src="{{ day.live.src }}" data-state="{{ day.live.state }}"{% if day.live.busy %} aria-busy="true"{% endif %} aria-labelledby="cal-day-head">
+<div class="live__head"><h4 id="cal-day-head">{{ day.head }}</h4></div>
+<div class="live__value">
+{%- if let Some(s) = day.summary %}
+<p class="cal__q"><span class="cal__tone cal__tone--{{ s.tone }}">{{ s.quality }}</span>{% if !s.truc.is_empty() %}<span class="cal__truc">{{ s.truc }}</span>{% endif %}</p>
+<p class="cal__act"><b>{{ s.good.label }}</b> <span{% if s.good.vi %} lang="vi"{% endif %}>{{ s.good.value }}</span></p>
+<p class="cal__act"><b>{{ s.avoid.label }}</b> <span{% if s.avoid.vi %} lang="vi"{% endif %}>{{ s.avoid.value }}</span></p>
+{%- endif %}
+<button class="cal__more press" type="button" popovertarget="cal-day">{{ day.open }}</button>
+</div>
+{%- let live = day.live %}
+{% include "components/card-state.html" %}
+</section>
+<div class="pop pop--day" id="cal-day" popover role="dialog" aria-labelledby="cal-day-h">
+<h3 id="cal-day-h">{{ day.title }} · {{ day.head }}</h3>
+<dl class="cal__dl">
+{%- for r in day.rows %}
+<div><dt>{{ r.label }}</dt><dd{% if r.vi %} lang="vi"{% endif %}>{{ r.value }}</dd></div>
+{%- endfor %}
+</dl>
+{%- if let Some(m) = day.missing %}<p class="cal__miss">{{ m }}</p>{% endif %}
+{%- if let Some(n) = day.note %}<p class="pop__sub"{% if n.vi %} lang="vi"{% endif %}>{{ n.value }}</p>{% endif %}
+<p class="pop__sub">{{ day.about }}</p>
+{%- if let Some(src) = day.source %}<p><a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a></p>{% endif %}
+</div>

@@ -69,6 +69,7 @@ export default async function globalSetup() {
       QDASH_LISTEN: `127.0.0.1:${port}`,
       QDASH_TEST_NOW: NOW,
       QDASH_TEST_CHECKS: checks,
+      QDASH_TEST_SOURCES: "*=never",
     },
     stdio: ["ignore", log, log],
   });
