@@ -507,6 +507,9 @@ pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
         "wind",
         i18n.t_args(l, "today-wind", &args(&[("label", Text(&wind))])),
     );
+    // One page-wide poller of /api/today feeds the rain summary too (its
+    // keys all start with `rain_`, so they never clash with these).
+    m.extend(super::rain::rain_text(cx, w));
     m
 }
 
