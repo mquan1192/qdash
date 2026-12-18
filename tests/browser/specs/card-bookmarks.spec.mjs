@@ -1,14 +1,15 @@
-// Bookmarks (R1-16; owner decisions of 18/12): every bookmark as a logo
-// only (no visible name, no status dot), the name as accessible name and as
-// a tooltip on hover and keyboard focus, a link without a logo showing its
-// initial, grouped by category, with chips that filter (a labelled toolbar,
-// aria-pressed) and every category shown without script. Acceptance: 60
-// links in 8 categories (tests/fixtures/bookmarks.toml, appended to the
-// fixture config) stay under 2 screens at 390 px and 1 at 1440 px; targets
-// >= 44 px on phones and >= 32 px on desktops; no image request leaves the
-// origin; axe clean and rendered contrast in both themes and languages.
-// Bookmarks hold no live data, so the state cells of R1-PLAN § 5 do not
-// apply. Words come from the Fluent files, never from this file.
+// Bookmarks in the Shortcut zone (R1-16; layout v3, owner 18/12/2026):
+// every bookmark of a `bookmarks` category as a logo only (no visible name,
+// no status dot), the name as accessible name and as a tooltip on hover
+// and keyboard focus, a link without a logo showing its initial, grouped by
+// category, every category shown with or without script (no chips any
+// more: the owner's Shortcut zone shows every link). Acceptance: 60 links
+// in 8 categories (tests/fixtures/bookmarks.toml, appended to the fixture
+// config) stay under 2 screens at 390 px and 1 at 1440 px; targets >= 44 px
+// on phones and >= 40 px on desktops; no image request leaves the origin;
+// axe clean and rendered contrast in both themes and languages. Bookmarks
+// hold no live data, so the state cells of R1-PLAN § 5 do not apply. Words
+// come from the Fluent files, never from this file.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -50,7 +51,7 @@ test.afterAll(async () => {
 });
 
 const group = (page) => page.locator("#shortcuts");
-const card = (page) => page.locator('#shortcuts [data-qd="bookmarks"]');
+const card = (page) => page.locator("#shortcuts");
 
 async function openPage(page, p, opts = {}) {
   const outside = await guardOrigin(page, new URL(q.base).origin);
@@ -58,10 +59,10 @@ async function openPage(page, p, opts = {}) {
   return outside;
 }
 
-/** Scrolls to the group and waits until features/bookmarks.js has started. */
+/** Scrolls to the zone and waits until features/tips.js has started. */
 async function reach(page) {
   await card(page).scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("bookmarks"));
+  await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("tips"));
   await nextFrames(page);
 }
 
@@ -116,16 +117,16 @@ async function axe(page, scope) {
 /** Every link: box, accessible name, tooltip text, visible text, logo or initial. */
 function links(page) {
   return card(page).evaluate((root) =>
-    Array.from(root.querySelectorAll(".bm__a"), (a) => {
+    Array.from(root.querySelectorAll(".sc__a"), (a) => {
       const r = a.getBoundingClientRect();
       const img = a.querySelector("img");
       return {
         w: r.width,
         h: r.height,
         label: a.getAttribute("aria-label"),
-        tip: a.querySelector(".bm__tip")?.textContent,
+        tip: a.parentElement.querySelector(":scope > .tip")?.textContent,
         visible: a.innerText.trim(),
-        initial: a.querySelector(".bm__initial")?.textContent ?? null,
+        initial: a.querySelector(".sc__initial")?.textContent ?? null,
         img: img ? { src: img.getAttribute("src"), alt: img.getAttribute("alt") } : null,
       };
     }),
@@ -142,10 +143,13 @@ test.describe("with script", () => {
         const w = words(p.lang);
         const outside = await openPage(page, p, { theme });
         await settle(page);
-        // the chips' place is kept before the script runs: no shift when they appear
-        const before = await card(page).evaluate((el) => el.querySelector(".bm__cats").offsetTop);
+        // the script adds nothing to the zone: no shift when it starts
+        const before = await card(page).evaluate((el) => el.offsetHeight);
         await reach(page);
-        expect(await card(page).evaluate((el) => el.querySelector(".bm__cats").offsetTop)).toBe(before);
+        expect(await card(page).evaluate((el) => el.offsetHeight)).toBe(before);
+        // the shortcuts heading for screen readers, the category names visible
+        await expect(card(page).locator("h2")).toHaveText(w["shortcuts-title"]);
+        await expect(card(page).locator(".sc__icons")).toHaveCount(CATEGORIES);
 
         // 60 links in 8 categories (plus the fixture's one): under 2 screens at 390, 1 at 1440
         const vh = page.viewportSize().height;
@@ -156,7 +160,7 @@ test.describe("with script", () => {
         // logo only: no visible name; the name is the accessible name and the tooltip
         const all = await links(page);
         expect(all).toHaveLength(LINKS);
-        const min = phone ? 44 : 32;
+        const min = phone ? 44 : 40;
         for (const l of all) {
           expect(l.label, "accessible name").toBeTruthy();
           expect(l.tip).toBe(l.label);
@@ -178,19 +182,6 @@ test.describe("with script", () => {
         // no status dots
         await expect(card(page).locator(".dot, [data-state]")).toHaveCount(0);
 
-        // chips: a labelled toolbar, one pressed, one tab stop
-        const bar = card(page).getByRole("toolbar");
-        await expect(bar).toBeVisible();
-        await expect(bar).toHaveAttribute("aria-label", w["shortcuts-chips"]);
-        const chips = bar.getByRole("button");
-        await expect(chips).toHaveCount(CATEGORIES + 1);
-        await expect(chips.first()).toHaveText(w["shortcuts-all"]);
-        await expect(bar.locator('[aria-pressed="true"]')).toHaveCount(1);
-        await expect(bar.locator('[tabindex="0"]')).toHaveCount(1);
-        for (const box of await chips.evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height))) {
-          expect(box).toBeGreaterThanOrEqual(phone ? 44 : 24);
-        }
-
         // every logo loads from the page's own origin, and nothing else leaves it
         await card(page).evaluate((el) => el.querySelectorAll("img").forEach((i) => (i.loading = "eager")));
         await page.waitForFunction(() =>
@@ -211,7 +202,7 @@ test.describe("with script", () => {
         expect(results.filter((r) => r.ratio < r.need).map(say), "rendered contrast").toEqual([]);
 
         // logos stand on a light plate in both themes (dark marks stay readable at night)
-        const plate = await card(page).locator(".bm__a").first().evaluate((a) => getComputedStyle(a).backgroundColor);
+        const plate = await card(page).locator(".sc__a").first().evaluate((a) => getComputedStyle(a).backgroundColor);
         const [r, g, b] = plate.match(/\d+/g).map(Number);
         expect(0.2126 * r + 0.7152 * g + 0.0722 * b, `plate ${plate}`).toBeGreaterThan(200);
 
@@ -221,59 +212,32 @@ test.describe("with script", () => {
     }
   }
 
-  test("chips filter by category, by pointer and by keyboard", async ({ page }) => {
-    const w = words("vi");
+  test("the keyboard reaches every link, and each tooltip shows its name", async ({ page }) => {
     await openPage(page, PAGES[0]);
     await settle(page);
     await reach(page);
-    const bar = card(page).getByRole("toolbar");
-    const cats = card(page).locator(".bm__cat");
-    await expect(cats).toHaveCount(CATEGORIES);
-    // one category
-    await bar.locator('[data-cat="bm-news"]').click();
-    await expect(bar.locator('[data-cat="bm-news"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(bar.locator('[aria-pressed="true"]')).toHaveCount(1);
-    await expect(cats.filter({ visible: true })).toHaveCount(1);
-    await expect(card(page).locator('.bm__cat[data-cat="bm-news"]')).toBeVisible();
-    // all again
-    await bar.getByRole("button", { name: w["shortcuts-all"] }).click();
-    await expect(cats.filter({ visible: true })).toHaveCount(CATEGORIES);
-    // keyboard: one tab stop, arrows move, Home and End jump, Enter presses
-    const pressed = bar.locator('[aria-pressed="true"]');
-    await pressed.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(bar.locator(":focus")).toHaveAttribute("data-cat", "family");
-    await page.keyboard.press("End");
-    await expect(bar.locator(":focus")).toHaveAttribute("data-cat", "bm-media");
-    await page.keyboard.press("Enter");
-    await expect(bar.locator('[data-cat="bm-media"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(cats.filter({ visible: true })).toHaveCount(1);
-    await expect(bar.locator('[tabindex="0"]')).toHaveAttribute("data-cat", "bm-media");
-    await page.keyboard.press("Home");
-    await expect(bar.locator(":focus")).toHaveText(w["shortcuts-all"]);
-    await page.keyboard.press(" ");
-    await expect(cats.filter({ visible: true })).toHaveCount(CATEGORIES);
-    // Tab leaves the toolbar for the card's about button (A16), then the
-    // first link, whose tooltip shows its name
-    await page.keyboard.press("Tab");
-    await expect(card(page).locator('.bm__top [popovertarget="about-shortcuts"]')).toBeFocused();
-    await page.keyboard.press("Tab");
-    const first = card(page).locator(".bm__a").first();
-    await expect(first).toBeFocused();
-    const tip = first.locator(".bm__tip");
+    const all = card(page).locator(".sc__a");
+    const first = all.first();
+    await first.focus();
+    const tip = page.locator("#shortcuts .sc__i").first().locator(".tip");
     await expect(tip).toBeVisible();
     await expect(tip).toHaveText((await first.getAttribute("aria-label")) || "");
     await page.keyboard.press("Tab");
     await expect(tip).toBeHidden();
-    await expect(card(page).locator(".bm__a").nth(1).locator(".bm__tip")).toBeVisible();
+    await expect(all.nth(1)).toBeFocused();
+    await expect(page.locator("#shortcuts .sc__i").nth(1).locator(".tip")).toBeVisible();
+    // Escape hides it while focus stays (WCAG 1.4.13)
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#shortcuts .sc__i").nth(1).locator(".tip")).toBeHidden();
+    await expect(all.nth(1)).toBeFocused();
   });
 
-  test("the tooltip shows the name inside the card", async ({ page }, testInfo) => {
+  test("the tooltip shows the name inside the window", async ({ page }, testInfo) => {
     await openPage(page, PAGES[0]);
     await settle(page);
     await reach(page);
-    const box = await card(page).boundingBox();
-    const all = card(page).locator(".bm__a");
+    const box = { x: 0, width: page.viewportSize().width };
+    const all = card(page).locator(".sc__a");
     // the right-most link of the card, then the left-most
     const xs = await all.evaluateAll((as) => as.map((a) => a.getBoundingClientRect().right));
     const right = xs.indexOf(Math.max(...xs));
@@ -282,13 +246,16 @@ test.describe("with script", () => {
       await link.scrollIntoViewIfNeeded();
       if (testInfo.project.name === "1440") await link.hover();
       else await link.focus();
-      const tip = link.locator(".bm__tip");
+      const tip = link.locator("xpath=following-sibling::span[contains(@class,'tip')]");
       await expect(tip).toBeVisible();
       await expect(tip).toHaveText((await link.getAttribute("aria-label")) || "");
       await nextFrames(page, 3);
       const t = await tip.boundingBox();
       expect(t.x, "tooltip left").toBeGreaterThanOrEqual(box.x);
       expect(t.x + t.width, "tooltip right").toBeLessThanOrEqual(box.x + box.width);
+      // never over its own link
+      const l = await link.boundingBox();
+      expect(t.y + t.height, "tooltip above the link").toBeLessThanOrEqual(l.y + 1);
       await groupShot(page, `bookmarks-tip-${testInfo.project.name}-${i === 0 ? "left" : "right"}`, card(page));
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.activeElement?.blur());
@@ -307,13 +274,12 @@ test.describe("with script", () => {
 test.describe("without script", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("every category shows and the chips stay hidden", async ({ page }) => {
+  test("every category and every link shows", async ({ page }) => {
     const outside = await guardOrigin(page, new URL(q.base).origin);
     await page.goto(new URL("/", q.base).href);
     await card(page).scrollIntoViewIfNeeded();
-    await expect(card(page).getByRole("toolbar")).toBeHidden();
-    await expect(card(page).locator(".bm__cat").filter({ visible: true })).toHaveCount(CATEGORIES);
-    await expect(card(page).locator(".bm__a").filter({ visible: true })).toHaveCount(LINKS);
+    await expect(card(page).locator(".sc__icons").filter({ visible: true })).toHaveCount(CATEGORIES);
+    await expect(card(page).locator(".sc__a").filter({ visible: true })).toHaveCount(LINKS);
     expect(outside).toEqual([]);
   });
 });

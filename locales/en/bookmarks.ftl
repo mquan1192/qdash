@@ -5,9 +5,3 @@
 
 shortcuts-title = Shortcuts
 
-# Accessible name of the category chips (a toolbar that filters).
-shortcuts-chips = Filter shortcuts
-# The chip that shows every category.
-shortcuts-all = All
-# About box of the card.
-shortcuts-about = Frequently used sites by category; pick a category to see only that one. Links only: qdash reads no data from these sites.

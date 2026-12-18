@@ -1,5 +1,7 @@
 # Askama settings (RQ-01 rule 1): templates live in web/templates/ so they sit
 # beside the CSS and JS they style; whitespace between tags is minimised.
+# web/ is the second root so a template can draw art inline
+# ({% include "art/mascot-ngo.svg" %}: no request, no image to wait for).
 [general]
-dirs = ["../../web/templates"]
+dirs = ["../../web/templates", "../../web"]
 whitespace = "minimize"

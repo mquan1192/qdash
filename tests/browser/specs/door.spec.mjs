@@ -1,7 +1,9 @@
-// The front door on every width (R0-1 M1, m5, m6): a touch screen reaches
-// each app's description and status word through the door's about box (one
-// row per app, each opening that app's own about box); the door line names
-// every app that is down or slow; no tile name is cut.
+// The apps card on every width (R0-1 M1, m5, m6; layout v3, owner
+// 18/12/2026): a touch screen reaches each app's description and status
+// word through the card's about box (one row per app, each opening that
+// app's own about box); an app that is down or slow carries a badge on its
+// icon and says so in its accessible name, the others carry none; no tile
+// name is cut.
 
 import { expect, test } from "@playwright/test";
 
@@ -16,8 +18,8 @@ for (const p of PAGES) {
       await settle(page);
       const strings = (await island(page)).status;
 
-      // the door's "i" button is visible and a 44 px target on a phone
-      const button = page.locator('.door__head [popovertarget="about-door"]');
+      // the card's one small "i" (top right) is visible and a 44 px target on a phone
+      const button = page.locator('#apps .about--corner[popovertarget="about-door"]');
       await expect(button).toBeVisible();
       if (testInfo.project.name !== "1440") {
         const box = await button.boundingBox();
@@ -30,7 +32,8 @@ for (const p of PAGES) {
         const row = page.locator(`#about-door [data-svc="${id}"]`);
         await expect(row).toHaveAttribute("data-state", state);
         await expect(row.locator('[data-qd-text="state"]')).toHaveText(strings.state[state]);
-        await expect(row).toContainText(strings.names[id]);
+        const name = (await page.locator(`#apps .tile[data-svc="${id}"] .tile__name`).textContent()).trim();
+        await expect(row.locator("b")).toHaveText(name);
       }
       await shot(page, `door-about-${testInfo.project.name}-${p.lang}-${theme}`);
 
@@ -49,16 +52,18 @@ for (const p of PAGES) {
     });
   }
 
-  test(`door line names down and slow apps, no tile name is cut ${p.path}`, async ({ page }, testInfo) => {
+  test(`down and slow apps carry a badge, no tile name is cut ${p.path}`, async ({ page }, testInfo) => {
     await guard(page);
     await open(page, p.path, { theme: "light" });
     await settle(page);
     const strings = (await island(page)).status;
-    const line = page.locator('[data-qd-text="door"]');
-    await expect(line).toContainText(strings.names.plans);
-    await expect(line).toContainText(strings.names.law);
-    await expect(line).toContainText(strings.state.down);
-    await expect(line).toContainText(strings.state.slow);
+    for (const [id, state] of Object.entries(STATES)) {
+      const tile = page.locator(`#apps .tile[data-svc="${id}"]`);
+      const badge = tile.locator(".tile__badge");
+      if (state === "down" || state === "slow") await expect(badge, `${id} badge`).toBeVisible();
+      else await expect(badge, `${id} no badge`).toBeHidden();
+      await expect(tile.locator(".tile__link")).toHaveAccessibleName(new RegExp(strings.state[state]));
+    }
     const cut = await page.evaluate(() =>
       Array.from(document.querySelectorAll(".tile__name"))
         .filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 0.5)

@@ -480,6 +480,9 @@ fn check_app(r: &mut Report<'_>, defaults: &Health, app: &App) {
     let what = format!("app `{}`", app.id.get_ref());
     check_text(r, &format!("{what}: `name`"), &app.name);
     check_text(r, &format!("{what}: `subtitle`"), &app.subtitle);
+    if let Some(hint) = &app.hint {
+        check_text(r, &format!("{what}: `hint`"), hint);
+    }
     if let Some(about) = &app.about {
         check_text(r, &format!("{what}: `about`"), about);
     }

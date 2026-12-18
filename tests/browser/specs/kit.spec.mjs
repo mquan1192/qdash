@@ -329,6 +329,10 @@ test.describe("popovers stay inside the window", () => {
               const b = button.getBoundingClientRect();
               window.scrollBy({ top: b.top + b.height / 2 - innerHeight * at, behavior: "instant" });
               await frames();
+              // the pages snap (layout v3): a button the scroll cannot bring
+              // into the window is not one a user can press there
+              const seen = button.getBoundingClientRect();
+              if (seen.bottom <= 0 || seen.top >= innerHeight) return { skipped: true };
               button.click();
               await frames();
               await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
@@ -347,13 +351,15 @@ test.describe("popovers stay inside the window", () => {
             },
             { id, at },
           );
-          if (!r) continue;
+          if (!r || r.skipped) continue;
           opened += 1;
           if (!r.open) out.push(`#${id} (button at y ${r.button}) did not open`);
           else if (!r.inside) out.push(`#${id} (button at y ${r.button}): box ${r.box.join(", ")} outside ${r.size.join(" × ")}`);
         }
       }
-      expect(opened, "popovers opened").toBeGreaterThan(30);
+      // layout v3: an app's about box opens from inside the apps card's
+      // about box (contract A16), so fewer buttons are on the page itself
+      expect(opened, "popovers opened").toBeGreaterThanOrEqual(24);
       expect(out).toEqual([]);
     });
   }
@@ -405,7 +411,7 @@ test.describe("group header (A15)", () => {
       const button = page.getByRole("button", { name: title, exact: true });
       await expect(button).toHaveAttribute("aria-expanded", "true");
       expect(await page.evaluate(() => localStorage.getItem("qdash:groups")), "nothing stored before a collapse").toBeNull();
-      const others = page.locator("#markets > :not(.group__fold)");
+      const others = page.locator("#markets > .group > :not(.group__fold)");
       const n = await others.count();
       expect(n).toBeGreaterThan(0);
       await button.click();
@@ -429,9 +435,9 @@ test.describe("group header (A15)", () => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: testInfo.project.use.viewport });
     const page = await context.newPage();
     await page.goto(new URL("/", baseUrl()).href);
-    const fold = page.locator("#markets > details.group__fold");
+    const fold = page.locator("#markets > .group > details.group__fold");
     await expect(fold).toHaveAttribute("open", "");
-    const others = page.locator("#markets > :not(.group__fold)");
+    const others = page.locator("#markets > .group > :not(.group__fold)");
     await expect(others.first()).toBeVisible();
     await fold.locator("summary").click();
     await expect(others.first()).toBeHidden();

@@ -193,3 +193,93 @@ for (const p of PAGES.filter((p) => p.lang === "vi")) {
     await expect(page.locator("html")).not.toHaveAttribute("data-idle", /.*/);
   });
 }
+
+// Layout v3 (owner 18/12/2026; features/cardfx.js): the cards of a page rise
+// once when the user scrolls the page into view, transform and opacity only
+// (no layout shift), and leave nothing behind; a soft glow follows a fine
+// pointer over the glass cards. Neither runs under reduced motion; without
+// script every card is simply there.
+test.describe("card effects (layout v3)", () => {
+  /** Layout shifts from now on (the page's own, not after input). */
+  const watchShifts = (page) =>
+    page.evaluate(() => {
+      window.__qdShifts = [];
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (!e.hadRecentInput) window.__qdShifts.push(e.value);
+      }).observe({ type: "layout-shift" });
+    });
+
+  test("entrance: the markets cards rise once on a wheel scroll, then nothing is left", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a wheel scroll on a desktop");
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
+    const cards = page.locator("#markets .pg__grid > *");
+    const n = await cards.count();
+    expect(n).toBeGreaterThan(1);
+    // off screen: waiting, transparent and a little lower
+    for (let i = 0; i < n; i++) await expect(cards.nth(i)).toHaveAttribute("data-rv", "wait");
+    expect(await cards.first().evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    await watchShifts(page);
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, 400);
+    await expect(cards.first()).toHaveAttribute("data-rv", "in");
+    // staggered: a later card starts later
+    const delays = await cards.evaluateAll((els) => els.map((el) => getComputedStyle(el).transitionDelay));
+    expect(delays[1], "staggered").not.toBe(delays[0]);
+    // done: no attribute, no index, nothing running, no shift
+    for (let i = 0; i < n; i++) await expect(cards.nth(i)).not.toHaveAttribute("data-rv", /.*/, { timeout: 4000 });
+    expect(await cards.first().evaluate((el) => el.style.getPropertyValue("--rv-i"))).toBe("");
+    expect(await page.evaluate(animationsNow), "animations after the entrance").toEqual([]);
+    expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the entrance").toBe(0);
+  });
+
+  test("entrance: none under reduced motion, none without script", async ({ page, browser }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "one width is enough");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
+    expect(await page.locator("[data-rv]").count(), "nothing waits under reduced motion").toBe(0);
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+    const bare = await context.newPage();
+    await bare.goto(new URL("/", seeded.base).href);
+    const hidden = await bare.locator("#markets .pg__grid > *").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "1").length);
+    expect(hidden, "every card visible without script").toBe(0);
+    await context.close();
+  });
+
+  test("glow: follows a mouse over a glass card, off under reduced motion and on touch", async ({ page }, testInfo) => {
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
+    const today = page.locator(".today");
+    const b = await today.boundingBox();
+    if (testInfo.project.name === "390") {
+      // touch: no glow layer at all
+      await today.tap({ position: { x: 20, y: 20 } }).catch(() => {});
+      expect(await page.locator(".glow").count(), "no glow on touch").toBe(0);
+      return;
+    }
+    await page.mouse.move(b.x + 40, b.y + 40);
+    await page.mouse.move(b.x + 60, b.y + 50);
+    const layer = today.locator(":scope > .glow > span");
+    await expect(layer).toHaveCount(1);
+    const at = () => layer.evaluate((el) => [el.style.getPropertyValue("--gx"), el.style.getPropertyValue("--gy")]);
+    await expect.poll(at).toEqual(["60px", "50px"]);
+    await page.mouse.move(b.x + 160, b.y + 90);
+    await expect.poll(at).toEqual(["160px", "90px"]);
+    expect(await today.evaluate((el) => getComputedStyle(el.querySelector(":scope > .glow")).opacity)).not.toBe("0");
+    // the layer moves nothing: the card keeps its box
+    const after = await today.boundingBox();
+    expect([after.x, after.y, after.width, after.height]).toEqual([b.x, b.y, b.width, b.height]);
+    // reduced motion: the glow goes
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+    await page.mouse.move(b.x + 40, b.y + 40);
+    await page.waitForTimeout(400);
+    const glow = today.locator(":scope > .glow");
+    expect(await glow.evaluate((el) => getComputedStyle(el).opacity), "no glow under reduced motion").toBe("0");
+  });
+});

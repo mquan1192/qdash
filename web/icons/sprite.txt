@@ -18,6 +18,7 @@ openai.svg
 qlaw.svg
 qmystic.svg
 qtask.svg
+qtask-dark.svg
 vaultwarden.svg
 vcbs.svg
 vpbs.svg

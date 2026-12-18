@@ -1,4 +1,4 @@
-/* News group (D1, D2; R1-13): two live cards, domestic and world, side by
+/* News page (D1, D2; R1-13): two live cards, domestic and world, side by
    side from 900 px, stacked on a phone. Each row has a fixed height (title
    in two lines at most, publisher and time under it), so the list keeps
    its box in every state: five rows show (views::news::SHOWN), the
@@ -6,22 +6,9 @@
    rest. The fold needs script (boot.js sets data-motion); without it, or
    when news.js failed, every headline shows and the button is gone. */
 @media (min-width: 900px) {
-  #news:has(> .news) {
-    display: grid;
+  .pg__grid--news:has(> .news + .news) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 16px;
     align-items: start;
-  }
-  #news > :not(.news) {
-    grid-column: 1 / -1;
-  }
-}
-#news > .news + .news {
-  margin-top: 14px;
-}
-@media (min-width: 900px) {
-  #news > .news + .news {
-    margin-top: 0;
   }
 }
 

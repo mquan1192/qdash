@@ -4,7 +4,8 @@
 // without script, Ctrl K, focus back to the opener and the filter over the
 // page's apps and shortcuts. Then the control sheet (theme label, mascot
 // switch remembered, "Làm mới dữ liệu" re-reading /api/* only, "Lên đầu
-// trang"), the jump bar (five items, current item follows the scroll, smooth
+// trang"), the jump bar (the four pages of layout v3, owner 18/12/2026;
+// current item follows the scroll, smooth
 // scroll only under data-motion="full", phone bar with safe area and "Mở tìm
 // kiếm"), idle mode (dims, pauses /api/*, wakes on input), at most three
 // glass surfaces with the dialog open, axe, and the event time of opening the
@@ -25,7 +26,7 @@ const WORDS = {
   vi: {
     auto: "Tự động, theo mặt trời ở TP.HCM",
     open: "Mở tìm kiếm",
-    jump: ["Tổng quan", "Ứng dụng", "AI", "Thị trường", "Tin"],
+    jump: ["Tổng quan", "Thị trường", "Lịch & Trời", "Tin tức"],
     refresh: "Làm mới dữ liệu",
     top: "Lên đầu trang",
     mascot: "Linh vật",
@@ -35,7 +36,7 @@ const WORDS = {
   en: {
     auto: "Auto, by the sun in Ho Chi Minh City",
     open: "Open search",
-    jump: ["Overview", "Apps", "AI", "Markets", "News"],
+    jump: ["Overview", "Markets", "Calendar", "News"],
     refresh: "Refresh data",
     top: "Back to top",
     mascot: "Mascot",
@@ -365,15 +366,23 @@ for (const p of PAGES) {
       await expect(links).toHaveText(w.jump);
       await expect(links.first()).toHaveAttribute("aria-current", "true");
 
-      // current item follows the scroll
+      // current item follows the scroll, one item per page (layout v3)
       await page.evaluate(() => document.getElementById("news").scrollIntoView({ block: "start" }));
-      await expect(links.nth(4)).toHaveAttribute("aria-current", "true");
-      await page.evaluate(() => document.getElementById("markets").scrollIntoView({ block: "start" }));
       await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
+      await page.evaluate(() => document.getElementById("markets").scrollIntoView({ block: "start" }));
+      await expect(links.nth(1)).toHaveAttribute("aria-current", "true");
       await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(1);
-      // the calendar has no item: none is marked while it is current (R1-1 m2)
       await page.evaluate(() => document.getElementById("calendar").scrollIntoView({ block: "start" }));
-      await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(0);
+      await expect(links.nth(2)).toHaveAttribute("aria-current", "true");
+      await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(1);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(links.first()).toHaveAttribute("aria-current", "true");
+      // the mark changes colour and fill only: no item changes width
+      const widths = () => links.evaluateAll((as) => as.map((a) => a.getBoundingClientRect().width));
+      const before = await widths();
+      await page.evaluate(() => document.getElementById("news").scrollIntoView({ block: "start" }));
+      await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
+      expect(await widths(), "item widths unchanged by the mark").toEqual(before);
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(links.first()).toHaveAttribute("aria-current", "true");
 
@@ -381,7 +390,7 @@ for (const p of PAGES) {
       // the click), an instant jump when effects are off
       const clickNews = () =>
         page.evaluate(() => {
-          const a = document.querySelectorAll('[data-qd="jump"] > a')[4];
+          const a = document.querySelectorAll('[data-qd="jump"] > a')[3];
           a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, button: 0 }));
           return { y: window.scrollY, target: document.getElementById("news").getBoundingClientRect().top + window.scrollY };
         });
@@ -389,7 +398,7 @@ for (const p of PAGES) {
       const smooth = await clickNews();
       expect(smooth.y, "smooth: not there yet").toBeLessThan(smooth.target / 2);
       await expect.poll(() => page.evaluate(() => location.hash)).toBe("#news");
-      await expect(links.nth(4)).toHaveAttribute("aria-current", "true");
+      await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
       await page.evaluate(() => {
         window.scrollTo({ top: 0, behavior: "instant" });
         localStorage.setItem("qdash:effects", "off");

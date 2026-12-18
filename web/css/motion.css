@@ -29,8 +29,84 @@
 [data-motion="full"][data-entrance] .door {
   animation: qd-lift 0.56s var(--ease-out) 0.08s backwards;
 }
-[data-motion="reduced"][data-entrance] .door .lz {
+[data-motion="full"][data-entrance] .hero__body > :is(.pstrip, .sc) {
+  animation: qd-lift 0.56s var(--ease-out) 0.14s backwards;
+}
+[data-motion="full"][data-entrance] .hero__body > .ddc--zone {
+  animation: qd-lift 0.56s var(--ease-out) 0.2s backwards;
+}
+[data-motion="reduced"][data-entrance] :is(.door, .sc) .lz {
   animation: qd-fade 0.3s linear backwards;
+}
+/* a tooltip on hover fades in after a moment; on focus or long press at
+   once */
+@media (hover: hover) and (pointer: fine) {
+  [data-motion] :is(.tile, .sc__i):hover > .tip {
+    animation: qd-fade 0.12s linear 0.3s backwards;
+  }
+}
+[data-motion] :is(.tile, .sc__i):is(:has(> a:focus-visible), [data-tip]) > .tip {
+  animation: qd-fade 0.12s linear backwards;
+}
+/* the pages under the overview: each card rises once when its page first
+   appears (features/cardfx.js marks them; transform and opacity only, CLS
+   0), staggered by --rv-i; nothing without script or off "full" */
+[data-motion="full"] [data-rv="in"] {
+  transition:
+    opacity 0.5s var(--ease-out),
+    transform 0.6s var(--ease-out);
+  transition-delay: calc(var(--rv-i, 0) * 70ms);
+}
+/* waiting is instant: no fade-out off screen */
+[data-motion="full"] [data-rv="wait"] {
+  opacity: 0;
+  transform: translateY(22px);
+}
+/* the hover glow (features/cardfx.js): a soft light under the content that
+   follows a fine pointer; the layer is clipped to the card, never moves
+   layout and fades away when the pointer leaves */
+.today,
+.door,
+.sc,
+.card {
+  isolation: isolate;
+}
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s linear;
+  --glow-d: 380px;
+  --glow-c: rgb(64 168 128 / 0.13);
+}
+.today > .glow {
+  --glow-c: rgb(255 255 255 / 0.42);
+}
+[data-theme="dark"] .glow {
+  --glow-c: rgb(150 226 190 / 0.085);
+}
+[data-theme="dark"] .today > .glow {
+  --glow-c: rgb(190 240 215 / 0.12);
+}
+.glow > span {
+  position: absolute;
+  left: calc(var(--glow-d) / -2);
+  top: calc(var(--glow-d) / -2);
+  width: var(--glow-d);
+  height: var(--glow-d);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow-c), transparent);
+  transform: translate(var(--gx, -999px), var(--gy, -999px));
+}
+[data-motion="full"] [data-glow] > .glow {
+  opacity: 1;
+}
+[data-glow] > .glow > span {
+  will-change: transform;
 }
 /* theme change: a short cross-fade through a View Transition (theme.js asks
    allows("fade") first) */
@@ -44,8 +120,14 @@
   transition-duration: 0s !important;
   animation: none !important;
 }
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    display: none;
+  }
+}
 [data-motion="reduced"] .press:active,
-[data-motion="reduced"] .tile:hover .tile__icon {
+[data-motion="reduced"] .tile:hover .tile__icon,
+[data-motion="reduced"] [data-rv] {
   transform: none;
 }
 @keyframes qd-pop {

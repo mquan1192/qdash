@@ -1,0 +1,34 @@
+{#- The Shortcut zone of the overview (layout v3, owner 18/12/2026): the
+    AI links and the brokers as logo tiles with the name under the logo
+    (components/app-card.html), then the old "Lối tắt" links as small
+    logo-only links: the name is the accessible name and the tooltip (hover,
+    keyboard focus, long press; features/tips.js). No about button and no
+    status here. Groups wrap, so more categories or links need no layout
+    change. View: views/shortcut.rs. -#}
+<section class="sc" id="shortcuts" aria-labelledby="sc-h" data-qd="tips">
+<h2 class="sr" id="sc-h">{{ shortcut.title }}</h2>
+{%- if !shortcut.named.is_empty() %}
+<div class="sc__named">
+{%- for group in shortcut.named %}
+<div class="lz lz--links"{% if let Some(anchor) = group.anchor %} id="{{ anchor }}"{% endif %}>
+<h3 class="lz__h"><span class="lz__t">{{ group.title }}</span></h3>
+<ul class="lz__grid" role="list">
+{%- for tile in group.tiles %}
+{% include "components/app-card.html" %}
+{%- endfor %}
+</ul>
+</div>
+{%- endfor %}
+</div>
+{%- endif %}
+{%- for links in shortcut.icons %}
+<div class="sc__icons" id="sc-{{ links.id }}">
+<h3 class="lz__h"><span class="lz__t">{{ links.title }}</span></h3>
+<ul class="sc__list" role="list">
+{%- for link in links.items %}
+<li class="sc__i"><a class="sc__a press" href="{{ link.href }}" aria-label="{{ link.name }}">{% if let Some(icon) = link.icon %}<img class="{{ link.icon_class }}" src="{{ icon }}" width="22" height="22" alt="" loading="lazy" decoding="async">{% else %}<span class="sc__initial" aria-hidden="true">{{ link.initial }}</span>{% endif %}</a><span class="tip" aria-hidden="true"><span class="tip__t">{{ link.name }}</span></span></li>
+{%- endfor %}
+</ul>
+</div>
+{%- endfor %}
+</section>

@@ -6,10 +6,13 @@
     one envelope), AQI (air) and the countdown (holidays). On a phone the
     card is two lines (clock and weather; dates and day quality) and the
     chevron opens the rest (features/today.js); without script the whole
-    card shows. -#}
+    card shows. The mascot is drawn inline (web/art/), in a box of fixed
+    size: no request, and no image for the first paint to wait for. -#}
 <div class="today-wrap">
 {%- if let Some(mascot) = today.mascot %}
-<img class="mascot" src="{{ mascot }}" width="68" height="68" alt="">
+<span class="mascot" data-art="{{ mascot }}" aria-hidden="true">
+{%- if *mascot == "mascot-ngo" %}{% include "art/mascot-ngo.svg" %}{% else if *mascot == "mascot-mui" %}{% include "art/mascot-mui.svg" %}{% endif -%}
+</span>
 {%- endif %}
 <section class="today lg" data-qd="today" aria-labelledby="today-h">
 <span class="lg__lens" aria-hidden="true"></span>
@@ -36,7 +39,7 @@
 <span class="tb tbq" data-qd-src="almanac" data-state="{{ b.live.state }}" data-q="{{ b.tx("q") }}" data-until-s="{{ today.until_midnight_s }}"><span class="dot" aria-hidden="true">·</span><b class="tb__v" data-qd-text="quality">{{ b.tx("quality") }}</b><span hidden data-qd-text="q" data-qd-set="q">{{ b.tx("q") }}</span>{% include "components/today-foot.html" %}</span></p>
 <div class="today__full" id="today-full">
 <div class="tb alm" data-qd-src="almanac" data-state="{{ b.live.state }}" data-q="{{ b.tx("q") }}" data-until-s="{{ today.until_midnight_s }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
-<p class="seal"><span data-qd-text="quality">{{ b.tx("quality") }}</span><span hidden data-qd-text="q" data-qd-set="q">{{ b.tx("q") }}</span></p>
+<p class="seal"><svg class="seal__orn" viewBox="0 0 36 8" aria-hidden="true"><path d="M6 1.6Q6 4 8.4 4Q6 4 6 6.4Q6 4 3.6 4Q6 4 6 1.6ZM18 0.2Q18 4 21.8 4Q18 4 18 7.8Q18 4 14.2 4Q18 4 18 0.2ZM30 1.6Q30 4 32.4 4Q30 4 30 6.4Q30 4 27.6 4Q30 4 30 1.6Z"/></svg><span class="seal__t" data-qd-text="quality">{{ b.tx("quality") }}</span><svg class="seal__orn seal__orn--b" viewBox="0 0 36 8" aria-hidden="true"><circle cx="11" cy="4" r="1"/><path d="M18 1.4Q18 4 20.6 4Q18 4 18 6.6Q18 4 15.4 4Q18 4 18 1.4Z"/><circle cx="25" cy="4" r="1"/></svg><span hidden data-qd-text="q" data-qd-set="q">{{ b.tx("q") }}</span></p>
 <div class="alm__txt">
 <p class="lunar__d">{{ today.lunar }}</p>
 <p class="lunar__c">{{ today.can_chi }}</p>

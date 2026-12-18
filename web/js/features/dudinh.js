@@ -1,6 +1,6 @@
-// Đu đỉnh (B7; R1-12): the large card in the markets group and the compact
-// line in the front door's tile. The server renders both complete; this
-// module
+// Đu đỉnh (B7; R1-12; layout v3): the large card on the markets page and
+// the zone of the overview. The server renders both complete; this module
+// (started when one of them scrolls into view)
 //  - keeps data-age (the age class) and the video link in step with the
 //    text core/live.js writes (the id and the class arrive as text);
 //  - pulses the nodes once per new video id, remembered in this browser

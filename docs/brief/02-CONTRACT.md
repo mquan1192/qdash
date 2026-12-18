@@ -4,6 +4,8 @@ Everything here must exist in qdash v1.0, in both languages. Layout and look are
 
 Completed at D0 on 17/12/2026 from the live page (Homepage 2.7.0, build 335): rows A10–A17, B1a, B1b, B2a, B3a, B8a and the notes under C and D were added; A3, A4, A8, A9, B3, B4, B7 were made precise. Group order on the live page: Tổng quan (with AI), Thị trường, Ứng dụng, Tin tức.
 
+Owner change 18/12/2026 (layout v3, [04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner feedback on the R1 preview and § Owner follow-up): the page is four full-viewport pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức. Rows A9, A10, A14, A16, B5, B6, B7 and the notes under C carry a dated note where they changed. The "Lối tắt" bookmark card is gone: its links (Gmail, Drive, Maps, Translate, News, Perplexity, YouTube, GitHub) are small logo-only links in the Shortcut zone of the overview. The front door's summary line ("Cửa chính · Cả nhà đều ổn · 9/9") and the "Ứng dụng nhà tự viết" subtitle are gone; the header chip keeps the summary.
+
 Names in quotes are the current Vietnamese labels; the English label comes from [08-GLOSSARY](08-GLOSSARY.md).
 
 ## A. Header and global controls
@@ -18,14 +20,14 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | A6 | Idle mode: after inactivity, motion stops and the page dims; any input wakes it | `initIdle` |
 | A7 | Freshness: every live number shows its age; stale data is marked | `initFreshness` |
 | A8 | Phone: section navigation bar (jump to groups), safe areas respected; search opens from a "Mở tìm kiếm" button | mobile nav |
-| A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`) | footer |
-| A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group | `qhome-service-status` |
+| A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`). Owner change 18/12/2026: no "Người duy trì" (maintainer) line | footer |
+| A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group. Owner change 18/12/2026: the chip is the only status summary (the door's summary line is gone); the status legend is in the apps card's about box | `qhome-service-status` |
 | A11 | Skip link "Bỏ qua tới nội dung" to the first group | skip link |
 | A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Nuôi admin bằng một ly bia" (A9) | `qhome-control-dock` |
 | A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice) | dock `may` on/off |
-| A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form) | `qhome-jump` |
+| A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form). Owner change 18/12/2026: it names the four pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức (en Overview, Markets, Calendar, News), and marks the current one without changing any item's width | `qhome-jump` |
 | A15 | Group headers are buttons that collapse / expand their group | group header |
-| A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only | `qhome-card-tooltip` |
+| A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only. Owner change 18/12/2026: app tiles have no "i"; an app's about box opens from its row in the apps card's about box, and the tile shows the old site's hint as a tooltip on hover, keyboard focus and long press | `qhome-card-tooltip` |
 | A17 | Head: favicon and apple-touch icon (QN mark), web app manifest, `description`; today the page sends `robots: noindex, nofollow` (keep unless the owner says otherwise) | `<head>` |
 
 ## B. Overview ("Tổng quan")
@@ -40,9 +42,9 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | B3 | "Dự báo mưa TP.HCM": Windy rain map (ECMWF) | iframe `https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`, link `https://www.windy.com/10.7769/106.7009` |
 | B3a | Native rain summary above the map: next-6-hours sentence ("Ít khả năng mưa trong 6 giờ tới"), 3 days with high / low / rain %, hourly rain bars, a screen-reader sentence for the whole forecast, "Mở Windy" link, "Thử lại" when the map fails | weather feed |
 | B4 | TradingView ticker: gold, crude oil, USD, Bitcoin; "Mở TradingView" link (`https://www.tradingview.com/`), "Thử lại" on failure | `https://feeds.qhome.cloud/tradingview-ticker-lite.html` |
-| B5 | "AI" links: ChatGPT, Gemini, Copilot, Claude, Grok | `chatgpt.com`, `gemini.google.com`, `copilot.microsoft.com`, `claude.ai`, `grok.com` |
-| B6 | "Thị trường": broker links VPBS, VCBS, VPS | `neoinvest.vpbanks.com.vn`, `invest.vcbs.com.vn`, `smartone.vps.com.vn` |
-| B7 | "Đu đỉnh": latest video status of the YouTube channel ("Mới nhất · 8 ngày trước"); pulses once when a new video appears (remembered per browser) | generated feed; link `https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos` |
+| B5 | "AI" links: ChatGPT, Gemini, Copilot, Claude, Grok. Owner change 18/12/2026: in the Shortcut zone of the overview, the name under the logo | `chatgpt.com`, `gemini.google.com`, `copilot.microsoft.com`, `claude.ai`, `grok.com` |
+| B6 | "Thị trường": broker links VPBS, VCBS, VPS. Owner change 18/12/2026: in the Shortcut zone of the overview with their names under the logos; the brokers card of the markets page is gone | `neoinvest.vpbanks.com.vn`, `invest.vcbs.com.vn`, `smartone.vps.com.vn` |
+| B7 | "Đu đỉnh": latest video status of the YouTube channel ("Mới nhất · 8 ngày trước"); pulses once when a new video appears (remembered per browser). Owner change 18/12/2026: its own zone on the overview (latest video and warning) besides the card of the markets page | generated feed; link `https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos` |
 | B8 | "Giá trong nước": USD sell rate, SJC gold bar, E10 RON 95-V petrol | generated feed (see RQ-03) |
 | B8a | Per price: buy and sell where they exist, change with arrow (USD and gold vs start of day; petrol vs the previous price adjustment, with its date), unit ("đ", "tr" per lượng, "đ/lít"), a source line (Vietcombank cash rate; SJC bar listed by PNJ; Petrolimex Region 1), a link to the source page, and the update time of the card | `vietcombank.com.vn` rate page, `pnj.com.vn/site/gia-vang`, `giaxanghomnay.com` |
 
@@ -63,6 +65,8 @@ Each card: icon, name, one-line description, link, live status (up / slow / down
 | C9 | Luật Việt | QLaw: tra cứu luật Việt Nam | `https://qhome.cloud/luat/` | `/luat/healthz` |
 
 Every app card also has the "about" popover (A16) with a short description list (for example QMystic: chart, choosing days, divination, feng shui, prayers, dictionary). The status dot must never collide with the subtitle (03 § Lesson 6).
+
+Owner change 18/12/2026: a tile shows the logo and the short name only, no dot and no "i"; a small badge on the icon marks an app that is slow (amber) or down (red), nothing when up or unknown; the status words stay in the link's accessible name. The hint of the old site (`hint`, vi and en, in the config) is the tile's tooltip and accessible description. Kế hoạch uses the dark QTask icon; the QMystic icon has its yin-yang core.
 
 Icons: QMystic `https://qhome.cloud/khk/yinyang.svg` (its yin-yang core turns on hover when effects are on), QLaw `https://qhome.cloud/luat/static/icons/favicon.svg` (static; the animated `logo.svg` must not be used on the card, it cost 15 % CPU), others from homarr-labs/dashboard-icons or the app's own icon. Live icons on 17/12/2026: Mật khẩu `https://qhome.cloud/khk/assets/icons/bitwarden.svg`, Ảnh `https://qhome.cloud/khk/assets/icons/immich.svg`, Kế hoạch `https://wd.qhome.cloud/icon.svg`, Chứng khoán `https://qhome.cloud/khk/assets/icons/chung-khoan.svg`, brand `https://qhome.cloud/khk/assets/brand/qn-dock-96.png` and `favicon-180.png`; Lưu trữ, Nhạc, Phim and the AI / Đu đỉnh links from dashboard-icons. qdash self-hosts every icon (no runtime CDN).
 

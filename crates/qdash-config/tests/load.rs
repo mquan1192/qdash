@@ -558,3 +558,28 @@ fn caret_counts_characters_not_bytes() {
     assert_eq!((at.line, at.column), (8, 12));
     assert_eq!(at.width, "{ vi = \"Mật\", en = \"\" }".chars().count());
 }
+
+/// `hint` (layout v3, owner 18/12/2026): optional; when written it is a text
+/// like the others (Vietnamese required, English expected).
+#[test]
+fn app_hint_is_optional_and_checked_like_any_text() {
+    let cfg = load_str(&format!("{HEAD}{APP}"), "t.toml").unwrap().config;
+    assert!(cfg.apps[0].hint.is_none());
+
+    let body = APP.replace(
+        "href = \"https://luupass",
+        "hint = { vi = \"Vaultwarden: két mật khẩu\", en = \"Vaultwarden: password vault\" }\nhref = \"https://luupass",
+    );
+    let cfg = load_str(&format!("{HEAD}{body}"), "t.toml").unwrap().config;
+    let hint = cfg.apps[0].hint.as_ref().expect("hint").get_ref();
+    assert_eq!(hint.get(Lang::En), "Vaultwarden: password vault");
+
+    let p = one_error(&APP.replace(
+        "href = \"https://luupass",
+        "hint = { vi = \" \", en = \"Vault\" }\nhref = \"https://luupass",
+    ));
+    assert!(
+        p.message().contains("`hint`: the `vi` text is empty"),
+        "{p}"
+    );
+}

@@ -1,34 +1,37 @@
-//! The front door (C1–C9, B5, A10, A16; owner task R1-14): apps by kind
-//! ("QHome", "Tiện ích" from `door.ftl`), the door bookmark categories (AI)
-//! with the Đu đỉnh tile, live health, the incident line in the head, the
-//! one-line legend (full legend on hover, focus or tap) and the door's
-//! about box with every app. Tiles show the short name only (owner,
-//! 18/12/2026); the subtitle and description are in each tile's about box
-//! and tooltip. Templates: `components/{door,app-card}.html`; strings:
-//! `door.ftl`; script: `features/status.js` (`/api/status`).
+//! The apps card of the overview (C1–C9, A10, A16; owner tasks R1-14 and
+//! layout v3): apps by kind ("QHome", "Tiện ích" from `door.ftl`), each
+//! group a grid that grows with the config, live health as a small badge on
+//! the icon only when an app is slow or down, and the card's about box with
+//! the status legend and every app (each row opens that app's about box).
+//! Tiles show the short name; the hint (`hint`, else `subtitle`) is the
+//! tooltip on hover, keyboard focus and long press, and the link's
+//! accessible description (owner, 18/12/2026). The link tiles of the
+//! Shortcut zone reuse [`Tile`] ([`link_tile`], `views/shortcut.rs`).
+//! Templates: `components/{door,app-card}.html`; strings: `door.ftl`;
+//! scripts: `features/status.js` (`/api/status`), `features/tips.js`.
 
 use qdash_config::Lang;
-use qdash_config::model::{AppKind, Section};
+use qdash_config::model::AppKind;
 use qdash_data::health::State as Health;
 use qplat_web::i18n::I18n;
 use serde_json::json;
 
-use super::{Inputs, Num, Text, args, icons, initial, kit, markets, placeholders, tag, worst};
+use super::{Inputs, Num, Text, args, icons, initial, kit, placeholders, tag};
 
-/// The front door.
+/// The apps card.
 pub struct Door {
-    pub summary: Summary,
+    /// The card's heading for screen readers ("Ứng dụng").
+    pub title: String,
     pub about: String,
     pub about_label: String,
     pub groups: Vec<TileGroup>,
-    /// Every app with its status word, in the door's about box: the path a
+    /// Every app with its status word, in the card's about box: the path a
     /// touch screen has to each app's description and status (R0-1 M1).
     pub apps_title: String,
     pub apps: Vec<AppRow>,
     pub legend: Vec<LegendItem>,
     pub every: String,
-    /// Title of the full legend (its popover) and the hidden prefix of the
-    /// one-line legend button.
+    /// Title of the status legend in the about box.
     pub legend_title: String,
     /// "Mã nguồn qdash" in the about box (`site.repo`; owner choice 7 of
     /// 04-DESIGN-DIRECTIONS: footer and an about popover).
@@ -44,12 +47,6 @@ pub struct AppRow {
     pub label: String,
 }
 
-pub struct Summary {
-    pub state: &'static str,
-    pub text: String,
-    pub count: String,
-}
-
 pub struct LegendItem {
     pub state: &'static str,
     pub label: String,
@@ -58,10 +55,9 @@ pub struct LegendItem {
 
 pub struct TileGroup {
     pub kind: &'static str,
-    /// `id` of a link group, `door-<category id>`: the jump bar's "AI" target (R1-15).
+    /// `id` of the group (`sc-<category id>` for a Shortcut category).
     pub anchor: Option<String>,
     pub title: String,
-    pub note: Option<String>,
     pub tiles: Vec<Tile>,
 }
 
@@ -75,15 +71,11 @@ pub struct Tile {
     pub initial: String,
     pub subtitle: Option<String>,
     pub about: Option<String>,
-    pub note: Option<String>,
-    /// The link's tooltip: an app's subtitle with its status, else the
-    /// link's description or name.
-    pub tooltip: String,
-    pub about_label: String,
+    /// The tooltip and accessible description: an app's hint, a link's
+    /// description; `None` when it would only repeat the visible name.
+    pub hint: Option<String>,
     pub open_label: String,
     pub status: Option<TileStatus>,
-    /// The Đu đỉnh tile's live content (latest video, age class); R1-12.
-    pub dudinh: Option<markets::DuDinhTile>,
 }
 
 pub struct TileStatus {
@@ -99,36 +91,11 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> serde_json::Value {
     let l = tag(lang);
     let i18n = inp.i18n;
     let ph = placeholders;
-    let names: serde_json::Map<String, serde_json::Value> = inp
-        .config
-        .apps
-        .iter()
-        .map(|app| {
-            (
-                app.id.get_ref().clone(),
-                json!(app.name.get_ref().get(lang)),
-            )
-        })
-        .collect();
-    let subs: serde_json::Map<String, serde_json::Value> = inp
-        .config
-        .apps
-        .iter()
-        .map(|app| {
-            (
-                app.id.get_ref().clone(),
-                json!(app.subtitle.get_ref().get(lang)),
-            )
-        })
-        .collect();
     let counts = ph(&[("up", "{up}"), ("total", "{total}")]);
     json!({
         "url": "/api/status",
         "every_s": 30,
         "stale_s": 150,
-        "names": names,
-        "subs": subs,
-        "tip": i18n.t_args(l, "tile-tip", &ph(&[("first", "{sub}"), ("second", "{state}")])),
         "state": {
             "up": i18n.t(l, "status-up"),
             "slow": i18n.t(l, "status-slow"),
@@ -138,16 +105,6 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> serde_json::Value {
         "latency": i18n.t_args(l, "status-with-latency", &ph(&[("label", "{label}"), ("ms", "{ms}")])),
         "chip": i18n.t_args(l, "svc-chip", &counts),
         "chip_short": i18n.t_args(l, "svc-chip-short", &counts),
-        "door": {
-            "up": i18n.t(l, "door-status-ok"),
-            "slow": i18n.t_args(l, "door-status-slow", &ph(&[("names", "{names}")])),
-            "down": i18n.t_args(l, "door-status-down", &ph(&[("names", "{names}")])),
-            "both": i18n.t_args(l, "door-status-both", &ph(&[("down", "{down}"), ("slow", "{slow}")])),
-            "unknown": i18n.t_args(l, "door-status-unknown", &ph(&[("n", "{n}")])),
-            // the plural form for one app ("1 app"); the line above is the other form
-            "unknown_one": i18n.t_args(l, "door-status-unknown", &args(&[("n", Num(1.0))])),
-        },
-        "count": i18n.t_args(l, "door-count", &counts),
         "checked": i18n.t_args(l, "checked-ago", &ph(&[("ago", "{ago}")])),
     })
 }
@@ -181,27 +138,16 @@ pub(crate) fn state_label(i18n: &I18n, l: &str, state: Health) -> String {
     }
 }
 
-/// The front door: apps by kind, then the door bookmark categories with
-/// Đu đỉnh after the first of them.
+/// The apps card: apps by kind, the legend and the about box.
 pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
     let l = tag(lang);
     let i18n = inp.i18n;
     let cfg = inp.config;
     let named = |name: &str| args(&[("name", Text(name))]);
     let mut groups = Vec::new();
-    for (kind, key, title, note) in [
-        (
-            AppKind::Own,
-            "own",
-            i18n.t(l, "group-own"),
-            i18n.t(l, "group-own-note"),
-        ),
-        (
-            AppKind::Selfhost,
-            "selfhost",
-            i18n.t(l, "group-selfhost"),
-            i18n.t(l, "group-selfhost-note"),
-        ),
+    for (kind, key, title) in [
+        (AppKind::Own, "own", i18n.t(l, "group-own")),
+        (AppKind::Selfhost, "selfhost", i18n.t(l, "group-selfhost")),
     ] {
         let tiles: Vec<Tile> = cfg
             .apps
@@ -210,7 +156,10 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
             .map(|app| {
                 let name = app.name.get_ref().get(lang).to_owned();
                 let subtitle = app.subtitle.get_ref().get(lang).to_owned();
-                let status = tile_status(inp, lang, app.id.get_ref());
+                let hint = app
+                    .hint
+                    .as_ref()
+                    .map_or_else(|| subtitle.clone(), |h| h.get_ref().get(lang).to_owned());
                 Tile {
                     id: app.id.get_ref().clone(),
                     kind: "app",
@@ -219,16 +168,9 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
                     icon_class: icons::class(Some(app.icon.get_ref())),
                     initial: initial(&name),
                     about: app.about.as_ref().map(|t| t.get_ref().get(lang).to_owned()),
-                    note: None,
-                    tooltip: i18n.t_args(
-                        l,
-                        "tile-tip",
-                        &args(&[("first", Text(&subtitle)), ("second", Text(&status.title))]),
-                    ),
-                    about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&name)),
+                    hint: Some(hint),
                     open_label: i18n.t_args(l, "open-link", &named(&name)),
-                    status: Some(status),
-                    dudinh: None,
+                    status: Some(tile_status(inp, lang, app.id.get_ref())),
                     subtitle: Some(subtitle),
                     name,
                 }
@@ -239,114 +181,11 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
                 kind: key,
                 anchor: None,
                 title,
-                note: Some(note),
                 tiles,
             });
         }
     }
-    let mut dudinh = cfg.dudinh.as_ref().map(|dd| {
-        let name = dd.name.get_ref().get(lang).to_owned();
-        let about = dd.about.as_ref().map(|t| t.get_ref().get(lang).to_owned());
-        Tile {
-            id: "dudinh".to_owned(),
-            kind: "dd",
-            href: dd.href.get_ref().clone(),
-            icon: dd
-                .icon
-                .as_ref()
-                .and_then(|i| icons::url(inp.assets, i.get_ref())),
-            icon_class: icons::class(dd.icon.as_ref().map(|i| i.get_ref().as_str())),
-            initial: initial(&name),
-            subtitle: None,
-            tooltip: about.clone().unwrap_or_else(|| name.clone()),
-            about,
-            note: None,
-            about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&name)),
-            open_label: i18n.t_args(l, "open-link", &named(&name)),
-            status: None,
-            dudinh: markets::dudinh(inp, lang),
-            name,
-        }
-    });
-    for cat in cfg.bookmarks.iter().filter(|b| b.section == Section::Door) {
-        let mut tiles: Vec<Tile> = cat
-            .links
-            .iter()
-            .map(|link| link_tile(inp, lang, link, "ai"))
-            .collect();
-        let mut title = cat.title.get_ref().get(lang).to_owned();
-        if let Some(dd) = dudinh.take() {
-            title = i18n.t_args(
-                l,
-                "group-pair",
-                &args(&[("first", Text(&title)), ("second", Text(&dd.name))]),
-            );
-            tiles.push(dd);
-        }
-        groups.push(TileGroup {
-            kind: "links",
-            anchor: Some(format!("door-{}", cat.id.get_ref())),
-            title,
-            note: None,
-            tiles,
-        });
-    }
-    if let Some(dd) = dudinh {
-        groups.push(TileGroup {
-            kind: "links",
-            anchor: None,
-            title: dd.name.clone(),
-            note: None,
-            tiles: vec![dd],
-        });
-    }
 
-    let status = inp.status;
-    let s = &status.summary;
-    let state = worst(status);
-    let names_in = |want: Health| {
-        status
-            .services
-            .iter()
-            .filter(|v| v.state == want)
-            .filter_map(|v| cfg.apps.iter().find(|a| a.id.get_ref() == &v.id))
-            .map(|a| a.name.get_ref().get(lang).to_owned())
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
-    // Every app that is down or slow is named, down first (R0-1 M1).
-    let down = (s.down > 0).then(|| {
-        i18n.t_args(
-            l,
-            "door-status-down",
-            &args(&[("names", Text(&names_in(Health::Down)))]),
-        )
-    });
-    let slow = (s.slow > 0).then(|| {
-        i18n.t_args(
-            l,
-            "door-status-slow",
-            &args(&[("names", Text(&names_in(Health::Slow)))]),
-        )
-    });
-    let text = match (down, slow) {
-        (Some(down), Some(slow)) => i18n.t_args(
-            l,
-            "door-status-both",
-            &args(&[("down", Text(&down)), ("slow", Text(&slow))]),
-        ),
-        (Some(line), None) | (None, Some(line)) => line,
-        (None, None) if state == "unknown" => i18n.t_args(
-            l,
-            "door-status-unknown",
-            &args(&[("n", Num(s.unknown as f64))]),
-        ),
-        (None, None) => i18n.t(l, "door-status-ok"),
-    };
-    let counts = args(&[
-        ("up", Num((s.up + s.slow) as f64)),
-        ("total", Num(s.total as f64)),
-    ]);
     let interval = f64::from(*cfg.health.interval_s.get_ref());
     let slow_ms = f64::from(*cfg.health.slow_ms.get_ref());
     let stale_s = interval * 2.5;
@@ -387,15 +226,11 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
             }
         })
         .collect();
-    let door_title = i18n.t(l, "door-title");
+    let title = i18n.t(l, "group-apps");
     Door {
-        summary: Summary {
-            state,
-            text,
-            count: i18n.t_args(l, "door-count", &counts),
-        },
         about: i18n.t_args(l, "door-about", &args(&[("s", Num(interval))])),
-        about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&door_title)),
+        about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&title)),
+        title,
         groups,
         apps_title: i18n.t(l, "door-apps"),
         apps,
@@ -409,6 +244,8 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
     }
 }
 
+/// A Shortcut link with its name under the logo (AI, brokers): no status,
+/// no about box; its description (`about`) is the tooltip.
 pub(crate) fn link_tile(
     inp: &Inputs<'_>,
     lang: Lang,
@@ -430,17 +267,14 @@ pub(crate) fn link_tile(
         icon: link
             .icon
             .as_ref()
-            .and_then(|i| icons::url(inp.assets, i.get_ref())),
+            .and_then(|i| super::bookmarks::icon_url(inp.assets, i.get_ref())),
         icon_class: icons::class(link.icon.as_ref().map(|i| i.get_ref().as_str())),
         initial: initial(&name),
         subtitle: None,
-        tooltip: about.clone().unwrap_or_else(|| name.clone()),
+        hint: about.clone().filter(|a| *a != name),
         about,
-        note: None,
-        about_label: i18n.attr_args(l, "about-button", "aria-label", &named),
         open_label: i18n.t_args(l, "open-link", &named),
         status: None,
-        dudinh: None,
         name,
     }
 }

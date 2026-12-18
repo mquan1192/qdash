@@ -113,7 +113,10 @@ pub struct Today {
     pub moon: String,
     pub moon_path: String,
     pub season: String,
-    pub mascot: Option<String>,
+    /// The mascot's art, by its file stem (`mascot-ngo`): the template
+    /// draws it inline, so it costs no request and is never an image the
+    /// first paint waits for (LCP).
+    pub mascot: Option<&'static str>,
     pub almanac: Block,
     /// Seconds from render to the next local midnight: the almanac
     /// expires then (`features/today.js`).
@@ -177,7 +180,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
                 i18n.t_args(l, "lunar-date", &a),
                 i18n.t_args(l, "lunar-short", &a),
                 i18n.t_args(l, "lunar-year", &args(&[("year", Text(&year_name))])),
-                icons::mascot(year.branch).map(|f| inp.assets.url(f)),
+                icons::mascot(year.branch).map(icons::stem),
             )
         }
         None => (String::new(), String::new(), String::new(), None),
