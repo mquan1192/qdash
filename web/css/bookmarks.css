@@ -26,7 +26,18 @@
    Hidden in the markup; with script on (the bootstrap set data-motion)
    their place is kept from the first paint, so showing them shifts
    nothing. */
+.bm__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bm__top .about {
+  margin: -4px -6px 0 auto;
+}
 .bm__chips {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   gap: 6px;
   margin: -4px -6px 0;

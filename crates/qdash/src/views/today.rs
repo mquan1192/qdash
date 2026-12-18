@@ -39,6 +39,14 @@ pub const UPCOMING: usize = 3;
 pub struct Block {
     pub live: Live,
     pub text: kit::Text,
+    /// The block's own stale badge, `{time}` for the age (the AQI's
+    /// "AQI cũ · {time}"); `None`: the kit's "Cũ · {time}". `core/live.js`
+    /// fills it as the age grows.
+    pub badge_fmt: Option<String>,
+    /// The air block only: weather and air are both stale with the same
+    /// age, so the weather's badge stands for both (`data-same-age`; kept
+    /// current by `core/live.js` through `data-qd-twin`).
+    pub same_age: bool,
 }
 
 impl Block {
@@ -238,7 +246,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         .as_ref()
         .map(|w| weather_text(&cx, w))
         .unwrap_or_default();
-    let air_live = Live::new(
+    let mut air_live = Live::new(
         &cx,
         "air",
         &air_env,
@@ -248,6 +256,12 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         i18n.t(l, "today-air-missing"),
         i18n.t(l, "today-air-missing"),
     );
+    // the AQI's badge says what is old; one badge when both ages read the same
+    let air_age = kit::duration(i18n, lang, air_env.age_s.unwrap_or(0));
+    air_live.badge = i18n.t_args(l, "today-air-stale", &args(&[("time", Text(&air_age))]));
+    let air_same_age = weather_env.state == State::Stale
+        && air_env.state == State::Stale
+        && kit::duration(i18n, lang, weather_env.age_s.unwrap_or(0)) == air_age;
     let air_text_map = air_value
         .as_ref()
         .map(|a| air_text(&cx, a))
@@ -393,6 +407,8 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         almanac: Block {
             live: almanac_live,
             text: almanac_text_map,
+            badge_fmt: None,
+            same_age: false,
         },
         until_midnight_s: midnight - now,
         good_for,
@@ -401,14 +417,24 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         weather: Block {
             live: weather_live,
             text: weather_text,
+            badge_fmt: None,
+            same_age: false,
         },
         air: Block {
             live: air_live,
             text: air_text_map,
+            badge_fmt: Some(i18n.t_args(
+                l,
+                "today-air-stale",
+                &placeholders(&[("time", "{time}")]),
+            )),
+            same_age: air_same_age,
         },
         holidays: Block {
             live: holidays_live,
             text: holidays_text_map,
+            badge_fmt: None,
+            same_age: false,
         },
         coming,
         countdown_label: i18n.t(l, "today-countdown"),

@@ -19,7 +19,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | A9 | Footer: brand, maintainer, build, version to the README, source link, donate popover | R1-17 | pass (8) | pass (8) | pass (8) | pass (8) | R1-17: card-footer.spec; Rust footer.rs |
 | A10 | Status chip: every app counted, press jumps to #apps | R1-14 | pass (4) | pass (4) | pass (4) | pass (4) | states.spec |
 | A11 | Keyboard: skip link to <main> | — | pass (2) | pass (2) | pass (2) | pass (2) | keyboard.spec (full Tab cycle) |
-| A12 | Control sheet: theme, effects, mascot, search, refresh, back to top | R1-15 | pass (6) | pass (6) | pass (6) | pass (6) | C card-chrome |
+| A12 | Control sheet: theme, effects, mascot, search, refresh, back to top, donate | R1-15 | pass (8) | pass (8) | pass (8) | pass (8) | C card-chrome |
 | A13 | Mascot of the year, hidden by its switch, remembered | R1-15 | pass (3) | pass (3) | pass (3) | pass (3) | R: mascot follows the lunar year |
 | A14 | Jump bar: Tổng quan, Ứng dụng, AI, Thị trường, Tin; current item follows the scroll | R1-15 | pass (5) | pass (5) | pass (5) | pass (5) | C card-chrome |
 | A15 | Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse | R1-02 | pass (3) | pass (3) | pass (3) | pass (3) | C kit.spec |

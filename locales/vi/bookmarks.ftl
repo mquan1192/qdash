@@ -9,3 +9,5 @@ shortcuts-title = Lối tắt
 shortcuts-chips = Lọc lối tắt
 # The chip that shows every category.
 shortcuts-all = Tất cả
+# About box of the card.
+shortcuts-about = Các trang hay dùng, xếp theo nhóm; chọn một nhóm để chỉ xem nhóm đó. Chỉ là liên kết, qdash không đọc dữ liệu từ các trang này.

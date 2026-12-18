@@ -252,7 +252,10 @@ test.describe("with script", () => {
     await expect(bar.locator(":focus")).toHaveText(w["shortcuts-all"]);
     await page.keyboard.press(" ");
     await expect(cats.filter({ visible: true })).toHaveCount(CATEGORIES);
-    // Tab leaves the toolbar for the first link, whose tooltip shows its name
+    // Tab leaves the toolbar for the card's about button (A16), then the
+    // first link, whose tooltip shows its name
+    await page.keyboard.press("Tab");
+    await expect(card(page).locator('.bm__top [popovertarget="about-shortcuts"]')).toBeFocused();
     await page.keyboard.press("Tab");
     const first = card(page).locator(".bm__a").first();
     await expect(first).toBeFocused();

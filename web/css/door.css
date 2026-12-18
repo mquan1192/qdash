@@ -193,11 +193,13 @@
   min-width: 0;
   max-width: 100%;
 }
+/* 11.5 px on a phone: "Chứng Khoán" stays on one line in a quarter of a
+   390 px door, so no row is taller than the others (R1-1 m9) */
 .tile__name {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
   /* Two lines at most: font metrics differ between devices, so a name that
      fits on one line here may not fit there; never cut it with an ellipsis. */
   display: -webkit-box;
@@ -236,16 +238,18 @@
   width: var(--tile-glyph);
   height: var(--tile-glyph);
 }
-/* Đu đỉnh on a phone: one tile of six, its age dot in the status corner;
-   the "N trước" words stay for screen readers */
+/* Đu đỉnh on a phone: one tile of six, its age dot on the icon's top-right
+   corner like a "new" badge, away from the corner where apps carry their
+   status mark (R1-1 m10); the "N trước" words stay for screen readers */
 .tile--dd .dd {
   position: absolute;
-  left: calc((var(--tile-corner) - 9px) / 2);
-  top: calc((var(--tile-corner) - 9px) / 2);
+  left: calc(50% + 13px);
+  top: var(--tile-corner);
 }
 .tile--dd .dd__line .dd__dot {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
+  outline: 2px solid var(--surface);
 }
 .tile--dd .dd__latest {
   position: absolute;
@@ -406,6 +410,7 @@
   .tile--dd .dd__line .dd__dot {
     width: 7px;
     height: 7px;
+    outline: 0;
   }
   .tile--dd .dd__latest {
     position: static;

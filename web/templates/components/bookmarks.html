@@ -5,8 +5,10 @@
     toolbar of aria-pressed buttons, kept hidden until features/bookmarks.js
     runs (its place is reserved when script is on, bookmarks.css), so
     without script every category simply shows; a single category has
-    none. View: views/bookmarks.rs. -#}
+    none. The about box (A16) sits at the end of the chips' row.
+    View: views/bookmarks.rs. -#}
 <div class="card bm" data-qd="bookmarks">
+<div class="bm__top">
 {%- if bookmarks.links.len() > 1 %}
 <div class="bm__chips" role="toolbar" aria-label="{{ bookmarks.chips_label }}" aria-controls="bm-cats" hidden>
 <button class="bm__chip press" type="button" aria-pressed="true" data-cat="" tabindex="0">{{ bookmarks.chip_all }}</button>
@@ -15,6 +17,8 @@
 {%- endfor %}
 </div>
 {%- endif %}
+{%- let about = bookmarks.about %}{% include "components/about.html" %}
+</div>
 <div class="bm__cats" id="bm-cats">
 {%- for links in bookmarks.links %}
 <div class="bm__cat" data-cat="{{ links.id }}">

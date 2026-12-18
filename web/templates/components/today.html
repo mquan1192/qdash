@@ -62,7 +62,7 @@
 {%- if let Some(src) = today.weather_source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}</p>
 </div>
 {%- let b = today.air %}
-<div class="tb aqi" data-qd-src="air" data-state="{{ b.live.state }}" data-aqi="{{ b.tx("aqi_key") }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
+<div class="tb aqi" data-qd-src="air" data-state="{{ b.live.state }}" data-aqi="{{ b.tx("aqi_key") }}" data-qd-twin="weather"{% if b.same_age %} data-same-age{% endif %}{% if b.live.busy %} aria-busy="true"{% endif %}>
 <p class="tb__v"><i class="aqi__dot" aria-hidden="true"></i><span data-qd-text="aqi">{{ b.tx("aqi") }}</span><span hidden data-qd-text="aqi_key" data-qd-set="aqi">{{ b.tx("aqi_key") }}</span></p>
 <p class="tb__skel" aria-hidden="true"><i></i></p>
 <p class="tb__msg">{{ b.live.expired }}</p>

@@ -130,6 +130,10 @@ for (const p of PAGES) {
         expect(await audit(page, testInfo, null), "serious or critical axe violations with the Today details open").toEqual([]);
       }
       for (const toggle of await page.locator(".group__toggle").all()) await toggle.click();
+      // back to the top: the shorter page leaves the scroll wherever the last
+      // click left it, and axe counts a tile's "i" that has scrolled under the
+      // sticky header as an obscured target
+      await page.evaluate(() => window.scrollTo(0, 0));
       await nextFrames(page);
       expect(await audit(page, testInfo, null), "serious or critical axe violations with every group collapsed").toEqual([]);
     });

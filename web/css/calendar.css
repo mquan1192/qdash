@@ -316,8 +316,6 @@
 /* the panel */
 .pop--day {
   width: min(420px, calc(100dvw - 24px));
-  max-height: min(80dvh, 640px);
-  overflow: auto;
 }
 .cal__dl {
   display: grid;

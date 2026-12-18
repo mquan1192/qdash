@@ -267,9 +267,15 @@ const CUSTOM = {
     const button = invoker(page, "qd-controls");
     await press(ctx, button);
     await popoverOpen(page, "qd-controls");
-    for (const sel of ['[data-qd="effects"]', '[data-qd="mascot"]', '[data-act="search"]', '[data-act="refresh"] button', '[data-act="top"]', "[data-theme-set]"]) {
+    for (const sel of ['[data-qd="effects"]', '[data-qd="mascot"]', '[data-act="search"]', '[data-act="refresh"] button', '[data-act="top"]', '[data-act="donate"]', "[data-theme-set]"]) {
       if (!(await page.locator(`#qd-controls ${sel}`).first().isVisible())) out.push(`#qd-controls ${sel} is not visible`);
     }
+    // the donate row opens the donate popover; Escape closes it, then the sheet
+    await press(ctx, page.locator('#qd-controls [data-act="donate"]'));
+    await popoverOpen(page, "qd-donate");
+    await page.keyboard.press("Escape");
+    await popoverClosed(page, "qd-donate");
+    if (await page.locator("#qd-controls").evaluate((p) => p.matches(":popover-open"))) await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await popoverClosed(page, "qd-controls");
     if (!(await button.evaluate((b) => b === document.activeElement))) out.push("focus did not return to the opener");
@@ -338,7 +344,7 @@ const CUSTOM = {
     const out = [];
     const facts = await page.evaluate(() => {
       const sel = '[popovertarget^="about-"], [popovertarget="cal-day"]';
-      const missing = [...document.querySelectorAll(".today, .door, .tile, article.card")]
+      const missing = [...document.querySelectorAll(".today, .door, .tile, article.card, .card.brokers, .card.bm")]
         .filter((c) => !c.querySelector(sel))
         .map((c) => `${c.tagName.toLowerCase()}.${c.className.split(" ").slice(0, 2).join(".")}`);
       const all = [...document.querySelectorAll(sel)];

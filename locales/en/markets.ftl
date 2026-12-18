@@ -54,3 +54,8 @@ dudinh-open-channel = Open the { $name } channel
 dudinh-warning = For reference only, not investment advice.
 dudinh-empty = The latest video could not be read yet.
 dudinh-about-age = The label follows the video's age: under 12 hours “Just out”, under 24 hours “New”, under 48 hours “Recent”, under 72 hours “A few days”, older “A while ago”. A new video glows once on this device.
+
+## Brokers (B6)
+
+# About box of the brokers card.
+brokers-about = Links to the brokers' trading sites. Links only: qdash reads no data from these sites.

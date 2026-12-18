@@ -64,6 +64,7 @@ today-aqi-level = { $name ->
    *[other] Hazardous
 }
 today-air-missing = No AQI yet
+today-air-stale = AQI stale · { $time }
 today-uv = UV index { $label }
 today-pm = PM2.5 { $first } · PM10 { $second } µg/m³
 

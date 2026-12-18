@@ -14,7 +14,7 @@ import { expect, test } from "@playwright/test";
 
 import { NOW, PAGES } from "../lib/fixture.mjs";
 import { island, nextFrames, open, settle, shot } from "../lib/page.mjs";
-import { startQdash } from "../lib/seed.mjs";
+import { assetUrl, startQdash } from "../lib/seed.mjs";
 import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
 
 const require = createRequire(import.meta.url);
@@ -107,6 +107,30 @@ async function boxes(page) {
   const out = { card: await box(card(page)) };
   for (const sel of BOXES) out[sel] = await box(card(page).locator(sel));
   return out;
+}
+
+/**
+ * Pairs of visible parts of the weather row that cover each other (the
+ * badges, the AQI value, the details and the credit link), as text.
+ */
+async function overlaps(page) {
+  return card(page).evaluate((root) => {
+    const parts = [".wxmore__l", ".wxmore .live__badge", ".wxmore .live__age", ".wxmore__src .lnk", ".aqi .tb__v", ".aqi .live__badge"]
+      .map((sel) => [sel, root.querySelector(sel)])
+      .filter(([, el]) => el && el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0)
+      .map(([sel, el]) => [sel, el.getBoundingClientRect()]);
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i + 1; j < parts.length; j++) {
+        const [a, ra] = parts[i];
+        const [b, rb] = parts[j];
+        const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+        const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+        if (w > 0.5 && h > 0.5) out.push(`${a} × ${b}: ${Math.round(w)} × ${Math.round(h)} px`);
+      }
+    }
+    return out;
+  });
 }
 
 test.describe("first HTML", () => {
@@ -225,7 +249,11 @@ test.describe("states", () => {
           await expect(card(page).locator(".wxnow .tb__v")).toBeVisible();
           await expect(wx.locator(".tb__v")).toBeVisible();
           await expect(wx.locator(".live__badge")).toBeVisible();
-          await expect(card(page).locator(".aqi .live__badge")).toBeVisible();
+          // the AQI's own badge, or none when the ages read the same (R1-1 M2)
+          const same = await card(page).locator(".aqi").evaluate((n) => n.hasAttribute("data-same-age"));
+          if (same) await expect(card(page).locator(".aqi .live__badge")).toBeHidden();
+          else await expect(card(page).locator(".aqi .live__badge")).toBeVisible();
+          expect(await overlaps(page), "stale cell: parts that cover each other").toEqual([]);
         } else if (st.weather === "expired" || st.weather === "empty") {
           // numbers hidden, the message with "Thử lại" and the source link
           await expect(card(page).locator(".wxnow .tb__v")).toBeHidden();
@@ -258,6 +286,38 @@ test.describe("states", () => {
     }
   }
 });
+
+// R1-1 M2: weather and air stale with different ages: the AQI keeps its own
+// badge, worded "AQI cũ · N", on its own line; nothing covers the credit.
+for (const p of PAGES) {
+  test(`stale with different ages: the AQI's own badge ${p.path}`, async ({ page }, testInfo) => {
+    const outside = await openToday(page, servers.stale, p, { at: CASES.stale.at });
+    await expand(page, testInfo);
+    const aqi = card(page).locator(".aqi");
+    await expect(aqi).toHaveAttribute("data-same-age", "");
+    const api = await page.evaluate(async (l) => (await fetch(`/api/today?lang=${l}`)).json(), p.lang);
+    const env = { ...api.air, age_s: api.air.age_s + 3_600 };
+    expect(env.age_s, "still stale, not expired").toBeLessThan(env.expire_after_s);
+    const url = assetUrl("js/core/live.js");
+    await page.evaluate(
+      async ({ url, env }) => {
+        const live = await import(url);
+        live.apply(document.querySelector('.aqi[data-qd-src="air"]'), env);
+      },
+      { url, env },
+    );
+    await expect(aqi).not.toHaveAttribute("data-same-age", "");
+    const badge = aqi.locator(".live__badge");
+    await expect(badge).toBeVisible();
+    const fmt = await badge.getAttribute("data-qd-badge");
+    expect(fmt).toMatch(/^AQI .+\{time\}$/);
+    await expect(badge).toHaveText(new RegExp(`^${fmt.split("{time}")[0]}\\S`));
+    await expect(card(page).locator(".wxmore .live__badge")).toBeVisible();
+    expect(await overlaps(page), "parts that cover each other").toEqual([]);
+    await shot(page, `states-today-stale-ages-${testInfo.project.name}-${p.lang}`, { locator: card(page) });
+    expect(outside).toEqual([]);
+  });
+}
 
 test("offline: values kept, weather badge past 60 min, the day expires at midnight", async ({ page, context }, testInfo) => {
   await page.clock.install({ time: new Date(NOW) });

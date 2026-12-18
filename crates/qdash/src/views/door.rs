@@ -13,7 +13,7 @@ use qdash_data::health::State as Health;
 use qplat_web::i18n::I18n;
 use serde_json::json;
 
-use super::{Inputs, Num, Text, args, icons, initial, markets, placeholders, tag, worst};
+use super::{Inputs, Num, Text, args, icons, initial, kit, markets, placeholders, tag, worst};
 
 /// The front door.
 pub struct Door {
@@ -30,6 +30,9 @@ pub struct Door {
     /// Title of the full legend (its popover) and the hidden prefix of the
     /// one-line legend button.
     pub legend_title: String,
+    /// "Mã nguồn qdash" in the about box (`site.repo`; owner choice 7 of
+    /// 04-DESIGN-DIRECTIONS: footer and an about popover).
+    pub source: Option<kit::Link>,
 }
 
 /// One app in the door's about box; it opens the app's own about box.
@@ -399,6 +402,10 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
         legend,
         every: i18n.t_args(l, "legend-every", &args(&[("s", Num(interval))])),
         legend_title: i18n.t(l, "legend-title"),
+        source: cfg.site.repo.as_ref().map(|r| kit::Link {
+            href: r.get_ref().trim_end_matches('/').to_owned(),
+            label: i18n.t(l, "footer-source"),
+        }),
     }
 }
 

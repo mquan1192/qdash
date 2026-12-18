@@ -37,6 +37,15 @@
 .links {
   margin-top: 14px;
 }
+.links__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.links__top .about {
+  margin: -8px -6px 0 0;
+}
 .links__h {
   margin-bottom: 8px;
   font-size: 13px;

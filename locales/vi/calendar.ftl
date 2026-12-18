@@ -21,14 +21,15 @@ cal-wd = { $day ->
     [5] T6
    *[6] T7
 }
+# The same words as the Today card's weekday (qplat_web::fmt::weekday_name).
 cal-wd-long = { $day ->
-    [0] Chủ nhật
-    [1] Thứ hai
-    [2] Thứ ba
-    [3] Thứ tư
-    [4] Thứ năm
-    [5] Thứ sáu
-   *[6] Thứ bảy
+    [0] Chủ Nhật
+    [1] Thứ Hai
+    [2] Thứ Ba
+    [3] Thứ Tư
+    [4] Thứ Năm
+    [5] Thứ Sáu
+   *[6] Thứ Bảy
 }
 # Name of a grid day for screen readers: "17 tháng 12, âm lịch 9/11".
 # $day, $month: the solar day; $label: the lunar day (cal-lunar).

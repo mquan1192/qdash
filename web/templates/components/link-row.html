@@ -1,7 +1,8 @@
 {#- A compact row of bookmark links from one config category (B6 brokers in
-    Markets, other categories under Bookmarks). Plain links: no live data. -#}
+    Markets, with its about box, A16; other categories under Bookmarks).
+    Plain links: no live data. -#}
 <div class="links">
-<h3 class="links__h">{{ links.title }}</h3>
+<div class="links__top"><h3 class="links__h">{{ links.title }}</h3>{% if let Some(about) = links.about %}{% include "components/about.html" %}{% endif %}</div>
 <ul class="links__list" role="list">
 {%- for link in links.items %}
 <li><a class="links__a press" href="{{ link.href }}">{% if let Some(icon) = link.icon %}<img class="{{ link.icon_class }}" src="{{ icon }}" width="24" height="24" alt="" loading="lazy" decoding="async">{% else %}<span class="links__initial" aria-hidden="true">{{ link.initial }}</span>{% endif %}<span>{{ link.name }}</span></a></li>

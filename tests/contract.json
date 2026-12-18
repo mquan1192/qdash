@@ -33,7 +33,7 @@
      "sel": ".today .date",
      "text": {
       "vi": "Thứ Năm, 17 tháng 12, 2026",
-      "en": "Thursday, 17 December 2026"
+      "en": "Thu, 17 December 2026"
      },
      "visible": true,
      "widths": [
@@ -355,7 +355,7 @@
      "sel": ".foot__nav a[href=\"https://github.com/mquan1192/qdash\"]",
      "has": {
       "vi": "Mã nguồn qdash",
-      "en": "qdash source"
+      "en": "qdash source code"
      }
     },
     {
@@ -415,7 +415,7 @@
   },
   {
    "id": "A12",
-   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top",
+   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate",
    "ships": "R1-15",
    "by": "B",
    "also": "C card-chrome",
@@ -444,6 +444,18 @@
      "text": {
       "vi": "Lên đầu trang",
       "en": "Back to top"
+     }
+    },
+    {
+     "sel": "#qd-controls [data-act=\"donate\"]",
+     "attr": "popovertarget",
+     "eq": "qd-donate"
+    },
+    {
+     "sel": "#qd-controls [data-act=\"donate\"] .row__t",
+     "text": {
+      "vi": "Nuôi admin bằng một ly bia",
+      "en": "Buy the admin a beer"
      }
     },
     {

@@ -371,6 +371,9 @@ for (const p of PAGES) {
       await page.evaluate(() => document.getElementById("markets").scrollIntoView({ block: "start" }));
       await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
       await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(1);
+      // the calendar has no item: none is marked while it is current (R1-1 m2)
+      await page.evaluate(() => document.getElementById("calendar").scrollIntoView({ block: "start" }));
+      await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(0);
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(links.first()).toHaveAttribute("aria-current", "true");
 

@@ -105,7 +105,22 @@ function render(node, rec) {
   const foot =
     state === "pending" ? words.loading : state === "stale" || !held ? "" : fill(words.updated, { ago: relative(lang, age) });
   text(own(node, ".live__age"), foot);
-  text(own(node, ".live__badge"), fill(words.stale, { time: duration(lang, age, words.dur) }));
+  const badge = own(node, ".live__badge");
+  const time = duration(lang, age, words.dur);
+  // a block may word its own badge ("AQI cũ · {time}")
+  text(badge, fill(badge?.dataset.qdBadge || words.stale, { time }));
+  // data-qd-twin: one badge for both when the twin source is stale with the same age
+  const twin = node.dataset.qdTwin && document.querySelector(`[data-qd-src="${node.dataset.qdTwin}"]`);
+  if (twin) node.toggleAttribute("data-same-age", state === "stale" && staleFor(twin, lang, words) === time);
+}
+
+/** The badge duration of `node` while stale, else null. */
+function staleFor(node, lang, words) {
+  const rec = cards.get(node);
+  if (!rec || typeof rec.env.age_s !== "number") return null;
+  const elapsed = Math.max(0, (performance.now() - rec.at) / 1000);
+  if (advance(rec.env, elapsed) !== "stale") return null;
+  return duration(lang, rec.env.age_s + elapsed, words.dur);
 }
 
 function tick() {
