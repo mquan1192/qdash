@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Done in wave 3: R1-10 calendar, R1-16 bookmarks. Running: R1-09 Today, R1-12 markets + Đu đỉnh. Known: kit.spec offline/live tests flaky under full-suite load (different test each run, pass alone); fix before R1-20. Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
+Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Done in wave 3: R1-10 calendar, R1-16 bookmarks. Running: R1-09 Today, R1-12 markets + Đu đỉnh, R1-11 rain, R1-15 header and search. Known: kit.spec offline/live tests flaky under full-suite load (different test each run, pass alone); fix before R1-20. Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -121,6 +121,8 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit,
 | T-043 | R1-10 calendar card, /api/calendar | T2 | Opus 5.5 | views/calendar.rs, qdash-data calendar.rs, calendar* | done: 14 Rust, 34 browser tests; notes in commit cd0c2b2 | #2 |
 | T-044 | R1-12 markets group, price strip, large Đu đỉnh card | T2 | Opus 5.5 | views/markets.rs, routes/api/markets.rs, prices/strip/ticker/brokers/dudinh | running | #2 |
 | T-045 | R1-16 bookmarks as logo-only icons by category | T2 | Opus 5.5 | views/bookmarks.rs, bookmarks*, web/icons/bookmarks/ | done: 7 Rust, 16 browser tests; 60 links fit 1 screen at 1440 | #2 |
+| T-046 | R1-11 rain card | T2 | Opus 5.5 | views/rain.rs, rain* | running | #2 |
+| T-047 | R1-15 header, Google-only search, controls, jump bar, mascot switch | T2 | Opus 5.5 | views/chrome.rs, header/search/controls, overlays.css | running | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -152,6 +154,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit,
 | 2026-12-18 | T-039..T-041 adapters started early | T3 / T2 / T3 | Independent of the kit; markets and news fully specified, Atom parsing is security-sensitive |
 | 2026-12-18 | T-035..T-038 wave 1 | T2+ / T2 / T2 / T3 | Per R1-PLAN rows: kit is core; almanac and holidays need judgement (partial answers, lunar dates); weather is fully specified |
 | 2026-12-18 | T-042..T-045 R1-09, R1-10, R1-12, R1-16 | T2 | UI cards on the new kit with owner decisions to apply; one slice each, 10-TEAM § 3 default |
+| 2026-12-18 | T-046, T-047 R1-11, R1-15 | T2 | Same: card slices with design judgement (plan rows say T2) |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
