@@ -51,5 +51,8 @@
 {%- endfor %}
 </ul>
 {%- endif %}
+{%- if let Some(src) = door.source %}
+<p class="pop__src"><a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#g-code"/></svg>{{ src.label }}</a></p>
+{%- endif %}
 </div>
 </section>

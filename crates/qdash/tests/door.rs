@@ -131,6 +131,15 @@ fn example_door_has_short_names_logos_locale_groups_and_five_ai_links() {
         // the legend: four states and a title
         assert_eq!(door.legend.len(), 4);
         assert_eq!(door.legend_title, word(tag, "legend-title"));
+        // the about box links to the source code (R1-1 m5)
+        let source = door.source.as_ref().expect("source link");
+        assert_eq!(source.href, "https://github.com/mquan1192/qdash");
+        let label = if tag == "vi" {
+            "Mã nguồn qdash"
+        } else {
+            "qdash source code"
+        };
+        assert_eq!(source.label, label);
     }
 }
 

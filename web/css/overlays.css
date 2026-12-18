@@ -120,6 +120,10 @@
 [data-state="unknown"] > .pop__app .pop__app-st {
   color: var(--muted);
 }
+/* the door's about box ends with the link to qdash's source code */
+.pop__src {
+  margin-top: 12px;
+}
 .pop__legend {
   display: grid;
   gap: 2px;
