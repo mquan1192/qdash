@@ -21,11 +21,24 @@ The owner chooses one direction at gate D0 from three mockups (or asks to combin
 - Dense, status-first: every service with health and latency, numbers in tables, dark canvas.
 - Risk: cold, less family-friendly; wow comes only from data density.
 
+## Owner choice at D0 (18/12/2026): H1, revised as "H1 v2"
+
+The owner leans to H1 (over H2) and asked for these changes before R1. They override the H1 text above where the two differ.
+
+1. **Keep every habit, no extra taps.** Opening the page shows every shortcut on the first screen: all apps, the AI links (B5) and Đu đỉnh (B7). At 1440 the Today card and a "Cửa chính" (front door) launcher share the first screen; on a 390 phone the Today card is compact (about two lines) and the launcher follows directly as an icon grid. Groups are open by default; a collapse is remembered only after the user collapses.
+2. **Two kinds of apps.** "Nhà làm" (own-built: Tử Vi/QMystic, Luật Việt/QLaw, Kế hoạch/QTask, Chứng khoán) and "Selfhost" (installed from other projects: Mật khẩu, Lưu trữ, Ảnh, Nhạc, Phim). The kind is a config field, so a new app is a config block, not code.
+3. **Day = city, soft mint.** Daytime scene is a simple Ho Chi Minh City skyline silhouette; the main colour is a soft mint, never glaring (no pure-white page).
+4. **Night = countryside, OLED-friendly.** Rice fields, bamboo, a small house with a warm window, moon and stars. Near-black canvas (not pure #000, to avoid OLED smear), ivory text (not pure white), low-saturation accents; all contrast still passes. The scene follows sunrise and sunset (theme "Tự động theo mặt trời").
+5. **Mascot of the year replaces bé Mây.** A cute baby animal of the Vietnamese zodiac year, changing at Tết (lunar new year), not 1 January: Bính Ngọ (horse) until 5/2/2027, Đinh Mùi (goat) from 6/2/2027. The Vietnamese zodiac has the cat (Mão = Mèo). Same jobs as bé Mây: first-visit hints, on/off switch (A13), never in the way.
+6. **Seasons and Vietnamese occasions.** Decorations and mascot accessories for Tết Nguyên Đán, Tết Dương lịch, Giỗ Tổ Hùng Vương, 30/4–1/5, Vu Lan, 2/9, Trung thu, 20/10, 20/11, Noel, and light rain in the rainy season. Lunar dates come from the server's lunar function. An effect plays once on load (≤ 3 s) and then stays still; nothing plays with effects off or reduced motion. The occasion list lives in config so the owner can add family days.
+7. **Liquid glass on desktop too** (Today card, top bar, palette; at most 3 per view), and a "Mã nguồn qdash" link to `https://github.com/mquan1192/qdash` with the version, in the footer and the about popover.
+8. **Real icons** for QMystic and QLaw come from the owner's repositories (see `docs/mockups/shared/icons/SOURCES.md`).
+
 ## QHome identity (all directions)
 
 - **Brand**: the QN mark in gold and silver metal; gold is the brand accent. Each QHome app keeps its own colour, consistent with its icon (QMystic gold/silver yin-yang, QLaw vermilion with a gold magnifier, QTask, stocks).
 - **Vietnamese at heart**: the lunar calendar is central; countdown to Tết and family days; greeting by hour and season.
-- **Mascot "bé Mây"** (a small cloud): first-visit hints, seasonal outfits, never in the way.
+- **Mascot** (was "bé Mây", a small cloud; from H1 v2 the mascot of the zodiac year, see above): first-visit hints, seasonal outfits, never in the way.
 - **Font**: Be Vietnam Pro (SIL OFL 1.1, full Vietnamese diacritics) for text; tabular numerals for prices and time. Check the licence file in the font's repository before bundling; self-host, subset, `font-display: swap`.
 - **Glass**: the Today card, the control dock, the phone section bar, the search / command palette. Data cards are solid. At most 3 glass surfaces per view. Use `q-design:liquid-glass` (path A, plain CSS) with all fallbacks.
 - **Dark theme**: separate surfaces clearly from the canvas (see 03 § Lessons 4).

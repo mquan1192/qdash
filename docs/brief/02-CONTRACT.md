@@ -22,7 +22,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group | `qhome-service-status` |
 | A11 | Skip link "Bỏ qua tới nội dung" to the first group | skip link |
 | A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Nuôi admin bằng một ly bia" (A9) | `qhome-control-dock` |
-| A13 | "bé Mây" mascot switch, remembered (the mascot itself: 04-DESIGN-DIRECTIONS § identity) | dock `may` on/off |
+| A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice) | dock `may` on/off |
 | A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form) | `qhome-jump` |
 | A15 | Group headers are buttons that collapse / expand their group | group header |
 | A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only | `qhome-card-tooltip` |

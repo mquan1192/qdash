@@ -2,12 +2,12 @@
 Updated: 2026-12-17 20:00 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 20:00 UTC)
 Phase: D0-B (D0-A done)
-Next: **owner gate D0, choose H1, H2 or H3** (report: docs/reports/D0.md, recommendation H1). After the answer: start R0 per 09-PHASES.
+Next: build mockup H1 v2 (owner changes in 04-DESIGN-DIRECTIONS § Owner choice) → fresh T1 review → owner looks at H1 v2 → R0. R0 does not start before the owner approves (owner, 18/12/2026).
 
 ## Owner decisions needed
-- **(blocking, gate D0) Choose the design direction: H1, H2 or H3.** Recommendation: H1, borrowing from H2 and H3 (docs/reports/D0.md § 4).
+- **(blocking R0/R1) Approve mockup H1 v2** after its review.
 - (non-blocking) H3's 30-check service history kept in memory (lost on restart): build it or not.
-- (non-blocking) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
+- (inferred from the owner's day/night scenes, 18/12/2026: A, by the sun; owner may still say otherwise) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
 - (non-blocking, wording) Service status words: the glossary says "Đang hoạt động / Chậm / Ngừng"; the mockups use the warmer "Nhanh / Hơi chậm / Đang ngừng / Chưa rõ" on cards (glossary terms in tooltips). Recommendation: keep the warm words on cards, glossary terms in details; owner confirms.
 - (for the home operator, in the D0 report) The config file will be `/etc/qdash/qdash.toml` (RQ-02).
 - (for the home operator, in the D0 report) The CSP uses a script hash (RQ-06): Cloudflare features that inject scripts into HTML (JS detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation) must stay off for qhome.cloud, or qdash switches to the tested nonce variant.
@@ -40,6 +40,10 @@ Next: **owner gate D0, choose H1, H2 or H3** (report: docs/reports/D0.md, recomm
 ## Decisions and assumptions
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2026-12-18 | Owner: H1, revised as H1 v2 (04 § Owner choice); mockup and review first, R0 waits | Owner's D0 answer | Owner chooses again |
+| 2026-12-18 | Owner: QTask (Kế hoạch) is own-built, so it is in "Nhà làm"; its repository stays out of the project (too heavy) | Owner | Config field `kind` |
+| 2026-12-18 | Owner: mascot of the zodiac year, must be cute; changes at Tết | Owner | Config |
+| 2026-12-18 | QMystic and QLaw icons copied from the owner's repositories (both Apache-2.0) | Real icons, self-hosted | Use stand-ins |
 | 2026-12-17 | D0 work goes on one branch `claude/project-thread-fzj5tw` and one PR (D0 is one step) | The platform session may push only to this branch; D0 is docs and mockups only | Split into `d0/...` branches later |
 | 2026-12-17 | Mockups are static HTML/CSS/JS under `docs/mockups/`, viewable from a file or any static server, no build | Cheapest to review; no product code before the direction is chosen | Delete the folder after R0 |
 | 2026-12-17 | Assumption: theme Auto follows the sun in Ho Chi Minh City, system setting as fallback (as on the live page) | Users know it; brief said "system" | Switch Auto to `prefers-color-scheme` only |
@@ -66,4 +70,4 @@ Next: **owner gate D0, choose H1, H2 or H3** (report: docs/reports/D0.md, recomm
 | 2026-12-17 | T-015 reviews D0-2, D0-3 | T1 | Fresh-context gate re-review, different tier from the fixers |
 
 ## Gate results
-- D0: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Waiting for the owner to choose a direction; recommendation H1.
+- D0: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
