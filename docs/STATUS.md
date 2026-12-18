@@ -140,6 +140,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-060 | R2-01 performance reserve (phone LCP ≤ 850 ms, requests ≤ 30) | T2+ | Opus 5.5 | product files (alone), tests/budgets.json | done (merged 175cd72): phone LCP median 720-764 ms local (CSS minify 26.8 -> 18.4 KB, no font preload with metric-matched fallback faces, icon sprite); requests 27-28; CLS 0; tripwire 850 ms + request count in vitals spec; pixel-identical | #4 |
 | T-061 | R2-21 release cleanup gap (tests, CI job, README) | T3 | Sonnet 5.5 | release/**, ci.yml (one job) | done (d288e8e): two prune cases each (old channel kept with its previous; host after rollback), release-scripts CI job on every PR, operator paragraph; dash and bash --posix pass, ShellCheck clean | #4 |
 | T-062 | R2-L layout v3 (owner feedback on the R1 preview: 4 pages with snapping, Shortcut, Đu đỉnh zone, no dot/i, hints, price arrows, icons, seal, reveal, hover glow) | T2+ | Opus 5.5 | all product files (alone), tests | done 81da06c: 523 functional + 10 vitals pass locally; phone LCP cpu4 624–660 ms, cpu8 824–872 ms (borderline vs 850 reserve); CSS 19.1 KB, JS 10.7 KB, requests 27–29, CLS 0. No broker logo found (letter badges kept, web/icons/SOURCES.md). Not done: per-page parallax | #4 |
+| T-063 | R2-L2 one notch, one page: wheel paging on mandatory-snap screens (overview overflowed the snapport, a 120 px notch snapped back), pages fit the viewport, Today card empty band | T2 | Opus 5.5 | pages.css, jump.js or a pager feature, motion spec | running (wt10) | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
@@ -182,6 +183,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | 2026-12-18 | T-054, T-055 R1-21, R1-22 | T1 | Reviews in fresh context (10-TEAM § 3, R1-PLAN rows) |
 | 2026-12-18 | T-056 R1-23 fixes | T2 | Small CSS/template fixes with tests across cards; default tier |
 | 2026-12-18 | T-062 R2-L | T2+ | Cross-cutting layout and design change; owner-visible quality |
+| 2026-12-18 | T-063 R2-L2 | T2 | Interaction change with input edge cases (trackpad, zoom, nested scroll) and budget risk; not routine |
 | 2026-12-18 | T-059 R2-00 | T1 | Research with measurements (10-TEAM § 3) |
 | 2026-12-18 | T-060 R2-01 | T2+ | Performance tuning across product files; default tier at higher effort |
 | 2026-12-18 | T-061 R2-21 | T3 | Specified shell tests and docs |
