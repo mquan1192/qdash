@@ -140,8 +140,9 @@
   text-overflow: ellipsis;
 }
 .jump a[aria-current="true"] {
+  /* colour and fill only: a bolder weight changes the item's width, and the
+     items are sized by their text, so the others would move (CLS) */
   background: var(--glass-press);
-  font-weight: 600;
   color: var(--glass-accent);
 }
 .jump > a::before,
