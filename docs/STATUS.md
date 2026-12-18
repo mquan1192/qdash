@@ -1,7 +1,7 @@
 # qdash status
-Updated: 2026-12-18 08:20 UTC by Opus 5.5, coordinator
-Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 08:20 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01 seams, R0-1 fixes. Running wave 1: R1-02 card kit, R1-03 almanac, R1-04 holidays/occasions, R1-05 weather. Next: wave 2 (R1-06 markets, R1-07 Đu đỉnh, R1-08 news, R1-09 Today card).
+Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
+Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
+Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, all six data adapters (R1-03 almanac, R1-04 holidays/occasions, R1-05 weather, R1-06 markets, R1-07 Đu đỉnh, R1-08 news). Running: R1-02 card kit. Next: UI cards R1-09..R1-17 on the kit.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -68,6 +68,11 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01 seams, R0-1 fixe
 | 2026-12-18 | PRs merge with a merge commit (not squash) so the one allowed branch stays valid; the branch is fast-forwarded to main after each merge | Single-branch rule of this session | — |
 | 2026-12-18 | Solar term from qplat-astro, not lich-ngay; partial lich-ngay answers accepted; market rows age per kind; parsers accept numeric offsets | R1-PAYLOADS § 9 | — |
 | 2026-12-18 | Tile names clamp to two lines; AI tile names one step smaller on phones (about 10 % room) | CI Chromium measured text wider than local | — |
+| 2026-12-18 | Weather 6-hour sentence: max hourly rain chance < 20 % unlikely, < 50 % possible, else likely; feed sun times dropped outside 05:00-07:30 / 17:00-19:00 | R1-05 (not in R1-PAYLOADS) | Change thresholds in weather.rs |
+| 2026-12-18 | Markets keeps previous rows in memory only: after a restart a bad first row stays empty | FetchCx does not expose the held value | Hub change if it matters |
+| 2026-12-18 | Đu đỉnh native: newest entry by published; Shorts links become watch links; m.youtube.com refused | R1-07 | — |
+| 2026-12-18 | Almanac keys: unaccented kebab Vietnamese (Tỵ = `ti`, Tý = `ty`); partial answers never replace a complete one | R1-03 | — |
+| 2026-12-18 | Occasions count down only inside their decoration window unless the route passes in_year (decide in R1-09: count down Tết all year) | R1-04 | — |
 | 2026-12-18 | Release ShellCheck runs at default severity, so info findings (SC2015) fail; scripts use explicit if | CI run on PR #1 | — |
 | 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turned on (deny) at the end of R0, 18/12 |
 | 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
@@ -103,9 +108,12 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01 seams, R0-1 fixe
 | T-033 | R1-00 payload shapes and fixtures | T2 | Opus 5.5 | docs/research/R1-PAYLOADS.md, tests/fixtures/upstream/ | done | #1 |
 | T-034 | R1-01 seams | T2+ | Opus 5.5 high | crates/*, web/, locales/ (split) | done: page unchanged, 222 tests, interfaces in R1-PLAN § 9 | #2 |
 | T-035 | R1-02 card kit | T2+ | Opus 5.5 | kit slice (R1-PLAN § 9) | running | #2 |
-| T-036 | R1-03 almanac adapter | T2 | Opus 5.5 | sources/almanac.rs | running | #2 |
-| T-037 | R1-04 holidays and occasions | T2 | Opus 5.5 | sources/{holidays,occasions}.rs, ics.rs | running | #2 |
-| T-038 | R1-05 weather adapter | T3 high | Sonnet 5.5 | sources/weather.rs | running | #2 |
+| T-036 | R1-03 almanac adapter | T2 | Opus 5.5 | sources/almanac.rs | done: 13 tests | #2 |
+| T-037 | R1-04 holidays and occasions | T2 | Opus 5.5 | sources/{holidays,occasions}.rs, ics.rs | done: 17 tests | #2 |
+| T-038 | R1-05 weather adapter | T3 high | Sonnet 5.5 | sources/weather.rs | done: 11 tests | #2 |
+| T-039 | R1-06 markets adapter | T3 high | Sonnet 5.5 | sources/markets.rs | done: 14 tests | #2 |
+| T-040 | R1-07 Đu đỉnh adapter | T2 | Opus 5.5 | sources/dudinh.rs | done: 18 tests, fuzzed Atom reader | #2 |
+| T-041 | R1-08 news adapter | T3 high | Sonnet 5.5 | sources/news.rs | done: 16 tests | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -134,6 +142,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01 seams, R0-1 fixe
 | 2026-12-18 | T-032 R0-1 fixes | T2 | Product code and design fixes from a T1 review |
 | 2026-12-18 | T-033 R1-00 | T2 | Reading two private-to-us repos for shapes needs judgement on what may become public |
 | 2026-12-18 | T-034 R1-01 | T2+ | Core seams every R1 task builds on |
+| 2026-12-18 | T-039..T-041 adapters started early | T3 / T2 / T3 | Independent of the kit; markets and news fully specified, Atom parsing is security-sensitive |
 | 2026-12-18 | T-035..T-038 wave 1 | T2+ / T2 / T2 / T3 | Per R1-PLAN rows: kit is core; almanac and holidays need judgement (partial answers, lunar dates); weather is fully specified |
 
 ## Gate results
