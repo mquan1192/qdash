@@ -23,3 +23,14 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+
+  - package-ecosystem: npm
+    directory: /tests/browser
+    schedule:
+      interval: weekly
+    groups:
+      browser-tests:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope

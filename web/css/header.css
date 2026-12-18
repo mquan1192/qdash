@@ -70,7 +70,6 @@
   font-size: 13px;
 }
 .chip__long,
-.chip--lang,
 .chip--theme {
   display: none;
 }

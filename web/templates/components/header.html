@@ -13,7 +13,7 @@
 </nav>
 <div class="hdr__end">
 <a class="chip chip--svc" href="{{ page.apps_href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chip.state }}" aria-label="{{ page.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chip.short }}</span></a>
-<a class="chip chip--lang" href="{{ page.other_lang_href }}" hreflang="{{ page.other_lang }}" lang="{{ page.other_lang }}" data-qd="lang" data-lang="{{ page.other_lang }}" aria-label="{{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
+<a class="chip chip--lang" href="{{ page.other_lang_href }}" hreflang="{{ page.other_lang }}" lang="{{ page.other_lang }}" data-qd="lang" data-lang="{{ page.other_lang }}" aria-label="{{ i18n.t(lang, "lang-switch-short") }}, {{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
 <button class="chip chip--icon chip--theme" type="button" popovertarget="qd-theme" aria-label="{{ i18n.attr(lang, "theme-menu", "aria-label") }}"><svg class="ico ico--light" aria-hidden="true"><use href="#g-sun"/></svg><svg class="ico ico--dark" aria-hidden="true"><use href="#g-moon"/></svg></button>
 <button class="chip chip--icon" type="button" popovertarget="qd-controls" aria-label="{{ i18n.attr(lang, "controls", "aria-label") }}"><svg class="ico" aria-hidden="true"><use href="#g-sliders"/></svg></button>
 </div>

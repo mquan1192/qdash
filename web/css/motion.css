@@ -17,14 +17,16 @@
 [data-motion="reduced"] .pop:popover-open {
   animation: qd-fade 0.16s linear;
 }
-/* the entrance plays once a day (boot.js sets data-entrance) */
-[data-motion="full"][data-entrance] :is(.today-wrap, .door) {
-  animation: qd-rise 0.56s var(--ease-out) backwards;
+/* the entrance plays once a day (boot.js sets data-entrance). The Today card
+   holds the largest text (the LCP element): it moves but never starts
+   transparent, so it is painted in the first frame (RQ-07 finding 7). */
+[data-motion="full"][data-entrance] .today-wrap {
+  animation: qd-lift 0.56s var(--ease-out) backwards;
 }
 [data-motion="full"][data-entrance] .door {
-  animation-delay: 0.08s;
+  animation: qd-rise 0.56s var(--ease-out) 0.08s backwards;
 }
-[data-motion="reduced"][data-entrance] :is(.today-wrap, .door) {
+[data-motion="reduced"][data-entrance] .door {
   animation: qd-fade 0.3s linear backwards;
 }
 /* theme change: a short cross-fade through a View Transition (theme.js asks
@@ -52,6 +54,11 @@
 @keyframes qd-fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes qd-lift {
+  from {
+    transform: translateY(14px);
   }
 }
 @keyframes qd-rise {

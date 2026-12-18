@@ -1,0 +1,128 @@
+# Browser-test config (R0-14). Synthetic: public URLs only, no recorded data.
+# The runner (tests/browser/run.mjs) overrides `listen` with QDASH_LISTEN and
+# points every app check at the local mock upstream with QDASH_TEST_CHECKS
+# (feature `test-hooks`), so no test ever reaches the network.
+
+listen = "127.0.0.1:8080"
+public_origin = "https://qhome.cloud"
+default_lang = "vi"
+utc_offset = "+07:00"
+data_dir = "target/browser/data"
+trusted_proxies = ["127.0.0.1"]
+reserved_prefixes = ["/khk", "/luat", "/chung-khoan"]
+place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }
+health = { interval_s = 60, timeout_ms = 3000, slow_ms = 600 }
+
+[site]
+repo = "https://github.com/mquan1192/qdash"
+maintainer = "mquan1192"
+
+# Four own apps, one per health state (up, slow, down, unknown), then two
+# self-hosted ones that are up. Every check points at a closed loopback port:
+# the test-hook build replaces it (QDASH_TEST_CHECKS), the release build used
+# for timings finds every app down, and neither ever leaves the machine.
+
+[[apps]]
+id = "astrology"
+kind = "own"
+name = { vi = "Tử Vi", en = "Astrology" }
+subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
+about = { vi = "Lá số, chọn ngày, gieo quẻ.", en = "Birth charts, choosing days, divination." }
+href = "https://qhome.cloud/khk/"
+icon = "qmystic"
+check = { url = "https://127.0.0.1:9/" }
+
+[[apps]]
+id = "law"
+kind = "own"
+name = { vi = "Tra Luật", en = "Law" }
+subtitle = { vi = "QLaw: tra cứu luật", en = "QLaw: law search" }
+href = "https://qhome.cloud/luat/"
+icon = "qlaw"
+check = { url = "https://127.0.0.1:9/" }
+
+[[apps]]
+id = "plans"
+kind = "own"
+name = { vi = "Kế Hoạch", en = "Plans" }
+subtitle = { vi = "QTask: sự kiện & công việc", en = "QTask: events & tasks" }
+href = "https://wd.qhome.cloud/"
+icon = "qtask"
+check = { url = "https://127.0.0.1:9/" }
+
+[[apps]]
+id = "stocks"
+kind = "own"
+name = { vi = "Chứng Khoán", en = "Stocks" }
+subtitle = { vi = "Báo cáo hằng ngày", en = "Daily report" }
+href = "https://qhome.cloud/chung-khoan/"
+icon = "chung-khoan"
+check = { url = "https://127.0.0.1:9/" }
+
+[[apps]]
+id = "photos"
+kind = "selfhost"
+name = { vi = "Ảnh", en = "Photos" }
+subtitle = { vi = "Immich: album gia đình", en = "Immich: family albums" }
+href = "https://photo.qhome.cloud"
+icon = "immich"
+check = { url = "https://127.0.0.1:9/" }
+
+[[apps]]
+id = "music"
+kind = "selfhost"
+name = { vi = "Nhạc", en = "Music" }
+subtitle = { vi = "Navidrome: thư viện nhạc", en = "Navidrome: music library" }
+href = "https://nhac.qhome.cloud/"
+icon = "navidrome"
+check = { url = "https://127.0.0.1:9/" }
+
+[[bookmarks]]
+id = "ai"
+title = "AI"
+section = "door"
+
+[[bookmarks.links]]
+id = "chatgpt"
+name = "ChatGPT"
+href = "https://chatgpt.com/"
+icon = "openai"
+
+[[bookmarks.links]]
+id = "claude"
+name = "Claude"
+href = "https://claude.ai/"
+icon = "claude-ai"
+
+[[bookmarks]]
+id = "brokers"
+title = { vi = "Công ty chứng khoán", en = "Brokers" }
+section = "markets"
+
+[[bookmarks.links]]
+id = "vps"
+name = "VPS"
+href = "https://smartone.vps.com.vn/"
+icon = "vps"
+
+[[bookmarks]]
+id = "family"
+title = { vi = "Gia đình", en = "Family" }
+
+[[bookmarks.links]]
+id = "school"
+name = { vi = "Trường học", en = "School" }
+href = "https://qhome.cloud/"
+
+[dudinh]
+name = "Đu đỉnh"
+href = "https://www.youtube.com/"
+icon = "youtube"
+about = { vi = "Video mới nhất của kênh. Chỉ để tham khảo.", en = "Latest video of the channel. For reference only." }
+
+[[occasions]]
+id = "noel"
+name = { vi = "Giáng sinh", en = "Christmas" }
+solar = "12-25"
+from = "12-24"
+effect = "snow"
