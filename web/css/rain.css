@@ -136,6 +136,7 @@
   gap: 4px;
   height: 96px;
   margin-top: 4px;
+  padding: 0;
 }
 .rain__bars li {
   display: grid;
@@ -166,9 +167,15 @@
 [data-theme="dark"] .rain__bars i {
   background: linear-gradient(180deg, #a6d8ec, #4f9fc4);
 }
-/* phones: an hour label every third bar */
+/* phones: an hour label every third bar; wider screens: every second one
+   in English, whose "10:00" is wider than a column (R1-1 M3) */
 @media (max-width: 759px) {
   .rain__bars li:not(:nth-child(3n + 1)) .rain__bh {
+    visibility: hidden;
+  }
+}
+@media (min-width: 760px) {
+  .rain__bars:lang(en) li:nth-child(even) .rain__bh {
     visibility: hidden;
   }
 }

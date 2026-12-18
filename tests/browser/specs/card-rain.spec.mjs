@@ -135,6 +135,19 @@ test.describe("summary", () => {
         expect(Number(await b.getAttribute("data-p"))).toBe(Math.floor((pct + 2) / 5) * 5);
         await expect(b.locator(".rain__bh")).not.toBeEmpty();
       }
+      // the hour labels shown never run into each other (R1-1 M3)
+      const labels = await bars.locator(".rain__bh").evaluateAll((spans) =>
+        spans
+          .filter((s) => getComputedStyle(s).visibility === "visible")
+          .map((s) => {
+            const r = s.getBoundingClientRect();
+            return { text: s.textContent, left: r.left, right: r.right };
+          }),
+      );
+      expect(labels.length, "hour labels shown").toBeGreaterThanOrEqual(4);
+      for (let i = 1; i < labels.length; i++) {
+        expect(labels[i].left - labels[i - 1].right, `gap between ${labels[i - 1].text} and ${labels[i].text}`).toBeGreaterThanOrEqual(4);
+      }
       const heights = await bars.locator("i").evaluateAll((is) => is.map((i) => i.getBoundingClientRect().height));
       const pcts = await bars.locator(".rain__bp").allTextContents();
       const top = pcts.map(Number).indexOf(Math.max(...pcts.map(Number)));
