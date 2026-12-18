@@ -24,3 +24,5 @@ Bookmark logos (`web/icons/bookmarks/`, R1-16) are trademarks of the sites they 
 `web/art/mascot-ngo.svg` and `mascot-mui.svg` are drawn for qdash (docs/mockups/h1v2/art), Apache-2.0.
 
 To re-check a third-party file: download the upstream file named above from `https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/` and compare `sha256sum` (the two modified files differ by design).
+
+`icons/sprite.txt` lists the SVG icons that `cargo xtask assets` packs into one file, `icons/sprite.svg` (R2-01: one request for every tile; `xtask/src/sprite.rs`). The sprite holds the same drawings: prologs and comments dropped, root size and `role` / `aria-*` dropped, ids that something references prefixed with the file's stem, the others dropped. The files above stay as they are and are still served.

@@ -190,8 +190,10 @@ fn a_bookmark_logo_shows_on_a_door_tile_and_the_island_has_the_tooltip() {
         .find(|t| t.id == "perplexity")
         .expect("Perplexity tile");
     let icon = tile.icon.as_deref().expect("Perplexity logo");
+    // the logo itself in disk mode, its view in the sprite when embedded
+    let in_sprite = icon.starts_with("/assets/icons/sprite.") && icon.ends_with(".svg#perplexity");
     assert!(
-        icon.starts_with("/assets/icons/bookmarks/perplexity."),
+        in_sprite || icon == "/assets/icons/bookmarks/perplexity.svg",
         "{icon}"
     );
     let island = views::door::island(&inp, Lang::Vi);

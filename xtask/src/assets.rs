@@ -7,6 +7,8 @@
 //!   ([`strip_css`]): they were a third of the stylesheet's gzip bytes, and
 //!   the stylesheet blocks the first paint (R2-01). Disk mode in `qplat-web`
 //!   concatenates the same way and keeps them.
+//! - `icons/sprite.svg` is built from the icons that `icons/sprite.txt`
+//!   lists ([`crate::sprite`]): one request for every tile (R2-01).
 //! - Every other file keeps its folder and gets `<stem>.<hash>.<ext>`, the
 //!   hash being the first 16 hex digits of the SHA-256 of its final bytes.
 //! - References are rewritten leaf-first, so a changed font changes the
@@ -213,6 +215,15 @@ fn collect(web: &Path) -> Result<Collected, String> {
             Source {
                 bytes: css,
                 kind: Kind::Css,
+            },
+        );
+    }
+    if let Some(svg) = crate::sprite::build(web)? {
+        sources.insert(
+            crate::sprite::SPRITE.to_owned(),
+            Source {
+                bytes: svg,
+                kind: Kind::Other,
             },
         );
     }
