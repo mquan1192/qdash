@@ -10,7 +10,6 @@ site-description = { -brand }: our family's home page. Lunar calendar, weather, 
 
 skip-link = Skip to content
 
-soon = Coming soon
 
 about-button = About
     .aria-label = About { $name }

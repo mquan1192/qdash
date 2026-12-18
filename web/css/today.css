@@ -136,13 +136,19 @@
   margin-top: 12px;
   padding-right: 8px;
 }
-/* phone: two lines until the chevron opens the rest (script only) */
+/* phone: two lines until the chevron opens the rest (script only). Closed,
+   the rest keeps its styles and layout (no height, hidden), so opening only
+   paints it: a cheap tap (INP), where display: none would restyle and lay
+   out the whole block on the press. */
 @media (max-width: 759.98px) {
   [data-motion] .today__more {
     display: grid;
   }
   [data-motion] .today:not(.is-open) .today__full {
-    display: none;
+    height: 0;
+    margin-top: 0;
+    overflow: hidden;
+    visibility: hidden;
   }
 }
 

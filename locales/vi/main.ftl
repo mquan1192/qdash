@@ -14,7 +14,6 @@ site-description = { -brand }: trang chủ của cả nhà. Âm lịch, thời t
 
 skip-link = Tới nội dung chính
 
-soon = Sắp có
 
 # $name: an app or link name from config.
 about-button = Giới thiệu

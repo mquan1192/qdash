@@ -212,12 +212,15 @@ details.group__fold:not([open]) .group__chev::before,
   margin: 0 0 0 -4px;
   transform: rotate(-45deg);
 }
+/* closed: without script the <details> says so; with script groups.js marks
+   the section (data-closed), never an aria-expanded test inside :has(): any
+   aria-expanded change on the page would then restyle the whole body */
 .group:has(> details.group__fold:not([open])) > :not(.group__fold),
-.group:has(> .group__fold [aria-expanded="false"]) > :not(.group__fold) {
+.group[data-closed] > :not(.group__fold) {
   display: none;
 }
 .group:has(> details.group__fold:not([open])) .group__head,
-.group:has(> .group__fold [aria-expanded="false"]) .group__head {
+.group[data-closed] .group__head {
   margin-bottom: 0;
 }
 @media (hover: hover) and (pointer: fine) {

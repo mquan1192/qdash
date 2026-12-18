@@ -83,7 +83,7 @@ async fn text_in_both_languages() {
     assert_eq!(vi["usd"]["text"]["up"], "▲ 30 ₫");
     assert_eq!(vi["usd"]["text"]["basis"], "từ đầu ngày");
     assert_eq!(vi["gold"]["text"]["sell"], "135,5 tr ₫");
-    assert_eq!(vi["gold"]["text"]["strip"], "135,5 tr ₫");
+    assert_eq!(vi["gold"]["text"]["strip"], "135,5 tr");
     assert_eq!(vi["fuel"]["text"]["sell"], "21.030 ₫");
     assert_eq!(vi["fuel"]["text"]["down"], "▼ 690 ₫");
     assert_eq!(vi["fuel"]["text"]["basis"], "so với kỳ 11/12");

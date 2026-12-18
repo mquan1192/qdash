@@ -3,7 +3,6 @@
 # Owner: R1-10. Terms follow docs/brief/08-GLOSSARY.md; every key
 # also exists in locales/vi/calendar.ftl.
 
-soon-calendar = A month calendar with lunar dates, and the rain forecast, will appear here.
 cal-title = Month calendar
 cal-about = The lunar date sits under each solar date; "1/11" is the first day of lunar month 11. Holidays are underlined, days off are red. Day details come from QMystic.
 # $month: 1 to 12; $year: "2026" (text, no grouping).

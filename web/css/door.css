@@ -259,7 +259,7 @@
 .svc-legend {
   display: flex;
   align-items: center;
-  gap: 4px 9px;
+  gap: 4px 7px;
   width: fit-content;
   max-width: 100%;
   min-height: 24px;
@@ -275,7 +275,7 @@
 .svc-legend__i {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 .svc-legend .mark {
   width: 9px;
@@ -456,7 +456,7 @@
     height: 36px;
   }
   .svc-legend {
-    gap: 4px 7px;
+    gap: 4px 5px;
     font-size: 10.5px;
   }
 }

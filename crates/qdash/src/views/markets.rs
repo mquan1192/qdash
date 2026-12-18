@@ -31,8 +31,6 @@ pub const EVERY_S: u32 = 300;
 /// The "Thị trường" group.
 pub struct Markets {
     pub group: Group,
-    /// The R1 placeholder text; `None` since R1-12.
-    pub soon: Option<String>,
     /// B8, B8a: the prices card; `None` when `markets` is not configured.
     pub prices: Option<Prices>,
     /// B4: the ticker frame (config `[[embeds]]` with id `ticker`).
@@ -131,7 +129,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Markets {
     let cx = Cx::of(inp, lang);
     Markets {
         group: Group::new("markets", inp.i18n.t(l, "nav-markets")),
-        soon: None,
         prices: inp.sources.markets.is_some().then(|| Prices {
             title: inp.i18n.t(l, "prices-title"),
             about: About::new(
@@ -385,7 +382,8 @@ pub fn age_key(class: AgeClass) -> &'static str {
 // per row envelope. Keys: `sell` (the card's value), `strip` (the strip's
 // value), `sr` (name and value for a screen reader), `buy`, one of `up`,
 // `down`, `flat` (the others ""), `basis` (what the change is against).
-// `sell` and `strip` are the same today; the strip may shorten later.
+// The strip drops the currency unit (all three rows are in đồng; the card,
+// the link title and `sr` keep it) so its one line fits a 360 px phone.
 
 /// An amount in đồng: vi `26.290 ₫`, en `26,290 VND`.
 fn money(cx: &Cx<'_>, v: u64) -> String {
@@ -398,6 +396,22 @@ fn millions(cx: &Cx<'_>, v: u64) -> String {
     let n = qfmt::number(locale(cx.lang), v as f64 / 1_000_000.0);
     cx.i18n
         .t_args(tag(cx.lang), "amount-million", &args(&[("n", Arg(&n))]))
+}
+
+/// An amount in đồng without its unit, for the strip: vi `26.290`, en `26,290`.
+fn plain(cx: &Cx<'_>, v: u64) -> String {
+    qfmt::number(locale(cx.lang), v as f64)
+}
+
+/// Millions of đồng without the currency, for the strip: vi `135,5 tr`,
+/// en `135.5M`.
+fn millions_short(cx: &Cx<'_>, v: u64) -> String {
+    let n = qfmt::number(locale(cx.lang), v as f64 / 1_000_000.0);
+    cx.i18n.t_args(
+        tag(cx.lang),
+        "amount-million-short",
+        &args(&[("n", Arg(&n))]),
+    )
 }
 
 /// Name, short label and note of a row, each from a literal key (the
@@ -494,7 +508,7 @@ fn buy(cx: &Cx<'_>, amount: String) -> String {
 
 pub fn usd_text(cx: &Cx<'_>, value: &Usd) -> Text {
     let sell = money(cx, value.sell);
-    let mut t = common(cx, "usd", sell.clone(), sell);
+    let mut t = common(cx, "usd", sell, plain(cx, value.sell));
     t.insert("buy", buy(cx, money(cx, value.buy)));
     let amount = money(cx, value.change.unwrap_or(0).unsigned_abs());
     change(
@@ -509,7 +523,7 @@ pub fn usd_text(cx: &Cx<'_>, value: &Usd) -> Text {
 
 pub fn gold_text(cx: &Cx<'_>, value: &Gold) -> Text {
     let sell = millions(cx, value.sell);
-    let mut t = common(cx, "gold", sell.clone(), sell);
+    let mut t = common(cx, "gold", sell, millions_short(cx, value.sell));
     t.insert("buy", buy(cx, millions(cx, value.buy)));
     let amount = millions(cx, value.change.unwrap_or(0).unsigned_abs());
     change(
@@ -524,7 +538,7 @@ pub fn gold_text(cx: &Cx<'_>, value: &Gold) -> Text {
 
 pub fn fuel_text(cx: &Cx<'_>, value: &Fuel) -> Text {
     let price = money(cx, value.price);
-    let mut t = common(cx, "fuel", price.clone(), price);
+    let mut t = common(cx, "fuel", price, plain(cx, value.price));
     t.insert("buy", String::new());
     let amount = money(cx, value.change.unwrap_or(0).unsigned_abs());
     change(
@@ -623,7 +637,7 @@ mod tests {
     fn money_format_in_both_languages() {
         let vi = with(Lang::Vi, |cx| usd_text(cx, &usd(Some(30))));
         assert_eq!(vi["sell"], "26.290 ₫");
-        assert_eq!(vi["strip"], "26.290 ₫");
+        assert_eq!(vi["strip"], "26.290");
         assert_eq!(vi["buy"], "Mua 25.880 ₫");
         assert_eq!(vi["up"], "▲ 30 ₫");
         assert_eq!(vi["down"], "");
@@ -631,6 +645,7 @@ mod tests {
         assert_eq!(vi["sr"], "USD bán: 26.290 ₫");
         let en = with(Lang::En, |cx| usd_text(cx, &usd(Some(-30))));
         assert_eq!(en["sell"], "26,290 VND");
+        assert_eq!(en["strip"], "26,290");
         assert_eq!(en["down"], "▼ 30 VND");
         assert_eq!(en["up"], "");
         let flat = with(Lang::Vi, |cx| usd_text(cx, &usd(Some(0))));
@@ -652,11 +667,12 @@ mod tests {
         };
         let vi = with(Lang::Vi, |cx| gold_text(cx, &gold));
         assert_eq!(vi["sell"], "135,5 tr ₫");
-        assert_eq!(vi["strip"], "135,5 tr ₫");
+        assert_eq!(vi["strip"], "135,5 tr");
         assert_eq!(vi["buy"], "Mua 131,5 tr ₫");
         assert_eq!(vi["up"], "▲ 0,5 tr ₫");
         let en = with(Lang::En, |cx| gold_text(cx, &gold));
         assert_eq!(en["sell"], "135.5M VND");
+        assert_eq!(en["strip"], "135.5M");
         let fuel = Fuel {
             price: 21_030,
             change: Some(-690),
@@ -666,6 +682,7 @@ mod tests {
         };
         let vi = with(Lang::Vi, |cx| fuel_text(cx, &fuel));
         assert_eq!(vi["sell"], "21.030 ₫");
+        assert_eq!(vi["strip"], "21.030");
         assert_eq!(vi["down"], "▼ 690 ₫");
         assert_eq!(vi["basis"], "so với kỳ 11/12");
         assert_eq!(vi["buy"], "");

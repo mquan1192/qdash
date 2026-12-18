@@ -8,9 +8,6 @@
     writes other months into the same cells (text only) and moves focus with
     the arrow keys. Without script the current month and the details work;
     the navigation stays hidden. View: views/calendar.rs. -#}
-{%- if let Some(soon) = calendar.soon %}
-{% include "components/soon.html" %}
-{%- endif %}
 {%- if let Some(cal) = calendar.card %}
 <article class="card cal" data-qd="calendar" aria-labelledby="cal-h" data-month="{{ cal.month }}" data-today="{{ cal.today }}" data-midnight-s="{{ cal.midnight_s }}">
 <div class="cal__head">

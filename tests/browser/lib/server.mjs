@@ -4,13 +4,15 @@
 // QDASH_BIN      the binary (default: target/test-hooks/debug/qdash, built
 //                by run.sh with --features test-hooks)
 // QDASH_VITALS   "1": the binary is the release build (no test hooks); only
-//                /healthz is awaited, the apps all read down (closed port)
+//                /healthz is awaited, the apps all read down and every
+//                source fails (closed port; see configFor)
 // QDASH_BASE_URL set here for the specs; when it is already set, nothing is
 //                started and the specs use that server as it is.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -49,6 +51,26 @@ async function waitFor(what, fn, limitMs) {
 
 let stop = null;
 
+/**
+ * The config to serve. Functional runs: tests/fixtures/qdash.toml (the test
+ * hooks keep every source and app check local). Timings: the release build
+ * has no hooks, so a copy with every `url` (sources and checks) on a closed
+ * loopback port and an empty data directory: nothing leaves the machine, and
+ * every run sees the same page (every source failing, every app down).
+ */
+function configFor(vitals) {
+  const fixture = "tests/fixtures/qdash.toml";
+  if (!vitals) return fixture;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qdash-vitals-"));
+  const text = fs
+    .readFileSync(path.join(ROOT, fixture), "utf8")
+    .replace(/^data_dir = .*$/m, `data_dir = ${JSON.stringify(path.join(dir, "data"))}`)
+    .replace(/\burl = "https:\/\/[^"]*"/g, 'url = "https://127.0.0.1:9/"');
+  const file = path.join(dir, "qdash.toml");
+  fs.writeFileSync(file, text);
+  return file;
+}
+
 export default async function globalSetup() {
   if (process.env.QDASH_BASE_URL) return;
   const bin = path.resolve(ROOT, process.env.QDASH_BIN || "target/test-hooks/debug/qdash");
@@ -62,7 +84,7 @@ export default async function globalSetup() {
   const logPath = path.join(ROOT, "target/browser/qdash.log");
   fs.mkdirSync(path.dirname(logPath), { recursive: true });
   const log = fs.openSync(logPath, "w");
-  const child = spawn(bin, ["serve", "--config", "tests/fixtures/qdash.toml"], {
+  const child = spawn(bin, ["serve", "--config", configFor(process.env.QDASH_VITALS === "1")], {
     cwd: ROOT,
     env: {
       PATH: process.env.PATH,

@@ -3,14 +3,13 @@
 # Owner: R1-12. Terms follow docs/brief/08-GLOSSARY.md; every key
 # also exists in locales/en/markets.ftl.
 
-soon-markets = Giá vàng, USD, xăng và video Đu đỉnh mới nhất sẽ hiện ở đây.
 
 ## Prices card and the first-screen strip (B8, B8a)
 
 prices-title = Giá trong nước
 strip-title = Xem chi tiết giá trong nước
 prices-about = USD bán: tỷ giá tiền mặt Vietcombank. Vàng miếng SJC: giá PNJ niêm yết. Xăng E10 RON 95-V: giá Petrolimex vùng 1. Mỗi dòng có nguồn và giờ cập nhật riêng; USD và vàng so với đầu ngày, xăng so với kỳ điều chỉnh trước.
-prices-about-limits = USD và vàng bị đánh dấu “Cũ” sau 6 giờ, xăng sau 8 ngày. Quá 3 ngày (xăng 30 ngày) dòng đó hiện “—” kèm link nguồn.
+prices-about-limits = USD và vàng hiện nhãn “Cũ” sau 6 giờ, xăng sau 8 ngày. Quá 3 ngày (xăng 30 ngày) dòng đó hiện “—” kèm liên kết nguồn.
 
 price-usd = USD bán
 price-usd-short = USD
@@ -30,7 +29,7 @@ price-up = ▲ { $amount }
 price-down = ▼ { $amount }
 price-flat = Không đổi
 price-since-open = từ đầu ngày
-# $date: day and month of the last price change ("11/12").
+# $label: day and month of the last price change ("11/12").
 price-since-change = so với kỳ { $label }
 price-since-last = so với kỳ trước
 # $name: the row's name; $amount: its value.
@@ -39,6 +38,7 @@ price-none = { $name }: chưa có giá
 
 # $n: millions of đồng, already formatted ("135,5"); "tr" = triệu.
 amount-million = { $n } tr ₫
+amount-million-short = { $n } tr
 
 ## Đu đỉnh (B7)
 

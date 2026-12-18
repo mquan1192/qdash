@@ -1,9 +1,10 @@
 // Group headers (A15). The server prints each group's header as a
 // <details> disclosure, which works without script. Here it becomes a
 // heading with a button (aria-expanded) of the same look; the section's
-// cards hide while it is collapsed (cards.css). "qdash:groups" lists the
-// collapsed group ids: written only after the user collapses a group (an
-// open group leaves no trace), read again on the next visit.
+// cards hide while it is collapsed (data-closed on the section, cards.css).
+// "qdash:groups" lists the collapsed group ids: written only after the user
+// collapses a group (an open group leaves no trace), read again on the next
+// visit.
 
 import { get, set } from "../core/store.js";
 
@@ -54,12 +55,17 @@ export function init({ nodes }) {
   for (const fold of nodes) {
     const id = fold.dataset.group;
     if (!id || fold.tagName !== "DETAILS") continue;
-    const button = upgrade(fold, fold.open && !stored.has(id));
+    const section = fold.parentElement;
+    const open = fold.open && !stored.has(id);
+    const button = upgrade(fold, open);
     if (!button) continue;
+    // cards.css hides the section's cards on data-closed
+    section?.toggleAttribute("data-closed", !open);
     button.addEventListener("click", () => {
-      const open = button.getAttribute("aria-expanded") !== "true";
-      button.setAttribute("aria-expanded", String(open));
-      remember(id, open);
+      const next = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(next));
+      section?.toggleAttribute("data-closed", !next);
+      remember(id, next);
     });
   }
 }

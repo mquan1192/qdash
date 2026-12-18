@@ -35,12 +35,26 @@ export function onReach(fn) {
   return () => reachWatchers.delete(fn);
 }
 
-async function run(job) {
+// A press that asks for a read this soon after one started is answered by
+// that read (the press that wakes the page from idle mode also starts one).
+const JUST_READ_MS = 1000;
+
+/**
+ * Reads `job` now. One read at a time per endpoint: a call during a read is
+ * answered by it, unless `again` (the browser is back online, so the read
+ * under way may be one that cannot succeed): then one more read follows it.
+ */
+async function run(job, again = false) {
+  if (job.busy) {
+    if (again) job.again = true;
+    return;
+  }
   clearTimeout(job.timer);
   job.timer = 0;
-  // one read at a time per endpoint (a wake and "Thử lại" may coincide)
-  if (document.hidden || isIdle() || job.busy) return;
+  if (document.hidden || isIdle()) return;
   job.busy = true;
+  job.again = false;
+  job.startedAt = performance.now();
   let res = null;
   try {
     res = await fetch(job.url, { headers: { accept: "application/json" }, cache: "no-store" });
@@ -58,7 +72,8 @@ async function run(job) {
   } catch {
     job.onError?.();
   }
-  schedule(job);
+  if (job.again) run(job);
+  else schedule(job);
 }
 
 function schedule(job) {
@@ -80,7 +95,7 @@ export function secondsSince(url) {
  * server, so its age counts from now, not from the first poll.
  */
 export function poll(url, everySeconds, onData, onError, now = false, rendered = false) {
-  const job = { url, everyMs: everySeconds * 1000, onData, onError, timer: 0, receivedAt: 0, busy: false };
+  const job = { url, everyMs: everySeconds * 1000, onData, onError, timer: 0, receivedAt: 0, busy: false, again: false, startedAt: -Infinity };
   if (rendered) job.receivedAt = performance.now() || Number.MIN_VALUE;
   jobs.set(url, job);
   if (now) run(job);
@@ -95,13 +110,16 @@ export function poll(url, everySeconds, onData, onError, now = false, rendered =
 export function readNow(url) {
   const job = jobs.get(url);
   if (!job) return false;
-  run(job);
+  if (performance.now() - job.startedAt >= JUST_READ_MS) run(job);
   return true;
 }
 
-/** Re-reads every endpoint now ("Làm mới dữ liệu", reconnect). */
-export function readAll() {
-  for (const job of jobs.values()) run(job);
+/**
+ * Re-reads every endpoint now ("Làm mới dữ liệu", reconnect). `again`: the
+ * browser just came back online; a read under way is followed by a new one.
+ */
+export function readAll(again = false) {
+  for (const job of jobs.values()) run(job, again);
   return jobs.size;
 }
 

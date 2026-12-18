@@ -29,7 +29,7 @@
 <p class="tb__dash" aria-hidden="true">—°</p>
 {% include "components/today-foot.html" %}
 </div>
-<button class="today__more press" type="button" aria-expanded="false" aria-controls="today-full" aria-label="{{ today.more }}" data-qd-more><svg class="ico" aria-hidden="true"><use href="#tg-chev"/></svg></button>
+<button class="today__more" type="button" aria-expanded="false" aria-controls="today-full" aria-label="{{ today.more }}" data-qd-more><svg class="ico" aria-hidden="true"><use href="#tg-chev"/></svg></button>
 </div>
 <p class="today__line"><span>{{ today.date_short }}</span><span class="dot" aria-hidden="true">·</span><span>{{ today.lunar_short }}</span>
 {%- let b = today.almanac %}

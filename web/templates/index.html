@@ -1,9 +1,9 @@
 {#- The home page, direction H1 v2 (04-DESIGN-DIRECTIONS § Owner choice at D0).
     First screen: the sky, the Today card, the price strip and the front door.
     Below: one group per card slice (R1-PLAN § 1), each a section with its
-    header (components/group-head.html) and its card components. A card that
-    is not built yet holds a sized, clearly marked placeholder
-    (components/soon.html), never a half feature. -#}
+    header (components/group-head.html) and its card components. A group
+    whose source is not configured (news, bookmarks) is left out whole,
+    never printed as a bare heading. -#}
 {% extends "base.html" %}
 {% block main %}
 <main id="main" tabindex="-1">
@@ -33,11 +33,13 @@
 {%- include "components/calendar.html" %}
 {%- include "components/rain.html" %}
 </section>
+{%- if !news.lists.is_empty() %}
 {%- let group = news.group %}
 <section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
 {% include "components/group-head.html" %}
 {%- include "components/news.html" %}
 </section>
+{%- endif %}
 {%- if !bookmarks.links.is_empty() %}
 {%- let group = bookmarks.group %}
 <section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">

@@ -34,8 +34,8 @@
   flex: 0 1 auto;
 }
 .pstrip__i + .pstrip__i {
-  padding-left: 9px;
-  margin-left: 5px;
+  padding-left: 7px;
+  margin-left: 4px;
   border-left: 1px solid var(--line);
 }
 .pstrip__k {
@@ -66,7 +66,7 @@
 .pstrip__skel {
   align-self: center;
   width: 100%;
-  min-width: 52px;
+  min-width: 44px;
   height: 10px;
   border-radius: 5px;
   background: var(--skel);

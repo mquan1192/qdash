@@ -378,6 +378,13 @@ test.describe("status", () => {
       const tops = await items.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
       expect(new Set(tops).size, "one line").toBe(1);
       expect(await legend.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "nothing clipped").toBe(true);
+      // it fits by a margin, not by luck (other fonts render a little wider)
+      const spare = await legend.evaluate((el) => {
+        const box = el.parentElement;
+        const cs = getComputedStyle(box);
+        return box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - el.scrollWidth;
+      });
+      expect(spare, "room to spare beside the legend").toBeGreaterThanOrEqual(12);
       const lb = await legend.boundingBox();
       expect(lb.height).toBeGreaterThanOrEqual(24);
       expect(lb.height).toBeLessThanOrEqual(30);

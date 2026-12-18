@@ -34,7 +34,11 @@ fn repo() -> PathBuf {
 }
 
 fn app_with(at: &str, seed: Option<&str>) -> Router {
-    let config: Config = qdash_config::load_str(EXAMPLE, "config/example/qdash.toml")
+    app_from(EXAMPLE, at, seed)
+}
+
+fn app_from(toml: &str, at: &str, seed: Option<&str>) -> Router {
+    let config: Config = qdash_config::load_str(toml, "config/example/qdash.toml")
         .expect("example config loads")
         .config;
     let config = Arc::new(config);
@@ -260,4 +264,24 @@ async fn states_at_render() {
 async fn island_names_the_endpoint() {
     let page = html(&app(NOW), "/en/").await;
     assert!(page.contains("\"news\":{\"every_s\":300,\"less\":\"Show less\",\"more\":\"Show more\",\"url\":\"/api/news?lang=en\"}"));
+}
+
+/// Without a `news` source the page has no news group (not a bare heading)
+/// and the header has no "Tin" link to it.
+#[tokio::test]
+async fn no_news_source_no_group() {
+    let start = EXAMPLE.find("[sources.news]").expect("news source");
+    let end = start + EXAMPLE[start..].find("\n\n").expect("block end");
+    let toml = format!("{}{}", &EXAMPLE[..start], &EXAMPLE[end..]);
+    for path in ["/", "/en/"] {
+        let page = html(&app_from(&toml, NOW, Some("fresh")), path).await;
+        assert!(!page.contains("id=\"news\""), "{path}: no news group");
+        assert!(!page.contains("#news\""), "{path}: no link to it");
+        let with = html(&app(NOW), path).await;
+        assert!(
+            with.contains("id=\"news\""),
+            "{path}: the group with the source"
+        );
+        assert!(with.contains("#news\""), "{path}: the link with the source");
+    }
 }

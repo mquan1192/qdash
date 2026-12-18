@@ -27,8 +27,6 @@ use super::{Inputs, Moment, Num, Text, args, locale, tag};
 /// The "Lịch" group.
 pub struct Calendar {
     pub group: Group,
-    /// The R1 placeholder text; `None` since R1-10.
-    pub soon: Option<String>,
     /// The month card; `None` only outside the grid's years.
     pub card: Option<Card>,
 }
@@ -252,7 +250,6 @@ fn weekday_long(i18n: &I18n, lang: Lang, sunday_zero: usize) -> String {
 pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Calendar {
     Calendar {
         group: Group::new("calendar", inp.i18n.t(tag(lang), "nav-calendar")),
-        soon: None,
         card: card(inp, lang, moment),
     }
 }

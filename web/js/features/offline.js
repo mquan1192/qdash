@@ -23,7 +23,7 @@ export function init({ nodes }) {
   });
   const onLine = () => {
     show();
-    if (navigator.onLine) readAll();
+    if (navigator.onLine) readAll(true);
   };
   window.addEventListener("online", onLine);
   window.addEventListener("offline", show);

@@ -80,8 +80,6 @@ pub const LISTS: [(&str, &str); 2] = [("domestic", "news.domestic"), ("world", "
 /// The "Tin tức" group.
 pub struct News {
     pub group: Group,
-    /// The R1 placeholder text; `None` since R1-13.
-    pub soon: Option<String>,
     /// Domestic then world; empty without a `news` source.
     pub lists: Vec<NewsList>,
 }
@@ -134,7 +132,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> News {
     };
     News {
         group: Group::new("news", inp.i18n.t(l, "nav-news")),
-        soon: None,
         lists,
     }
 }

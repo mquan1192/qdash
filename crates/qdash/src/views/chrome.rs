@@ -74,14 +74,21 @@ fn nav(inp: &Inputs<'_>, lang: Lang) -> Vec<NavItem> {
             || "#apps".to_owned(),
             |b| format!("#door-{}", b.id.get_ref()),
         );
+    // without a `news` source the page has no news group (index.html)
+    let news = inp
+        .sources
+        .news
+        .is_some()
+        .then(|| ("#news".to_owned(), i18n.t(l, "nav-news-short"), "news"));
     [
-        ("#top".to_owned(), i18n.t(l, "nav-overview"), "home"),
-        ("#apps".to_owned(), i18n.t(l, "nav-apps"), "grid"),
-        (ai, i18n.t(l, "nav-ai"), "ai"),
-        ("#markets".to_owned(), i18n.t(l, "nav-markets"), "chart"),
-        ("#news".to_owned(), i18n.t(l, "nav-news-short"), "news"),
+        Some(("#top".to_owned(), i18n.t(l, "nav-overview"), "home")),
+        Some(("#apps".to_owned(), i18n.t(l, "nav-apps"), "grid")),
+        Some((ai, i18n.t(l, "nav-ai"), "ai")),
+        Some(("#markets".to_owned(), i18n.t(l, "nav-markets"), "chart")),
+        news,
     ]
     .into_iter()
+    .flatten()
     .map(|(hash, label, glyph)| NavItem {
         href: format!("{home}{hash}"),
         label,

@@ -126,8 +126,8 @@ async function contrast(page) {
 }
 
 test.describe("first screen", () => {
-  test("the strip is one line, inside the first screen, under the Today card", async ({ page }, testInfo) => {
-    const outside = await openCase(page, "fresh");
+  for (const lang of ["vi", "en"]) test(`the strip is one line, inside the first screen, under the Today card ${lang}`, async ({ page }, testInfo) => {
+    const outside = await openCase(page, "fresh", lang === "vi" ? "/" : "/en/");
     await settle(page);
     const s = strip(page);
     const b = await s.boundingBox();
@@ -136,6 +136,16 @@ test.describe("first screen", () => {
     const tops = await s.locator(".pstrip__i").evaluateAll((items) => items.map((i) => Math.round(i.getBoundingClientRect().top)));
     expect(new Set(tops).size, "items on one line").toBe(1);
     expect(await s.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "nothing clipped").toBe(true);
+    // every item at its full width (none shrinks into the next), with room to spare
+    const fit = await s.evaluate((el) => {
+      const items = Array.from(el.querySelectorAll(".pstrip__i"));
+      const clipped = items.filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.dataset.k);
+      const last = el.querySelector(".pstrip__go").getBoundingClientRect().left;
+      const end = Math.max(...items.map((i) => i.getBoundingClientRect().right));
+      return { clipped, spare: last - end };
+    });
+    expect(fit.clipped, "items cut off").toEqual([]);
+    expect(fit.spare, "spare room before the arrow").toBeGreaterThanOrEqual(8);
     expect(b.y + b.height, "inside the first screen").toBeLessThanOrEqual(testInfo.project.use.viewport.height);
     const today = await page.locator(".today-wrap").boundingBox();
     if (testInfo.project.name === "390") {
@@ -151,12 +161,14 @@ test.describe("first screen", () => {
       expect(door.x).toBeGreaterThan(b.x + b.width);
     }
     // B8: USD sell, SJC bar, E10 RON 95-V, money format of the answer
-    const api = await page.evaluate(async () => (await fetch("/api/markets?lang=vi")).json());
+    const api = await page.evaluate(async (lang) => (await fetch(`/api/markets?lang=${lang}`)).json(), lang);
     for (const k of ROWS) await expect(stripItem(page, k).locator('[data-qd-text="strip"]')).toHaveText(api[k].text.strip);
-    expect(api.usd.text.strip).toBe("26.290 ₫");
+    // the strip drops the unit (the card, the title and the screen-reader words keep it)
+    expect(api.usd.text.strip).toBe(lang === "vi" ? "26.290" : "26,290");
+    expect(api.usd.text.sr).toContain(lang === "vi" ? "26.290 ₫" : "26,290 VND");
     // the strip leads to the prices card
     await expect(s).toHaveAttribute("href", "#markets");
-    await shot(page, `markets-first-screen-${testInfo.project.name}-vi`);
+    await shot(page, `markets-first-screen-${testInfo.project.name}-${lang}`);
     expect(outside, "requests outside the test server").toEqual([]);
   });
 });
@@ -300,7 +312,7 @@ test.describe("live", () => {
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("prices"));
     const real = await page.evaluate(async () => (await fetch("/api/markets?lang=vi")).json());
     const next = structuredClone(real);
-    next.usd.text = { ...next.usd.text, sell: "26.320 ₫", strip: "26.320 ₫", up: "▲ 60 ₫" };
+    next.usd.text = { ...next.usd.text, sell: "26.320 ₫", strip: "26.320", up: "▲ 60 ₫" };
     next.dudinh.text = { ...next.dudinh.text, vid: "qdTestVid02", title: "Video mới hơn", age_class: "h24" };
     await page.route("**/api/markets*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(next) }));
     // the next read comes after 300 s; a pointer move keeps idle mode (5 min) away
@@ -309,7 +321,7 @@ test.describe("live", () => {
     await page.mouse.move(20, 20);
     await page.clock.runFor(110_000);
     await expect(row(page, "usd").locator('[data-qd-text="sell"]')).toHaveText("26.320 ₫");
-    await expect(stripItem(page, "usd").locator('[data-qd-text="strip"]')).toHaveText("26.320 ₫");
+    await expect(stripItem(page, "usd").locator('[data-qd-text="strip"]')).toHaveText("26.320");
     await expect(ddCard(page).locator('[data-qd-text="title"]')).toHaveText("Video mới hơn");
     await expect(ddCard(page)).toHaveAttribute("data-age", "h24");
     await expect(ddCard(page).locator(".ddc__video")).toHaveAttribute("href", "https://www.youtube.com/watch?v=qdTestVid02");

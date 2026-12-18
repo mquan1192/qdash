@@ -4,7 +4,8 @@
 //!
 //! - `QDASH_TEST_CHECKS="astrology=http://127.0.0.1:9101/fast;plans=never"`:
 //!   replace an app's check URL (plain `http://` to a loopback address is
-//!   then allowed) or never check it (it stays `unknown`).
+//!   then allowed) or never check it (it stays `unknown`); `*=never` checks
+//!   no app.
 //! - `QDASH_TEST_NOW=2026-12-17T10:12:00Z`: the clock starts there and runs.
 //! - `QDASH_TEST_SOURCES="data=tests/fixtures/seed/fresh;weather=http://127.0.0.1:9101/weather/ok.js;news=never"`:
 //!   `data=<dir>` replaces the config's `data_dir` (a seeded one: its

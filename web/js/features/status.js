@@ -109,6 +109,7 @@ function legend(door) {
   const open = () => pop.matches(":popover-open");
   const show = () => {
     if (open()) return;
+    pinned = false;
     try {
       pop.showPopover({ source: button });
     } catch {
@@ -121,7 +122,9 @@ function legend(door) {
   button.addEventListener("click", () => {
     pinned = true;
   });
-  pop.addEventListener("toggle", (e) => {
+  // "beforetoggle" runs at once; "toggle" is queued and coalesced, so a close
+  // followed quickly by a reopen could leave `pinned` set (a Tab then kept it)
+  pop.addEventListener("beforetoggle", (e) => {
     if (e.newState === "closed") pinned = false;
   });
   button.addEventListener("pointerenter", (e) => {

@@ -351,8 +351,13 @@ impl AppState {
         let interval =
             std::time::Duration::from_secs(u64::from(*config.health.interval_s.get_ref()));
         if check {
-            self.health
-                .apply(&self.hub, targets, interval, &self.hooks.never);
+            // test hooks: `*=never` checks no app at all
+            let never = if self.hooks.never.iter().any(|id| id == "*") {
+                targets.iter().map(|t| t.id.clone()).collect()
+            } else {
+                self.hooks.never.clone()
+            };
+            self.health.apply(&self.hub, targets, interval, &never);
         } else {
             // Every app is listed (unknown) but nothing is checked: tests.
             let all: Vec<String> = targets.iter().map(|t| t.id.clone()).collect();

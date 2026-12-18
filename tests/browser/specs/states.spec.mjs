@@ -3,13 +3,17 @@
 // up, slow, down and unknown from the server (mock upstream, test hooks), a
 // live change through /api/status, offline before any answer, and an answer
 // that grew older than the stale limit. Screenshots go to shots/ for the
-// report. Data cards (pending, stale, expired, empty) are R1 placeholders in
-// R0, so nothing here covers them yet.
+// report. The data cards have their states in their own specs (card-*.spec,
+// kit.spec: R1-PLAN § 5, screenshots states-<card>-<state>-<width>-<lang>);
+// R1-18 adds what none of them take: the ticker frame's four states, and the
+// cross-card case where every source fails.
 
 import { expect, test } from "@playwright/test";
 
 import { NOW, PAGES, STATES, THEMES } from "../lib/fixture.mjs";
 import { guard, island, label, open, settle, shot } from "../lib/page.mjs";
+import { startQdash } from "../lib/seed.mjs";
+import { box, boxDiff, guardOrigin } from "../lib/states.mjs";
 
 const ORDER = ["down", "slow", "unknown", "up"];
 const worst = (states) => ORDER.find((s) => s !== "up" && states.includes(s)) || "up";
@@ -129,5 +133,121 @@ for (const p of PAGES) {
     await page.clock.runFor(150_000);
     const unknown = Object.fromEntries(Object.keys(STATES).map((id) => [id, "unknown"]));
     await expectStates(page, unknown, "no answer for longer than the stale limit since the page loaded");
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The ticker frame (B4), R1-PLAN § 5 rows "Ticker frame": loading = a sized
+// placeholder, fresh = the frame is in, error = message, "Mở TradingView" and
+// "Thử lại" after the frame's timeout, offline = the placeholder with its link.
+// The box keeps its size in every state (± 1 px). The words are the page's.
+
+const TICKER = "https://feeds.qhome.cloud/tradingview-ticker-lite.html";
+
+for (const [name, lang, theme] of [
+  ["loading", "vi", "light"],
+  ["ready", "vi", "light"],
+  ["error", "vi", "light"],
+  ["error", "vi", "dark"],
+  ["error", "en", "light"],
+  ["offline", "vi", "light"],
+]) {
+  test(`ticker frame ${name} ${lang} ${theme}`, async ({ page, context }, testInfo) => {
+    test.setTimeout(60_000);
+    const q = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml" });
+    try {
+      await guardOrigin(page, new URL(q.base).origin);
+      // after the guard: the frame's own URL is answered here, or held for ever
+      if (name === "ready") {
+        await page.route(TICKER, (route) =>
+          route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>ticker</title><p>ticker</p>" }),
+        );
+      } else {
+        await page.route(TICKER, () => {});
+      }
+      await page.addInitScript((theme) => localStorage.setItem("qdash:theme", theme), theme);
+      await page.clock.install({ time: new Date(NOW) });
+      await page.goto(new URL(lang === "vi" ? "/" : "/en/", q.base).href, { waitUntil: "load" });
+      await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("status"), null, { polling: 100 });
+      const embed = page.locator('.ticker [data-qd="embed"]');
+      await embed.scrollIntoViewIfNeeded();
+      const ref = await box(embed);
+      // the frame is added when the placeholder nears the viewport; its timer starts then
+      if (name !== "loading") await expect(embed.locator("iframe")).toHaveCount(1);
+      const wait = (state) => expect(embed, `ticker frame is ${state}`).toHaveAttribute("data-state", state);
+      if (name === "loading") {
+        await wait("pending");
+        await expect(embed.locator('[data-m="pending"]')).toBeVisible();
+        await expect(embed.getByRole("link")).toBeVisible();
+      } else if (name === "ready") {
+        await page.clock.runFor(1000);
+        await wait("ready");
+        await expect(embed.locator("iframe")).toHaveAttribute("src", TICKER);
+      } else if (name === "error") {
+        await wait("pending");
+        await page.clock.runFor(13_000);
+        await wait("error");
+        await expect(embed.locator('[data-m="error"]')).toBeVisible();
+        await expect(embed.getByRole("link")).toBeVisible();
+        await expect(embed.getByRole("button")).toBeVisible();
+      } else {
+        // the frame fails, then the network goes: "Thử lại" leaves the placeholder
+        await wait("pending");
+        await page.clock.runFor(13_000);
+        await wait("error");
+        await context.setOffline(true);
+        await embed.getByRole("button").click();
+        await wait("pending");
+        await expect(embed.getByRole("link"), "the link stays while offline").toBeVisible();
+        await expect(embed.locator("iframe")).toHaveCount(0);
+      }
+      expect(boxDiff(await box(embed), ref), "the frame box keeps its size in every state").toBe("");
+      await shot(page, `states-ticker-${name}-${testInfo.project.name}-${lang}${theme === "dark" ? "-dark" : ""}`, { locator: page.locator(".ticker") });
+    } finally {
+      await q.stop();
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Cross-card case (R1-PLAN § 5, last line): with every source failing and no
+// value anywhere, the page still renders, throws no console error, starts every
+// feature, and the front door is complete. (The 20 ms render limit is measured on
+// the release build in vitals.spec.)
+
+for (const p of PAGES) {
+  test(`every source failing: the page and the front door are whole ${p.path}`, async ({ page }, testInfo) => {
+    const q = await startQdash({ seed: null, configFile: "config/example/qdash.toml", sources: "*=never" });
+    try {
+      const errors = [];
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      });
+      page.on("pageerror", (e) => errors.push(`uncaught: ${e.message}`));
+      await guardOrigin(page, new URL(q.base).origin);
+      await page.clock.setFixedTime(new Date(NOW));
+      const response = await page.goto(new URL(p.path, q.base).href, { waitUntil: "load" });
+      expect(response.status()).toBe(200);
+      await settle(page);
+      await page.waitForTimeout(1500); // the first /api reads come back empty
+      expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), "features that failed to start").toBe("");
+      // The front door: nine apps, five AI links, Đu đỉnh, the five jump links, the clock.
+      expect(await page.locator("li.tile--app a.tile__link").count()).toBe(9);
+      expect(await page.locator(".tile--ai a.tile__link").count()).toBe(5);
+      expect(await page.locator(".tile--dd a.tile__link").count()).toBe(1);
+      expect(await page.locator(".jump a").count()).toBe(5);
+      await expect(page.locator('[data-qd="clock"] time')).toBeVisible();
+      // No card claims a value it does not have.
+      const states = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-qd-src]")].map((e) => `${e.dataset.qdSrc}=${e.dataset.state}`),
+      );
+      const wrong = states.filter((s) => /=(fresh|stale)$/.test(s));
+      expect(wrong, `cards that show values with no data: ${states.join(" ")}`).toEqual([]);
+      expect(errors, "console errors").toEqual([]);
+      const tag = `${testInfo.project.name}-${p.lang}`;
+      await shot(page, `states-all-failing-${tag}`, { fullPage: true });
+    } finally {
+      await q.stop();
+    }
   });
 }

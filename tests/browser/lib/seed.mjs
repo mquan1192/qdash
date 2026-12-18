@@ -10,7 +10,9 @@
 // `seed`: a folder of tests/fixtures/seed/ copied to a fresh data directory
 // (a good read would overwrite the copy), or null for an empty one.
 // `sources`: the rest of QDASH_TEST_SOURCES (`<id>=<url>`, `<id>=never`).
-// `config`: TOML appended to tests/fixtures/qdash.toml (a new table only).
+// `config`: TOML appended to the base file (a new table only).
+// `configFile`: the config file, relative to the repository (default tests/fixtures/qdash.toml;
+// the contract spec passes config/example/qdash.toml).
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -53,14 +55,14 @@ export function assetUrl(logical) {
   return entry.url;
 }
 
-export async function startQdash({ seed = null, sources = "*=never", config = "", env = {}, now = NOW } = {}) {
+export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", env = {}, now = NOW } = {}) {
   const bin = path.resolve(ROOT, process.env.QDASH_BIN || "target/test-hooks/debug/qdash");
   if (!fs.existsSync(bin)) throw new Error(`${bin}: missing; run tests/browser/run.sh`);
   const data = seedDir(seed);
-  let configPath = "tests/fixtures/qdash.toml";
+  let configPath = configFile;
   if (config) {
     configPath = path.join(data, "qdash.toml");
-    fs.writeFileSync(configPath, `${fs.readFileSync(path.join(ROOT, "tests/fixtures/qdash.toml"), "utf8")}\n${config}\n`);
+    fs.writeFileSync(configPath, `${fs.readFileSync(path.join(ROOT, configFile), "utf8")}\n${config}\n`);
   }
   const port = await freePort();
   const logPath = path.join(data, "qdash.log");
