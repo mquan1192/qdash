@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Done: every card task R1-09..R1-16 (full suite 387 passed, 0 failed, on a clean tree at b5da78e). Running: R1-18 contract/suite tests, R1-19 language pass, R1-20 integration and budgets (CI vitals phone pass is red: LCP ~1.6 s vs 1 s). Next: Fixed: keyboard.spec race with lazy features. Watch: kit.spec offline/live under load; theme-switch INP (view-transition fade). Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
+Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-17 (seams, card kit, six adapters, every card, footer); full suite 441/443 on a clean tree at 57339fb (2 known kit flakes). Running: R1-18 contract/suite tests, R1-19 language pass, R1-20 integration and budgets (CI vitals phone pass red: LCP ~1.6 s vs 1 s, CLS 0.0004). Next: R1-21 security review and R1-22 gate review (T1), R1-23 fixes, Vietnamese report and live preview; merge PR #2.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
