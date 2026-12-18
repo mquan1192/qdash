@@ -6,14 +6,9 @@
     one envelope), AQI (air) and the countdown (holidays). On a phone the
     card is two lines (clock and weather; dates and day quality) and the
     chevron opens the rest (features/today.js); without script the whole
-    card shows. The mascot is drawn inline (web/art/), in a box of fixed
-    size: no request, and no image for the first paint to wait for. -#}
+    card shows. The mascot sits on the card's edge (components/mascot.html). -#}
 <div class="today-wrap">
-{%- if let Some(mascot) = today.mascot %}
-<span class="mascot" data-art="{{ mascot }}" aria-hidden="true">
-{%- if *mascot == "mascot-ngo" %}{% include "art/mascot-ngo.svg" %}{% else if *mascot == "mascot-mui" %}{% include "art/mascot-mui.svg" %}{% endif -%}
-</span>
-{%- endif %}
+{%- include "components/mascot.html" %}
 <section class="today lg" data-qd="today" aria-labelledby="today-h">
 <span class="lg__lens" aria-hidden="true"></span>
 {% include "components/today-glyphs.html" %}

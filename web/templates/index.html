@@ -12,10 +12,6 @@
 <main id="main" tabindex="-1">
 <h1 class="sr">{{ i18n.t(lang, "site-title") }}</h1>
 <section class="pg pg--home hero" id="overview" aria-label="{{ i18n.t(lang, "nav-overview") }}">
-<div class="scene" aria-hidden="true">
-{% include "components/scene-day.html" %}
-{% include "components/scene-night.html" %}
-</div>
 <div class="hero__body wrap">
 {% include "components/today.html" %}
 {%- include "components/price-strip.html" %}
@@ -26,6 +22,19 @@
 {%- if let Some(dd) = ddz %}
 {% include "components/dudinh-zone.html" %}
 {%- endif %}
+</div>
+{#- The sky, last in the hero (R2-PLAN § 2.2): it is placed absolutely
+    behind the body, so the Today card and the door arrive first in the
+    stream. Both drawings (the theme is chosen in the browser), the
+    occasion's decoration, then the layers that hold moving things: actors
+    (.scene__life, features/scene.js) and effect particles (.scene__fx,
+    features/occasion.js), empty until a module clones into them. #}
+<div class="scene" aria-hidden="true">
+{% include "components/scene-day.html" %}
+{% include "components/scene-night.html" %}
+{%- include "components/deco.html" %}
+<div class="scene__life"></div>
+<div class="scene__fx"></div>
 </div>
 </section>
 {%- let group = markets.group %}
@@ -61,3 +70,11 @@
 {%- endif %}
 </main>
 {% endblock %}
+{%- block tail %}
+{#- Inert until cloned (R2-PLAN § 2.2 tier 3): everything that moves comes
+    after LCP by construction, and cloning a <template> needs no innerHTML
+    (Trusted Types stay enforced). #}
+<template id="qd-actors-day">{% include "components/actors-day.html" %}</template>
+<template id="qd-actors-night">{% include "components/actors-night.html" %}</template>
+<template id="qd-fx">{% include "components/fx.html" %}</template>
+{%- endblock %}

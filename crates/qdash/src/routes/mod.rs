@@ -10,6 +10,7 @@ use crate::state::AppState;
 
 pub mod api;
 pub mod pages;
+pub mod sw;
 
 /// The commit the binary was built from (`QDASH_COMMIT` at build time).
 pub const COMMIT: &str = match option_env!("QDASH_COMMIT") {
@@ -35,6 +36,7 @@ pub fn router(state: AppState, load_time: LoadTime, reports: CspReports) -> Rout
         .route("/api/markets", get(api::markets::markets))
         .route("/api/news", get(api::news::news))
         .route("/api/calendar/{month}", get(api::calendar::calendar))
+        .route("/sw.js", get(sw::worker))
         .fallback(pages::not_found)
         .with_state(state.clone())
         .merge(ops::router(info))

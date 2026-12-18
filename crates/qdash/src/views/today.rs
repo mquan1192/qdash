@@ -28,7 +28,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use super::kit::{self, Cx, Live};
-use super::{Inputs, Moment, Num, Text, args, hm, icons, locale, placeholders, tag};
+use super::{Inputs, Moment, Num, Text, args, hm, locale, placeholders, tag};
 
 /// How many days the countdown lists.
 pub const UPCOMING: usize = 3;
@@ -113,10 +113,6 @@ pub struct Today {
     pub moon: String,
     pub moon_path: String,
     pub season: String,
-    /// The mascot's art, by its file stem (`mascot-ngo`): the template
-    /// draws it inline, so it costs no request and is never an image the
-    /// first paint waits for (LCP).
-    pub mascot: Option<&'static str>,
     pub almanac: Block,
     /// Seconds from render to the next local midnight: the almanac
     /// expires then (`features/today.js`).
@@ -166,7 +162,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
     };
     let offset_min = moment.offset_s / 60;
     let lunar = qplat_astro::lunar_from_solar(t.date, offset_min);
-    let (lunar_line, lunar_short, lunar_year, mascot) = match lunar {
+    let (lunar_line, lunar_short, lunar_year) = match lunar {
         Some(ld) => {
             let a = args(&[
                 ("day", Num(f64::from(ld.day))),
@@ -180,10 +176,9 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
                 i18n.t_args(l, "lunar-date", &a),
                 i18n.t_args(l, "lunar-short", &a),
                 i18n.t_args(l, "lunar-year", &args(&[("year", Text(&year_name))])),
-                icons::mascot(year.branch).map(icons::stem),
             )
         }
-        None => (String::new(), String::new(), String::new(), None),
+        None => (String::new(), String::new(), String::new()),
     };
     let now = inp.now;
     let ts = Timestamp::from_second(now).unwrap_or(Timestamp::UNIX_EPOCH);
@@ -406,7 +401,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         moon: moon_line,
         moon_path: moon_path(&moon),
         season,
-        mascot,
         almanac: Block {
             live: almanac_live,
             text: almanac_text_map,

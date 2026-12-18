@@ -191,8 +191,8 @@ fn mascot_changes_at_tet_not_on_new_year() {
             now,
         };
         let moment = Moment::new(&cfg, now);
-        views::today::build(&inp, Lang::Vi, &moment)
-            .mascot
+        views::mascot::build(&inp, Lang::Vi, &moment)
+            .art
             .expect("a mascot")
     };
     for (instant, animal) in [

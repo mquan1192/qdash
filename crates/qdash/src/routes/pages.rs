@@ -75,7 +75,9 @@ async fn home(state: &AppState, lang: Lang, headers: &HeaderMap) -> Response {
         sources: &sources,
         now: key.second,
     };
-    match views::index(&inputs, lang).render() {
+    let mut view = views::index(&inputs, lang);
+    view.page.test_life.clone_from(&state.hooks.life);
+    match view.render() {
         Ok(body) => {
             state
                 .home
