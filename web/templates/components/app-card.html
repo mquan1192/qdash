@@ -1,14 +1,17 @@
 {#- One front-door tile: an app (with live status), an AI link or Đu đỉnh.
     Short name only (owner, 18/12/2026); the subtitle and description go to
-    the about popover (A16, works by tap and keyboard) and the tooltip. The
-    status mark has a fixed box at the icon's corner, so it never meets the
-    name (03 § Lesson 6); its words are in the link's accessible name. The
-    Đu đỉnh tile's live content is components/dudinh.html (R1-12). -#}
+    the about popover (A16: tap, click and keyboard at every width) and the
+    tooltip. The whole tile is the link; the about button sits in the
+    tile's top-right corner, the status mark (or Đu đỉnh's age dot) in the
+    top-left one, both above the icon, so neither meets the icon or the
+    name (03 § Lesson 6). The status words are in the link's accessible
+    name. The Đu đỉnh tile's live content is components/dudinh.html
+    (R1-12). -#}
 <li class="tile tile--{{ tile.kind }}"{% if let Some(st) = tile.status %} data-svc="{{ tile.id }}" data-state="{{ st.state }}"{% endif %}>
-<a class="tile__link press" href="{{ tile.href }}"{% if let Some(st) = tile.status %} title="{{ st.title }}"{% else %} title="{{ tile.tooltip }}"{% endif %}>
+<a class="tile__link press" href="{{ tile.href }}" title="{{ tile.tooltip }}">
+{%- if tile.status.is_some() %}<span class="mark" aria-hidden="true"></span>{% endif -%}
 <span class="tile__icon">
 {%- if let Some(icon) = tile.icon %}<img class="{{ tile.icon_class }}" src="{{ icon }}" width="32" height="32" alt="" loading="lazy" decoding="async">{% else %}<span class="tile__initial" aria-hidden="true">{{ tile.initial }}</span>{% endif -%}
-{%- if tile.status.is_some() %}<span class="mark" aria-hidden="true"></span>{% endif -%}
 </span>
 <span class="tile__txt"><span class="tile__name">{{ tile.name }}</span>{% if let Some(note) = tile.note %}<span class="tile__sub">{{ note }}</span>{% endif %}</span>
 {%- if let Some(dd) = tile.dudinh %}{% include "components/dudinh.html" %}{% endif %}

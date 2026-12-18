@@ -216,7 +216,8 @@ pub struct Site {
     /// Name in "Maintained by …".
     #[serde(default)]
     pub maintainer: Option<String>,
-    /// Search engines (A3); the first is the default. Their origins join `form-action`.
+    /// Search engines (A3). The page shows only the first (owner, 18/12/2026:
+    /// Google only, no picker), and only its origin joins `form-action`.
     #[serde(default)]
     pub search: Vec<SearchEngine>,
     /// Images of the donate popover (A9, A12).
@@ -610,9 +611,16 @@ impl Config {
         collect_origins(icons.chain(donate))
     }
 
-    /// Origins of search forms (`form-action`).
+    /// Origin of the search form (`form-action`): the first engine only, the
+    /// one the page prints.
     pub fn form_origins(&self) -> Vec<String> {
-        collect_origins(self.site.search.iter().map(|s| s.action.get_ref().as_str()))
+        collect_origins(
+            self.site
+                .search
+                .iter()
+                .take(1)
+                .map(|s| s.action.get_ref().as_str()),
+        )
     }
 }
 

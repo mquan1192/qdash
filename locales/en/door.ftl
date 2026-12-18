@@ -34,3 +34,5 @@ legend-slow = { $ms } ms or more
 legend-down = no answer
 legend-unknown = not checked, or no result for { $s } seconds
 legend-every = Checked by the server every { $s } seconds
+legend-title = Status legend
+tile-tip = { $first } · { $second }

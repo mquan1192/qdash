@@ -1,2 +1,188 @@
-/* News group: two headline lists.
-   Owner task R1-13; empty until then (R1-01 seams). */
+/* News group (D1, D2; R1-13): two live cards, domestic and world, side by
+   side from 900 px, stacked on a phone. Each row has a fixed height (title
+   in two lines at most, publisher and time under it), so the list keeps
+   its box in every state: five rows show (views::news::SHOWN), the
+   loading placeholder has five bars of the same pitch, "Xem thêm" opens the
+   rest. The fold needs script (boot.js sets data-motion); without it, or
+   when news.js failed, every headline shows and the button is gone. */
+@media (min-width: 900px) {
+  #news:has(> .news) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+  }
+  #news > :not(.news) {
+    grid-column: 1 / -1;
+  }
+}
+#news > .news + .news {
+  margin-top: 14px;
+}
+@media (min-width: 900px) {
+  #news > .news + .news {
+    margin-top: 0;
+  }
+}
+
+.news {
+  --nrow: 66px;
+  --nmore: 44px;
+  --live-h: calc(var(--nrow) * 5 + var(--nmore));
+}
+.news > .live__value {
+  display: grid;
+  align-content: start;
+}
+.news__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  min-height: calc(var(--nrow) * 5);
+}
+.news__list > li {
+  height: var(--nrow);
+  min-width: 0;
+}
+.news__list > li + li {
+  border-top: 1px solid var(--line);
+}
+.news__list > li[hidden],
+:root[data-motion]:not([data-qd-failed~="news"]) .news__list:not([data-open]) > li:nth-child(n + 6) {
+  display: none;
+}
+.news__a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  height: 100%;
+  min-width: 0;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+.news__t {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.news__m {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.news__s {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.news__h {
+  flex: none;
+}
+.news__h:not(:empty)::before {
+  content: "·";
+  margin: 0 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .news__a:hover .news__t {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* "Xem thêm" and "Mở VnExpress" under the list */
+.news__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--nmore);
+  border-top: 1px solid var(--line);
+}
+.news__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 600;
+}
+.news__more[hidden],
+:root:not([data-motion]) .news__more,
+:root[data-qd-failed~="news"] .news__more {
+  display: none;
+}
+.news__chev::before {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.news__more[aria-expanded="true"] .news__chev::before {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .news__more:hover {
+    background: var(--surface-2);
+  }
+}
+.news__open {
+  margin-left: auto;
+  font-size: 14px;
+}
+@media (pointer: coarse), (max-width: 759.98px) {
+  .news__more {
+    min-height: 44px;
+  }
+}
+
+/* loading: five bars at the rows' pitch (the kit's three are replaced) */
+.news .news__skel {
+  grid-auto-rows: var(--nrow);
+  gap: 0;
+  padding-top: 0;
+}
+.news .news__skel > i:nth-child(n) {
+  align-self: center;
+  width: 88%;
+  height: 14px;
+  border-radius: 7px;
+}
+.news .news__skel > i:nth-child(even) {
+  width: 72%;
+}
+.news .news__skel > i:nth-child(3) {
+  width: 80%;
+}
+
+/* the foot: "Cũ · 2 giờ" while stale, "Cập nhật lúc 10:01" with a list */
+.news__at {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.news:not([data-state="fresh"], [data-state="stale"]) .news__at {
+  display: none;
+}

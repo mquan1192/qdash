@@ -1,13 +1,20 @@
 //! Header and global controls (A2–A6, A8, A10, A12–A14; owner task R1-15):
-//! brand, jump bar, service chip, language switch, theme menu, control
-//! sheet and, from R1-15, the search dialog. Templates:
-//! `components/{header,search,controls}.html`; strings: `chrome.ftl`.
+//! brand, jump bar, service chip, language switch, theme menu, search dialog
+//! and control sheet. Templates: `components/{header,search,controls}.html`;
+//! strings: `chrome.ftl`; scripts: `features/{search,controls,jump,mascot,idle}.js`.
+//!
+//! Search is Google only (owner, 18/12/2026): the page prints one form, to the
+//! first engine of `[site] search`, and the CSP `form-action` lists that
+//! engine's origin alone (`Config::form_origins`). No engine picker.
 
 use qdash_config::Lang;
+use qdash_config::model::Section;
+use serde_json::json;
 
 use super::{Inputs, Num, Text, args, home, tag, worst};
 
-/// Everything the header, the theme menu and the control sheet print.
+/// Everything the header, the theme menu, the search dialog and the control
+/// sheet print.
 pub struct Chrome {
     pub apps_href: String,
     pub other_lang: &'static str,
@@ -15,6 +22,8 @@ pub struct Chrome {
     pub nav: Vec<NavItem>,
     pub themes: Vec<ThemeOption>,
     pub chip: Chip,
+    /// The web search (A3); `None` when the config lists no engine.
+    pub search: Option<Search>,
 }
 
 pub struct NavItem {
@@ -37,17 +46,40 @@ pub struct Chip {
     pub short: String,
 }
 
-/// The header of every page.
-pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
+/// The one web search form: a plain `GET` to the engine in a new tab.
+pub struct Search {
+    pub action: String,
+    pub param: String,
+    /// Dialog heading and the input's accessible name ("Tìm trên Google").
+    pub title: String,
+    /// Line under the input ("Mở kết quả trong tab mới").
+    pub hint: String,
+}
+
+/// The jump bar's targets (A14): the contract's five items (Tổng quan, AI,
+/// Thị trường, Ứng dụng, Tin) in page order, so the current item moves one
+/// way while the page scrolls. "AI" is the first door link group
+/// (`components/door.html` gives it `id="door-<category id>"`), the door
+/// itself when the config has none.
+fn nav(inp: &Inputs<'_>, lang: Lang) -> Vec<NavItem> {
     let l = tag(lang);
     let i18n = inp.i18n;
     let home = home(lang);
-    let nav = [
-        ("#top", i18n.t(l, "nav-overview"), "home"),
-        ("#apps", i18n.t(l, "nav-apps"), "grid"),
-        ("#markets", i18n.t(l, "nav-markets"), "chart"),
-        ("#calendar", i18n.t(l, "nav-calendar"), "calendar"),
-        ("#news", i18n.t(l, "nav-news"), "news"),
+    let ai = inp
+        .config
+        .bookmarks
+        .iter()
+        .find(|b| b.section == Section::Door && !b.links.is_empty())
+        .map_or_else(
+            || "#apps".to_owned(),
+            |b| format!("#door-{}", b.id.get_ref()),
+        );
+    [
+        ("#top".to_owned(), i18n.t(l, "nav-overview"), "home"),
+        ("#apps".to_owned(), i18n.t(l, "nav-apps"), "grid"),
+        (ai, i18n.t(l, "nav-ai"), "ai"),
+        ("#markets".to_owned(), i18n.t(l, "nav-markets"), "chart"),
+        ("#news".to_owned(), i18n.t(l, "nav-news-short"), "news"),
     ]
     .into_iter()
     .map(|(hash, label, glyph)| NavItem {
@@ -55,7 +87,14 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
         label,
         glyph,
     })
-    .collect();
+    .collect()
+}
+
+/// The header of every page.
+pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
+    let l = tag(lang);
+    let i18n = inp.i18n;
+    let home = home(lang);
     let place = inp.config.place.name.get_ref().get(lang).to_owned();
     let themes = vec![
         ThemeOption {
@@ -84,21 +123,62 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
         Lang::Vi => ("en", "/en/"),
         Lang::En => ("vi", "/"),
     };
+    let search = inp.config.site.search.first().map(|engine| {
+        let name = engine.name.get_ref().get(lang).to_owned();
+        Search {
+            action: engine.action.get_ref().clone(),
+            param: engine.param.clone(),
+            title: i18n.t_args(l, "search-title", &args(&[("name", Text(&name))])),
+            hint: i18n.t(l, "search-hint"),
+        }
+    });
     Chrome {
         apps_href: format!("{home}#apps"),
         other_lang,
         other_lang_href,
-        nav,
+        nav: nav(inp, lang),
         themes,
         chip: Chip {
             state: worst(inp.status),
             long: i18n.t_args(l, "svc-chip", &chip_args),
             short: i18n.t_args(l, "svc-chip-short", &chip_args),
         },
+        search,
     }
 }
 
-/// Script strings of the header (search, controls, jump bar); R1-15.
-pub fn island(_inp: &Inputs<'_>, _lang: Lang) -> Option<serde_json::Value> {
-    None
+/// Script strings of the header: the search filter's group words and the
+/// refresh message.
+pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
+    let l = tag(lang);
+    let i18n = inp.i18n;
+    Some(json!({
+        "apps": i18n.t(l, "search-group-apps"),
+        "links": i18n.t(l, "search-group-links"),
+        "refreshed": i18n.t(l, "refresh-done"),
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use qplat_astro::{SolarDate, lunar_from_solar, year_stem_branch};
+
+    use super::super::icons;
+
+    /// A13: the mascot is the zodiac animal of the lunar year, so it turns
+    /// from the horse (Bính Ngọ) to the goat (Đinh Mùi) at Tết, 6/2/2027
+    /// (UTC+07:00), not on 1 January.
+    #[test]
+    fn mascot_follows_the_lunar_year() {
+        let at = |y, m, d| {
+            let date = SolarDate::new(y, m, d).expect("date");
+            let lunar = lunar_from_solar(date, 420).expect("lunar date");
+            icons::mascot(year_stem_branch(lunar.year).branch)
+        };
+        assert_eq!(at(2026, 12, 18), Some("art/mascot-ngo.svg"));
+        assert_eq!(at(2027, 1, 1), Some("art/mascot-ngo.svg"));
+        assert_eq!(at(2027, 2, 5), Some("art/mascot-ngo.svg"));
+        assert_eq!(at(2027, 2, 6), Some("art/mascot-mui.svg"));
+        assert_eq!(at(2027, 12, 31), Some("art/mascot-mui.svg"));
+    }
 }

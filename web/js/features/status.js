@@ -7,6 +7,8 @@
 // poll does not turn a fresh page to "unknown".
 // Wording comes from the server (the JSON island, from Fluent); this module
 // only fills placeholders and formats numbers with the page's language.
+// It also opens the door's full legend on mouse hover and on keyboard focus
+// of its one-line button (a tap, a click or Enter open it without script).
 
 import { poll, secondsSince } from "../core/api.js";
 import { all, fill, island, one, root, text } from "../core/dom.js";
@@ -43,7 +45,7 @@ export function init({ nodes }) {
       for (const el of all(`[data-svc="${CSS.escape(svc.id)}"]`, door)) {
         setState(el, state);
         text(one('[data-qd-text="state"]', el), label);
-        one(".tile__link", el)?.setAttribute("title", detail);
+        one(".tile__link", el)?.setAttribute("title", fill(s.tip, { sub: s.subs?.[svc.id] || "", state: detail }));
         for (const st of all(".pop__st", el)) setState(st, state);
         text(one('[data-qd-text="detail"]', el), detail);
       }
@@ -77,6 +79,8 @@ export function init({ nodes }) {
     }
   };
 
+  if (door) legend(door);
+
   const onData = (body) => {
     if (!body || !Array.isArray(body.services)) return;
     show(body.services);
@@ -91,4 +95,43 @@ export function init({ nodes }) {
   };
 
   return poll(s.url, s.every_s, onData, onError, false, true);
+}
+
+// The one-line legend: hover (mouse) and keyboard focus show the full legend
+// next to the button; leaving hides it unless a click, tap or Enter pinned
+// it open (the browser's popovertarget, action "show"). Esc and a tap
+// elsewhere close it (light dismiss).
+function legend(door) {
+  const button = one(".svc-legend", door);
+  const pop = document.getElementById("door-legend");
+  if (!button || !pop) return;
+  let pinned = false;
+  const open = () => pop.matches(":popover-open");
+  const show = () => {
+    if (open()) return;
+    try {
+      pop.showPopover({ source: button });
+    } catch {
+      pop.showPopover();
+    }
+  };
+  const hide = () => {
+    if (!pinned && open()) pop.hidePopover();
+  };
+  button.addEventListener("click", () => {
+    pinned = true;
+  });
+  pop.addEventListener("toggle", (e) => {
+    if (e.newState === "closed") pinned = false;
+  });
+  button.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") show();
+  });
+  button.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse") hide();
+  });
+  button.addEventListener("focus", () => {
+    if (button.matches(":focus-visible")) show();
+  });
+  button.addEventListener("blur", hide);
 }

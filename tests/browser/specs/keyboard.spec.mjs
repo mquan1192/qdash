@@ -7,7 +7,30 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGES, THEMES } from "../lib/fixture.mjs";
-import { guard, label, open, popoverIds, settle } from "../lib/page.mjs";
+import { guard, label, nextFrames, open, popoverIds, settle } from "../lib/page.mjs";
+
+/**
+ * Features load when their card comes into view, and some show controls only
+ * once they run (the calendar's month buttons). Scroll through the page and
+ * wait until every feature with markup has started, so the list of controls
+ * below is the final one.
+ */
+async function loadAll(page) {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < h; y += 600) {
+    await page.evaluate((y) => window.scrollTo(0, y), y);
+    await nextFrames(page);
+  }
+  await page.waitForFunction(() => {
+    const ready = (document.documentElement.dataset.qdReady || "").split(" ");
+    // "controls" starts on the first interaction, not on view
+    return [...document.querySelectorAll("[data-qd]")]
+      .map((el) => el.dataset.qd)
+      .every((id) => id === "controls" || ready.includes(id));
+  });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await settle(page);
+}
 
 /** Runs in the page: marks every tabbable, rendered control with data-kb. */
 function markTabbables() {
@@ -49,6 +72,7 @@ for (const p of PAGES) {
       const outside = await guard(page);
       await open(page, p.path, { theme });
       await settle(page);
+      await loadAll(page);
       const controls = await page.evaluate(markTabbables);
       expect(controls.length).toBeGreaterThan(10);
 

@@ -1,8 +1,11 @@
-//! The front door (C1–C9, B5, A10, A16; owner task R1-14): apps by kind,
-//! the door bookmark categories (AI) with the Đu đỉnh tile, live health,
-//! the door's about box with every app and the legend. Templates:
-//! `components/{door,app-card}.html`; strings: `door.ftl`; script:
-//! `features/status.js` (`/api/status`).
+//! The front door (C1–C9, B5, A10, A16; owner task R1-14): apps by kind
+//! ("QHome", "Tiện ích" from `door.ftl`), the door bookmark categories (AI)
+//! with the Đu đỉnh tile, live health, the incident line in the head, the
+//! one-line legend (full legend on hover, focus or tap) and the door's
+//! about box with every app. Tiles show the short name only (owner,
+//! 18/12/2026); the subtitle and description are in each tile's about box
+//! and tooltip. Templates: `components/{door,app-card}.html`; strings:
+//! `door.ftl`; script: `features/status.js` (`/api/status`).
 
 use qdash_config::Lang;
 use qdash_config::model::{AppKind, Section};
@@ -24,6 +27,9 @@ pub struct Door {
     pub apps: Vec<AppRow>,
     pub legend: Vec<LegendItem>,
     pub every: String,
+    /// Title of the full legend (its popover) and the hidden prefix of the
+    /// one-line legend button.
+    pub legend_title: String,
 }
 
 /// One app in the door's about box; it opens the app's own about box.
@@ -49,6 +55,8 @@ pub struct LegendItem {
 
 pub struct TileGroup {
     pub kind: &'static str,
+    /// `id` of a link group, `door-<category id>`: the jump bar's "AI" target (R1-15).
+    pub anchor: Option<String>,
     pub title: String,
     pub note: Option<String>,
     pub tiles: Vec<Tile>,
@@ -65,6 +73,8 @@ pub struct Tile {
     pub subtitle: Option<String>,
     pub about: Option<String>,
     pub note: Option<String>,
+    /// The link's tooltip: an app's subtitle with its status, else the
+    /// link's description or name.
     pub tooltip: String,
     pub about_label: String,
     pub open_label: String,
@@ -97,12 +107,25 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> serde_json::Value {
             )
         })
         .collect();
+    let subs: serde_json::Map<String, serde_json::Value> = inp
+        .config
+        .apps
+        .iter()
+        .map(|app| {
+            (
+                app.id.get_ref().clone(),
+                json!(app.subtitle.get_ref().get(lang)),
+            )
+        })
+        .collect();
     let counts = ph(&[("up", "{up}"), ("total", "{total}")]);
     json!({
         "url": "/api/status",
         "every_s": 30,
         "stale_s": 150,
         "names": names,
+        "subs": subs,
+        "tip": i18n.t_args(l, "tile-tip", &ph(&[("first", "{sub}"), ("second", "{state}")])),
         "state": {
             "up": i18n.t(l, "status-up"),
             "slow": i18n.t(l, "status-slow"),
@@ -184,6 +207,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
             .map(|app| {
                 let name = app.name.get_ref().get(lang).to_owned();
                 let subtitle = app.subtitle.get_ref().get(lang).to_owned();
+                let status = tile_status(inp, lang, app.id.get_ref());
                 Tile {
                     id: app.id.get_ref().clone(),
                     kind: "app",
@@ -193,10 +217,14 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
                     initial: initial(&name),
                     about: app.about.as_ref().map(|t| t.get_ref().get(lang).to_owned()),
                     note: None,
-                    tooltip: subtitle.clone(),
+                    tooltip: i18n.t_args(
+                        l,
+                        "tile-tip",
+                        &args(&[("first", Text(&subtitle)), ("second", Text(&status.title))]),
+                    ),
                     about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&name)),
                     open_label: i18n.t_args(l, "open-link", &named(&name)),
-                    status: Some(tile_status(inp, lang, app.id.get_ref())),
+                    status: Some(status),
                     dudinh: None,
                     subtitle: Some(subtitle),
                     name,
@@ -206,6 +234,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
         if !tiles.is_empty() {
             groups.push(TileGroup {
                 kind: key,
+                anchor: None,
                 title,
                 note: Some(note),
                 tiles,
@@ -253,6 +282,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
         }
         groups.push(TileGroup {
             kind: "links",
+            anchor: Some(format!("door-{}", cat.id.get_ref())),
             title,
             note: None,
             tiles,
@@ -261,6 +291,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
     if let Some(dd) = dudinh {
         groups.push(TileGroup {
             kind: "links",
+            anchor: None,
             title: dd.name.clone(),
             note: None,
             tiles: vec![dd],
@@ -367,6 +398,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
         apps,
         legend,
         every: i18n.t_args(l, "legend-every", &args(&[("s", Num(interval))])),
+        legend_title: i18n.t(l, "legend-title"),
     }
 }
 

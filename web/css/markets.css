@@ -139,10 +139,7 @@
     grid-column: 1;
     grid-row: 1;
   }
-  .hero__body:has(> .pstrip) > .door {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
+  /* the door's own placement (both rows) is in door.css */
 }
 
 /* ---- the group: Đu đỉnh and prices, then the ticker, then brokers ---- */
@@ -727,33 +724,5 @@
 .dd__age .live__badge {
   display: none;
 }
-/* the tile is narrow on a phone (one of six): only the dot shows there */
-@media (max-width: 759.98px) {
-  .tile--dd .dd {
-    position: absolute;
-    top: 4px;
-    right: calc(50% - 26px);
-  }
-  .tile--dd .dd__latest {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-@media (min-width: 760px) {
-  .tile--dd .tile__txt {
-    min-width: 0;
-  }
-  .tile--dd .tile__link:has(.dd) {
-    flex-wrap: wrap;
-    align-content: center;
-    row-gap: 0;
-  }
-  .tile--dd .dd {
-    flex: 1 0 100%;
-    padding-left: 52px;
-    margin-top: -6px;
-  }
-}
+/* the compact line's place in the front-door tile (phone: the age dot in
+   the status corner; from 760 px under the name) is in door.css */

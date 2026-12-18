@@ -37,3 +37,8 @@ legend-slow = từ { $ms } ms
 legend-down = không phản hồi
 legend-unknown = chưa kiểm, hoặc quá { $s } giây không có kết quả
 legend-every = Máy chủ kiểm tra mỗi { $s } giây
+# Title of the full legend; also read before the one-line legend.
+legend-title = Chú giải trạng thái
+# Tooltip of an app tile. $first: the app's subtitle from config; $second:
+# its status word, with the latency when known.
+tile-tip = { $first } · { $second }

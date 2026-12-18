@@ -1,5 +1,27 @@
-{#- The news lists (D1, D2; owner task R1-13): domestic and world headlines.
-    Until then the R1 placeholder. View: views/news.rs. -#}
-{%- if let Some(soon) = news.soon %}
-{% include "components/soon.html" %}
-{%- endif %}
+{#- The news lists (D1, D2; owner task R1-13): one live card per list
+    (domestic, world), aged from the feed's time. Every card prints all the
+    row slots (views/news.rs SLOTS) with their text keys; a slot without a
+    headline is hidden. The first rows show, "Xem thêm" opens the rest
+    (features/news.js; without script every headline shows). Headlines are
+    Vietnamese on both pages (lang="vi"), printed as text. The card's own
+    state markup follows the kit (cards.css): five bars while loading, the
+    message with "Mở …" and "Thử lại", and the foot with the "Cũ" badge and
+    "Cập nhật lúc HH:MM" (contract D). View: views/news.rs. -#}
+{%- for list in news.lists %}
+{%- let live = list.live %}
+<article class="card live news" data-qd="news" data-qd-src="{{ live.src }}" data-state="{{ live.state }}" data-k="{{ list.key }}" aria-labelledby="news-{{ list.key }}-h"{% if live.busy %} aria-busy="true"{% endif %}>
+<div class="live__head"><h3 id="news-{{ list.key }}-h">{{ list.title }}</h3>{% let about = list.about %}{% include "components/about.html" %}</div>
+<div class="live__value">
+<ol class="news__list" id="news-{{ list.key }}-l" lang="vi" role="list">
+{%- for row in list.rows %}
+<li{% if !row.shown %} hidden{% endif %}><a class="news__a"{% if !row.href.is_empty() %} href="{{ row.href }}"{% endif %} target="_blank" rel="noopener"><span class="news__t" data-qd-text="{{ row.slot.title }}">{{ list.val(row.slot.title) }}</span><span class="news__m"><span class="news__s" data-qd-text="{{ row.slot.source }}">{{ list.val(row.slot.source) }}</span><span class="news__h tnum" data-qd-text="{{ row.slot.time }}">{{ list.val(row.slot.time) }}</span></span></a><span class="news__u" hidden data-qd-text="{{ row.slot.url }}">{{ list.val(row.slot.url) }}</span></li>
+{%- endfor %}
+</ol>
+<div class="news__row"><button class="news__more press" type="button" aria-expanded="false" aria-controls="news-{{ list.key }}-l"{% if !list.folds %} hidden{% endif %}><span>{{ list.more }}</span><span class="news__chev" aria-hidden="true"></span></button>{% if let Some(src) = live.source %}<a class="lnk news__open" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a>{% endif %}</div>
+</div>
+<div class="live__skel news__skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="live__msg"><p data-m="expired">{{ live.expired }}</p><p data-m="empty">{{ live.empty }}</p>
+<div class="live__acts">{% if let Some(src) = live.source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}<form method="get" action="{{ live.action }}" data-qd-retry><button class="btn btn--ghost press" type="submit">{{ live.retry }}</button></form></div></div>
+<p class="live__foot" data-qd-age data-age-s="{{ live.age_s }}" data-stale-s="{{ live.stale_s }}" data-expire-s="{{ live.expire_s }}"><span class="live__badge">{{ live.badge }}</span><span class="news__at" data-qd-text="at">{{ list.val("at") }}</span></p>
+</article>
+{%- endfor %}
