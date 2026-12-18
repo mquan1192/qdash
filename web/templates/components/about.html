@@ -1,3 +1,10 @@
-{#- The about popover of a card (A16; owner task R1-02): opens by tap,
-    click and keyboard. Included by each card; prints nothing until R1-02.
-    View: views/kit.rs. -#}
+{#- The about popover of a card (A16): a 44 px button that opens a popover
+    by tap, click and keyboard; nothing depends on hover. Light dismiss, Esc
+    and focus return come from the browser. Variable: about (views/kit.rs
+    About). -#}
+<button class="about" type="button" popovertarget="about-{{ about.id }}" aria-label="{{ about.label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
+<div class="pop" id="about-{{ about.id }}" popover role="dialog" aria-labelledby="about-{{ about.id }}-h">
+<h3 id="about-{{ about.id }}-h">{{ about.title }}</h3>
+{%- for line in about.body %}<p>{{ line }}</p>{% endfor %}
+{%- if let Some(src) = about.source %}<p><a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a></p>{% endif %}
+</div>

@@ -1,5 +1,69 @@
-// Sandboxed embeds: load near the viewport, failure state, "Thử lại".
-// Owner task R1-02. Stub until then: marked `stub: true` in registry.js, so
-// main.js never loads it; the task drops the flag with its markup.
+// Sandboxed embeds (B3 Windy, B4 ticker; R1-02): the server prints a
+// placeholder of the frame's size with the "Mở …" link. Near the viewport
+// this module adds the frame with the four sandbox tokens of
+// ARCHITECTURE-D0 § 8 and a title. A frame that has not loaded after
+// data-timeout ms shows the failure text and "Thử lại" (a new frame);
+// offline, the placeholder and its link stay until the browser is back.
+// data-state: pending → ready | error.
 
-export function init() {}
+const MARGIN = "300px 0px";
+
+function load(node) {
+  node.querySelector(":scope > .embed__frame")?.remove();
+  clearTimeout(node._qdTimer);
+  if (!navigator.onLine) {
+    node.dataset.state = "pending";
+    return;
+  }
+  node.dataset.state = "pending";
+  const frame = document.createElement("iframe");
+  frame.className = "embed__frame";
+  frame.setAttribute("sandbox", node.dataset.sandbox || "");
+  frame.title = node.dataset.title || "";
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.addEventListener("load", () => {
+    if (node.dataset.state === "error") return;
+    clearTimeout(node._qdTimer);
+    node.dataset.state = "ready";
+  });
+  const timeout = Number(node.dataset.timeout) || 12_000;
+  node._qdTimer = setTimeout(() => {
+    if (node.dataset.state !== "ready") {
+      node.dataset.state = "error";
+      frame.remove();
+    }
+  }, timeout);
+  frame.src = node.dataset.src;
+  node.append(frame);
+}
+
+export function init({ nodes }) {
+  const started = new WeakSet();
+  const start = (node) => {
+    if (started.has(node)) return;
+    started.add(node);
+    load(node);
+  };
+  for (const node of nodes) {
+    node.querySelector("[data-qd-embed-retry]")?.addEventListener("click", () => load(node));
+  }
+  window.addEventListener("online", () => {
+    for (const node of nodes) if (started.has(node) && node.dataset.state !== "ready") load(node);
+  });
+  if (!("IntersectionObserver" in window)) {
+    nodes.forEach(start);
+    return;
+  }
+  const io = new IntersectionObserver(
+    (seen) => {
+      for (const e of seen) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        start(e.target);
+      }
+    },
+    { rootMargin: MARGIN },
+  );
+  nodes.forEach((n) => io.observe(n));
+  return () => io.disconnect();
+}
