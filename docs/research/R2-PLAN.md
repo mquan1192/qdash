@@ -229,6 +229,17 @@ Shared files are written once by R2-02 with every slot present, then only the co
 
 File sets inside a wave are disjoint by the table. A task that needs a shared file asks the coordinator, who lands the change as a small commit between merges. R2-02 splits the scene generator into `tools/art/day.py` and `night.py` so R2-03 and R2-04 do not meet. `specs/motion.spec.mjs` is owned by R2-12, then R2-14, then R2-19, in that order.
 
+### 3.1 Amendment after layout v3 (coordinator, 18/12/2026)
+
+The owner's feedback on the R1 preview (04-DESIGN-DIRECTIONS § layout v3) was built as R2-L (merged `81da06c`) and R2-L2 (one wheel notch, one page). It changes the plan as follows; the table above stays as the record.
+
+- The page is four snap pages (`section.pg`: overview, markets, calendar, news). Wherever a task says "first screen" or "below the fold", read "the overview page" and "pages 2–4".
+- R2-12 shrinks: card entrance on pages 2–4 and the hover glow already exist in `web/js/features/cardfx.js` (one module instead of `reveal.js` and `glow.js`). What remains of R2-12: the overview's load entrance (< 600 ms, `data-entrance="done"`), number roll, popover entrance. R2-12 extends `cardfx.js` rather than adding modules.
+- R2-02 stubs `scene`, `occasion`, `entrance`, `palette`, `pwa` only (no `reveal`, `glow`), and keeps `tips` and `cardfx` in the registry as they are.
+- R2-03 and R2-04 add a per-page scene position: each page shows its own part of the scene (overview: city or village; markets: river; calendar: fields; news: sky), moved by a light parallax on page change. The parallax is transform-only, off under `reduced` and `off`, and costs no layout. Owned by R2-10 (scene.js), art slots by R2-03 and R2-04.
+- R2-15 drops the brokers card (moved to the overview Shortcut zone); R2-17 drops bookmark polish and the "i" targets (no per-tile "i" any more; tooltips come from `hint`). The 40 px target rule applies to the Shortcut tool icons and the tooltip trigger.
+- Broker logos: no official file reachable from the container (web/icons/SOURCES.md). Letter badges stay until the owner supplies logo files or names a source.
+
 ## 4. Budgets and measurement plan
 
 ### 4.1 Internal caps (owner budgets unchanged)
