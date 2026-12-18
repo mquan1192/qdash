@@ -16,7 +16,7 @@
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const PAGE = html.dataset.page;
-  const VERSION = "qdash 0.1.0-mockup";
+  const VERSION = (C.version && C.version.app) || "qdash"; // one source: shared/data.js (D0-4 N9)
   const REPO = "https://github.com/mquan1192/qdash";
 
   /* ---------- state ---------- */
@@ -57,7 +57,7 @@
       jump: { top: "Tổng quan", apps: "Ứng dụng", markets: "Thị trường", overview: "Lịch", news: "Tin" },
       cal: "Lịch & mưa", good: "Hợp", bad: "Kỵ", truc: "Trực", dirs: "Hướng tốt", elem: "Ngũ hành", tomorrow: "Ngày mai",
       legendGood: "Ngày hoàng đạo", legendEv: "Ngày lễ", mockMonth: "Bản mẫu có lịch âm từ tháng 1/2026 đến tháng 12/2027",
-      month: (m, y) => `Tháng ${m}, ${y}`, latestVideo: "Mới nhất · {n} ngày trước", ddShort: "{n} ngày",
+      month: (m, y) => `Tháng ${m}, ${y}`, latestVideo: "Mới nhất · {n} ngày trước", ddShort: "{n} ngày", ddAgo: "{n} ngày trước",
       vsAdjust: "so với kỳ trước", freshRule: "Số liệu quá 30 phút được đánh dấu “Cũ”.", lastCheck: "Kiểm tra lần cuối",
       tooOld: "quá cũ, chưa rõ trạng thái", product: "Phần mềm", kind: "Loại",
       offlineRetry: "Thử kết nối lại", offChecking: "Đang kiểm tra kết nối…", offStill: "Kiểm tra lúc {t}: vẫn chưa có mạng",
@@ -67,7 +67,7 @@
       lunarYear: "Năm âm lịch", countdownTo: "Đếm ngược", close: "Đóng", status: "Trạng thái",
       fam: { up: "Nhanh", slow: "Hơi chậm", down: "Đang ngừng", unknown: "Chưa rõ" },
       famTh: { up: "dưới 400 ms", slow: "từ 400 ms", down: "không phản hồi", unknown: "quá 3 phút chưa có kết quả" },
-      allGood: "Cả nhà đều ổn", needLook: "{n} dịch vụ cần để ý", running: "{up}/{all} đang chạy", checkEvery: "Kiểm tra mỗi 60 giây",
+      allGood: "Cả nhà đều ổn", needLook: "{n} dịch vụ cần để ý", moreLook: "+{n} cần để ý", running: "{up}/{all} đang chạy", checkEvery: "Kiểm tra mỗi 60 giây",
       downSince: "{x} ngừng phản hồi từ {t}", downFor: "Đã {n} phút · lần kiểm tra cuối {t}",
       slowNow: "{x} hơi chậm · {ms} ms", unknownNow: "{x} chưa rõ · {n} phút chưa có kết quả",
       checking: "Đang kiểm tra…", stillDown: "Kiểm tra lại lúc {t}: vẫn chưa phản hồi",
@@ -93,6 +93,7 @@
       hintKey: " Bấm Ctrl K để tìm nhanh mọi thứ nhé.", hintTouch: " Chạm kính lúp để tìm nhanh mọi thứ nhé.",
       occ: {
         tet: ["Tết Nguyên Đán", "Chúc mừng năm mới! An khang thịnh vượng."],
+        tetSoon: ["Tết Nguyên Đán", "Sắp Tết rồi! Nhà mình dọn dẹp, sắm Tết chưa?"],
         tetduonglich: ["Tết Dương lịch", "Chúc mừng năm mới dương lịch!"],
         giotohungvuong: ["Giỗ Tổ Hùng Vương", "Uống nước nhớ nguồn."],
         thongnhat: ["Thống nhất · 1/5", "Mừng ngày Thống nhất và Quốc tế Lao động."],
@@ -123,7 +124,7 @@
       jump: { top: "Overview", apps: "Apps", markets: "Markets", overview: "Calendar", news: "News" },
       cal: "Calendar & rain", good: "Good for", bad: "Avoid", truc: "Day officer", dirs: "Good directions", elem: "Element", tomorrow: "Tomorrow",
       legendGood: "Auspicious day", legendEv: "Holiday", mockMonth: "The mockup has lunar data from January 2026 to December 2027",
-      month: (m, y) => new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }), latestVideo: "Latest · {n} days ago", ddShort: "{n} days",
+      month: (m, y) => new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }), latestVideo: "Latest · {n} days ago", ddShort: "{n} days", ddAgo: "{n} days ago",
       vsAdjust: "since the last adjustment", freshRule: "Figures older than 30 minutes are marked “Stale”.", lastCheck: "Last check",
       tooOld: "too old to tell", product: "Software", kind: "Kind",
       offlineRetry: "Reconnect", offChecking: "Checking the connection…", offStill: "Checked at {t}: still offline",
@@ -133,7 +134,7 @@
       lunarYear: "Lunar year", countdownTo: "Countdown", close: "Close", status: "Status",
       fam: { up: "Fast", slow: "A bit slow", down: "Down", unknown: "Unknown" },
       famTh: { up: "under 400 ms", slow: "400 ms or more", down: "no answer", unknown: "no result for 3 min" },
-      allGood: "All good at home", needLook: "{n} services need a look", running: "{up}/{all} up", checkEvery: "Checked every 60 s",
+      allGood: "All good at home", needLook: "{n} services need a look", moreLook: "+{n} to check", running: "{up}/{all} up", checkEvery: "Checked every 60 s",
       downSince: "{x} not answering since {t}", downFor: "{n} min so far · last check {t}",
       slowNow: "{x} a bit slow · {ms} ms", unknownNow: "{x} unknown · no result for {n} min",
       checking: "Checking…", stillDown: "Checked again at {t}: still not answering",
@@ -160,6 +161,7 @@
       hintKey: " Press Ctrl K to find anything fast.", hintTouch: " Tap the magnifier to find anything fast.",
       occ: {
         tet: ["Tết (Lunar New Year)", "Happy Lunar New Year! Peace and prosperity."],
+        tetSoon: ["Tết (Lunar New Year)", "Tết is almost here! Is the house ready?"],
         tetduonglich: ["New Year's Day", "Happy New Year!"],
         giotohungvuong: ["Hùng Kings' Day", "Remember where the water comes from."],
         thongnhat: ["Reunification · May Day", "Happy Reunification Day and Labour Day."],
@@ -238,14 +240,14 @@
   // solar: [month, day] ranges; lunar: [month, day] ranges (wrap over the new year allowed); main = the day counted down to.
   const OCCASIONS = [
     { id: "tet", lunar: [[12, 23], [1, 7]], main: { lunar: [1, 1] }, fx: "mai", acc: "acc-tet", deco: "deco-tet", ico: "mai" },
-    { id: "tetduonglich", solar: [[12, 31], [1, 1]], main: { solar: [1, 1] }, fx: "spark", ico: "spark" },
-    { id: "giotohungvuong", lunar: [[3, 10], [3, 10]], main: { lunar: [3, 10] }, fx: "spark", ico: "drum" },
+    { id: "tetduonglich", solar: [[12, 31], [1, 1]], main: { solar: [1, 1] }, fx: "spark", acc: "acc-tetduonglich", ico: "spark" },
+    { id: "giotohungvuong", lunar: [[3, 10], [3, 10]], main: { lunar: [3, 10] }, fx: "spark", acc: "acc-giotohungvuong", ico: "drum" },
     { id: "thongnhat", solar: [[4, 30], [5, 1]], main: { solar: [4, 30] }, fx: "star", acc: "acc-quockhanh", ico: "star" },
-    { id: "vulan", lunar: [[7, 15], [7, 15]], main: { lunar: [7, 15] }, fx: "petal", ico: "rose" },
+    { id: "vulan", lunar: [[7, 15], [7, 15]], main: { lunar: [7, 15] }, fx: "petal", acc: "acc-vulan", ico: "rose" },
     { id: "quockhanh", solar: [[9, 2], [9, 2]], main: { solar: [9, 2] }, fx: "star", acc: "acc-quockhanh", ico: "star" },
     { id: "trungthu", lunar: [[8, 12], [8, 18]], main: { lunar: [8, 15] }, fx: "lantern", acc: "acc-trungthu", deco: "deco-trungthu", ico: "lantern" },
-    { id: "phunu", solar: [[10, 20], [10, 20]], main: { solar: [10, 20] }, fx: "petal", ico: "flower" },
-    { id: "nhagiao", solar: [[11, 20], [11, 20]], main: { solar: [11, 20] }, fx: "petal", ico: "flower" },
+    { id: "phunu", solar: [[10, 20], [10, 20]], main: { solar: [10, 20] }, fx: "petal", acc: "acc-phunu", ico: "flower" },
+    { id: "nhagiao", solar: [[11, 20], [11, 20]], main: { solar: [11, 20] }, fx: "petal", acc: "acc-nhagiao", ico: "flower" },
     { id: "noel", solar: [[12, 24], [12, 25]], main: { solar: [12, 25] }, fx: "snow", acc: "acc-noel", deco: "deco-noel", ico: "bauble" },
     // light rain in the rainy season (May–November), only when the weather is rain
     { id: "mua-mua", rainy: [5, 11], fx: "rain", deco: "deco-rain" },
@@ -377,7 +379,7 @@
   // The mockup fetches art/*.svg so the files stay editable on their own; R0 inlines them into the HTML at build time.
   // Inline SVG lets CSS custom properties (--scene-*, --m-*, --acc-*) tint them per time slot and theme.
   // Known files only, so no request ever 404s. A missing file falls back to a simple drawn placeholder with the same ids.
-  const ART_FILES = new Set(["scene-day-city", "scene-night-country", "mascot-ngo", "mascot-mui", "acc-tet", "acc-noel", "acc-quockhanh", "acc-trungthu", "deco-tet", "deco-trungthu", "deco-noel", "deco-rain"]);
+  const ART_FILES = new Set(["scene-day-city", "scene-night-country", "mascot-ngo", "mascot-mui", "acc-tet", "acc-noel", "acc-quockhanh", "acc-trungthu", "acc-tetduonglich", "acc-giotohungvuong", "acc-vulan", "acc-phunu", "acc-nhagiao", "deco-tet", "deco-trungthu", "deco-noel", "deco-rain"]);
   const ART = {};
   function art(name) {
     if (!ART[name]) ART[name] = ART_FILES.has(name)
@@ -449,6 +451,9 @@
   }
   // Below 1100 px the cards stack: the scene ends just under the Today card, so the launcher sits on the canvas.
   function fitScene() {
+    // the hint never runs past the left edge: it gets the room left of the mascot, minus a 12 px inset (D0-4 N10)
+    const mb = $(".mascot__btn"), hint = $("#mascothint");
+    if (mb && hint) hint.style.maxWidth = innerWidth >= 760 ? Math.max(220, Math.min(560, Math.round(mb.getBoundingClientRect().left) - 14)) + "px" : "";
     const sc = $("#scene"), door = $("#apps"), hero = $(".hero");
     if (!sc || !door || !hero) return;
     if (innerWidth >= 1100) { sc.style.height = ""; return; }
@@ -576,7 +581,10 @@
   function hintText() {
     const L2 = LL(), o = currentOccasion(), name = L2.mascotName[mascotId()];
     const touch = mq("(hover: none) and (pointer: coarse)").matches, phone = mq("(max-width: 759.98px)").matches;
-    return (o ? L2.occ[o.id][1] : L2.hello(name)) + (phone ? "" : touch ? L2.hintTouch : L2.hintKey);
+    // before mùng 1 (23–30 tháng Chạp) the mascot says "Tết is coming", not "Happy New Year" (D0-4 N14)
+    const soon = o && o.id === "tet" && (lunarOf(today()) || {}).m === 12;
+    // an occasion greeting is the whole message; the search tip only joins the plain hello
+    return o ? L2.occ[soon ? "tetSoon" : o.id][1] : L2.hello(name) + (phone ? "" : touch ? L2.hintTouch : L2.hintKey);
   }
   let mascotReady = Promise.resolve();
   function renderMascot() {
@@ -601,16 +609,19 @@
     if (open && animate && motionOK()) body.animate(S.reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], { duration: S.reduced ? 160 : 240, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
   const toggleBtn = (id, label, extra = "") => `<button class="group__toggle" type="button" aria-expanded="${!collapsed().includes(id)}" aria-controls="${id}-body">${ic("chevd")}<span>${label}</span>${extra}</button>`;
+  // a subtitle breaks only between its phrases: a phrase of one or two words stays on one line (D0-4 N8)
+  const keepPhrases = (x) => esc(x).split(/(: |, )/).map((p, i) => (i % 2 === 0 && p.split(" ").length <= 2 ? p.replace(/ /g, "\u00a0") : p)).join("");
+  const SHORT_EN = { law: "Law" };
   function appTile(s, first) {
     const t = T(), [name, sub] = svcName(s.id), v = svcStat(s), st = v.s;
     const full = /bitwarden|chung-khoan/.test(s.icon);
     // under the name: the contract subtitle when up; what is wrong when not (same two-line box, so nothing moves)
-    const line = st === "up" ? `<span class="tile__sub">${esc(sub)}</span>`
+    const line = st === "up" ? `<span class="tile__sub">${keepPhrases(sub)}</span>`
       : `<span class="tile__sub tile__st">${statLabel(st)}${st === "slow" ? ` · <span class="num">${tt(LL().ms, { n: v.ms })}</span>` : ""}</span>`;
     return `<li class="tile tile--app press" data-s="${st}" ${first ? 'data-demo="press"' : ""} style="--app:${s.color}">
       <a class="tile__link" href="${s.url}" target="_blank" rel="noopener" title="${esc(name + " · " + sub)}">
         <span class="tile__icon"><img class="${full ? "full" : ""}" src="${Q.iconBase}${s.icon}" alt="" width="40" height="40" decoding="async"><span class="stat" data-s="${st}">${shape(st)}</span></span>
-        <span class="tile__txt"><span class="tile__name">${esc(name)}</span>${line}</span><span class="sr">, ${st === "up" ? t.services.up : statLabel(st)}</span>
+        <span class="tile__txt"><span class="tile__name">${SHORT_EN[s.id] && S.lang === "en" ? `<span class="nm-l">${esc(name)}</span><span class="nm-s" aria-hidden="true">${SHORT_EN[s.id]}</span>` : esc(name)}</span>${line}</span><span class="sr">, ${st === "up" ? t.services.up : statLabel(st)}</span>
       </a>${aboutBtn("app:" + s.id, name, "tile__about")}</li>`;
   }
   function linkTile(a) {
@@ -618,7 +629,8 @@
   }
   function svcSummaryLine() {
     const v = svcSummary(), L2 = LL(), bad = v.all - v.n.up;
-    const head = bad ? tt(L2.needLook, { n: bad }) : L2.allGood;
+    const down = C.services.find((x) => svcStat(x).s === "down");
+    const head = down ? tt(L2.downSince, { x: svcName(down.id)[0], t: svcStat(down).last }) + (bad > 1 ? ` · ${tt(L2.moreLook, { n: bad - 1 })}` : "") : bad ? tt(L2.needLook, { n: bad }) : L2.allGood;
     return `<span class="svc-sum" data-s="${v.worst}">${shape(v.worst)}<b>${head}</b><span class="num">${tt(L2.running, { up: v.running, all: v.all })}</span></span>`;
   }
   function renderDoor() {
@@ -627,7 +639,7 @@
       <h3 class="lz__h">${toggleBtn(id, L2.grp[id])}${L2.grpNote[id] ? `<span class="lz__note">${L2.grpNote[id]}</span>` : ""}</h3>
       <ul class="lz__grid ${cls}" id="${id}-body">${items}</ul></div>`;
     const own = APPS.filter((a) => a.kind === "own"), self = APPS.filter((a) => a.kind === "selfhost");
-    const dd = `<li class="tile tile--dd press"><a class="tile__link" href="${c.duDinh.url}" target="_blank" rel="noopener"><span class="tile__icon"><img src="${Q.iconBase}youtube.svg" alt="" width="30" height="22" decoding="async"></span><span class="tile__txt"><span class="tile__name">${t.duDinh.title}</span><span class="tile__sub num">${tt(L2.latestVideo, { n: c.duDinh.daysAgo })}</span></span></a></li>`;
+    const dd = `<li class="tile tile--dd press"><a class="tile__link" href="${c.duDinh.url}" target="_blank" rel="noopener" title="${esc(t.duDinh.title + " · " + tt(L2.latestVideo, { n: c.duDinh.daysAgo }))}"><span class="tile__icon"><img src="${Q.iconBase}youtube.svg" alt="" width="30" height="22" decoding="async"></span><span class="tile__txt"><span class="tile__name">${t.duDinh.title}</span><span class="tile__sub num">${tt(L2.ddAgo, { n: c.duDinh.daysAgo })}</span></span></a></li>`;
     $("#apps").innerHTML = `
       <div class="door__head"><h2 class="door__h" id="door-h">${L2.door}</h2>${svcSummaryLine()}${aboutBtn("door", L2.door)}</div>
       ${grp("own", own.map((a, i) => appTile(a, i === 0)).join(""), "lz__grid--apps")}
@@ -705,6 +717,7 @@
     $("#month").innerHTML = `<div role="row" style="display:contents">${wd}</div>${rows.join("")}`;
   }
 
+  const sceneStrip = () => `<div class="foot__scene" aria-hidden="true"><svg viewBox="0 90 1440 270" preserveAspectRatio="xMidYMax slice" focusable="false"><use href="#far"/><use href="#near"/><use href="#window"/></svg></div>`;
   function renderBelow() {
     const t = T(), c = C, L2 = LL(), g = t.groups, pr = t.prices, td = t.today, w = t.weather;
     const tick = c.ticker.map((k) => `<li><b>${t.ticker.names[k.sym]}</b><div class="v num">${fmt(k.v, k.v > 1000 ? 0 : 2)}</div><div class="c num ${k.ch >= 0 ? "up" : "down"}">${k.ch >= 0 ? "+" : "−"}${fmt(Math.abs(k.ch), 2)}%</div></li>`).join("");
@@ -788,7 +801,8 @@
     </section>`;
     $$("#below .group__toggle").forEach((b) => setGroup(b, b.getAttribute("aria-expanded") === "true"));
     renderMonth();
-    $("#foot").innerHTML = `<div class="wrap"><img class="mk" src="${Q.brandBase}qn-mark-small.svg" alt="" width="28" height="28">
+    $("#foot").hidden = false;
+    $("#foot").innerHTML = `${sceneStrip()}<div class="wrap"><img class="mk" src="${Q.brandBase}qn-mark-small.svg" alt="" width="28" height="28">
       <span>${t.footer.line} · ${tt(t.footer.build, { b: c.version.build })}</span>
       <nav aria-label="QHome"><a class="lnk" href="${REPO}" target="_blank" rel="noopener">${ic("code")}${L2.source}<span class="ver num">${VERSION}</span></a>
       <a class="lnk" href="${REPO}/releases" target="_blank" rel="noopener">${L2.release}${ic("ext")}</a>
@@ -982,6 +996,8 @@
     const acts = [() => setTheme(resolvedTheme() === "dark" ? "light" : "dark"), () => setFx(S.fx === "on" ? "off" : "on"), () => refresh(), () => setLang(S.lang === "vi" ? "en" : "vi")];
     const actIcons = ["moon", "fx", "refresh", "globe"];
     pg.actions.forEach((a, i) => { if (!nq || norm(a).includes(nq)) items.push({ g: pg.groups.actions, label: a, icon: actIcons[i], run: acts[i] }); });
+    // "Mã nguồn qdash": found by "ma nguon", "qdash", "github", "source" (D0-4 N9)
+    if (!nq || norm(L2.source + " qdash github source code ma nguon " + VERSION).includes(nq)) items.push({ g: pg.groups.actions, label: L2.source, sub: VERSION, icon: "code", run: () => window.open(REPO, "_blank", "noopener") });
     // dates: the coming occasions, found by name ("tet" finds Tết)
     const dn = today(), ups = upcoming(dn, 6), first = ups.find((x) => x.o.id === "tet") || ups[0];
     ups.forEach((e) => {
@@ -1190,15 +1206,15 @@
     const tops = [...new Set(tiles.map((a) => Math.round(a.getBoundingClientRect().top)))].sort((x, y) => x - y);
     tiles.forEach((a, i) => {
       const row = tops.indexOf(Math.round(a.getBoundingClientRect().top)), col = tiles.filter((b, j) => j < i && Math.round(b.getBoundingClientRect().top) === tops[row]).length;
-      A.push(a.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 180, delay: Math.min(380, 190 + row * 40 + col * 12), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+      A.push(a.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 180, delay: Math.min(340, 170 + row * 36 + col * 10), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
     });
     const m = $(".mascot__btn"), hint = $("#mascothint:not([hidden])");
-    if (m) A.push(m.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(14px) scale(.85)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 260, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" }));
-    if (hint) A.push(hint.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateX(8px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: 360, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+    if (m) A.push(m.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(14px) scale(.85)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 220, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" }));
+    if (hint) A.push(hint.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateX(8px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: 300, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
     // night countryside: the window lights up and the fireflies glow once
     const win = $("#scene #window"), ff = $("#scene #fireflies");
-    if (win && !fade) A.push(win.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 240, easing: "ease-out", fill: "backwards" }));
-    if (ff && !fade) A.push(ff.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0.7 }], { duration: 1400, delay: 300, easing: "ease-in-out", fill: "backwards" }));
+    if (win && !fade) A.push(win.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 200, easing: "ease-out", fill: "backwards" }));
+    if (ff && !fade) ff.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0.7 }], { duration: 1400, delay: 300, easing: "ease-in-out", fill: "backwards" }); // not awaited (D0-4 N5)
     await Promise.all(A.map((a) => a.finished.catch(() => {})));
   }
 
@@ -1340,8 +1356,8 @@
   async function render404() {
     const t = T(), L2 = LL(), other = S.lang === "vi" ? "en" : "vi";
     document.title = `404 · ${t.brand}`;
-    const exits = ["pass", "files", "photos", "music", "films", "plans"].map((id) => {
-      const s = APPS.find((x) => x.id === id);
+    // every app, "Nhà làm" first (D0-4 N14)
+    const exits = APPS.filter((a) => a.kind === "own").concat(APPS.filter((a) => a.kind === "selfhost")).map((s) => { const id = s.id;
       return `<li><a class="btile press" href="${s.url}" rel="noopener"><img src="${Q.iconBase}${s.icon}" alt="" width="26" height="26"><span>${svcName(id)[0]}</span></a></li>`;
     }).join("");
     $("#nf").innerHTML = `<span class="lg__lens" aria-hidden="true"></span>
@@ -1367,7 +1383,7 @@
     idle: async (on) => { forcedIdle = on !== false; setIdle(forcedIdle); await wait(S.fx === "on" ? 650 : 30); },
     // H1 v2 extra: switch the occasion (same values as ?occasion=) and play its effect once; no id = replay
     occasion: async (id) => {
-      if (id) { S.occParam = String(id).toLowerCase(); renderMascot(); renderToday(); await renderDeco(); await mascotReady; }
+      if (id) { S.occParam = String(id).toLowerCase(); renderMascot(); renderToday(); fitScene(); await renderDeco(); await mascotReady; }
       await playOccasion();
     },
   };

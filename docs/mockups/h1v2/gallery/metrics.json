@@ -1,6 +1,6 @@
 {
   "dir": "h1v2",
-  "generated": "2026-12-18T02:09:26.877Z",
+  "generated": "2026-12-18T02:53:53.978Z",
   "note": "entrance=0, lang=vi; transferred = compressed bytes on the wire (brotli)",
   "results": {
     "390-light": {
@@ -26,7 +26,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 5237,
+      "documentHeight": 5141,
       "checks": {
         "tabularDigits": {
           "w1111": 89.9,
@@ -34,11 +34,11 @@
           "pass": true
         },
         "collapse": {
-          "toggle": "selfhost-body",
-          "before": 5237,
-          "after": 5071,
-          "groupBefore": 190,
-          "groupAfter": 26,
+          "toggle": "markets-body",
+          "before": 5141,
+          "after": 4083,
+          "groupBefore": 1122,
+          "groupAfter": 64,
           "pass": true
         },
         "touchTargets": {
@@ -48,28 +48,28 @@
         }
       },
       "transferredBytes": {
-        "html": 1639,
-        "css": 16061,
-        "js": 41202,
+        "html": 1638,
+        "css": 16662,
+        "js": 42069,
         "font": 26785,
         "image": 31137,
         "other": 12830,
-        "total": 129654,
+        "total": 131121,
         "requests": 28
       },
       "decodedBytes": {
-        "html": 3587,
-        "css": 71858,
-        "js": 126869,
+        "html": 3594,
+        "css": 74691,
+        "js": 129448,
         "font": 26608,
         "image": 65076,
         "other": 47982,
-        "total": 341980
+        "total": 347399
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 578
+          "ms": 522
         },
         {
           "call": "press()",
@@ -77,7 +77,7 @@
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 928
+          "ms": 929
         },
         {
           "call": "setTheme(\"light\")",
@@ -85,7 +85,7 @@
         },
         {
           "call": "tick()",
-          "ms": 1031
+          "ms": 1032
         },
         {
           "call": "tick()",
@@ -93,11 +93,11 @@
         },
         {
           "call": "palette(true)",
-          "ms": 209
+          "ms": 208
         },
         {
           "call": "palette(false)",
-          "ms": 20
+          "ms": 22
         },
         {
           "call": "setState(\"loading\")",
@@ -109,15 +109,15 @@
         },
         {
           "call": "effects(false)",
-          "ms": 31
+          "ms": 32
         },
         {
           "call": "effects(true)",
-          "ms": 31
+          "ms": 32
         },
         {
           "call": "idle(true)",
-          "ms": 658
+          "ms": 657
         },
         {
           "call": "idle(false)",
@@ -148,7 +148,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 5237,
+      "documentHeight": 5141,
       "checks": {
         "tabularDigits": {
           "w1111": 89.9,
@@ -156,11 +156,11 @@
           "pass": true
         },
         "collapse": {
-          "toggle": "selfhost-body",
-          "before": 5237,
-          "after": 5071,
-          "groupBefore": 190,
-          "groupAfter": 26,
+          "toggle": "markets-body",
+          "before": 5141,
+          "after": 4083,
+          "groupBefore": 1122,
+          "groupAfter": 64,
           "pass": true
         },
         "touchTargets": {
@@ -170,28 +170,28 @@
         }
       },
       "transferredBytes": {
-        "html": 1639,
-        "css": 16061,
-        "js": 41202,
+        "html": 1638,
+        "css": 16662,
+        "js": 42069,
         "font": 26785,
         "image": 31137,
         "other": 12830,
-        "total": 129654,
+        "total": 131121,
         "requests": 28
       },
       "decodedBytes": {
-        "html": 3587,
-        "css": 71858,
-        "js": 126869,
+        "html": 3594,
+        "css": 74691,
+        "js": 129448,
         "font": 26608,
         "image": 65076,
         "other": 47982,
-        "total": 341980
+        "total": 347399
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 1724
+          "ms": 502
         },
         {
           "call": "press()",
@@ -199,15 +199,15 @@
         },
         {
           "call": "setTheme(\"light\")",
-          "ms": 812
+          "ms": 813
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 947
+          "ms": 931
         },
         {
           "call": "tick()",
-          "ms": 1014
+          "ms": 1031
         },
         {
           "call": "tick()",
@@ -215,19 +215,19 @@
         },
         {
           "call": "palette(true)",
-          "ms": 210
+          "ms": 209
         },
         {
           "call": "palette(false)",
-          "ms": 18
+          "ms": 21
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 31
+          "ms": 32
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 31
+          "ms": 32
         },
         {
           "call": "effects(false)",
@@ -239,7 +239,7 @@
         },
         {
           "call": "idle(true)",
-          "ms": 657
+          "ms": 658
         },
         {
           "call": "idle(false)",
@@ -270,7 +270,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 3065,
+      "documentHeight": 3227,
       "checks": {
         "tabularDigits": {
           "w1111": 114.9,
@@ -279,8 +279,8 @@
         },
         "collapse": {
           "toggle": "own-body",
-          "before": 3065,
-          "after": 3027,
+          "before": 3227,
+          "after": 3189,
           "groupBefore": 163,
           "groupAfter": 26,
           "pass": true
@@ -308,28 +308,28 @@
         }
       },
       "transferredBytes": {
-        "html": 1639,
-        "css": 16061,
-        "js": 41202,
+        "html": 1638,
+        "css": 16662,
+        "js": 42069,
         "font": 26785,
         "image": 31137,
         "other": 12830,
-        "total": 129654,
+        "total": 131121,
         "requests": 28
       },
       "decodedBytes": {
-        "html": 3587,
-        "css": 71858,
-        "js": 126869,
+        "html": 3594,
+        "css": 74691,
+        "js": 129448,
         "font": 26608,
         "image": 65076,
         "other": 47982,
-        "total": 341980
+        "total": 347399
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 599
+          "ms": 526
         },
         {
           "call": "press()",
@@ -337,7 +337,7 @@
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 1013
+          "ms": 1016
         },
         {
           "call": "setTheme(\"light\")",
@@ -345,7 +345,7 @@
         },
         {
           "call": "tick()",
-          "ms": 1015
+          "ms": 1031
         },
         {
           "call": "tick()",
@@ -353,31 +353,31 @@
         },
         {
           "call": "palette(true)",
-          "ms": 210
+          "ms": 209
         },
         {
           "call": "palette(false)",
-          "ms": 63
+          "ms": 33
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 25
+          "ms": 23
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 27
+          "ms": 30
         },
         {
           "call": "effects(false)",
-          "ms": 31
+          "ms": 38
         },
         {
           "call": "effects(true)",
-          "ms": 34
+          "ms": 27
         },
         {
           "call": "idle(true)",
-          "ms": 668
+          "ms": 658
         },
         {
           "call": "idle(false)",
@@ -408,7 +408,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 3065,
+      "documentHeight": 3227,
       "checks": {
         "tabularDigits": {
           "w1111": 114.9,
@@ -417,8 +417,8 @@
         },
         "collapse": {
           "toggle": "own-body",
-          "before": 3065,
-          "after": 3027,
+          "before": 3227,
+          "after": 3189,
           "groupBefore": 163,
           "groupAfter": 26,
           "pass": true
@@ -446,28 +446,28 @@
         }
       },
       "transferredBytes": {
-        "html": 1639,
-        "css": 16061,
-        "js": 41202,
+        "html": 1638,
+        "css": 16662,
+        "js": 42069,
         "font": 26785,
         "image": 31137,
         "other": 12830,
-        "total": 129654,
+        "total": 131121,
         "requests": 28
       },
       "decodedBytes": {
-        "html": 3587,
-        "css": 71858,
-        "js": 126869,
+        "html": 3594,
+        "css": 74691,
+        "js": 129448,
         "font": 26608,
         "image": 65076,
         "other": 47982,
-        "total": 341980
+        "total": 347399
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 1728
+          "ms": 527
         },
         {
           "call": "press()",
@@ -475,7 +475,7 @@
         },
         {
           "call": "setTheme(\"light\")",
-          "ms": 911
+          "ms": 946
         },
         {
           "call": "setTheme(\"dark\")",
@@ -487,35 +487,35 @@
         },
         {
           "call": "tick()",
-          "ms": 1015
+          "ms": 1032
         },
         {
           "call": "palette(true)",
-          "ms": 210
+          "ms": 209
         },
         {
           "call": "palette(false)",
-          "ms": 49
+          "ms": 27
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 45
+          "ms": 36
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 30
+          "ms": 28
         },
         {
           "call": "effects(false)",
-          "ms": 23
+          "ms": 35
         },
         {
           "call": "effects(true)",
-          "ms": 31
+          "ms": 27
         },
         {
           "call": "idle(true)",
-          "ms": 658
+          "ms": 657
         },
         {
           "call": "idle(false)",

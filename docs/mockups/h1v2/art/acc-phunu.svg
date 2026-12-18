@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-phunu" stroke="var(--m-line, #6E4630)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-leaf, #7FB069)" d="M80 34c5 2 9 1 11-2c-4-2-8-1-11 2z"/>
+<g fill="var(--acc-pink, #F4A3C0)"><circle cx="77" cy="21" r="5"/><circle cx="85" cy="25" r="5"/><circle cx="83" cy="33" r="5"/><circle cx="74" cy="33" r="5"/><circle cx="71" cy="25" r="5"/></g>
+<circle fill="var(--acc-gold, #F2C14E)" cx="78" cy="27.5" r="3.4"/>
+</g>
+</svg>

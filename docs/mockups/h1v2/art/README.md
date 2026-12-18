@@ -26,6 +26,11 @@ Sizes measured with `gzip -9` (VERIFIED, 18/12/2026).
 | `acc-trungthu.svg` | 791 | 416 | ≤ 1.5 KB | `0 0 120 120` |
 | `acc-noel.svg` | 485 | 333 | ≤ 1.5 KB | `0 0 120 120` |
 | `acc-quockhanh.svg` | 601 | 365 | ≤ 1.5 KB | `0 0 120 120` |
+| `acc-tetduonglich.svg` | 549 | 362 | ≤ 600 B | `0 0 120 120` |
+| `acc-giotohungvuong.svg` | 634 | 394 | ≤ 600 B | `0 0 120 120` |
+| `acc-vulan.svg` | 532 | 364 | ≤ 600 B | `0 0 120 120` |
+| `acc-phunu.svg` | 571 | 347 | ≤ 600 B | `0 0 120 120` |
+| `acc-nhagiao.svg` | 579 | 361 | ≤ 600 B | `0 0 120 120` |
 | `deco-tet.svg` | 6 334 | 1 613 | ≤ 4 KB | `0 0 300 200` |
 | `deco-trungthu.svg` | 2 943 | 990 | ≤ 4 KB | `0 0 300 200` |
 | `deco-noel.svg` | 3 167 | 879 | ≤ 4 KB | `0 0 1440 80` |
@@ -150,6 +155,13 @@ Same `0 0 120 120` viewBox. Two ways to use one:
 | `acc-trungthu.svg` | `acc-trungthu` | đèn ông sao on a stick, lower right, with tassels and a candle dot | `--acc-red`, `--acc-red-2`, `--acc-gold`, `--acc-wood`, `--acc-glow #FFE08A` |
 | `acc-noel.svg` | `acc-noel` | Santa hat on the head top, pompom to the right | `--acc-red`, `--acc-white #FBF7F0` |
 | `acc-quockhanh.svg` | `acc-quockhanh` | khăn quàng đỏ with a yellow star on the knot (30/4, 2/9) | `--acc-red`, `--acc-gold` |
+| `acc-tetduonglich.svg` | `acc-tetduonglich` | party hat between the ears, gold stripes and pompom (31/12–1/1) | `--acc-teal #3FA58C`, `--acc-gold`, `--acc-white` |
+| `acc-giotohungvuong.svg` | `acc-giotohungvuong` | bronze-drum (trống đồng) medal on a red cord (10/3 âm) | `--acc-red`, `--acc-bronze #C8913F`, `--acc-bronze-2 #8A5A22`, `--acc-gold` |
+| `acc-vulan.svg` | `acc-vulan` | red rose pinned on the chest, two leaves (Vu Lan) | `--acc-rose #E0475B`, `--acc-rose-2 #A8283A`, `--acc-leaf` |
+| `acc-phunu.svg` | `acc-phunu` | pink five-petal flower at the right ear (20/10) | `--acc-pink #F4A3C0`, `--acc-gold`, `--acc-leaf` |
+| `acc-nhagiao.svg` | `acc-nhagiao` | open book held at the chest (20/11) | `--acc-book #3E7FB0`, `--acc-white`, `--acc-line #B9A98F` |
+
+The five files above were added in the D0-4 fix pass (hand-written, same outline width and palette as the first four; checked on both mascots in a preview sheet, OBSERVED).
 
 Outlines use `--m-line`, so they follow the mascot.
 

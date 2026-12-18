@@ -12,8 +12,8 @@ Measured from real pixels: the text of each sampled element is made transparent,
 
 | Page | Elements with text | Sampled | Failures (median) | Lowest median | Worst-case warnings |
 |---|---:|---:|---:|---:|---:|
-| 390-light | 144 | 144 | 0 | 5.61 | 0 |
-| 390-dark | 144 | 144 | 0 | 6.65 | 0 |
+| 390-light | 143 | 143 | 0 | 5.61 | 0 |
+| 390-dark | 143 | 143 | 0 | 7.28 | 0 |
 | 1440-light | 208 | 208 | 0 | 5.61 | 0 |
 | 1440-dark | 208 | 208 | 0 | 5.95 | 0 |
 | sky-dawn-light | 208 | 208 | 0 | 5.61 | 0 |
@@ -24,7 +24,7 @@ Measured from real pixels: the text of each sampled element is made transparent,
 | sky-golden-dark | 208 | 208 | 0 | 5.95 | 0 |
 | sky-dusk-light | 208 | 208 | 0 | 5.61 | 0 |
 | sky-dusk-dark | 208 | 208 | 0 | 5.95 | 0 |
-| sky-night-light | 208 | 208 | 0 | 5.33 | 0 |
+| sky-night-light | 208 | 208 | 0 | 5.26 | 0 |
 | sky-night-dark | 208 | 208 | 0 | 5.95 | 0 |
 | sky-rain-light | 208 | 208 | 0 | 5.61 | 0 |
 | sky-rain-dark | 208 | 208 | 0 | 5.95 | 0 |
@@ -39,8 +39,8 @@ None.
 
 ## Coverage notes
 
-- 390-light: 133 hidden, 93 clipped, 0 transparent or gradient text
-- 390-dark: 133 hidden, 93 clipped, 0 transparent or gradient text
+- 390-light: 134 hidden, 93 clipped, 0 transparent or gradient text
+- 390-dark: 134 hidden, 93 clipped, 0 transparent or gradient text
 - 1440-light: 119 hidden, 43 clipped, 0 transparent or gradient text
 - 1440-dark: 119 hidden, 43 clipped, 0 transparent or gradient text
 - sky-dawn-light: 119 hidden, 43 clipped, 0 transparent or gradient text

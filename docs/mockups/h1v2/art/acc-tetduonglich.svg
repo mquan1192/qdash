@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-tetduonglich" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-teal, #3FA58C)" d="M49 24L66 1L73 23q-12 5-24 1z"/>
+<path fill="none" stroke="var(--acc-gold, #F2C14E)" stroke-width="2.4" d="M55 16l11 3M60 9l8 2"/>
+<path fill="var(--acc-white, #FBF7F0)" d="M47 23q13 6 28-1l1 4q-15 7-30 1z"/>
+<circle fill="var(--acc-gold, #F2C14E)" cx="66" cy="2" r="4"/>
+</g>
+</svg>
