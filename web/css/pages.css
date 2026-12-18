@@ -1,10 +1,12 @@
 /* Pages (layout v3, owner 18/12/2026): four full-viewport pages, Tổng quan,
    Thị trường, Lịch & Trời, Tin tức, each a <section class="pg">. The scroll
    snaps to page tops: on a wide, tall enough screen (every page fits:
-   1360 × 820 and up) the snap is mandatory, so one wheel notch, one swipe or Page Down goes to the
-   next page; below that it is proximity, so a page taller than the screen
-   (a phone) scrolls inside the flow and nothing is ever cut. A jump link
-   scrolls smoothly only under data-motion="full" (features/jump.js). A
+   1360 × 820 and up) the snap is mandatory, so one swipe or Page Down goes
+   to the next page, and one wheel notch through features/jump.js (the
+   browser's own snap sends a short notch back); below that it is
+   proximity, so a page taller than the screen (a phone) scrolls inside the
+   flow and nothing is ever cut. A jump link scrolls smoothly only under
+   data-motion="full" (features/jump.js). A
    collapsed page (A15) keeps only its header (still a snap point). The
    pages under the overview skip their rendering until they come near the
    screen (content-visibility), so the first paint lays out the overview
@@ -15,6 +17,17 @@ html {
 @media (min-width: 1360px) and (min-height: 820px) {
   html {
     scroll-snap-type: y mandatory;
+    /* the snapport is the screen under the header, no breathing band at
+       the foot: a page of 100svh - header fills it exactly. A page taller
+       than the snapport is an overflowing snap area, where a wheel notch
+       snaps back inside the page instead of moving on (R2-L2). */
+    scroll-padding-bottom: calc(var(--bar-h) + var(--safe-b));
+  }
+  /* the overview starts under the header (its sky goes behind the glass);
+     its snap area starts at the header's foot, so it is the snapport's
+     size too */
+  .pg--home {
+    scroll-margin-top: calc(-1 * var(--hdr-h));
   }
 }
 .pg {
@@ -34,6 +47,14 @@ html {
   .pg:not(.pg--home) {
     padding-top: 20px;
     contain-intrinsic-size: auto 840px;
+  }
+}
+/* with the mandatory snap, a page not yet rendered takes the snapport's
+   height, as it will once rendered: every snap position is known before
+   the pages under the overview are drawn */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg:not(.pg--home) {
+    contain-intrinsic-size: auto calc(100svh - var(--hdr-h));
   }
 }
 .pg--home {
