@@ -1,0 +1,354 @@
+# Bookmarks fixture (R1-16): 60 links in 8 categories, section
+# "bookmarks" (the default). Appended to tests/fixtures/qdash.toml by
+# specs/card-bookmarks.spec.mjs (lib/seed.mjs startQdash `config`) to check
+# that the group stays under 2 screens at 390 px and 1 at 1440 px. Public
+# sites only; links without `icon` show their initial. Never fetched.
+
+[[bookmarks]]
+id = "bm-ai"
+title = "AI"
+
+[[bookmarks.links]]
+id = "bm-chatgpt"
+name = "ChatGPT"
+href = "https://chatgpt.com/"
+icon = "openai"
+
+[[bookmarks.links]]
+id = "bm-gemini"
+name = "Gemini"
+href = "https://gemini.google.com/"
+icon = "google-gemini"
+
+[[bookmarks.links]]
+id = "bm-copilot"
+name = "Copilot"
+href = "https://copilot.microsoft.com/"
+icon = "microsoft-copilot"
+
+[[bookmarks.links]]
+id = "bm-claude"
+name = "Claude"
+href = "https://claude.ai/"
+icon = "claude-ai"
+
+[[bookmarks.links]]
+id = "bm-grok"
+name = "Grok"
+href = "https://grok.com/"
+icon = "grok"
+
+[[bookmarks.links]]
+id = "bm-perplexity"
+name = "Perplexity"
+href = "https://www.perplexity.ai/"
+icon = "perplexity"
+
+[[bookmarks.links]]
+id = "bm-deepseek"
+name = "DeepSeek"
+href = "https://chat.deepseek.com/"
+
+[[bookmarks.links]]
+id = "bm-mistral"
+name = "Mistral"
+href = "https://chat.mistral.ai/"
+
+[[bookmarks]]
+id = "bm-brokers"
+title = { vi = "Chứng khoán", en = "Stocks" }
+
+[[bookmarks.links]]
+id = "bm-vpbs"
+name = "VPBS"
+href = "https://neoinvest.vpbanks.com.vn/"
+icon = "vpbs"
+
+[[bookmarks.links]]
+id = "bm-vcbs"
+name = "VCBS"
+href = "https://invest.vcbs.com.vn/"
+icon = "vcbs"
+
+[[bookmarks.links]]
+id = "bm-vps"
+name = "VPS"
+href = "https://smartone.vps.com.vn/"
+icon = "vps"
+
+[[bookmarks.links]]
+id = "bm-ssi"
+name = "SSI"
+href = "https://www.ssi.com.vn/"
+
+[[bookmarks.links]]
+id = "bm-tcbs"
+name = "TCBS"
+href = "https://www.tcbs.com.vn/"
+
+[[bookmarks.links]]
+id = "bm-vietstock"
+name = "Vietstock"
+href = "https://vietstock.vn/"
+
+[[bookmarks.links]]
+id = "bm-cafef"
+name = "CafeF"
+href = "https://cafef.vn/"
+
+[[bookmarks.links]]
+id = "bm-fireant"
+name = "FireAnt"
+href = "https://fireant.vn/"
+
+[[bookmarks]]
+id = "bm-news"
+title = { vi = "Tin tức", en = "News" }
+
+[[bookmarks.links]]
+id = "bm-gnews"
+name = "Google News"
+href = "https://news.google.com/"
+icon = "google-news"
+
+[[bookmarks.links]]
+id = "bm-vnexpress"
+name = "VnExpress"
+href = "https://vnexpress.net/"
+
+[[bookmarks.links]]
+id = "bm-tuoitre"
+name = "Tuổi Trẻ"
+href = "https://tuoitre.vn/"
+
+[[bookmarks.links]]
+id = "bm-thanhnien"
+name = "Thanh Niên"
+href = "https://thanhnien.vn/"
+
+[[bookmarks.links]]
+id = "bm-dantri"
+name = "Dân trí"
+href = "https://dantri.com.vn/"
+
+[[bookmarks.links]]
+id = "bm-bbc"
+name = "BBC"
+href = "https://www.bbc.com/news"
+
+[[bookmarks.links]]
+id = "bm-reuters"
+name = "Reuters"
+href = "https://www.reuters.com/"
+
+[[bookmarks.links]]
+id = "bm-apnews"
+name = "AP News"
+href = "https://apnews.com/"
+
+[[bookmarks]]
+id = "bm-tools"
+title = { vi = "Công cụ", en = "Tools" }
+
+[[bookmarks.links]]
+id = "bm-gmail"
+name = "Gmail"
+href = "https://mail.google.com/"
+icon = "gmail"
+
+[[bookmarks.links]]
+id = "bm-drive"
+name = "Google Drive"
+href = "https://drive.google.com/"
+icon = "google-drive"
+
+[[bookmarks.links]]
+id = "bm-maps"
+name = { vi = "Bản đồ Google", en = "Google Maps" }
+href = "https://maps.google.com/"
+icon = "google-maps"
+
+[[bookmarks.links]]
+id = "bm-translate"
+name = { vi = "Google Dịch", en = "Google Translate" }
+href = "https://translate.google.com/"
+icon = "google-translate"
+
+[[bookmarks.links]]
+id = "bm-github"
+name = "GitHub"
+href = "https://github.com/"
+icon = "github"
+
+[[bookmarks.links]]
+id = "bm-youtube"
+name = "YouTube"
+href = "https://www.youtube.com/"
+icon = "youtube"
+
+[[bookmarks.links]]
+id = "bm-deepl"
+name = "DeepL"
+href = "https://www.deepl.com/translator"
+
+[[bookmarks.links]]
+id = "bm-wikipedia"
+name = "Wikipedia"
+href = "https://vi.wikipedia.org/"
+
+[[bookmarks]]
+id = "bm-prices"
+title = { vi = "Giá cả", en = "Prices" }
+
+[[bookmarks.links]]
+id = "bm-vcb"
+name = { vi = "Tỷ giá Vietcombank", en = "Vietcombank rates" }
+href = "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/Ty-gia"
+
+[[bookmarks.links]]
+id = "bm-pnj"
+name = { vi = "Giá vàng PNJ", en = "PNJ gold" }
+href = "https://www.pnj.com.vn/site/gia-vang"
+
+[[bookmarks.links]]
+id = "bm-sjc"
+name = { vi = "Giá vàng SJC", en = "SJC gold" }
+href = "https://sjc.com.vn/"
+
+[[bookmarks.links]]
+id = "bm-fuel"
+name = { vi = "Giá xăng hôm nay", en = "Fuel today" }
+href = "https://giaxanghomnay.com/"
+
+[[bookmarks.links]]
+id = "bm-investing"
+name = "Investing.com"
+href = "https://www.investing.com/"
+
+[[bookmarks.links]]
+id = "bm-tradingview"
+name = "TradingView"
+href = "https://www.tradingview.com/"
+
+[[bookmarks]]
+id = "bm-weather"
+title = { vi = "Thời tiết", en = "Weather" }
+
+[[bookmarks.links]]
+id = "bm-windy"
+name = "Windy"
+href = "https://www.windy.com/"
+
+[[bookmarks.links]]
+id = "bm-openmeteo"
+name = "Open-Meteo"
+href = "https://open-meteo.com/"
+
+[[bookmarks.links]]
+id = "bm-nchmf"
+name = { vi = "Khí tượng thủy văn", en = "Met service" }
+href = "https://nchmf.gov.vn/"
+
+[[bookmarks.links]]
+id = "bm-accuweather"
+name = "AccuWeather"
+href = "https://www.accuweather.com/"
+
+[[bookmarks.links]]
+id = "bm-iqair"
+name = "IQAir"
+href = "https://www.iqair.com/"
+
+[[bookmarks.links]]
+id = "bm-zoomearth"
+name = "Zoom Earth"
+href = "https://zoom.earth/"
+
+[[bookmarks]]
+id = "bm-learn"
+title = { vi = "Học tập", en = "Learning" }
+
+[[bookmarks.links]]
+id = "bm-khan"
+name = "Khan Academy"
+href = "https://www.khanacademy.org/"
+
+[[bookmarks.links]]
+id = "bm-coursera"
+name = "Coursera"
+href = "https://www.coursera.org/"
+
+[[bookmarks.links]]
+id = "bm-duolingo"
+name = "Duolingo"
+href = "https://www.duolingo.com/"
+
+[[bookmarks.links]]
+id = "bm-mdn"
+name = "MDN"
+href = "https://developer.mozilla.org/"
+
+[[bookmarks.links]]
+id = "bm-so"
+name = "Stack Overflow"
+href = "https://stackoverflow.com/"
+
+[[bookmarks.links]]
+id = "bm-cambridge"
+name = { vi = "Từ điển Cambridge", en = "Cambridge Dictionary" }
+href = "https://dictionary.cambridge.org/"
+
+[[bookmarks.links]]
+id = "bm-oxford"
+name = { vi = "Từ điển Oxford", en = "Oxford Dictionary" }
+href = "https://www.oxfordlearnersdictionaries.com/"
+
+[[bookmarks.links]]
+id = "bm-edx"
+name = "edX"
+href = "https://www.edx.org/"
+
+[[bookmarks]]
+id = "bm-media"
+title = { vi = "Giải trí", en = "Entertainment" }
+
+[[bookmarks.links]]
+id = "bm-ytmusic"
+name = "YouTube Music"
+href = "https://music.youtube.com/"
+icon = "youtube"
+
+[[bookmarks.links]]
+id = "bm-spotify"
+name = "Spotify"
+href = "https://open.spotify.com/"
+
+[[bookmarks.links]]
+id = "bm-netflix"
+name = "Netflix"
+href = "https://www.netflix.com/"
+
+[[bookmarks.links]]
+id = "bm-zingmp3"
+name = "Zing MP3"
+href = "https://zingmp3.vn/"
+
+[[bookmarks.links]]
+id = "bm-fptplay"
+name = "FPT Play"
+href = "https://fptplay.vn/"
+
+[[bookmarks.links]]
+id = "bm-vieon"
+name = "VieON"
+href = "https://vieon.vn/"
+
+[[bookmarks.links]]
+id = "bm-tiktok"
+name = "TikTok"
+href = "https://www.tiktok.com/"
+
+[[bookmarks.links]]
+id = "bm-facebook"
+name = "Facebook"
+href = "https://www.facebook.com/"

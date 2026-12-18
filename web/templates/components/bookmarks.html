@@ -1,6 +1,30 @@
-{#- Bookmarks (owner task R1-16): the config's categories with
-    section = "bookmarks" as compact link rows; category chips come with
-    R1-16. View: views/bookmarks.rs. -#}
+{#- Bookmarks (owner task R1-16): every category with section = "bookmarks"
+    as logo-only links (owner, 18/12): the name is the link's accessible name
+    (aria-label) and a tooltip on hover and keyboard focus; a link without
+    a logo shows its initial. The chips filter by category: a labelled
+    toolbar of aria-pressed buttons, kept hidden until features/bookmarks.js
+    runs (its place is reserved when script is on, bookmarks.css), so
+    without script every category simply shows; a single category has
+    none. View: views/bookmarks.rs. -#}
+<div class="card bm" data-qd="bookmarks">
+{%- if bookmarks.links.len() > 1 %}
+<div class="bm__chips" role="toolbar" aria-label="{{ bookmarks.chips_label }}" aria-controls="bm-cats" hidden>
+<button class="bm__chip press" type="button" aria-pressed="true" data-cat="" tabindex="0">{{ bookmarks.chip_all }}</button>
 {%- for links in bookmarks.links %}
-{% include "components/link-row.html" %}
+<button class="bm__chip press" type="button" aria-pressed="false" data-cat="{{ links.id }}" tabindex="-1">{{ links.title }}</button>
 {%- endfor %}
+</div>
+{%- endif %}
+<div class="bm__cats" id="bm-cats">
+{%- for links in bookmarks.links %}
+<div class="bm__cat" data-cat="{{ links.id }}">
+<h3 class="bm__h" id="bm-{{ links.id }}-h">{{ links.title }}</h3>
+<ul class="bm__list" role="list">
+{%- for link in links.items %}
+<li><a class="bm__a press" href="{{ link.href }}" aria-label="{{ link.name }}">{% if let Some(icon) = link.icon %}<img class="bm__logo" src="{{ icon }}" width="28" height="28" alt="" loading="lazy" decoding="async">{% else %}<span class="bm__initial" aria-hidden="true">{{ link.initial }}</span>{% endif %}<span class="bm__tip" aria-hidden="true">{{ link.name }}</span></a></li>
+{%- endfor %}
+</ul>
+</div>
+{%- endfor %}
+</div>
+</div>

@@ -5,3 +5,7 @@
 
 # Bookmarks of section = "bookmarks" (glossary: Lối tắt).
 shortcuts-title = Lối tắt
+# Accessible name of the category chips (a toolbar that filters).
+shortcuts-chips = Lọc lối tắt
+# The chip that shows every category.
+shortcuts-all = Tất cả
