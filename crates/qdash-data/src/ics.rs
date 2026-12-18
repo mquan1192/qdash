@@ -78,7 +78,7 @@ pub fn parse(body: impl AsRef<[u8]>) -> Result<Calendar, FetchError> {
                 if name == "VEVENT" && stack.len() == 1 {
                     match event.take().and_then(Draft::finish) {
                         Some(e) => cal.events.push(e),
-                        None => cal.skipped += 1,
+                        None => cal.skipped = cal.skipped.saturating_add(1),
                     }
                 }
                 if stack.is_empty() {
@@ -91,7 +91,7 @@ pub fn parse(body: impl AsRef<[u8]>) -> Result<Calendar, FetchError> {
                     version = Some(prop.value.trim().to_owned());
                 }
             }
-            _ if stack.len() == 2 && stack[1] == "VEVENT" => {
+            _ if stack.len() == 2 && stack.get(1).is_some_and(|b| b == "VEVENT") => {
                 if let Some(e) = event.as_mut() {
                     e.take(prop);
                 }
@@ -113,24 +113,19 @@ pub fn parse(body: impl AsRef<[u8]>) -> Result<Calendar, FetchError> {
 /// Joins folded lines (a line break followed by one space or tab) and
 /// decodes UTF-8.
 fn unfold(body: &[u8]) -> Result<String, FetchError> {
-    let body = body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body);
-    let mut out = Vec::with_capacity(body.len());
-    let mut i = 0;
-    while i < body.len() {
-        let crlf = body[i] == b'\r' && body.get(i + 1) == Some(&b'\n');
-        let brk = if crlf {
-            2
-        } else if body[i] == b'\n' {
-            1
-        } else {
-            0
-        };
-        if brk > 0 && matches!(body.get(i + brk), Some(b' ' | b'\t')) {
-            i += brk + 1;
-            continue;
+    let mut rest = body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body);
+    let mut out = Vec::with_capacity(rest.len());
+    loop {
+        match rest {
+            [b'\r', b'\n', b' ' | b'\t', tail @ ..] | [b'\n', b' ' | b'\t', tail @ ..] => {
+                rest = tail
+            }
+            [b, tail @ ..] => {
+                out.push(*b);
+                rest = tail;
+            }
+            [] => break,
         }
-        out.push(body[i]);
-        i += 1;
     }
     String::from_utf8(out).map_err(|_| parse_err("calendar is not UTF-8"))
 }
@@ -146,13 +141,12 @@ struct Property {
 
 impl Property {
     fn split(line: &str) -> Option<Self> {
-        let end_name = line.find([';', ':'])?;
-        let name = line[..end_name].trim().to_ascii_uppercase();
+        let (name, mut rest) = line.split_at_checked(line.find([';', ':'])?)?;
+        let name = name.trim().to_ascii_uppercase();
         if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
             return None;
         }
         let mut params = Vec::new();
-        let mut rest = &line[end_name..];
         while let Some(after) = rest.strip_prefix(';') {
             // A parameter runs to the next `;` or `:` outside double quotes.
             let mut quoted = false;
@@ -164,14 +158,13 @@ impl Property {
                 ';' | ':' if !quoted => Some(i),
                 _ => None,
             })?;
-            let (k, v) = after[..stop]
-                .split_once('=')
-                .unwrap_or((&after[..stop], ""));
+            let (param, tail) = after.split_at_checked(stop)?;
+            let (k, v) = param.split_once('=').unwrap_or((param, ""));
             params.push((
                 k.trim().to_ascii_uppercase(),
                 v.trim().trim_matches('"').to_owned(),
             ));
-            rest = &after[stop..];
+            rest = tail;
         }
         let value = rest.strip_prefix(':')?.to_owned();
         Some(Self {
@@ -217,26 +210,27 @@ pub(crate) fn date8(s: &str) -> Option<Date> {
     if s.len() != 8 || !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let y: i16 = s[..4].parse().ok()?;
-    let m: i8 = s[4..6].parse().ok()?;
-    let d: i8 = s[6..].parse().ok()?;
+    let y: i16 = s.get(..4)?.parse().ok()?;
+    let m: i8 = s.get(4..6)?.parse().ok()?;
+    let d: i8 = s.get(6..)?.parse().ok()?;
     Date::new(y, m, d).ok()
 }
 
-/// `DURATION` in whole days or weeks (`P3D`, `P1W`); other forms `None`.
+/// `DURATION` in whole days or weeks (`P3D`, `P1W`); other forms, and a
+/// count that overflows, `None`. Taken apart by its last character, so a
+/// value that ends inside a multi-byte character is just not a duration.
 fn duration_days(s: &str) -> Option<i64> {
-    let body = s
-        .trim()
-        .strip_prefix('+')
-        .unwrap_or(s.trim())
-        .strip_prefix('P')?;
-    let (n, unit) = body.split_at(body.len().checked_sub(1)?);
-    let n: i64 = n.parse().ok()?;
-    match unit {
-        "D" => Some(n),
-        "W" => Some(n * 7),
-        _ => None,
+    let s = s.trim();
+    let body = s.strip_prefix('+').unwrap_or(s).strip_prefix('P')?;
+    if let Some(n) = body.strip_suffix('D') {
+        n.parse().ok()
+    } else {
+        n_weeks(body.strip_suffix('W')?)
     }
+}
+
+fn n_weeks(n: &str) -> Option<i64> {
+    n.parse::<i64>().ok()?.checked_mul(7)
 }
 
 /// Undoes the TEXT escapes `\\`, `\;`, `\,`, `\n` / `\N`.
@@ -314,7 +308,10 @@ impl Draft {
         let end = match (self.end, self.duration) {
             (Some(When::Day(end)), _) => end,
             (Some(_), _) => return None,
-            (None, Some(Some(days))) => start.checked_add(jiff::Span::new().days(days)).ok()?,
+            // `try_days`: a count outside jiff's span range is skipped, not a panic.
+            (None, Some(Some(days))) => start
+                .checked_add(jiff::Span::new().try_days(days).ok()?)
+                .ok()?,
             (None, Some(None)) => return None,
             (None, None) => start.tomorrow().ok()?,
         };
@@ -349,5 +346,34 @@ mod tests {
         assert_eq!(duration_days("P1W"), Some(7));
         assert_eq!(duration_days("PT1H"), None);
         assert_eq!(duration_days("P"), None);
+    }
+
+    /// R1-21 M1 (a), (b), (c): each of these used to panic.
+    #[test]
+    fn odd_durations_are_refused_not_a_panic() {
+        assert_eq!(duration_days("P1é"), None);
+        assert_eq!(duration_days("Pé"), None);
+        assert_eq!(duration_days("P9223372036854775807W"), None);
+        assert_eq!(duration_days("P99999999D"), Some(99_999_999));
+        let event = |dur: &str| {
+            let body = format!(
+                "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\n\
+                 DTSTART;VALUE=DATE:20270206\r\nDURATION:{dur}\r\nSUMMARY:x\r\n\
+                 END:VEVENT\r\nEND:VCALENDAR\r\n"
+            );
+            parse(body).unwrap()
+        };
+        for dur in [
+            "P1é",
+            "P99999999D",
+            "P-99999999D",
+            "P9223372036854775807W",
+            "P9223372036854775807D",
+            "P-9223372036854775808D",
+        ] {
+            let cal = event(dur);
+            assert_eq!((cal.events.len(), cal.skipped), (0, 1), "{dur}");
+        }
+        assert_eq!(event("P2D").events.len(), 1);
     }
 }

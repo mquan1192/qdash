@@ -467,7 +467,7 @@ pub mod xml {
 
     impl Reader {
         fn count(&mut self) -> Result<(), FetchError> {
-            self.nodes += 1;
+            self.nodes = self.nodes.saturating_add(1);
             if self.nodes > MAX_NODES {
                 return Err(FetchError::new(ErrorKind::TooLarge, "XML: too many nodes"));
             }
@@ -522,9 +522,9 @@ pub mod xml {
             let name_end = inner
                 .find(|c: char| c.is_ascii_whitespace())
                 .unwrap_or(inner.len());
-            let qname = &inner[..name_end];
+            let (qname, attr_text) = inner.split_at_checked(name_end).unwrap_or((inner, ""));
             check_name(qname)?;
-            let raw_attrs = attributes(&inner[name_end..])?;
+            let raw_attrs = attributes(attr_text)?;
             let scope_len = self.scopes.len();
             let mut attrs = Vec::new();
             for (k, v) in raw_attrs {
@@ -596,53 +596,52 @@ pub mod xml {
             root: None,
             nodes: 0,
         };
-        let mut pos = 0;
-        while pos < text.len() {
-            let rest = &text[pos..];
+        // `rest` is what is left to read; each step takes a piece off its
+        // head (no byte offsets, so no cut inside a character).
+        let mut rest = text;
+        while !rest.is_empty() {
             if !rest.starts_with('<') {
                 let end = rest.find('<').unwrap_or(rest.len());
-                r.text(unescape(&rest[..end])?)?;
-                pos += end;
+                let (chars, tail) = rest.split_at_checked(end).unwrap_or((rest, ""));
+                r.text(unescape(chars)?)?;
+                rest = tail;
                 continue;
             }
             if let Some(body) = rest.strip_prefix("<?") {
-                let end = body
-                    .find("?>")
+                (_, rest) = body
+                    .split_once("?>")
                     .ok_or_else(|| err("an unterminated processing instruction"))?;
-                pos += 2 + end + 2;
             } else if let Some(body) = rest.strip_prefix("<!--") {
-                let end = body
-                    .find("-->")
+                (_, rest) = body
+                    .split_once("-->")
                     .ok_or_else(|| err("an unterminated comment"))?;
-                pos += 4 + end + 3;
             } else if let Some(body) = rest.strip_prefix("<![CDATA[") {
-                let end = body
-                    .find("]]>")
+                let (data, tail) = body
+                    .split_once("]]>")
                     .ok_or_else(|| err("an unterminated CDATA section"))?;
                 if r.stack.is_empty() {
                     return Err(err("CDATA outside the root element"));
                 }
-                r.text(Cow::Borrowed(&body[..end]))?;
-                pos += 9 + end + 3;
+                r.text(Cow::Borrowed(data))?;
+                rest = tail;
             } else if rest.starts_with("<!") {
                 // `<!DOCTYPE`, `<!ENTITY` and the like: no DTD is read, so
                 // no entity is ever declared, expanded or fetched.
                 return Err(err("a DTD or markup declaration is not accepted"));
             } else if let Some(body) = rest.strip_prefix("</") {
-                let end = body
-                    .find('>')
+                let (name, tail) = body
+                    .split_once('>')
                     .ok_or_else(|| err("the document is truncated"))?;
-                r.end(body[..end].trim_end())?;
-                pos += 2 + end + 1;
+                r.end(name.trim_end())?;
+                rest = tail;
             } else {
-                let end = tag_end(rest)?;
-                let inner = &rest[1..end];
+                let (inner, tail) = start_tag(rest)?;
                 let (inner, empty) = match inner.strip_suffix('/') {
                     Some(i) => (i, true),
                     None => (inner, false),
                 };
                 r.start(inner, empty)?;
-                pos += end + 1;
+                rest = tail;
             }
         }
         if !r.stack.is_empty() {
@@ -651,18 +650,22 @@ pub mod xml {
         r.root.ok_or_else(|| err("no root element"))
     }
 
-    /// The index of the `>` that ends the start tag at the head of `s`
-    /// (quoted values may hold `>`).
-    fn tag_end(s: &str) -> Result<usize, FetchError> {
+    /// The start tag at the head of `s` (`<` … `>`; quoted values may hold
+    /// `>`): what is between the brackets, and the text after it.
+    fn start_tag(s: &str) -> Result<(&str, &str), FetchError> {
         let mut quote = None;
-        for (i, b) in s.bytes().enumerate().skip(1) {
-            match (quote, b) {
-                (Some(q), _) if b == q => quote = None,
-                (Some(_), b'<') => return Err(err("`<` in an attribute value")),
+        for (i, c) in s.char_indices().skip(1) {
+            match (quote, c) {
+                (Some(q), _) if c == q => quote = None,
+                (Some(_), '<') => return Err(err("`<` in an attribute value")),
                 (Some(_), _) => {}
-                (None, b'"' | b'\'') => quote = Some(b),
-                (None, b'>') => return Ok(i),
-                (None, b'<') => return Err(err("`<` inside a tag")),
+                (None, '"' | '\'') => quote = Some(c),
+                (None, '>') => {
+                    let (head, tail) = s.split_at_checked(i).unwrap_or((s, ""));
+                    let inner = head.strip_prefix('<').unwrap_or(head);
+                    return Ok((inner, tail.strip_prefix('>').unwrap_or(tail)));
+                }
+                (None, '<') => return Err(err("`<` inside a tag")),
                 (None, _) => {}
             }
         }
@@ -698,21 +701,22 @@ pub mod xml {
                 return Err(err("attributes are not separated by spaces"));
             }
             s = trimmed;
-            let eq = s
-                .find('=')
+            let (name, v) = s
+                .split_once('=')
                 .ok_or_else(|| err("an attribute without a value"))?;
-            let name = s[..eq].trim_end_matches(|c: char| c.is_ascii_whitespace());
+            let name = name.trim_end_matches(|c: char| c.is_ascii_whitespace());
             check_name(name)?;
-            let v = s[eq + 1..].trim_start_matches(|c: char| c.is_ascii_whitespace());
-            let quote = v
-                .chars()
+            let v = v.trim_start_matches(|c: char| c.is_ascii_whitespace());
+            let mut chars = v.chars();
+            let quote = chars
                 .next()
                 .filter(|&c| c == '"' || c == '\'')
                 .ok_or_else(|| err("an unquoted attribute value"))?;
-            let close = v[1..]
-                .find(quote)
+            let (raw, tail) = chars
+                .as_str()
+                .split_once(quote)
                 .ok_or_else(|| err("an unterminated attribute value"))?;
-            let value = unescape(&v[1..1 + close])?;
+            let value = unescape(raw)?;
             if out.iter().any(|(k, _)| *k == name) {
                 return Err(err("a duplicate attribute"));
             }
@@ -720,7 +724,7 @@ pub mod xml {
             if out.len() > MAX_ATTRS {
                 return Err(err("too many attributes"));
             }
-            s = &v[1 + close + 1..];
+            s = tail;
         }
     }
 
@@ -732,14 +736,12 @@ pub mod xml {
         }
         let mut out = String::with_capacity(s.len());
         let mut rest = s;
-        while let Some(i) = rest.find('&') {
-            out.push_str(&rest[..i]);
-            let after = &rest[i + 1..];
-            let semi = after
-                .find(';')
-                .filter(|&j| j <= 10)
+        while let Some((head, after)) = rest.split_once('&') {
+            out.push_str(head);
+            let (name, tail) = after
+                .split_once(';')
+                .filter(|(name, _)| name.len() <= 10)
                 .ok_or_else(|| err("a bare `&`"))?;
-            let name = &after[..semi];
             let c = match name {
                 "lt" => '<',
                 "gt" => '>',
@@ -760,7 +762,7 @@ pub mod xml {
                 }
             };
             out.push(c);
-            rest = &after[semi + 1..];
+            rest = tail;
         }
         out.push_str(rest);
         Ok(Cow::Owned(out))

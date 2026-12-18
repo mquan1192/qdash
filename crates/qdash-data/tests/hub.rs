@@ -46,6 +46,8 @@ enum Step {
     NotModified,
     /// Never answers (the fetch limit ends it).
     Hang,
+    /// The adapter panics (a parser bug met by odd bytes).
+    Panic,
 }
 
 #[derive(Clone)]
@@ -103,6 +105,7 @@ impl Source for Scripted {
             }
             Some(Step::NotModified) => Ok(Update::NotModified),
             Some(Step::Hang) => std::future::pending().await,
+            Some(Step::Panic) => panic!("scripted panic in {}", self.id),
             Some(Step::Fail(kind)) => Err(FetchError::new(kind, "scripted failure")),
             None => Err(FetchError::new(ErrorKind::Connect, "script is empty")),
         }
@@ -350,6 +353,34 @@ async fn a_hanging_fetch_ends_at_the_fetch_limit() {
     // The timeout was recorded as a failed attempt.
     assert_eq!(h.snapshot().error, Some(ErrorKind::Timeout));
     assert_eq!(h.snapshot().state, State::Empty);
+}
+
+#[tokio::test]
+async fn a_panicking_fetch_is_a_failed_attempt_and_the_job_lives_on() {
+    // R1-21 M1: a panic used to end the job for good, with no log line and
+    // the envelope stuck on `pending`.
+    let r = rig(Store::in_memory());
+    let src = Scripted::new("weather", weather(), vec![Step::Panic, Step::Panic]);
+    let h = r.hub.run(src.clone(), "v1");
+    r.settle(&src, 1).await;
+    let s = h.snapshot();
+    assert_eq!((s.state, s.error), (State::Empty, Some(ErrorKind::Parse)));
+    assert!(s.checked_at.is_some(), "the attempt is recorded");
+    assert_eq!(
+        r.hub.generation("weather"),
+        Some(1),
+        "same job, not restarted"
+    );
+
+    // Retries follow the usual steps (1 min, then 2 min), and a good answer
+    // after the panics is taken.
+    r.tick(&src, mins(1)).await;
+    assert_eq!(h.snapshot().error, Some(ErrorKind::Parse));
+    src.push(Step::ValueAged(0, items(2)));
+    r.tick(&src, mins(2)).await;
+    let s = h.snapshot();
+    assert_eq!((s.state, s.error), (State::Fresh, None));
+    assert_eq!(src.calls(), 3);
 }
 
 #[tokio::test]

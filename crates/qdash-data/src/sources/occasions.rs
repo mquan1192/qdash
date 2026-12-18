@@ -57,7 +57,10 @@ pub fn active(config: &Config, today: Date, offset_min: i32) -> Vec<OccasionDay>
     let mut out: Vec<OccasionDay> = config
         .occasions
         .iter()
-        .flat_map(|o| (y - 1..=y + 1).flat_map(move |year| place(o, year, offset_min)))
+        .flat_map(|o| {
+            (y.saturating_sub(1)..=y.saturating_add(1))
+                .flat_map(move |year| place(o, year, offset_min))
+        })
         .filter(|d| d.from <= today && today <= d.to)
         .collect();
     out.sort_by(|a, b| a.date.cmp(&b.date).then_with(|| a.id.cmp(&b.id)));
@@ -76,7 +79,7 @@ fn place(o: &Occasion, year: i32, offset_min: i32) -> Vec<OccasionDay> {
             .into_iter()
             .collect(),
         // The lunar years whose months can fall in Gregorian `year`.
-        Calendar::Lunar => [year - 1, year]
+        Calendar::Lunar => [year.saturating_sub(1), year]
             .into_iter()
             .filter_map(|ly| {
                 let d = lunar_day(ly, day, offset_min)?;
@@ -85,8 +88,9 @@ fn place(o: &Occasion, year: i32, offset_min: i32) -> Vec<OccasionDay> {
                 }
                 let before = (from.month, from.day) > (day.month, day.day);
                 let after = (to.month, to.day) < (day.month, day.day);
-                let f = lunar_day(ly - i32::from(before), from, offset_min).unwrap_or(d);
-                let t = lunar_day(ly + i32::from(after), to, offset_min).unwrap_or(d);
+                let f =
+                    lunar_day(ly.saturating_sub(i32::from(before)), from, offset_min).unwrap_or(d);
+                let t = lunar_day(ly.saturating_add(i32::from(after)), to, offset_min).unwrap_or(d);
                 Some((d, f, t))
             })
             .collect(),
@@ -130,7 +134,7 @@ fn solar_on_or_before(d: Date, md: MonthDay) -> Date {
     let y = i32::from(d.year());
     match solar_clamped(y, md) {
         Some(c) if c <= d => c,
-        _ => solar_clamped(y - 1, md).unwrap_or(d),
+        _ => solar_clamped(y.saturating_sub(1), md).unwrap_or(d),
     }
 }
 
@@ -138,7 +142,7 @@ fn solar_on_or_after(d: Date, md: MonthDay) -> Date {
     let y = i32::from(d.year());
     match solar_clamped(y, md) {
         Some(c) if c >= d => c,
-        _ => solar_clamped(y + 1, md).unwrap_or(d),
+        _ => solar_clamped(y.saturating_add(1), md).unwrap_or(d),
     }
 }
 

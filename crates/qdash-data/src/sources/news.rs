@@ -7,14 +7,13 @@
 //! fewer than [`MIN_PER_LIST`] valid items in a list is a failed update;
 //! more than [`PER_LIST`] are cut. Titles stay text: templates escape them.
 
-use std::collections::HashSet;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::Setup;
+use super::{LogOnce, Setup};
 use crate::http::{ErrorKind, FetchError};
 use crate::source::{Feed, Fetched, Source, check_as_of, parse_time};
 
@@ -151,7 +150,7 @@ fn item(o: &Map<String, Value>) -> Option<Item> {
 /// line breaks become a space), runs of spaces folded, trimmed, at most `max` characters. The
 /// characters `<`, `>`, `&` and quotes stay as they came.
 fn clean(s: &str, max: usize) -> String {
-    let mut out = String::with_capacity(s.len().min(max * 4));
+    let mut out = String::with_capacity(s.len().min(max.saturating_mul(4)));
     let mut gap = false;
     for c in s.chars() {
         let c = if c.is_control() && c.is_whitespace() {
@@ -173,7 +172,7 @@ fn clean(s: &str, max: usize) -> String {
         out.push(c);
     }
     if out.chars().count() > max {
-        let cut: String = out.chars().take(max - 1).collect();
+        let cut: String = out.chars().take(max.saturating_sub(1)).collect();
         return format!("{}…", cut.trim_end());
     }
     out
@@ -187,35 +186,56 @@ fn hidden(c: char) -> bool {
         | '\u{2066}'..='\u{2069}' | '\u{feff}')
 }
 
-/// An absolute `http` or `https` URL with a host, no spaces or control
-/// characters, within [`MAX_URL`].
-fn web_url(u: &str) -> bool {
-    if u.len() > MAX_URL || u.chars().any(|c| c.is_control() || c.is_whitespace()) {
+/// An absolute `http` or `https` link that a browser opens on the host it
+/// shows (R1-21 m2): within [`MAX_URL`]; no space, control character or
+/// backslash (a browser reads `\` as `/` in an http URL, so
+/// `https://evil.example\@vnexpress.net/` opens `evil.example`); parsed by
+/// `http::Uri` as [`super::dudinh`]'s links are; no user info
+/// (`https://vnexpress.net@evil.example/` opens `evil.example`); a host of
+/// letters, digits, `.` and `-` (any case), or a bracketed IPv6 address.
+/// `http://` stays accepted (RQ-03: publishers' own links).
+pub fn web_url(u: &str) -> bool {
+    if u.len() > MAX_URL
+        || u.chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+    {
         return false;
     }
-    let Some((scheme, rest)) = u.split_once("://") else {
+    let Ok(uri) = u.parse::<http::Uri>() else {
         return false;
     };
-    if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) {
+    let web = uri
+        .scheme_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("http") || s.eq_ignore_ascii_case("https"));
+    let Some(auth) = uri.authority() else {
+        return false;
+    };
+    if !web || auth.as_str().contains('@') {
         return false;
     }
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let host = authority.rsplit('@').next().unwrap_or("");
-    let host = match host.rsplit_once(':') {
-        Some((h, port)) if port.bytes().all(|b| b.is_ascii_digit()) => h,
-        _ => host,
-    };
-    !host.is_empty() && host != "[]"
+    let host = auth.host();
+    match host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        Some(ip6) => {
+            ip6.contains(':')
+                && ip6
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() || b == b':' || b == b'.')
+        }
+        None => {
+            host.bytes().any(|b| b.is_ascii_alphanumeric())
+                && host
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        }
+    }
 }
 
-/// Logs an unknown category the first time it is seen (bounded memory).
+/// Logs an unknown category the first time it is seen (bounded memory:
+/// [`LogOnce`]).
 fn unknown_category(name: &str) {
-    static SEEN: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
-    let mut seen = SEEN
-        .get_or_init(|| Mutex::new(HashSet::new()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    if seen.len() < 32 && seen.insert(name.to_owned()) {
-        log::warn!("news: item dropped, unknown category {:?}", clean(name, 40));
+    static SEEN: Mutex<LogOnce> = Mutex::new(LogOnce::new());
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(name) = seen.first(&clean(name, LogOnce::CHARS)) {
+        log::warn!("news: item dropped, unknown category {name:?}");
     }
 }

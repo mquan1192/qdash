@@ -255,7 +255,9 @@ pub struct Shared {
     pub clock: SharedClock,
     pub policy: PolicyHandle,
     pub hooks: Hooks,
-    pub not_found: crate::routes::pages::NotFoundCache,
+    pub not_found: crate::routes::pages::PageCache,
+    /// `/` and `/en/` (R1-21 m4).
+    pub home: crate::routes::pages::PageCache,
 }
 
 /// Cheap to clone; one per router.
@@ -300,6 +302,7 @@ impl AppState {
             policy,
             hooks,
             not_found: Default::default(),
+            home: Default::default(),
         }));
         state.apply_health(&config, check);
         state.apply_sources(&config);
@@ -368,6 +371,13 @@ impl AppState {
     /// Wall clock now, Unix seconds.
     pub fn now(&self) -> i64 {
         self.clock.now().as_second()
+    }
+
+    /// Grows whenever a source slot or the app status may have changed (see
+    /// `Hub::changes`); with the second and the config, the key of the page
+    /// caches.
+    pub fn data_generation(&self) -> u64 {
+        self.hub.changes().wrapping_add(self.health.changes())
     }
 }
 

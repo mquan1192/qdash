@@ -245,6 +245,10 @@ impl Http {
     }
 
     /// A client trusting exactly `roots`.
+    #[allow(
+        clippy::expect_used,
+        reason = "built once at start from fixed settings, not from input"
+    )]
     pub fn with_roots(opts: HttpOptions, roots: RootCertStore) -> Self {
         // rustls 0.23.48 deprecated the ring provider because it has no
         // post-quantum key exchange. qdash only reads public data over

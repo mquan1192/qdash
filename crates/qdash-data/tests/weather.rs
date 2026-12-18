@@ -219,7 +219,7 @@ fn unlisted_wmo_codes_are_unknown_not_rejected() {
 fn each_optional_block_is_validated_on_its_own() {
     // Break one block at a time: only that block disappears.
     type Break = fn(&mut Value);
-    let cases: [(&str, Break); 12] = [
+    let cases: [(&str, Break); 14] = [
         ("days: missing", |v| {
             v.as_object_mut().unwrap().remove("dailyForecast");
         }),
@@ -246,6 +246,13 @@ fn each_optional_block_is_validated_on_its_own() {
         ("sun: three days short", |v| v["solarDays"] = json!([])),
         ("sun: sunset 21:00", |v| {
             v["solarDays"][1]["sunset"] = json!("2026-12-17T21:00:00+07:00")
+        }),
+        // R1-21 M1 (d): a time at the end of jiff's range used to panic.
+        ("sun: sunrise in 9999", |v| {
+            v["solarDays"][1]["sunrise"] = json!("9999-12-30T21:00:00Z")
+        }),
+        ("sun: sunset at the range start", |v| {
+            v["solarDays"][1]["sunset"] = json!("-009999-01-02T01:59:59Z")
         }),
         ("sun: no entry for today", |v| {
             for d in v["solarDays"].as_array_mut().unwrap() {

@@ -194,7 +194,7 @@ pub fn decode(json: Value, now: Timestamp) -> Result<Fetched<WeatherFile>, Fetch
         "" => None,
         s => {
             let t = parse_time("observedAt", s)?;
-            let lag = generated.as_second() - t.as_second();
+            let lag = generated.as_second().saturating_sub(t.as_second());
             if !(-OBSERVED_AHEAD..=OBSERVED_BEHIND).contains(&lag) {
                 return Err(bad("`observedAt` is far from `generatedAt`"));
             }
@@ -213,7 +213,7 @@ pub fn decode(json: Value, now: Timestamp) -> Result<Fetched<WeatherFile>, Fetch
     };
     let next = hours(root, "rainForecastHours", 6, true)?;
     if let (Some(obs), Some(first)) = (observed, next.first()) {
-        let hour = obs.as_second().div_euclid(3600) * 3600;
+        let hour = obs.as_second().div_euclid(3600).saturating_mul(3600);
         if first.0.t.as_second() < hour {
             return Err(bad("`rainForecastHours` starts before `observedAt`"));
         }
@@ -335,7 +335,7 @@ fn hours(
         let o = entry(v, key)?;
         let t = time(o, "time")?;
         if let Some((prev, _)) = out.last()
-            && t.as_second() - prev.t.as_second() != 3600
+            && t.as_second().saturating_sub(prev.t.as_second()) != 3600
         {
             return Err(bad(format!("`{key}` is not in hourly steps")));
         }
@@ -492,9 +492,13 @@ pub fn sky(code: u8) -> Sky {
     }
 }
 
-/// `t` on the feed's local clock (UTC+7).
+/// `t` on the feed's local clock (UTC+7). Through the offset, which jiff
+/// converts for every timestamp, never by adding seven hours to `t` (that
+/// overflows near the end of jiff's range: R1-21 M1 (d)).
 fn local(t: Timestamp) -> jiff::civil::DateTime {
-    Offset::UTC.to_datetime(t + jiff::SignedDuration::from_secs(i64::from(LOCAL)))
+    Offset::from_seconds(LOCAL)
+        .unwrap_or(Offset::UTC)
+        .to_datetime(t)
 }
 
 fn local_date(t: Timestamp) -> Date {

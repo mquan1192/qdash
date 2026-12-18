@@ -450,6 +450,8 @@ struct Inner {
     jobs: Mutex<BTreeMap<&'static str, Job>>,
     tasks: Mutex<BTreeMap<&'static str, JoinHandle<()>>>,
     started: AtomicU64,
+    /// Counts recorded attempts and (re)started jobs: see [`Hub::changes`].
+    changes: Arc<AtomicU64>,
 }
 
 impl Drop for Inner {
@@ -481,8 +483,17 @@ impl Hub {
                 jobs: Mutex::new(BTreeMap::new()),
                 tasks: Mutex::new(BTreeMap::new()),
                 started: AtomicU64::new(0),
+                changes: Arc::new(AtomicU64::new(0)),
             }),
         }
+    }
+
+    /// A number that grows each time a slot may have changed (an attempt
+    /// recorded, a job started). A page cache keyed on it, the clock's
+    /// second and the config never serves data older than the slots
+    /// (R1-21 m4).
+    pub fn changes(&self) -> u64 {
+        self.inner.changes.load(Ordering::SeqCst)
     }
 
     pub fn clock(&self) -> &SharedClock {
@@ -570,11 +581,16 @@ impl Hub {
                 self.inner.http.clone(),
                 self.inner.zone,
                 self.inner.store.clone(),
+                self.inner.changes.clone(),
             ))
         } else {
             tokio::spawn(std::future::pending::<()>())
         };
-        let generation = self.inner.started.fetch_add(1, Ordering::Relaxed) + 1;
+        let generation = self
+            .inner
+            .started
+            .fetch_add(1, Ordering::Relaxed)
+            .wrapping_add(1);
         jobs.insert(
             id,
             Job {
@@ -584,6 +600,7 @@ impl Hub {
                 slot: slot.clone(),
             },
         );
+        self.inner.changes.fetch_add(1, Ordering::SeqCst);
         SlotHandle {
             slot,
             clock: self.inner.clock.clone(),
@@ -673,6 +690,7 @@ async fn run_job<S: Source>(
     http: Http,
     zone: Zone,
     store: Arc<Store>,
+    changes: Arc<AtomicU64>,
 ) {
     loop {
         let policy = source.policy();
@@ -682,15 +700,12 @@ async fn run_job<S: Source>(
             zone,
             etag: slot.etag(),
         };
-        let result = tokio::select! {
-            r = source.fetch(&cx) => r,
-            () = clock.sleep(policy.fetch_limit) => Err(FetchError::new(
-                ErrorKind::Timeout,
-                format!("fetch took longer than {} s", policy.fetch_limit.as_secs()),
-            )),
-        };
+        let result = attempt(&source, cx, &clock, policy.fetch_limit).await;
         let now = clock.now();
-        if let Some(saved) = slot.record(&*source, result, now) {
+        let saved = slot.record(&*source, result, now);
+        // After the write: a reader that sees the new number sees the new data.
+        changes.fetch_add(1, Ordering::SeqCst);
+        if let Some(saved) = saved {
             let store = store.clone();
             // Small files (≤ 1 MiB); off the async workers all the same.
             let _ = tokio::task::spawn_blocking(move || store.save(&saved)).await;
@@ -698,4 +713,57 @@ async fn run_job<S: Source>(
         let delay = policy.next_delay(slot.failures(), now, zone);
         clock.sleep(delay).await;
     }
+}
+
+/// Aborts a spawned task when dropped, so a fetch never outlives its job
+/// (a stopped job, a fetch limit that passed).
+struct AbortOnDrop<T>(JoinHandle<T>);
+
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// One `fetch`, in its own task: a panic in an adapter (a parser bug met by
+/// odd feed bytes) ends that attempt only. It is recorded as a `parse`
+/// failure, logged with the source id by [`Slot::record`], and retried on
+/// the usual steps; the job lives on (R1-21 M1).
+async fn attempt<S: Source>(
+    source: &Arc<S>,
+    cx: FetchCx,
+    clock: &SharedClock,
+    limit: Duration,
+) -> Result<Update<S::Value>, FetchError> {
+    let src = source.clone();
+    let mut task = AbortOnDrop(tokio::spawn(async move { src.fetch(&cx).await }));
+    tokio::select! {
+        joined = &mut task.0 => match joined {
+            Ok(result) => result,
+            Err(e) if e.is_panic() => Err(FetchError::new(
+                ErrorKind::Parse,
+                format!("fetch panicked: {}", panic_text(e.into_panic().as_ref())),
+            )),
+            Err(_) => Err(FetchError::new(ErrorKind::Parse, "fetch task was cancelled")),
+        },
+        () = clock.sleep(limit) => Err(FetchError::new(
+            ErrorKind::Timeout,
+            format!("fetch took longer than {} s", limit.as_secs()),
+        )),
+    }
+}
+
+/// The message of a panic, cut to 200 characters (a slicing panic quotes
+/// the string it met, which may be a whole feed field).
+fn panic_text(payload: &(dyn Any + Send)) -> String {
+    let text = payload
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("(no message)");
+    let mut cut: String = text.chars().take(200).collect();
+    if cut.len() < text.len() {
+        cut.push('…');
+    }
+    cut
 }
