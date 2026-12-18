@@ -376,6 +376,10 @@ pub struct App {
     pub name: Spanned<Text>,
     /// One line under the name: the app's product name and job.
     pub subtitle: Spanned<Text>,
+    /// The tile's hover and long-press hint ("Vaultwarden: két mật khẩu",
+    /// the old site's description); defaults to `subtitle`.
+    #[serde(default)]
+    pub hint: Option<Spanned<Text>>,
     /// Longer text of the about popover (A16).
     #[serde(default)]
     pub about: Option<Spanned<Text>>,
