@@ -415,7 +415,7 @@
   },
   {
    "id": "A12",
-   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top",
+   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate",
    "ships": "R1-15",
    "by": "B",
    "also": "C card-chrome",
@@ -444,6 +444,18 @@
      "text": {
       "vi": "Lên đầu trang",
       "en": "Back to top"
+     }
+    },
+    {
+     "sel": "#qd-controls [data-act=\"donate\"]",
+     "attr": "popovertarget",
+     "eq": "qd-donate"
+    },
+    {
+     "sel": "#qd-controls [data-act=\"donate\"] .row__t",
+     "text": {
+      "vi": "Nuôi admin bằng một ly bia",
+      "en": "Buy the admin a beer"
      }
     },
     {

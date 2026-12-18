@@ -3,7 +3,8 @@
     polls, never an upstream; without script it reloads the page), "Lên đầu trang". Opened by the header's
     sliders button; closing it is the collapse. Without script the theme and
     switch buttons do nothing, search still opens and "Lên đầu trang" is a
-    plain link. Donate (A9) is the footer's (R1-17). View: views/chrome.rs. -#}
+    plain link. The donate row opens the footer's donate popover (A9,
+    R1-17), with or without script. View: views/chrome.rs. -#}
 <div class="pop sheet" id="qd-controls" popover role="dialog" aria-labelledby="qd-controls-h" data-qd="controls">
 <div class="sheet__head"><h2 class="sheet__h" id="qd-controls-h">{{ i18n.t(lang, "controls") }}</h2><button class="sheet__x" type="button" popovertarget="qd-controls" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
 <p class="sheet__lbl" id="qd-theme-l">{{ i18n.t(lang, "theme-menu") }}</p>
@@ -23,6 +24,9 @@
 {%- endif %}
 <form class="sheet__form" action="{{ page.home }}" method="get" data-act="refresh"><button class="row row--act" type="submit"><svg class="ico" aria-hidden="true"><use href="#g-refresh"/></svg><span class="row__t">{{ i18n.t(lang, "refresh") }}</span></button></form>
 <a class="row row--act" href="#top" data-act="top"><svg class="ico" aria-hidden="true"><use href="#g-up"/></svg><span class="row__t">{{ i18n.t(lang, "to-top") }}</span></a>
+{%- if page.footer.donate.is_some() %}
+<button class="row row--act" type="button" popovertarget="qd-donate" data-act="donate"><svg class="ico" aria-hidden="true"><use href="#g-beer"/></svg><span class="row__t">{{ i18n.t(lang, "donate-title") }}</span></button>
+{%- endif %}
 </div>
 <p class="sheet__status" role="status" data-act="status"></p>
 </div>
