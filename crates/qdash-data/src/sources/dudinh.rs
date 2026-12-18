@@ -249,9 +249,9 @@ fn atom_entry(entry: &xml::Element, channel: &str, now: Timestamp) -> Result<DuD
     // `rel` defaults to `alternate` in Atom.
     let link = entry
         .elements()
-        .find(|e| e.is(ATOM_NS, "link") && e.attr("rel").is_none_or(|r| r == "alternate"))
+        .find(|e| e.is(ATOM_NS, "link") && e.attribute("rel").is_none_or(|r| r == "alternate"))
         .map(|l| {
-            l.attr("href")
+            l.attribute("href")
                 .ok_or_else(|| invalid("the entry's link has no `href`"))
                 .and_then(check_link)
         })
@@ -438,7 +438,7 @@ pub mod xml {
             self.elements().find(|e| e.is(ns, local))
         }
 
-        pub fn attr(&self, name: &str) -> Option<&str> {
+        pub fn attribute(&self, name: &str) -> Option<&str> {
             self.attrs
                 .iter()
                 .find(|(k, _)| k == name)
@@ -885,7 +885,7 @@ mod tests {
         )
         .unwrap();
         assert!(doc.is("urn:a", "a"));
-        assert_eq!(doc.attr("k"), Some("v&"));
+        assert_eq!(doc.attribute("k"), Some("v&"));
         assert!(doc.child("urn:p", "b").is_some());
         let c = doc.elements().nth(1).unwrap();
         assert_eq!((c.ns.as_deref(), c.local.as_str()), (None, "c"));
