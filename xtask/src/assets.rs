@@ -3,7 +3,10 @@
 //!
 //! - `css/*.css` are concatenated in `css/order.txt` order into
 //!   `css/app.css` (one file name per line, `#` comments; every CSS file
-//!   listed exactly once). Disk mode in `qplat-web` concatenates the same way.
+//!   listed exactly once), then comments and indentation are dropped
+//!   ([`strip_css`]): they were a third of the stylesheet's gzip bytes, and
+//!   the stylesheet blocks the first paint (R2-01). Disk mode in `qplat-web`
+//!   concatenates the same way and keeps them.
 //! - Every other file keeps its folder and gets `<stem>.<hash>.<ext>`, the
 //!   hash being the first 16 hex digits of the SHA-256 of its final bytes.
 //! - References are rewritten leaf-first, so a changed font changes the
@@ -283,7 +286,64 @@ fn stylesheet(web: &Path, css_files: &[String]) -> Result<Option<Vec<u8>>, Strin
     if let Some(missing) = css_files.iter().find(|f| !listed.contains(f)) {
         return Err(format!("{missing}: not listed in css/order.txt"));
     }
-    Ok(Some(out))
+    let text = String::from_utf8(out).map_err(|_| "css/app.css: not UTF-8".to_owned())?;
+    Ok(Some(strip_css(&text)?.into_bytes()))
+}
+
+/// The stylesheet without its comments and with every run of white space
+/// cut to one character (a newline if the run held one, else a space), so
+/// indentation and blank lines go. Strings are copied as they are. Nothing
+/// else changes: no token is joined or split (a comment is only ever written
+/// between declarations or rules), so the rules mean what they meant.
+pub(crate) fn strip_css(text: &str) -> Result<String, String> {
+    let mut out = String::with_capacity(text.len() / 2);
+    // White space seen since the last token: None, Some(false) a space,
+    // Some(true) a newline. Written before the next token, never at the start.
+    let mut space: Option<bool> = None;
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if c == '/' && text[i..].starts_with("/*") {
+            let end = text[i + 2..]
+                .find("*/")
+                .ok_or_else(|| format!("css/app.css:{}: comment not closed", line(text, i)))?;
+            let stop = i + 2 + end + 2;
+            while chars.peek().is_some_and(|(j, _)| *j < stop) {
+                chars.next();
+            }
+            continue;
+        }
+        if c.is_whitespace() {
+            space = Some(space == Some(true) || c == '\n');
+            continue;
+        }
+        if let Some(newline) = space.take()
+            && !out.is_empty()
+        {
+            out.push(if newline { '\n' } else { ' ' });
+        }
+        out.push(c);
+        if c == '"' || c == '\'' {
+            let mut closed = false;
+            while let Some((_, d)) = chars.next() {
+                out.push(d);
+                if d == '\\' {
+                    if let Some((_, e)) = chars.next() {
+                        out.push(e);
+                    }
+                } else if d == c {
+                    closed = true;
+                    break;
+                } else if d == '\n' {
+                    break;
+                }
+            }
+            if !closed {
+                return Err(format!("css/app.css:{}: string not closed", line(text, i)));
+            }
+        }
+    }
+    out.push('\n');
+    Ok(out)
 }
 
 /// Gives `name` its final bytes and hashed name, after its references.
@@ -948,5 +1008,29 @@ mod tests {
         let err = t.build().unwrap_err();
         assert!(err.contains("refusing to replace"), "{err}");
         assert!(t.out().join("keep.txt").exists());
+    }
+
+    #[test]
+    fn stylesheet_loses_comments_and_indentation_but_not_strings() {
+        let css = "/* head */\n:root {\n  --a: 1px;  /* note */\n}\n\n\n.b::before {\n  content: \"/* kept */  x\";\n  font-family: 'A  B', sans-serif;\n}\n.c .d{margin:0 auto}\n";
+        assert_eq!(
+            strip_css(css).unwrap(),
+            ":root {\n--a: 1px;\n}\n.b::before {\ncontent: \"/* kept */  x\";\nfont-family: 'A  B', sans-serif;\n}\n.c .d{margin:0 auto}\n"
+        );
+        assert!(
+            strip_css("a{}/* open")
+                .unwrap_err()
+                .contains("comment not closed")
+        );
+        assert!(
+            strip_css("a{content:\"x}")
+                .unwrap_err()
+                .contains("string not closed")
+        );
+        // Escaped quotes stay inside the string.
+        assert_eq!(
+            strip_css("a{content:\"\\\"/*\"}").unwrap(),
+            "a{content:\"\\\"/*\"}\n"
+        );
     }
 }
