@@ -333,6 +333,13 @@
     border-radius: 12px;
   }
 }
+/* three columns from 1360 px leave the apps card about 420 px inside: five
+   tiles a row, as from 1440 px, so the overview fits a 1360 × 820 screen */
+@media (min-width: 1360px) and (max-width: 1439.98px) {
+  .door {
+    --tile-w: 80px;
+  }
+}
 @media (min-width: 1700px) {
   .door {
     --tile-w: 104px;
