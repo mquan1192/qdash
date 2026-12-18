@@ -12,6 +12,12 @@ publish.workspace = true
 # brotli, flate2, serde, serde_json, sha2. Cargo warns about unused
 # dependencies, so each task adds the lines it needs.
 [dependencies]
+brotli.workspace = true
+sha2.workspace = true
+skrifa.workspace = true
+# R0-07 (`xtask assets`): gzip copies and manifest.json.
+flate2.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

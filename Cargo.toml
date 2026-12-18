@@ -19,8 +19,8 @@ publish = false
 
 # One place for every external version. Crates use `name.workspace = true`.
 # Choices: docs/research/ARCHITECTURE-D0.md § 1 and the RQ files it cites.
-# Not chosen yet (left to their R0 task, ARCHITECTURE-D0 § 11): HTTP client
-# and TLS stack, logging, time, XML / ICS parsing.
+# Not chosen yet (left to their R0 task, ARCHITECTURE-D0 § 11): XML / ICS
+# parsing. HTTP client, TLS, logging and time: R0-11 (block below).
 [workspace.dependencies]
 # Internal crates.
 qdash-config = { path = "crates/qdash-config" }
@@ -50,6 +50,27 @@ fluent-syntax = "0.12.0"
 sha2 = "0.11.3"
 brotli = "9.1.6"
 flate2 = "1.1.11"
+# Data layer (R0-11, ARCHITECTURE-D0 § 4). HTTP client: hyper's own client
+# (hyper and hyper-util are already in the tree through axum; it never follows
+# a redirect). TLS: rustls with the `ring` provider (Apache-2.0 AND ISC; the
+# aws-lc provider is avoided: C toolchain + OpenSSL licence text) and the
+# system root store (`rustls-native-certs`; `webpki-roots` is
+# CDLA-Permissive-2.0, outside the deny.toml list).
+hyper = { version = "1.13.1", default-features = false, features = ["client", "http1"] }
+hyper-util = { version = "0.1.22", default-features = false, features = ["client-legacy", "http1", "tokio"] }
+hyper-rustls = { version = "0.27.11", default-features = false, features = ["http1", "ring", "tls12", "logging"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-native-certs = "0.8.5"
+http = "1.6.0"
+http-body-util = "0.1.5"
+bytes = "1.12.2"
+tower-service = "0.3.3"
+# Logging facade, no dependencies; the binary installs the stdout logger.
+log = "0.4.35"
+# Time: timestamps, RFC 3339 parsing, fixed UTC offsets; no time-zone database.
+jiff = { version = "1.1.1", default-features = false, features = ["std", "serde"] }
+# Font table reader for `cargo xtask fonts --check` (tabular-digit proof, R0-06); maintained, MIT or Apache-2.0.
+skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

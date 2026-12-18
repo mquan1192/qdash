@@ -2,7 +2,12 @@
 //! (ARCHITECTURE-D0 § 4). Requests only read snapshots; they never start an
 //! upstream call.
 //!
-//! Skeleton from task R0-01; the modules are filled by R0-11 and R0-12.
+//! - [`clock`]: wall, monotonic and fake clocks; the fixed UTC offset.
+//! - [`http`]: the one shared client (https only, no redirects, limits).
+//! - [`source`]: `trait Source`, `Policy`, the state model, the feed adapter.
+//! - [`store`]: disk copy of the last good value per source.
+//! - [`hub`]: one job per source, slots, snapshots, envelopes.
+//! - [`health`]: service checks (task R0-12).
 
 #![forbid(unsafe_code)]
 
