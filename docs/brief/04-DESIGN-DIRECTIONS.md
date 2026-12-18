@@ -80,3 +80,5 @@ Overview page.
 - Price strip USD / SJC / E10: a symbol for each, an up or down arrow with colour (green up, red down, neutral when unchanged), three equal cells, centred.
 
 Later pages: icons for the three domestic prices; remove the brokers card (moved to Shortcut), the Lối tắt card and the footer line "Người duy trì".
+
+Owner follow-up (18/12/2026, 23:41 VN): the old "Lối tắt" links go into Shortcut (not dropped). In Shortcut, AI links and brokers show their names under the logo; tool links (Gmail, Drive, Maps, Translate, News, Perplexity, GitHub…) stay small, icon only, as now. The GitHub link points to the owner's profile `https://github.com/mquan1192`. Đu đỉnh keeps its own zone on the overview. The designer decides the arrangement. Bring back the hover glow on glass (the light that follows the pointer over a glass card, as on the old site and the H1 v2 mockup).
