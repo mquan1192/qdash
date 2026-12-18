@@ -18,6 +18,7 @@ Screenshots, motion clips and contrast receipts are in each direction's `shots/`
 ```text
 shared/      content (data.js, vi + en), fonts (Be Vietnam Pro, OFL), icons, QN brand kit
 h1/ h2/ h3/  one direction each: index.html, style.css, app.js, 404.html, contrast/, shots/, clips/
+h1v2/        the owner's revision of H1 after D0 (same contract; art/ holds its scenes, mascots and occasion pieces)
 tools/       capture.mjs (screenshots, clips, metrics), contrast-render.mjs (rendered contrast check), lib.mjs (shared helpers)
 ```
 
@@ -36,6 +37,7 @@ URL parameters, all optional:
 | `entrance` | `1` play the first-visit entrance, `0` render the final state at once | `1` |
 | `reduced` | `1` behave as `prefers-reduced-motion: reduce` | follows the browser |
 | `svc` | `up` (all services up), `mixed` (Ảnh slow at 820 ms, Phim down, Nhạc unknown: last check too old) | `up` |
+| `occasion` | H1 v2 only: `auto` (from `now`), `none`, or one id: `tet`, `tetduonglich`, `giotohungvuong`, `thongnhat`, `vulan`, `quockhanh`, `trungthu`, `phunu`, `nhagiao`, `noel`, `mua-mua` (mascot accessory, corner decoration, one effect ≤ 3 s, none with `fx=off` or reduced motion) | `auto` |
 
 `window.demo` (all functions return a Promise that resolves when the motion has finished):
 
@@ -49,6 +51,7 @@ URL parameters, all optional:
 | `demo.effects(false \| true)` | the effects switch |
 | `demo.setState(name)` | switches the data card state as in `state` |
 | `demo.idle(true \| false)` | idle mode (motion stops, page dims) |
+| `demo.occasion(id)` | H1 v2 only: switches the occasion as in `occasion` and plays its effect once |
 
 Elements the capture script looks for: `data-demo="press"`, `data-demo="number"`, `data-demo="palette"`, `data-demo="price-card"`.
 
