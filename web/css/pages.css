@@ -201,6 +201,12 @@ html {
   .hero__body:not(:has(> .pstrip)) > .today-wrap {
     grid-row: 1 / -1;
   }
+  /* Today is as tall as the cards beside it, so the feet line up; the room
+     over its content goes to the sky box (arc, sun, moon and season stay
+     in its middle), and the countdown closes the card: no empty band */
+  .hero__body .sky {
+    flex: 1 1 auto;
+  }
 }
 @media (min-width: 1360px) {
   .hero__body {
