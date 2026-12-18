@@ -74,6 +74,7 @@
   min-width: 0;
 }
 .today__time {
+  flex: 1 1 auto;
   min-width: 0;
 }
 .clock {
@@ -190,7 +191,9 @@
   grid-template-columns: auto auto;
   align-items: center;
   column-gap: 6px;
-  min-width: 0;
+  /* fixed size: the clock beside it gives way, so the box is the same in
+     every state, hour and font (no layout shift) */
+  flex: none;
 }
 .wxnow__g {
   grid-area: 1 / 1;
