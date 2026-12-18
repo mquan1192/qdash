@@ -1,9 +1,10 @@
 //! The sky of the hero (RQ-04): the time slot that tints the day scene, the
 //! theme colours for `<meta name="theme-color">`, and the moon of the night
-//! scene drawn from the real phase as SVG path data (per-request geometry
-//! goes into attributes, never into inline style).
+//! scene drawn from the real phase as SVG path data, and the places of the
+//! day scene's landmarks (per-request geometry goes into attributes, never
+//! into inline style).
 
-use qdash_config::model::Scene as SceneConfig;
+use qdash_config::model::{Landmark, Scene as SceneConfig};
 use qplat_astro::moon::PhaseName;
 
 /// `<meta name="theme-color">` of the light theme (the mint canvas).
@@ -61,11 +62,14 @@ impl Slot {
 pub struct Scene {
     /// Lit part of the moon disc at (878, 86), r 25, in the night scene.
     pub moon_path: String,
+    /// The day scene's landmarks, left to right (`[scene] landmarks`).
+    pub landmarks: Vec<PlacedLandmark>,
 }
 
 impl Scene {
-    /// `config` is `[scene]`; the day scene's landmarks come from it (R2-03).
-    pub fn new(now: i64, moment: &super::Moment, _config: &SceneConfig) -> Self {
+    /// `config` is `[scene]`: the day scene's landmarks come from it.
+    pub fn new(now: i64, moment: &super::Moment, config: &SceneConfig) -> Self {
+        let landmarks: Vec<Landmark> = config.landmarks.iter().map(|l| *l.get_ref()).collect();
         let phase = qplat_astro::moon_phase(now, moment.offset_s / 60);
         let waxing = matches!(
             phase.name,
@@ -76,8 +80,62 @@ impl Scene {
         ) && phase.age_days < 14.77;
         Self {
             moon_path: moon_path(878.0, 86.0, 25.0, phase.illumination, waxing),
+            landmarks: place(&landmarks),
         }
     }
+}
+
+/// A landmark of the day scene where the page draws it: `id` picks the
+/// drawing in `components/scene-day.html`, `x` is the centre of its base in
+/// art units (the bank is y 330).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacedLandmark {
+    pub id: &'static str,
+    pub x: i32,
+}
+
+/// Width of a landmark's drawing in art units; the `lm:` comments of
+/// `components/scene-day.html` (tools/art/day.py) say the same.
+pub fn width(landmark: Landmark) -> i32 {
+    match landmark {
+        Landmark::GoldenGate => 232,
+        Landmark::BigBen => 32,
+        Landmark::Eiffel => 96,
+        Landmark::Landmark81 => 60,
+        Landmark::CauRong => 208,
+        Landmark::TokyoTower => 64,
+        Landmark::SydneyOpera => 152,
+    }
+}
+
+/// Places the landmarks left to right in the order given: the row is
+/// centred on x 720 (the middle of the drawing, which a phone keeps), the
+/// gaps share the room left in 1300 units (x 70 to 1370), at most 150 each.
+/// The same rule as `place` in tools/art/day.py.
+pub fn place(landmarks: &[Landmark]) -> Vec<PlacedLandmark> {
+    const CENTRE: i32 = 720;
+    const SPAN: i32 = 1300;
+    const GAP_MAX: i32 = 150;
+    let n = landmarks.len() as i32;
+    let total: i32 = landmarks.iter().map(|l| width(*l)).sum();
+    let gap = if n > 1 {
+        ((SPAN - total) / (n - 1)).min(GAP_MAX)
+    } else {
+        0
+    };
+    let mut x = CENTRE - (total + gap * (n - 1).max(0)) / 2;
+    landmarks
+        .iter()
+        .map(|l| {
+            let w = width(*l);
+            let placed = PlacedLandmark {
+                id: l.id(),
+                x: x + w / 2,
+            };
+            x += w + gap;
+            placed
+        })
+        .collect()
 }
 
 /// SVG path of the lit part of a moon disc centred at (`cx`, `cy`) with
@@ -142,5 +200,60 @@ mod tests {
             moon_path(0.0, 0.0, 10.0, 0.25, false),
             "M0 -10A10 10 0 0 0 0 10A5 10 0 0 1 0 -10z"
         );
+    }
+
+    #[test]
+    fn default_landmarks_are_spread_and_far_apart() {
+        let placed = place(&Landmark::ALL);
+        let xs: Vec<i32> = placed.iter().map(|p| p.x).collect();
+        assert_eq!(xs, [186, 394, 534, 688, 898, 1110, 1294]);
+        assert_eq!(placed[3].id, "landmark-81");
+        // R2-PLAN § 2.1: at least 90 art units apart; the 390 crop
+        // (x 350 to 1090 at the phone's art height) holds the Vietnamese two.
+        assert!(xs.windows(2).all(|w| w[1] - w[0] >= 90), "{xs:?}");
+        assert!((350..1090).contains(&placed[3].x) && (350..1090).contains(&placed[4].x));
+    }
+
+    #[test]
+    fn any_choice_of_landmarks_stays_in_the_drawing_without_overlap() {
+        // Every subset of the seven in the default order, and the reversed order.
+        for mask in 1u32..(1 << 7) {
+            let mut pick: Vec<Landmark> = Landmark::ALL
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| mask & (1 << i) != 0)
+                .map(|(_, l)| *l)
+                .collect();
+            for _ in 0..2 {
+                let placed = place(&pick);
+                assert_eq!(placed.len(), pick.len());
+                for (i, (p, l)) in placed.iter().zip(&pick).enumerate() {
+                    let half = width(*l) / 2;
+                    assert!(p.x - half >= 70 && p.x + half <= 1370, "{pick:?}");
+                    if i > 0 {
+                        let prev = &placed[i - 1];
+                        let prev_half = width(pick[i - 1]) / 2;
+                        assert!(prev.x + prev_half < p.x - half, "{pick:?} overlap");
+                        assert!(p.x - prev.x >= 90, "{pick:?} too close");
+                    }
+                }
+                pick.reverse();
+            }
+        }
+        assert!(place(&[]).is_empty());
+        assert_eq!(place(&[Landmark::CauRong])[0].x, 720);
+    }
+
+    #[test]
+    fn widths_agree_with_the_drawings() {
+        let partial = include_str!("../../../../web/templates/components/scene-day.html");
+        for l in Landmark::ALL {
+            let mark = format!("lm:{} w={} ", l.id(), width(l));
+            assert_eq!(
+                partial.matches(&mark).count(),
+                1,
+                "{mark:?} in scene-day.html"
+            );
+        }
     }
 }

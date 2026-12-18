@@ -1,2 +1,88 @@
-/* Day scene v2 (R2-PLAN § 2.1, task R2-03): landmark and river tints per
-   time slot, the day actors' tracks. Empty until R2-03. */
+/* Day scene v2 (R2-PLAN § 2.1, § 3.1, task R2-03; drawing and contract in
+   tools/art/day.py and tools/art/NOTES.md). css/scene.css tints the sky,
+   sun, clouds, far blocks and trees per time slot; this file tints what
+   the v2 drawing adds (landmarks, river, fields, kites, boats), shows the
+   region of the current page and places the day actors' start boxes. */
+
+/* time-slot tints ("day" is the drawing's own fallbacks) */
+:root[data-theme="light"][data-sky="dawn"] {
+  --scene-mark: #9cc5b7;
+  --scene-hi: #f3efe7;
+  --scene-river: #e2ece7;
+  --scene-ripple: #f8f3ec;
+  --scene-paddy: #bcdbca;
+  --scene-paddy-row: #a9d0bd;
+}
+:root[data-theme="light"][data-sky="golden"] {
+  --scene-mark: #9cc3ad;
+  --scene-hi: #f6f0dd;
+  --scene-river: #e6ecdb;
+  --scene-ripple: #f8f2e2;
+  --scene-paddy: #c3dbbb;
+  --scene-paddy-row: #adcfa9;
+  --scene-boat: #86b39c;
+}
+:root[data-theme="light"][data-sky="dusk"] {
+  --scene-mark: #8eb5aa;
+  --scene-hi: #f6e6cf;
+  --scene-river: #dce3e1;
+  --scene-ripple: #f2ebea;
+  --scene-paddy: #b0cdc2;
+  --scene-paddy-row: #9dbfb3;
+  --scene-boat: #7aa799;
+}
+/* the light theme chosen at night: dark teal shapes, warm lit details,
+   the sun's disc dimmed to a moon */
+:root[data-theme="light"][data-sky="night"] {
+  --scene-sun: #e6e0cc;
+  --scene-sun-glow: #7d968f;
+  --scene-mark: #263c3c;
+  --scene-hi: #f2d9a0;
+  --scene-river: #3b5854;
+  --scene-ripple: #57746d;
+  --scene-paddy: #36544f;
+  --scene-paddy-row: #2e4a46;
+  --scene-boat: #2a4542;
+  --scene-hat: #c9b78e;
+  --scene-kite: #b98a7c;
+  --scene-kite-2: #b8a46c;
+}
+
+/* One region per page (data-reg = the page's section id). Without
+   data-page on <html> the overview shows; features/scene.js (R2-10) sets
+   data-page and adds the motion. A region at rest is untransformed; the
+   others wait below the art box, where .scene clips them. */
+.scene__reg {
+  transform: translateY(100%);
+}
+:root:not([data-page]) .scene__reg[data-reg="overview"],
+:root[data-page="overview"] .scene__reg[data-reg="overview"],
+:root[data-page="markets"] .scene__reg[data-reg="markets"],
+:root[data-page="calendar"] .scene__reg[data-reg="calendar"],
+:root[data-page="news"] .scene__reg[data-reg="news"] {
+  transform: none;
+}
+
+/* Day actors: the start box of each, in art units (one unit = --u, the
+   art height / 360, set by .scene__life). x and y are the box's left and
+   bottom edges in the 1440 × 360 drawing. */
+.act--plane,
+.act--boat,
+.act--birds {
+  position: absolute;
+}
+.act--plane {
+  left: calc(50% - 800 * var(--u));
+  bottom: calc(150 * var(--u));
+  width: calc(58 * var(--u));
+}
+.act--boat {
+  left: calc(50% + 280 * var(--u));
+  bottom: calc(18 * var(--u));
+  width: calc(46 * var(--u));
+}
+.act--birds {
+  left: calc(50% - 330 * var(--u));
+  bottom: calc(110 * var(--u));
+  width: calc(60 * var(--u));
+}
