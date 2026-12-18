@@ -5,7 +5,7 @@
 -brand = QHome
 
 site-title = { -brand }
-site-description = { -brand }: the family's home page. Lunar calendar, weather, prices, apps and news.
+site-description = { -brand }: our family's home page. Lunar calendar, weather, prices, apps and news.
 
 skip-link = Skip to content
 
@@ -41,28 +41,31 @@ svc-chip-label = See the status of the apps
 today-label = Today
 greeting = { $period ->
     [morning] Good morning
-    [noon] Good day
+    [noon] Hello
     [afternoon] Good afternoon
    *[evening] Good evening
 }
-lunar-date = Lunar date { $day }/{ $month }{ $leap ->
-    [yes] {" "}(leap month)
-   *[no] {""}
-}
+# Never "9/11" under a Gregorian date: it reads as one.
+lunar-date = Lunar date: day { $day }, { $leap ->
+    [yes] leap month
+   *[no] month
+} { $month }
 lunar-short = lunar { $day }/{ $month }
-lunar-year = year of { $year }
+# Can chi names are never translated; "(can chi)" on first use (glossary).
+lunar-year = { $year } year (can chi)
 sun-set = Sunset { $time }
 sun-rise = Sunrise { $time }
 sun-rise-tomorrow = Sunrise tomorrow { $time }
 
 soon = Coming soon
-soon-today = Weather, the day's almanac and holidays will appear here.
+soon-today = Weather, auspicious days and holidays will appear here.
 soon-markets = Gold, USD and petrol prices and the latest Đu đỉnh video will appear here.
-soon-calendar = The month with lunar dates and the rain forecast will appear here.
+soon-calendar = A month calendar with lunar dates, and the rain forecast, will appear here.
 soon-news = Domestic and world news will appear here.
 
 door-title = Front door
-door-about = All the home's apps and shortcuts. The server checks their status every { $s } seconds.
+door-about = The whole family's apps and shortcuts. The server checks their status every { $s } seconds.
+door-apps = App status
 group-own = QHome
 group-own-note = Apps built at home
 group-selfhost = Utilities
@@ -72,7 +75,11 @@ group-pair = { $first } & { $second }
 door-status-ok = All good
 door-status-slow = Slow: { $names }
 door-status-down = Down: { $names }
-door-status-unknown = Status unknown: { $n }
+door-status-both = { $down } · { $slow }
+door-status-unknown = { $n ->
+    [one] Unknown: { $n } app
+   *[other] Unknown: { $n } apps
+}
 door-count = { $up }/{ $total } up
 
 status-up = Up
@@ -104,6 +111,8 @@ amount-vnd = { NUMBER($amount, style: "currency", currency: "VND") }
 footer-maintained = Maintained by { $name }
 footer-source = qdash source code
 footer-version = Version { $version }
+
+shortcuts-title = Shortcuts
 
 not-found-title = Page not found
 not-found-text = This page is not part of { -brand }. The link may be old or mistyped.

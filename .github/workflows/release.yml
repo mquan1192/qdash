@@ -121,10 +121,9 @@ jobs:
           [ "$out" = "qdash $VERSION" ] || { echo "::error::--version printed '$out'"; exit 1; }
           "$BIN" check-config config/example/qdash.toml
 
-      # Blocking for tags. Until `qdash serve` (R0-09) and the commit in
-      # /version exist, other runs only warn here.
+      # Blocking on every run: the server starts with the example config,
+      # /healthz answers 200 and /version names this build's version and commit.
       - name: Smoke (serve, GET /healthz and /version)
-        continue-on-error: ${{ github.ref_type != 'tag' }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |

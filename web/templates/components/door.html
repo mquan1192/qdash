@@ -8,7 +8,6 @@
 <h2 class="door__h" id="door-h">{{ i18n.t(lang, "door-title") }}</h2>
 <p class="svc-sum" data-state="{{ door.summary.state }}"><span class="mark" aria-hidden="true"></span><b data-qd-text="door">{{ door.summary.text }}</b><span class="svc-sum__n" data-qd-text="door-count">{{ door.summary.count }}</span></p>
 <button class="about" type="button" popovertarget="about-door" aria-label="{{ door.about_label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
-<div class="pop" id="about-door" popover role="dialog" aria-labelledby="about-door-h"><h3 id="about-door-h">{{ i18n.t(lang, "door-title") }}</h3><p>{{ door.about }}</p></div>
 </div>
 {%- for group in door.groups %}
 <div class="lz lz--{{ group.kind }}">
@@ -26,4 +25,25 @@
 {%- endfor %}
 <span class="svc-legend__every">{{ door.every }}</span>
 </p>
+{#- The door's about box: what the door is, every app with its status word
+    (each row opens that app's own about box, nested), and the legend. On a
+    phone this is the touch path to descriptions and states (R0-1 M1); the
+    rows carry data-svc, so features/status.js keeps their words live. #}
+<div class="pop" id="about-door" popover role="dialog" aria-labelledby="about-door-h">
+<h3 id="about-door-h">{{ i18n.t(lang, "door-title") }}</h3>
+<p>{{ door.about }}</p>
+{%- if !door.apps.is_empty() %}
+<h4 class="pop__h">{{ door.apps_title }}</h4>
+<ul class="pop__apps" role="list">
+{%- for app in door.apps %}
+<li data-svc="{{ app.id }}" data-state="{{ app.state }}"><button class="pop__app" type="button" popovertarget="about-{{ app.id }}"><span class="mark" aria-hidden="true"></span><span class="pop__app-t"><b>{{ app.name }}</b><small>{{ app.subtitle }}</small></span><span class="pop__app-st" data-qd-text="state">{{ app.label }}</span></button></li>
+{%- endfor %}
+</ul>
+{%- endif %}
+<ul class="pop__legend" role="list">
+{%- for item in door.legend %}
+<li data-state="{{ item.state }}"><span class="mark" aria-hidden="true"></span><span><b>{{ item.label }}</b> {{ item.note }}</span></li>
+{%- endfor %}
+</ul>
+</div>
 </section>

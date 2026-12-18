@@ -14,14 +14,17 @@ import { guard, island, label, open, settle, shot } from "../lib/page.mjs";
 const ORDER = ["down", "slow", "unknown", "up"];
 const worst = (states) => ORDER.find((s) => s !== "up" && states.includes(s)) || "up";
 
-async function tileStates(page) {
-  return page.evaluate(() =>
-    Object.fromEntries(
-      Array.from(document.querySelectorAll("[data-svc]"), (t) => [
-        t.dataset.svc,
-        { state: t.dataset.state, label: t.querySelector('[data-qd-text="state"]')?.textContent.trim() },
-      ]),
-    ),
+/** States of the tiles, or of the rows in the door's about box (R0-1 M1). */
+async function tileStates(page, rows = false) {
+  return page.evaluate(
+    (selector) =>
+      Object.fromEntries(
+        Array.from(document.querySelectorAll(selector), (t) => [
+          t.dataset.svc,
+          { state: t.dataset.state, label: t.querySelector('[data-qd-text="state"]')?.textContent.trim() },
+        ]),
+      ),
+    rows ? "#about-door [data-svc]" : ".tile[data-svc]",
   );
 }
 
@@ -33,8 +36,10 @@ async function expectStates(page, expected, why) {
     })
     .toEqual(expected);
   const tiles = await tileStates(page);
+  const rows = await tileStates(page, true);
   for (const [id, state] of Object.entries(expected)) {
     expect(tiles[id].label, `screen-reader word of ${id} (${why})`).toBe(strings.state[state]);
+    expect(rows[id], `about-box row of ${id} (${why})`).toEqual({ state, label: strings.state[state] });
   }
   const top = worst(Object.values(expected));
   await expect(page.locator('[data-qd-part="chip"]'), `chip state ${why}`).toHaveAttribute("data-state", top);
@@ -107,6 +112,9 @@ for (const p of PAGES) {
     await shot(page, `states-offline-${testInfo.project.name}-${p.lang}`, { locator: page.locator("#apps") });
   });
 
+  // The server-rendered states are an answer received at page load (R0-1
+  // m4): a failed poll keeps them until the stale limit, then every app is
+  // unknown.
   test(`offline from the start ${p.path}`, async ({ page }) => {
     await guard(page);
     await page.clock.install({ time: new Date(NOW) });
@@ -116,7 +124,10 @@ for (const p of PAGES) {
       polling: 100,
     });
     await page.clock.runFor(31_000);
+    await expectStates(page, STATES, "first poll failed, page 31 s old");
+    // the first poll after the stale limit (150 s from page load) gives up
+    await page.clock.runFor(150_000);
     const unknown = Object.fromEntries(Object.keys(STATES).map((id) => [id, "unknown"]));
-    await expectStates(page, unknown, "no answer since the page loaded");
+    await expectStates(page, unknown, "no answer for longer than the stale limit since the page loaded");
   });
 }

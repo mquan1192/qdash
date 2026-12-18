@@ -56,6 +56,90 @@
 .pop__st[data-state="unknown"] {
   color: var(--muted);
 }
+/* the door's about box: every app with its status word, then the legend */
+.pop__h {
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pop__apps {
+  display: grid;
+  gap: 2px;
+  margin: 6px -8px 0;
+}
+.pop__app {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  text-align: left;
+  line-height: 1.35;
+}
+.pop__app-t {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.pop__app-t b {
+  font-weight: 600;
+}
+.pop__app-t small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pop__app-st {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-state="up"] > .pop__app .pop__app-st {
+  color: var(--up);
+}
+[data-state="slow"] > .pop__app .pop__app-st {
+  color: var(--slow);
+}
+[data-state="down"] > .pop__app .pop__app-st {
+  color: var(--down);
+}
+[data-state="unknown"] > .pop__app .pop__app-st {
+  color: var(--muted);
+}
+.pop__legend {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.pop__legend li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pop__legend .mark {
+  width: 10px;
+  height: 10px;
+  margin-top: 0.45em;
+}
+.pop__legend b {
+  font-weight: 600;
+  color: var(--text);
+}
+@media (hover: hover) {
+  .pop__app:hover {
+    background: var(--surface-2);
+  }
+}
 .pop:focus,
 .pop:focus-visible {
   outline: none;
@@ -255,6 +339,10 @@
   }
 }
 @media (min-width: 760px) {
+  /* the door shows its legend itself from this width */
+  .pop__legend {
+    display: none;
+  }
   .sheet,
   .sheet:popover-open {
     inset: calc(var(--hdr-h) + 8px) max(16px, calc((100vw - 1200px) / 2)) auto auto;

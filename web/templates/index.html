@@ -20,7 +20,9 @@
 {%- for section in sections %}
 <section class="group" id="{{ section.id }}" aria-labelledby="{{ section.id }}-h">
 <div class="group__head"><h2 id="{{ section.id }}-h">{{ section.title }}</h2><span class="group__rule" aria-hidden="true"></span></div>
+{%- if let Some(soon) = section.soon %}
 {% include "components/soon.html" %}
+{%- endif %}
 {%- for links in section.links %}
 {% include "components/link-row.html" %}
 {%- endfor %}

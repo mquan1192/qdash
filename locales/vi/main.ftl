@@ -8,9 +8,9 @@
 -brand = QHome
 
 site-title = { -brand }
-site-description = { -brand }: trang nhà của gia đình. Âm lịch, thời tiết, giá cả, ứng dụng và tin tức.
+site-description = { -brand }: trang chủ của cả nhà. Âm lịch, thời tiết, giá cả, ứng dụng và tin tức.
 
-skip-link = Bỏ qua tới nội dung
+skip-link = Tới nội dung chính
 
 nav-label = Các mục
 nav-overview = Tổng quan
@@ -51,29 +51,36 @@ greeting = { $period ->
    *[evening] Chào buổi tối
 }
 # $prefix: "mung" for days 1 to 10, else "ngay"; $leap: yes or no.
+# Month 1 is "tháng Giêng", month 12 "tháng Chạp" (glossary).
 lunar-date = { $prefix ->
     [mung] Mùng { $day }
    *[ngay] Ngày { $day }
-} tháng { $month }{ $leap ->
+} tháng { $month ->
+    [1] Giêng
+    [12] Chạp
+   *[other] { $month }
+}{ $leap ->
     [yes] {" "}nhuận
    *[no] {""}
 } âm lịch
 lunar-short = { $day }/{ $month } âm
 # $year: the can chi name of the lunar year ("Bính Ngọ"), never translated.
-lunar-year = năm { $year }
+lunar-year = Năm { $year }
 # $time: "17:34".
 sun-set = Mặt trời lặn { $time }
 sun-rise = Mặt trời mọc { $time }
 sun-rise-tomorrow = Mặt trời mọc ngày mai { $time }
 
 soon = Sắp có
-soon-today = Thời tiết, ngày tốt xấu và ngày lễ sẽ hiện ở đây.
+soon-today = Thời tiết, ngày hoàng đạo và ngày lễ sẽ hiện ở đây.
 soon-markets = Giá vàng, USD, xăng và video Đu đỉnh mới nhất sẽ hiện ở đây.
 soon-calendar = Lịch tháng có ngày âm và dự báo mưa sẽ hiện ở đây.
 soon-news = Tin trong nước và thế giới sẽ hiện ở đây.
 
 door-title = Cửa chính
 door-about = Ứng dụng và lối tắt của cả nhà. Máy chủ kiểm tra trạng thái mỗi { $s } giây.
+# Heading of the app list in the door's about box (every app, its status).
+door-apps = Trạng thái ứng dụng
 group-own = QHome
 group-own-note = Ứng dụng nhà tự viết
 group-selfhost = Tiện ích
@@ -81,11 +88,14 @@ group-selfhost-note = Cài từ dự án mã nguồn mở
 # $first, $second: two group names from config ("AI", "Đu đỉnh").
 group-pair = { $first } & { $second }
 
-# Front-door status line. $names: app names joined by the server; $n: a number.
+# Front-door status line, with the status words of the legend (glossary).
+# $names: app names joined by the server; $n: a number.
 door-status-ok = Cả nhà đều ổn
-door-status-slow = Hơi chậm: { $names }
-door-status-down = Đang ngừng: { $names }
-door-status-unknown = Chưa rõ trạng thái: { $n }
+door-status-slow = Chậm: { $names }
+door-status-down = Ngừng: { $names }
+# Both at once. $down, $slow: the two lines above, ready.
+door-status-both = { $down } · { $slow }
+door-status-unknown = Chưa rõ: { $n } ứng dụng
 door-count = { $up }/{ $total } đang chạy
 
 status-up = Đang hoạt động
@@ -117,6 +127,9 @@ amount-vnd = { NUMBER($amount, style: "currency", currency: "VND") }
 footer-maintained = Duy trì bởi { $name }
 footer-source = Mã nguồn qdash
 footer-version = Phiên bản { $version }
+
+# Bookmarks of section = "bookmarks" (glossary: Lối tắt).
+shortcuts-title = Lối tắt
 
 not-found-title = Không tìm thấy trang
 not-found-text = Trang này không có trong { -brand }. Liên kết có thể đã cũ hoặc gõ sai.

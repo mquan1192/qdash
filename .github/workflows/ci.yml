@@ -42,6 +42,8 @@ jobs:
         run: cargo test --workspace --locked
       - name: cargo xtask lint (templates, registry, Trusted Types)
         run: cargo xtask lint
+      - name: cargo xtask fonts --check (pinned font, OFL, tabular digits)
+        run: cargo xtask fonts --check
 
   deny:
     name: cargo deny

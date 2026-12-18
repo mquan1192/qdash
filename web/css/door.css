@@ -260,6 +260,7 @@
     padding: 6px 10px;
     text-align: left;
   }
+  /* full contrast at rest (R0-1 m8): a muted glyph, never a faded one */
   .tile__about {
     display: grid !important;
     position: absolute;
@@ -267,12 +268,18 @@
     top: 2px;
     width: 32px;
     height: 32px;
-    opacity: 0.4;
-    transition: opacity 0.15s;
   }
-  .tile:hover .tile__about,
-  .tile:focus-within .tile__about {
-    opacity: 1;
+  .tile__about .ico {
+    width: 16px;
+    height: 16px;
+  }
+  /* Đu đỉnh takes the wide last column, or two columns when the row has
+     room, so its name is never cut to "Đ…" (R0-1 m5) */
+  .lz--links .tile--dd {
+    grid-column: -2 / -1;
+  }
+  .lz--links .lz__grid:not(:has(> :nth-child(6))) > .tile--dd {
+    grid-column: auto / span 2;
   }
   .svc-legend {
     display: flex;
@@ -306,18 +313,20 @@
 }
 @media (pointer: coarse) and (min-width: 760px) {
   .tile__about {
-    opacity: 1;
     width: 44px;
     height: 44px;
     right: -4px;
     top: -4px;
   }
 }
-@media (max-width: 359.98px) {
+/* narrow phones (360 px is the common Android width): one font step down
+   and a tighter card, so no tile name is cut (R0-1 m6) */
+@media (max-width: 379.98px) {
   .door {
     padding-inline: 6px;
   }
-  .tile__name {
+  .tile__name,
+  .lz--selfhost .tile__name {
     font-size: 11px;
     letter-spacing: -0.03em;
   }
@@ -330,6 +339,8 @@
     width: 40px;
     height: 40px;
   }
+}
+@media (max-width: 359.98px) {
   .svc-sum b {
     position: absolute;
     width: 1px;

@@ -145,8 +145,21 @@ pub struct Door {
     pub about: String,
     pub about_label: String,
     pub groups: Vec<TileGroup>,
+    /// Every app with its status word, in the door's about box: the path a
+    /// touch screen has to each app's description and status (R0-1 M1).
+    pub apps_title: String,
+    pub apps: Vec<AppRow>,
     pub legend: Vec<LegendItem>,
     pub every: String,
+}
+
+/// One app in the door's about box; it opens the app's own about box.
+pub struct AppRow {
+    pub id: String,
+    pub name: String,
+    pub subtitle: String,
+    pub state: &'static str,
+    pub label: String,
 }
 
 pub struct Summary {
@@ -195,7 +208,8 @@ pub struct TileStatus {
 pub struct SectionView {
     pub id: &'static str,
     pub title: String,
-    pub soon: String,
+    /// The R1 placeholder text; `None` for a section that is complete.
+    pub soon: Option<String>,
     pub links: Vec<LinkGroup>,
 }
 
@@ -513,7 +527,10 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Island {
                 "up": i18n.t(l, "door-status-ok"),
                 "slow": i18n.t_args(l, "door-status-slow", &ph(&[("names", "{names}")])),
                 "down": i18n.t_args(l, "door-status-down", &ph(&[("names", "{names}")])),
+                "both": i18n.t_args(l, "door-status-both", &ph(&[("down", "{down}"), ("slow", "{slow}")])),
                 "unknown": i18n.t_args(l, "door-status-unknown", &ph(&[("n", "{n}")])),
+                // the plural form for one app ("1 app"); the line above is the other form
+                "unknown_one": i18n.t_args(l, "door-status-unknown", &args(&[("n", Num(1.0))])),
             },
             "count": i18n.t_args(l, "door-count", &counts),
             "checked": i18n.t_args(l, "checked-ago", &ph(&[("ago", "{ago}")])),
@@ -752,23 +769,34 @@ pub fn door(inp: &Inputs<'_>, lang: Lang) -> Door {
             .collect::<Vec<_>>()
             .join(", ")
     };
-    let text = match state {
-        "down" => i18n.t_args(
+    // Every app that is down or slow is named, down first (R0-1 M1).
+    let down = (s.down > 0).then(|| {
+        i18n.t_args(
             l,
             "door-status-down",
             &args(&[("names", Text(&names_in(Health::Down)))]),
-        ),
-        "slow" => i18n.t_args(
+        )
+    });
+    let slow = (s.slow > 0).then(|| {
+        i18n.t_args(
             l,
             "door-status-slow",
             &args(&[("names", Text(&names_in(Health::Slow)))]),
+        )
+    });
+    let text = match (down, slow) {
+        (Some(down), Some(slow)) => i18n.t_args(
+            l,
+            "door-status-both",
+            &args(&[("down", Text(&down)), ("slow", Text(&slow))]),
         ),
-        "unknown" => i18n.t_args(
+        (Some(line), None) | (None, Some(line)) => line,
+        (None, None) if state == "unknown" => i18n.t_args(
             l,
             "door-status-unknown",
             &args(&[("n", Num(s.unknown as f64))]),
         ),
-        _ => i18n.t(l, "door-status-ok"),
+        (None, None) => i18n.t(l, "door-status-ok"),
     };
     let counts = args(&[
         ("up", Num((s.up + s.slow) as f64)),
@@ -800,6 +828,20 @@ pub fn door(inp: &Inputs<'_>, lang: Lang) -> Door {
             note: i18n.t_args(l, "legend-unknown", &args(&[("s", Num(stale_s))])),
         },
     ];
+    let apps = cfg
+        .apps
+        .iter()
+        .map(|app| {
+            let st = tile_status(inp, lang, app.id.get_ref());
+            AppRow {
+                id: app.id.get_ref().clone(),
+                subtitle: app.subtitle.get_ref().get(lang).to_owned(),
+                state: st.state,
+                label: st.label,
+                name: app.name.get_ref().get(lang).to_owned(),
+            }
+        })
+        .collect();
     let door_title = i18n.t(l, "door-title");
     Door {
         summary: Summary {
@@ -810,6 +852,8 @@ pub fn door(inp: &Inputs<'_>, lang: Lang) -> Door {
         about: i18n.t_args(l, "door-about", &args(&[("s", Num(interval))])),
         about_label: i18n.attr_args(l, "about-button", "aria-label", &named(&door_title)),
         groups,
+        apps_title: i18n.t(l, "door-apps"),
+        apps,
         legend,
         every: i18n.t_args(l, "legend-every", &args(&[("s", Num(interval))])),
     }
@@ -886,25 +930,31 @@ pub fn sections(inp: &Inputs<'_>, lang: Lang) -> Vec<SectionView> {
         SectionView {
             id: "markets",
             title: i18n.t(l, "nav-markets"),
-            soon: i18n.t(l, "soon-markets"),
+            soon: Some(i18n.t(l, "soon-markets")),
             links: link_groups(inp, lang, Section::Markets),
         },
         SectionView {
             id: "calendar",
             title: i18n.t(l, "nav-calendar"),
-            soon: i18n.t(l, "soon-calendar"),
+            soon: Some(i18n.t(l, "soon-calendar")),
             links: Vec::new(),
         },
         SectionView {
             id: "news",
             title: i18n.t(l, "nav-news"),
-            soon: i18n.t(l, "soon-news"),
+            soon: Some(i18n.t(l, "soon-news")),
             links: Vec::new(),
         },
     ];
+    // Bookmarks get their own section, never the news heading (R0-1 m13).
     let bookmarks = link_groups(inp, lang, Section::Bookmarks);
-    if let Some(news) = out.last_mut() {
-        news.links = bookmarks;
+    if !bookmarks.is_empty() {
+        out.push(SectionView {
+            id: "shortcuts",
+            title: i18n.t(l, "shortcuts-title"),
+            soon: None,
+            links: bookmarks,
+        });
     }
     out
 }

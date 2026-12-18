@@ -36,9 +36,14 @@ export function secondsSince(url) {
   return job && job.receivedAt ? (performance.now() - job.receivedAt) / 1000 : Infinity;
 }
 
-/** Polls `url` every `everySeconds` while visible; `now` reads at once. */
-export function poll(url, everySeconds, onData, onError, now = false) {
+/**
+ * Polls `url` every `everySeconds` while visible; `now` reads at once.
+ * `rendered`: the page arrived with this answer already rendered by the
+ * server, so its age counts from now, not from the first poll.
+ */
+export function poll(url, everySeconds, onData, onError, now = false, rendered = false) {
   const job = { url, everyMs: everySeconds * 1000, onData, onError, timer: 0, receivedAt: 0 };
+  if (rendered) job.receivedAt = performance.now() || Number.MIN_VALUE;
   jobs.set(url, job);
   if (now) run(job);
   else schedule(job);

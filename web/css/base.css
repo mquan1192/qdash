@@ -205,7 +205,8 @@ main:focus {
     text-decoration: underline;
   }
 }
-@media (pointer: coarse) {
+/* touch targets of 44 px on a touch screen and on any phone-width view */
+@media (pointer: coarse), (max-width: 759.98px) {
   .about {
     width: 44px;
     height: 44px;

@@ -52,11 +52,12 @@ for (const p of PAGES) {
       await settle(page);
       expect(await audit(page, testInfo, null), "serious or critical axe violations at rest").toEqual([]);
 
-      // One of each overlay kind: the theme menu, the controls sheet, an about box.
+      // One of each overlay kind: the theme menu, the controls sheet, the door's
+      // about box (app list) and an app's about box.
       const firstAbout = await page.evaluate(
         () => document.querySelector('.tile [popover], [id^="about-"][popover]')?.id,
       );
-      for (const id of ["qd-theme", "qd-controls", firstAbout]) {
+      for (const id of ["qd-theme", "qd-controls", "about-door", firstAbout]) {
         if (!id || !(await openPopover(page, id))) continue;
         expect(await audit(page, testInfo, null), `serious or critical axe violations with #${id} open`).toEqual([]);
         await closePopovers(page);

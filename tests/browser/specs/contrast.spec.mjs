@@ -34,7 +34,7 @@ for (const p of PAGES) {
       }
       await page.evaluate(() => window.scrollTo(0, 0));
       const about = await page.evaluate(() => document.querySelector('.tile [popover]')?.id);
-      for (const id of ["qd-theme", "qd-controls", about]) {
+      for (const id of ["qd-theme", "qd-controls", "about-door", about]) {
         if (!id || !(await openPopover(page, id))) continue;
         results.push(...(await measureView(page, `#${id}`, new Set())));
         await closePopovers(page);

@@ -90,7 +90,11 @@ export async function popoverIds(page) {
  * Returns false when no invoker is visible at this width.
  */
 export async function openPopover(page, id) {
-  const invoker = page.locator(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`).first();
+  const invoker = page
+    .locator(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`)
+    .filter({ visible: true })
+    .first();
+  if (!(await invoker.count())) return false;
   if (!(await invoker.isVisible())) return false;
   await invoker.scrollIntoViewIfNeeded();
   await invoker.click();
