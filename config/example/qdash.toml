@@ -207,6 +207,120 @@ name = "VPS"
 href = "https://smartone.vps.com.vn/"
 icon = "vps"
 
+# Bookmark area: every link as a logo (owner, 18/12/2026), by category.
+
+[[bookmarks]]
+id = "bm-ai"
+title = "AI"
+
+[[bookmarks.links]]
+id = "bm-chatgpt"
+name = "ChatGPT"
+href = "https://chatgpt.com/"
+icon = "openai"
+
+[[bookmarks.links]]
+id = "bm-gemini"
+name = "Gemini"
+href = "https://gemini.google.com/"
+icon = "google-gemini"
+
+[[bookmarks.links]]
+id = "bm-copilot"
+name = "Copilot"
+href = "https://copilot.microsoft.com/"
+icon = "microsoft-copilot"
+
+[[bookmarks.links]]
+id = "bm-claude"
+name = "Claude"
+href = "https://claude.ai/"
+icon = "claude-ai"
+
+[[bookmarks.links]]
+id = "bm-grok"
+name = "Grok"
+href = "https://grok.com/"
+icon = "grok"
+
+[[bookmarks.links]]
+id = "bm-perplexity"
+name = "Perplexity"
+href = "https://www.perplexity.ai/"
+icon = "perplexity"
+
+[[bookmarks]]
+id = "bm-stocks"
+title = { vi = "Chứng khoán", en = "Stocks" }
+
+[[bookmarks.links]]
+id = "bm-vpbs"
+name = "VPBS"
+href = "https://neoinvest.vpbanks.com.vn/"
+icon = "vpbs"
+
+[[bookmarks.links]]
+id = "bm-vcbs"
+name = "VCBS"
+href = "https://invest.vcbs.com.vn/"
+icon = "vcbs"
+
+[[bookmarks.links]]
+id = "bm-vps"
+name = "VPS"
+href = "https://smartone.vps.com.vn/"
+icon = "vps"
+
+[[bookmarks]]
+id = "bm-tools"
+title = { vi = "Công cụ", en = "Tools" }
+
+[[bookmarks.links]]
+id = "bm-gmail"
+name = "Gmail"
+href = "https://mail.google.com/"
+icon = "gmail"
+
+[[bookmarks.links]]
+id = "bm-drive"
+name = "Google Drive"
+href = "https://drive.google.com/"
+icon = "google-drive"
+
+[[bookmarks.links]]
+id = "bm-maps"
+name = { vi = "Bản đồ Google", en = "Google Maps" }
+href = "https://maps.google.com/"
+icon = "google-maps"
+
+[[bookmarks.links]]
+id = "bm-translate"
+name = { vi = "Google Dịch", en = "Google Translate" }
+href = "https://translate.google.com/"
+icon = "google-translate"
+
+[[bookmarks.links]]
+id = "bm-github"
+name = "GitHub"
+href = "https://github.com/"
+icon = "github"
+
+[[bookmarks.links]]
+id = "bm-youtube"
+name = "YouTube"
+href = "https://www.youtube.com/"
+icon = "youtube"
+
+[[bookmarks]]
+id = "bm-news"
+title = { vi = "Tin tức", en = "News" }
+
+[[bookmarks.links]]
+id = "bm-gnews"
+name = "Google News"
+href = "https://news.google.com/"
+icon = "google-news"
+
 # More categories go here, for example:
 #
 # [[bookmarks]]
