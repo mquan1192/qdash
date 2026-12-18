@@ -223,20 +223,21 @@ pub(crate) fn date8(s: &str) -> Option<Date> {
     Date::new(y, m, d).ok()
 }
 
-/// `DURATION` in whole days or weeks (`P3D`, `P1W`); other forms `None`.
+/// `DURATION` in whole days or weeks (`P3D`, `P1W`); other forms, and a
+/// count that overflows, `None`. Taken apart by its last character, so a
+/// value that ends inside a multi-byte character is just not a duration.
 fn duration_days(s: &str) -> Option<i64> {
-    let body = s
-        .trim()
-        .strip_prefix('+')
-        .unwrap_or(s.trim())
-        .strip_prefix('P')?;
-    let (n, unit) = body.split_at(body.len().checked_sub(1)?);
-    let n: i64 = n.parse().ok()?;
-    match unit {
-        "D" => Some(n),
-        "W" => Some(n * 7),
-        _ => None,
+    let s = s.trim();
+    let body = s.strip_prefix('+').unwrap_or(s).strip_prefix('P')?;
+    if let Some(n) = body.strip_suffix('D') {
+        n.parse().ok()
+    } else {
+        n_weeks(body.strip_suffix('W')?)
     }
+}
+
+fn n_weeks(n: &str) -> Option<i64> {
+    n.parse::<i64>().ok()?.checked_mul(7)
 }
 
 /// Undoes the TEXT escapes `\\`, `\;`, `\,`, `\n` / `\N`.
@@ -314,7 +315,10 @@ impl Draft {
         let end = match (self.end, self.duration) {
             (Some(When::Day(end)), _) => end,
             (Some(_), _) => return None,
-            (None, Some(Some(days))) => start.checked_add(jiff::Span::new().days(days)).ok()?,
+            // `try_days`: a count outside jiff's span range is skipped, not a panic.
+            (None, Some(Some(days))) => start
+                .checked_add(jiff::Span::new().try_days(days).ok()?)
+                .ok()?,
             (None, Some(None)) => return None,
             (None, None) => start.tomorrow().ok()?,
         };
@@ -349,5 +353,34 @@ mod tests {
         assert_eq!(duration_days("P1W"), Some(7));
         assert_eq!(duration_days("PT1H"), None);
         assert_eq!(duration_days("P"), None);
+    }
+
+    /// R1-21 M1 (a), (b), (c): each of these used to panic.
+    #[test]
+    fn odd_durations_are_refused_not_a_panic() {
+        assert_eq!(duration_days("P1é"), None);
+        assert_eq!(duration_days("Pé"), None);
+        assert_eq!(duration_days("P9223372036854775807W"), None);
+        assert_eq!(duration_days("P99999999D"), Some(99_999_999));
+        let event = |dur: &str| {
+            let body = format!(
+                "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\n\
+                 DTSTART;VALUE=DATE:20270206\r\nDURATION:{dur}\r\nSUMMARY:x\r\n\
+                 END:VEVENT\r\nEND:VCALENDAR\r\n"
+            );
+            parse(body).unwrap()
+        };
+        for dur in [
+            "P1é",
+            "P99999999D",
+            "P-99999999D",
+            "P9223372036854775807W",
+            "P9223372036854775807D",
+            "P-9223372036854775808D",
+        ] {
+            let cal = event(dur);
+            assert_eq!((cal.events.len(), cal.skipped), (0, 1), "{dur}");
+        }
+        assert_eq!(event("P2D").events.len(), 1);
     }
 }

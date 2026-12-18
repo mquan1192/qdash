@@ -492,9 +492,13 @@ pub fn sky(code: u8) -> Sky {
     }
 }
 
-/// `t` on the feed's local clock (UTC+7).
+/// `t` on the feed's local clock (UTC+7). Through the offset, which jiff
+/// converts for every timestamp, never by adding seven hours to `t` (that
+/// overflows near the end of jiff's range: R1-21 M1 (d)).
 fn local(t: Timestamp) -> jiff::civil::DateTime {
-    Offset::UTC.to_datetime(t + jiff::SignedDuration::from_secs(i64::from(LOCAL)))
+    Offset::from_seconds(LOCAL)
+        .unwrap_or(Offset::UTC)
+        .to_datetime(t)
 }
 
 fn local_date(t: Timestamp) -> Date {

@@ -422,8 +422,10 @@ fn int(o: &Map<String, Value>, key: &str, (lo, hi): (u64, u64)) -> Result<u64, F
     }
 }
 
+/// Through the offset, never `t` plus seven hours (R1-21 M1 (d)).
 fn local_date(t: Timestamp) -> Date {
-    Offset::UTC
-        .to_datetime(t + jiff::SignedDuration::from_secs(i64::from(LOCAL)))
+    Offset::from_seconds(LOCAL)
+        .unwrap_or(Offset::UTC)
+        .to_datetime(t)
         .date()
 }
