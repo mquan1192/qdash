@@ -47,6 +47,9 @@ Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old build
 ## Decisions and assumptions
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2026-12-18 | HTTP client hyper + hyper-rustls, rustls with the ring provider (allowed despite the post-quantum deprecation note: public data only), system root store (webpki-roots licence not in deny.toml), `log` facade, `jiff` without tz database | R0-11; avoids C toolchain and OpenSSL licence | Switch provider when ring support ends |
+| 2026-12-18 | Data: plain http only to loopback in tests; no redirects followed; state order expired > stale > empty > fresh; almanac expires at local midnight; per-source adapters in R1 | R0-11 | — |
+| 2026-12-18 | Assets: CSS joined by order.txt; `<stem>.<16 hex>.<ext>`; br q11 + gzip; immutable for hashed, 86400 for 4 fixed names; release build fails without dist/; debug falls back to disk mode | R0-07 | — |
 | 2026-12-18 | Budgets in CI: Playwright only (no Lighthouse); "simulated 4G" = 150 ms per request, 1.6 Mbit/s, CPU 4×; timings gate on the median of 5; limits in tests/budgets.json | RQ-07 | Change the profile in RQ-07 |
 | 2026-12-18 | Release: minisign Ed25519 gate, attestation optional; publish job alone in Environment `release`; R2 keeps newest 5 + channel version and its predecessor, aborts if > 3 deletions; host script keeps current + 2 | RQ-11, owner's cleanup request | Change N in the workflow |
 | 2026-12-18 | Font check verifies the committed WOFF2 against pinned hashes and reads tnum/HVAR with skrifa; no rebuild (RQ-13 prototype was not committed) | R0-06 | Commit a reproducible build script later |
