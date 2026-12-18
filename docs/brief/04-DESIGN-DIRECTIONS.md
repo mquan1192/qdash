@@ -62,3 +62,21 @@ The owner likes H1 v2. To build in R1 (layout, data) and R2 (scenes, effects), n
 2. The entrance, a card press, a theme change, a number change, the command palette, effects off.
 3. Loading, stale, error and empty states of one data card.
 4. Contrast receipt (q-design:web contrast gate) for text, muted text, status colours, focus ring.
+
+### Owner feedback on the R1 preview: layout v3 (18/12/2026)
+
+Answers: broker logos are found and committed to this repository (licence noted per file in `web/icons/SOURCES.md`); the small "i" stays small; the default effect cadence of R2-PLAN § 8 stands.
+
+Pages. The page becomes four full-viewport pages: **Tổng quan / Thị trường / Lịch & Trời / Tin tức** (en: Overview / Markets / Calendar / News). One wheel notch, one swipe or Page Down moves to the next page (scroll snapping); each page fits the viewport at 1440 × 900 and wider. On phones a page taller than the screen scrolls inside the flow and snaps only at page edges, so nothing is cut. The jump bar names the four pages. The layout may use more width (up to about 1600 px). Every card animates in when its page appears (once, off under reduced motion or effects off). Each page may show its own part of the scene (city, river, fields, night sky) with a light parallax between pages.
+
+Overview page.
+- Remove the line "Cửa chính · Cả nhà đều ổn · 9/9 đang chạy" and the subtitle "Ứng dụng nhà tự viết"; the QHome group sits at the top of its card.
+- Status: no dot and no "i" on tiles. A tile shows a small badge on its icon only when the app is slow (amber) or down (red); the header chip keeps the summary. Hover on a QHome or Tiện ích tile shows a tooltip with the hint of the old site (`description` in qhome-homepage `services.yaml`, for example "Vaultwarden: két mật khẩu"); on touch, a long press shows it. Accessible name and description stay.
+- "AI & Đu đỉnh" becomes **Shortcut**: compact logo tiles, no "i", holding the AI links, the three brokers (VPBS, VCBS, VPS, real logos) and the links of the old "Lối tắt" card.
+- Đu đỉnh becomes its own zone on the overview (latest video and its warning); the full card stays on Markets.
+- Tiện ích must grow: the grid fills by the number of apps in the config, wrapping to new rows; adding an app is one config block.
+- Icons: Tử Vi icon with its yin-yang centre (as in the QMystic brand in khao-huyen-kinh); Kế Hoạch uses the dark icon.
+- Hoàng đạo / Hắc đạo badge redrawn as a mystical seal, colour by meaning (gold with stars for hoàng đạo, indigo-violet for hắc đạo).
+- Price strip USD / SJC / E10: a symbol for each, an up or down arrow with colour (green up, red down, neutral when unchanged), three equal cells, centred.
+
+Later pages: icons for the three domestic prices; remove the brokers card (moved to Shortcut), the Lối tắt card and the footer line "Người duy trì".
