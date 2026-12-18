@@ -235,6 +235,9 @@ pub struct Hooks {
     pub data_dir: Option<std::path::PathBuf>,
     /// Source URL overrides and never-fetched sources.
     pub sources: Overrides,
+    /// `QDASH_TEST_LIFE`, parsed: the fixed scene-life sequence the home
+    /// page prints as `data-test-life`.
+    pub life: Option<String>,
 }
 
 impl Hooks {

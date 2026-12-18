@@ -28,7 +28,9 @@ pub mod footer;
 pub mod icons;
 pub mod kit;
 pub mod markets;
+pub mod mascot;
 pub mod news;
+pub mod occasion;
 pub mod rain;
 pub mod shortcut;
 pub mod sky;
@@ -110,6 +112,26 @@ pub struct Page {
     pub chrome: chrome::Chrome,
     /// Footer (R1-17).
     pub footer: footer::Footer,
+    /// Real wall clock when the body was rendered, Unix seconds
+    /// (`data-rendered`): never the test clock, so the browser can tell a
+    /// page the service worker stored long ago (R2-PLAN § 2.6).
+    pub rendered: i64,
+    /// The occasion of the day (`data-occasion`, `data-fx`); `None` on an
+    /// ordinary day.
+    pub occasion: Option<occasion::Occasion>,
+    /// `[idle] after_min` (`data-idle-min`; 0: never).
+    pub idle_min: u32,
+    /// `[scene] life_gap_s` while `[scene] life` is on (`data-life`).
+    pub life_gap: Option<(u32, u32)>,
+    /// `[pwa] enabled` (`data-pwa`).
+    pub pwa: bool,
+    /// `[mascot] show` (`data-mascot-default="off"` when false).
+    pub mascot_show: bool,
+    /// `[mascot] hints` (`data-hints="off"` when false).
+    pub hints: bool,
+    /// The fixed life sequence of `QDASH_TEST_LIFE` (`data-test-life`);
+    /// only the test-hook build ever sets it.
+    pub test_life: Option<String>,
 }
 
 /// `/` and `/en/`.
@@ -123,6 +145,8 @@ pub struct IndexPage<'a> {
     pub page: Page,
     pub scene: sky::Scene,
     pub today: today::Today,
+    /// The zodiac mascot on the Today card (`components/mascot.html`).
+    pub mascot: mascot::Mascot,
     /// The one-line price strip of the first screen (R1-12).
     pub strip: markets::Strip,
     pub door: door::Door,
@@ -306,7 +330,23 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         home: home(lang),
         chrome: chrome::build(inp, lang),
         footer: footer::build(inp, lang),
+        rendered: wall_clock(),
+        occasion: occasion::current(inp, moment),
+        idle_min: *inp.config.idle.after_min.get_ref(),
+        life_gap: inp.config.scene.life.then(|| inp.config.scene.life_gap()),
+        pwa: inp.config.pwa.enabled,
+        mascot_show: inp.config.mascot.show,
+        hints: inp.config.mascot.hints,
+        test_life: None,
     }
+}
+
+/// The system clock, Unix seconds (not `Inputs::now`, which the test hooks
+/// may shift).
+fn wall_clock() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
 /// The worst state for the header chip and the door line: down, then slow,
@@ -367,6 +407,7 @@ pub fn index<'a>(inp: &Inputs<'a>, lang: Lang) -> IndexPage<'a> {
         page: page(inp, lang, &moment),
         scene: sky::Scene::new(inp.now, &moment),
         today: today::build(inp, lang, &moment),
+        mascot: mascot::build(inp, lang, &moment),
         strip: markets::strip(inp, lang),
         door: door::build(inp, lang),
         shortcut: shortcut::build(inp, lang),

@@ -14,6 +14,7 @@ export const features = [
   { id: "lang", when: "boot", load: () => import("./features/lang.js") },
   { id: "clock", when: "boot", load: () => import("./features/clock.js") },
   { id: "status", when: "boot", load: () => import("./features/status.js") },
+  { id: "entrance", when: "boot", headless: true, stub: true, load: () => import("./features/entrance.js") },
   { id: "idle", when: "idle", headless: true, load: () => import("./features/idle.js") },
   { id: "today", when: "visible", load: () => import("./features/today.js") },
   { id: "prices", when: "visible", load: () => import("./features/prices.js") },
@@ -30,4 +31,8 @@ export const features = [
   { id: "groups", when: "idle", load: () => import("./features/groups.js") },
   { id: "offline", when: "idle", load: () => import("./features/offline.js") },
   { id: "cardfx", when: "idle", headless: true, load: () => import("./features/cardfx.js") },
+  { id: "scene", when: "idle", stub: true, load: () => import("./features/scene.js") },
+  { id: "occasion", when: "idle", stub: true, load: () => import("./features/occasion.js") },
+  { id: "palette", when: "interaction", stub: true, load: () => import("./features/palette.js") },
+  { id: "pwa", when: "idle", headless: true, stub: true, load: () => import("./features/pwa.js") },
 ];

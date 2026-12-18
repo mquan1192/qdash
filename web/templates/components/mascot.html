@@ -1,0 +1,9 @@
+{#- The zodiac mascot of the lunar year (A13; views/mascot.rs), on the Today
+    card's top edge. Drawn inline (web/art/), in a box of fixed size: no
+    request, and no image for the first paint to wait for. A year without a
+    drawing prints nothing. R2-05 merges the occasion's outfit into #acc. -#}
+{%- if let Some(art) = mascot.art %}
+<span class="mascot" data-art="{{ art }}" aria-hidden="true">
+{%- if *art == "mascot-ngo" %}{% include "art/mascot-ngo.svg" %}{% else if *art == "mascot-mui" %}{% include "art/mascot-mui.svg" %}{% endif -%}
+</span>
+{%- endif %}

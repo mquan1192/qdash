@@ -433,7 +433,8 @@ fn boot_modules_follow_the_registry() {
     .unwrap();
     let boot: BTreeSet<String> = registry
         .lines()
-        .filter(|l| l.contains("when: \"boot\""))
+        // A stub is never started, so it is not preloaded either.
+        .filter(|l| l.contains("when: \"boot\"") && !l.contains("stub: true"))
         .filter_map(|l| {
             let s = l.find("import(\"./")? + "import(\"./".len();
             Some(format!("js/{}", &l[s..s + l[s..].find('"')?]))

@@ -319,7 +319,8 @@ fn clock() -> SharedClock {
 }
 
 /// Test hooks (feature `test-hooks` only): `QDASH_TEST_CHECKS` =
-/// `id=url;id=never;…`, `QDASH_TEST_SOURCES` = `data=dir;id=url;id=never;…`.
+/// `id=url;id=never;…`, `QDASH_TEST_SOURCES` = `data=dir;id=url;id=never;…`,
+/// `QDASH_TEST_LIFE` = `actor@seconds,…`.
 fn hooks() -> Hooks {
     #[cfg(feature = "test-hooks")]
     {
@@ -329,6 +330,9 @@ fn hooks() -> Hooks {
         if let Ok(spec) = std::env::var("QDASH_TEST_SOURCES") {
             crate::hooks::parse_sources(&spec, &mut hooks);
         }
+        hooks.life = std::env::var("QDASH_TEST_LIFE")
+            .ok()
+            .and_then(|spec| crate::hooks::parse_life(&spec));
         hooks
     }
     #[cfg(not(feature = "test-hooks"))]

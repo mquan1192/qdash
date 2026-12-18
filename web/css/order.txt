@@ -1,17 +1,23 @@
 # The one stylesheet, concatenated in this order (qplat-web assets, xtask assets).
-# Layers: font → tokens → base → glass → header → scene → pages (snap, page
-# and overview grids) → Today → apps card and Shortcut → sections → card
-# kit and embeds → cards of the later pages (one file per card slice,
-# R1-PLAN § 1) → overlays (popovers, menu, sheet) → footer → 404 → motion
-# → print.
+# Layers: font → tokens → base → glass → header → scene (shared, day,
+# night, life, occasion) → pages (snap, page and overview grids) → Today
+# and its mascot → apps card and Shortcut → sections → card kit and embeds
+# → cards of the later pages (one file per card slice, R1-PLAN § 1) →
+# overlays (popovers, menu, sheet) and the palette → footer → 404 → motion
+# and its details (fx) → print.
 fonts.css
 tokens.css
 base.css
 glass.css
 header.css
 scene.css
+scene-day.css
+scene-night.css
+life.css
+occasion.css
 pages.css
 today.css
+mascot.css
 door.css
 sections.css
 cards.css
@@ -21,7 +27,9 @@ calendar.css
 rain.css
 news.css
 overlays.css
+palette.css
 footer.css
 not-found.css
 motion.css
+fx.css
 print.css

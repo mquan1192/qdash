@@ -317,10 +317,38 @@ href = "https://www.tradingview.com/"
 about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gold, crude oil, the USD and Bitcoin from TradingView." }
 
 # ---------------------------------------------------------------------------
+# The drawn sky of the first page. Every key is optional; the values below are
+# the defaults.
+
+[scene]
+# Landmarks of the day scene, left to right; any one can be removed. Known:
+# golden-gate, big-ben, eiffel, landmark-81, cau-rong, tokyo-tower, sydney-opera.
+landmarks = ["golden-gate", "big-ben", "eiffel", "landmark-81", "cau-rong", "tokyo-tower", "sydney-opera"]
+life = true              # occasional short animations (plane, boat, fish, shooting star)
+life_gap_s = [60, 180]   # seconds between two of them, shortest and longest (30 to 3600)
+rain = true              # light rain and the mascot's nón lá while it rains (May to November)
+
+[mascot]
+show = true              # default of the mascot switch; the browser's own choice wins
+hints = true             # first-visit hint and the occasion greeting
+
+[idle]
+after_min = 5            # minutes without input before the page rests; 0 = never
+
+[pwa]
+enabled = true           # installable app; false makes the installed worker remove itself
+
+# ---------------------------------------------------------------------------
 # Occasions: decorations in the window `from`..`to` (default: the day itself)
 # and a countdown to the day. Dates are "MM-DD" in the calendar of the key:
 # solar = "12-25" or lunar = "01-01" (the ordinary month, never a leap one).
-# effect (optional, played once on load): mai, spark, star, petal, lantern, snow.
+# Optional, all built in:
+#   effect, played once on load: mai, spark, star, petal, lantern, snow
+#   outfit, worn by the mascot: tet, tet-duong-lich, gio-to, khan-do, vu-lan,
+#     trung-thu, hoa, sach, noel, non-la
+#   decoration, over the sky: tet, trung-thu, noel
+#   greeting, the mascot's line (at most 60 characters): "..." or { vi = "...", en = "..." }
+# Without effect and outfit an occasion only counts down.
 # Family days are added the same way, for example a death anniversary:
 #
 # [[occasions]]
@@ -335,6 +363,9 @@ lunar = "01-01"
 from = "12-23"
 to = "01-07"
 effect = "mai"
+outfit = "tet"
+decoration = "tet"
+greeting = { vi = "Chúc cả nhà năm mới an khang!", en = "Happy Lunar New Year!" }
 
 [[occasions]]
 id = "tet-duong-lich"
@@ -342,12 +373,14 @@ name = { vi = "Tết Dương lịch", en = "New Year's Day" }
 solar = "01-01"
 from = "12-31"
 effect = "spark"
+outfit = "tet-duong-lich"
 
 [[occasions]]
 id = "gio-to-hung-vuong"
 name = { vi = "Giỗ Tổ Hùng Vương", en = "Hùng Kings' Commemoration Day" }
 lunar = "03-10"
 effect = "spark"
+outfit = "gio-to"
 
 [[occasions]]
 id = "thong-nhat"
@@ -355,18 +388,21 @@ name = { vi = "Ngày Thống nhất và Quốc tế Lao động", en = "Reunific
 solar = "04-30"
 to = "05-01"
 effect = "star"
+outfit = "khan-do"
 
 [[occasions]]
 id = "vu-lan"
 name = "Vu Lan"
 lunar = "07-15"
 effect = "petal"
+outfit = "vu-lan"
 
 [[occasions]]
 id = "quoc-khanh"
 name = { vi = "Quốc khánh", en = "National Day" }
 solar = "09-02"
 effect = "star"
+outfit = "khan-do"
 
 [[occasions]]
 id = "trung-thu"
@@ -375,18 +411,22 @@ lunar = "08-15"
 from = "08-12"
 to = "08-18"
 effect = "lantern"
+outfit = "trung-thu"
+decoration = "trung-thu"
 
 [[occasions]]
 id = "phu-nu-viet-nam"
 name = { vi = "Ngày Phụ nữ Việt Nam", en = "Vietnamese Women's Day" }
 solar = "10-20"
 effect = "petal"
+outfit = "hoa"
 
 [[occasions]]
 id = "nha-giao"
 name = { vi = "Ngày Nhà giáo Việt Nam", en = "Vietnamese Teachers' Day" }
 solar = "11-20"
 effect = "petal"
+outfit = "sach"
 
 [[occasions]]
 id = "noel"
@@ -394,3 +434,5 @@ name = { vi = "Giáng sinh", en = "Christmas" }
 solar = "12-25"
 from = "12-24"
 effect = "snow"
+outfit = "noel"
+decoration = "noel"
