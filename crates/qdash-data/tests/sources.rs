@@ -128,9 +128,15 @@ async fn reload_restarts_only_changed_sources() {
 }
 
 #[tokio::test]
-async fn stub_sources_are_held_and_pending() {
+async fn held_sources_stay_pending() {
     let (_clock, hub) = hub(Store::in_memory());
-    let slots = sources::apply(&hub, &config(ALL), &Overrides::default());
+    // `never` holds every slot the way a stub (`BUILT = false`) is held, so
+    // this stays true once the adapters are built.
+    let never = Overrides {
+        urls: Vec::new(),
+        never: vec!["*".into()],
+    };
+    let slots = sources::apply(&hub, &config(ALL), &never);
     // Let any job run: a held slot never fetches, so it stays pending.
     tokio::time::sleep(Duration::from_millis(20)).await;
     let w = slots.weather.as_ref().unwrap().snapshot();
