@@ -324,6 +324,45 @@ async fn not_found_is_rendered_once_per_second_and_language() {
     );
 }
 
+/// R1-21 m4: `/` and `/en/` are rendered at most once per second while
+/// nothing changes, and again as soon as a source or the status changes.
+#[tokio::test]
+async fn home_is_rendered_once_per_second_until_the_data_changes() {
+    let (app, state) = app();
+    // Twenty requests in one second: one render (retried if the second
+    // turns during the loop).
+    loop {
+        let (second, before) = (state.now(), state.home.renders());
+        let mut bodies = BTreeSet::new();
+        for _ in 0..20 {
+            let r = call(&app, Method::GET, "/en/", None).await;
+            assert_page_rules(&r, "en");
+            bodies.insert(r.body);
+        }
+        if state.now() == second {
+            assert_eq!(state.home.renders() - before, 1);
+            assert_eq!(bodies.len(), 1);
+            break;
+        }
+    }
+    // A finished check changes the status: rendered again at once, with it.
+    loop {
+        let second = state.now();
+        let before = call(&app, Method::GET, "/en/", None).await.body;
+        let renders = state.home.renders();
+        assert!(state.health.record(
+            "astrology",
+            qdash_data::health::Outcome::Ok { latency_ms: 20 }
+        ));
+        let after = call(&app, Method::GET, "/en/", None).await.body;
+        if state.now() == second {
+            assert_eq!(state.home.renders(), renders + 1);
+            assert_ne!(before, after, "the new status is on the page");
+            break;
+        }
+    }
+}
+
 #[tokio::test]
 async fn api_status_has_the_rq08_shape() {
     let (app, state) = app();

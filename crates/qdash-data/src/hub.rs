@@ -450,6 +450,8 @@ struct Inner {
     jobs: Mutex<BTreeMap<&'static str, Job>>,
     tasks: Mutex<BTreeMap<&'static str, JoinHandle<()>>>,
     started: AtomicU64,
+    /// Counts recorded attempts and (re)started jobs: see [`Hub::changes`].
+    changes: Arc<AtomicU64>,
 }
 
 impl Drop for Inner {
@@ -481,8 +483,17 @@ impl Hub {
                 jobs: Mutex::new(BTreeMap::new()),
                 tasks: Mutex::new(BTreeMap::new()),
                 started: AtomicU64::new(0),
+                changes: Arc::new(AtomicU64::new(0)),
             }),
         }
+    }
+
+    /// A number that grows each time a slot may have changed (an attempt
+    /// recorded, a job started). A page cache keyed on it, the clock's
+    /// second and the config never serves data older than the slots
+    /// (R1-21 m4).
+    pub fn changes(&self) -> u64 {
+        self.inner.changes.load(Ordering::SeqCst)
     }
 
     pub fn clock(&self) -> &SharedClock {
@@ -570,6 +581,7 @@ impl Hub {
                 self.inner.http.clone(),
                 self.inner.zone,
                 self.inner.store.clone(),
+                self.inner.changes.clone(),
             ))
         } else {
             tokio::spawn(std::future::pending::<()>())
@@ -588,6 +600,7 @@ impl Hub {
                 slot: slot.clone(),
             },
         );
+        self.inner.changes.fetch_add(1, Ordering::SeqCst);
         SlotHandle {
             slot,
             clock: self.inner.clock.clone(),
@@ -677,6 +690,7 @@ async fn run_job<S: Source>(
     http: Http,
     zone: Zone,
     store: Arc<Store>,
+    changes: Arc<AtomicU64>,
 ) {
     loop {
         let policy = source.policy();
@@ -688,7 +702,10 @@ async fn run_job<S: Source>(
         };
         let result = attempt(&source, cx, &clock, policy.fetch_limit).await;
         let now = clock.now();
-        if let Some(saved) = slot.record(&*source, result, now) {
+        let saved = slot.record(&*source, result, now);
+        // After the write: a reader that sees the new number sees the new data.
+        changes.fetch_add(1, Ordering::SeqCst);
+        if let Some(saved) = saved {
             let store = store.clone();
             // Small files (≤ 1 MiB); off the async workers all the same.
             let _ = tokio::task::spawn_blocking(move || store.save(&saved)).await;

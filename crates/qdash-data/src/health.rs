@@ -17,6 +17,7 @@
 //!   ids, enum keys, numbers and times, never a check URL or error text.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
@@ -369,6 +370,8 @@ struct Inner {
     entries: RwLock<Vec<Arc<Entry>>>,
     /// The `[health]` interval, for `checker.interval_s`.
     interval: RwLock<Duration>,
+    /// Counts recorded checks and target changes: see [`Health::changes`].
+    changes: Arc<AtomicU64>,
 }
 
 /// The checker: owns the trackers; the scheduler runs as a [`Hub`] task.
@@ -397,6 +400,7 @@ impl Health {
                 http,
                 entries: RwLock::new(Vec::new()),
                 interval: RwLock::new(Duration::from_secs(60)),
+                changes: Arc::new(AtomicU64::new(0)),
             }),
         }
     }
@@ -410,10 +414,22 @@ impl Health {
             .into_iter()
             .filter(|e| !skip.contains(&e.target.id))
             .collect();
+        self.inner.changes.fetch_add(1, Ordering::SeqCst);
         hub.spawn_task(
             TASK,
-            schedule(scheduled, self.inner.clock.clone(), self.inner.http.clone()),
+            schedule(
+                scheduled,
+                self.inner.clock.clone(),
+                self.inner.http.clone(),
+                self.inner.changes.clone(),
+            ),
         );
+    }
+
+    /// A number that grows each time the status may have changed (a check
+    /// recorded, new targets); see [`crate::hub::Hub::changes`].
+    pub fn changes(&self) -> u64 {
+        self.inner.changes.load(Ordering::SeqCst)
     }
 
     fn set_targets(&self, targets: Vec<Target>, interval: Duration) -> Vec<Arc<Entry>> {
@@ -454,6 +470,7 @@ impl Health {
             Some(entry) => {
                 let now = self.inner.clock.now();
                 lock(&entry.tracker).record(outcome, now, entry.target.slow_ms);
+                self.inner.changes.fetch_add(1, Ordering::SeqCst);
                 true
             }
             None => false,
@@ -532,7 +549,12 @@ fn jitter(d: Duration, id: &str, round: u64) -> Duration {
     Duration::from_millis(u64::try_from(ms.saturating_add(spread)).unwrap_or(0))
 }
 
-async fn schedule(entries: Vec<Arc<Entry>>, clock: SharedClock, http: Http) {
+async fn schedule(
+    entries: Vec<Arc<Entry>>,
+    clock: SharedClock,
+    http: Http,
+    changes: Arc<AtomicU64>,
+) {
     let limit = Arc::new(Semaphore::new(PARALLEL));
     let n = entries.len().max(1) as u32;
     let mut set = JoinSet::new();
@@ -549,6 +571,7 @@ async fn schedule(entries: Vec<Arc<Entry>>, clock: SharedClock, http: Http) {
             clock.clone(),
             http.clone(),
             limit.clone(),
+            changes.clone(),
         ));
     }
     while set.join_next().await.is_some() {}
@@ -561,6 +584,7 @@ async fn service_loop(
     clock: SharedClock,
     http: Http,
     limit: Arc<Semaphore>,
+    changes: Arc<AtomicU64>,
 ) {
     clock.sleep(first).await;
     let mut round: u64 = 0;
@@ -575,6 +599,7 @@ async fn service_loop(
             tracker.record(outcome, now, entry.target.slow_ms);
             tracker.next_delay(entry.target.interval)
         };
+        changes.fetch_add(1, Ordering::SeqCst);
         let mut wait = jitter(delay, &entry.target.id, round);
         if round == 0 && delay == entry.target.interval {
             wait = wait.saturating_add(phase);
