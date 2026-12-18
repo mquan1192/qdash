@@ -486,6 +486,23 @@ href = "https://www.tradingview.com/"
         p.message().contains("may not have the page's own origin"),
         "{p}"
     );
+    // R1-21 m3: the default port names the same origin; another port does not.
+    for src in [
+        "https://qhome.cloud:443/ticker.html",
+        "https://qhome.cloud:0443/t",
+    ] {
+        let p = one_error(&body.replace("https://qhome.cloud/ticker.html", src));
+        assert!(
+            p.message().contains("may not have the page's own origin"),
+            "{src}: {p}"
+        );
+    }
+    let other_port = body.replace("https://qhome.cloud/", "https://qhome.cloud:8443/");
+    assert!(
+        problems(&other_port).is_empty(),
+        "{}",
+        render(&problems(&other_port))
+    );
 }
 
 #[test]

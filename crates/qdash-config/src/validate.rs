@@ -258,7 +258,7 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         }
     }
 
-    let own_origin = https_origin(cfg.public_origin.get_ref());
+    let own_origin = canonical_origin(cfg.public_origin.get_ref());
     for embed in &cfg.embeds {
         ids.claim(r, &embed.id);
         let what = format!("embed `{}`", embed.id.get_ref());
@@ -268,7 +268,7 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         if let Some(about) = &embed.about {
             check_text(r, &format!("{what}: `about`"), about);
         }
-        if own_origin.is_some() && https_origin(embed.src.get_ref()) == own_origin {
+        if own_origin.is_some() && canonical_origin(embed.src.get_ref()) == own_origin {
             r.error(
                 embed.src.span(),
                 format!("{what}: a frame may not have the page's own origin"),
@@ -681,6 +681,20 @@ pub fn https_origin(url: &str) -> Option<&str> {
     (host_ok && port_ok).then(|| &url[.."https://".len() + end])
 }
 
+/// [`https_origin`] in the form a browser compares (scheme, host,
+/// effective port): a port that is https's default (`:443`, `:0443`) is
+/// dropped, so `https://qhome.cloud:443/x` and `https://qhome.cloud` give
+/// the same origin (R1-21 m3). Used for the "no frame on the page's own
+/// origin" rule and for the origin lists of the CSP.
+pub fn canonical_origin(url: &str) -> Option<String> {
+    let origin = https_origin(url)?;
+    let authority = origin.strip_prefix("https://")?;
+    match authority.rsplit_once(':') {
+        Some((host, port)) if port.parse::<u32>() == Ok(443) => Some(format!("https://{host}")),
+        _ => Some(origin.to_owned()),
+    }
+}
+
 /// `±HH:MM` → minutes east of UTC, for offsets up to ±14:00.
 pub fn parse_utc_offset(s: &str) -> Option<i32> {
     let b = s.as_bytes();
@@ -730,6 +744,20 @@ mod tests {
         ] {
             assert_eq!(https_origin(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn canonical_origins_drop_the_default_port() {
+        for (url, origin) in [
+            ("https://qhome.cloud/x", "https://qhome.cloud"),
+            ("https://qhome.cloud:443/x", "https://qhome.cloud"),
+            ("https://qhome.cloud:0443", "https://qhome.cloud"),
+            ("https://qhome.cloud:8443/x", "https://qhome.cloud:8443"),
+            ("https://qhome.cloud:80/x", "https://qhome.cloud:80"),
+        ] {
+            assert_eq!(canonical_origin(url).as_deref(), Some(origin), "{url}");
+        }
+        assert_eq!(canonical_origin("http://qhome.cloud:443/"), None);
     }
 
     #[test]

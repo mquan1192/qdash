@@ -625,10 +625,7 @@ impl Config {
 }
 
 fn collect_origins<'a>(urls: impl Iterator<Item = &'a str>) -> Vec<String> {
-    let mut out: Vec<String> = urls
-        .filter_map(crate::validate::https_origin)
-        .map(str::to_owned)
-        .collect();
+    let mut out: Vec<String> = urls.filter_map(crate::validate::canonical_origin).collect();
     out.sort();
     out.dedup();
     out
