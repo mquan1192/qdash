@@ -92,10 +92,10 @@ cal-canchi = Day { $first }, month { $second }, year { $year }
 cal-day-quality = Day quality
 # $label: almanac-quality; $name: the day's god (almanac-god).
 cal-quality-line = { $label } ({ $name })
-cal-day-truc = Day officer (Trực)
+cal-day-truc = Day officer
 # $name: almanac-truc; $label: almanac-truc-meaning.
 cal-truc-line = { $name }: { $label }
-cal-truc-short = Officer: { $name }
+cal-truc-short = Trực { $name }
 cal-day-good = Good for
 cal-day-avoid = Avoid
 cal-day-dirs = Good directions
@@ -114,6 +114,8 @@ cal-note = Compiled by QMystic from classical almanacs; for cultural reference o
 # Closed vocabularies of the almanac (R1-PAYLOADS § 2.1). $name is the stable
 # key of qdash_data::sources::almanac; the default branch never shows for a
 # valid answer. Also used by the Today card (R1-09).
+# Names of gods (thần), Trực and nạp âm stay Vietnamese, like can chi (glossary);
+# elements, directions and solar terms are translated.
 almanac-quality = { $name ->
     [hoang-dao] Auspicious day
    *[hac-dao] Inauspicious day
@@ -123,32 +125,32 @@ almanac-meaning = { $name ->
    *[hac-dao] A bad star rules the day; the old books advise against big plans.
 }
 almanac-god = { $name ->
-    [thanh-long] Azure Dragon
-    [minh-duong] Bright Hall
-    [kim-quy] Golden Coffer
-    [bao-quang] Precious Light
-    [ngoc-duong] Jade Hall
-    [tu-menh] Life Keeper
-    [thien-hinh] Heavenly Punishment
-    [chu-tuoc] Vermilion Bird
-    [bach-ho] White Tiger
-    [thien-lao] Heavenly Prison
-    [huyen-vu] Black Tortoise
-   *[cau-tran] Hooked Array
+    [thanh-long] Thanh Long
+    [minh-duong] Minh Đường
+    [kim-quy] Kim Quỹ
+    [bao-quang] Bảo Quang
+    [ngoc-duong] Ngọc Đường
+    [tu-menh] Tư Mệnh
+    [thien-hinh] Thiên Hình
+    [chu-tuoc] Chu Tước
+    [bach-ho] Bạch Hổ
+    [thien-lao] Thiên Lao
+    [huyen-vu] Huyền Vũ
+   *[cau-tran] Câu Trần
 }
 almanac-truc = { $name ->
-    [kien] Establish
-    [tru] Remove
-    [man] Full
-    [binh] Balance
-    [dinh] Settle
-    [chap] Hold
-    [pha] Break
-    [nguy] Danger
-    [thanh] Success
-    [thu] Receive
-    [khai] Open
-   *[be] Close
+    [kien] Kiến
+    [tru] Trừ
+    [man] Mãn
+    [binh] Bình
+    [dinh] Định
+    [chap] Chấp
+    [pha] Phá
+    [nguy] Nguy
+    [thanh] Thành
+    [thu] Thu
+    [khai] Khai
+   *[be] Bế
 }
 almanac-truc-meaning = { $name ->
     [kien] heads the month
@@ -159,7 +161,7 @@ almanac-truc-meaning = { $name ->
     [chap] keep what is done
     [pha] clashes with the month
     [nguy] knows the danger and holds on
-    [thanh] complete, a full triad
+    [thanh] success, things come together
     [thu] gather in
     [khai] opens, brings life
    *[be] closes
@@ -186,36 +188,36 @@ almanac-folk = { $name ->
    *[nguyet-ky] Nguyệt Kỵ day (folk: avoid big plans)
 }
 almanac-nap-am = { $name ->
-    [hai-trung-kim] Gold in the Sea
-    [lu-trung-hoa] Furnace Fire
-    [dai-lam-moc] Great Forest Wood
-    [lo-bang-tho] Roadside Earth
-    [kiem-phong-kim] Sword-Edge Metal
-    [son-dau-hoa] Mountain-Top Fire
-    [gian-ha-thuy] Brook Water
-    [thanh-dau-tho] City-Wall Earth
-    [bach-lap-kim] White Wax Metal
-    [duong-lieu-moc] Willow Wood
-    [tuyen-trung-thuy] Spring Water
-    [oc-thuong-tho] Rooftop Earth
-    [tich-lich-hoa] Thunderbolt Fire
-    [tung-bach-moc] Pine and Cypress Wood
-    [truong-luu-thuy] Long River Water
-    [sa-trung-kim] Gold in the Sand
-    [son-ha-hoa] Fire below the Mountain
-    [binh-dia-moc] Flatland Wood
-    [bich-thuong-tho] Earth on the Wall
-    [kim-bach-kim] Gold Leaf Metal
-    [phu-dang-hoa] Lamp Fire
-    [thien-ha-thuy] Heavenly River Water
-    [dai-trach-tho] Great Station Earth
-    [thoa-xuyen-kim] Hairpin Metal
-    [tang-do-moc] Mulberry Wood
-    [dai-khe-thuy] Great Stream Water
-    [sa-trung-tho] Sand Earth
-    [thien-thuong-hoa] Sky Fire
-    [thach-luu-moc] Pomegranate Wood
-   *[dai-hai-thuy] Great Sea Water
+    [hai-trung-kim] Hải Trung Kim
+    [lu-trung-hoa] Lư Trung Hỏa
+    [dai-lam-moc] Đại Lâm Mộc
+    [lo-bang-tho] Lộ Bàng Thổ
+    [kiem-phong-kim] Kiếm Phong Kim
+    [son-dau-hoa] Sơn Đầu Hỏa
+    [gian-ha-thuy] Giản Hạ Thủy
+    [thanh-dau-tho] Thành Đầu Thổ
+    [bach-lap-kim] Bạch Lạp Kim
+    [duong-lieu-moc] Dương Liễu Mộc
+    [tuyen-trung-thuy] Tuyền Trung Thủy
+    [oc-thuong-tho] Ốc Thượng Thổ
+    [tich-lich-hoa] Tích Lịch Hỏa
+    [tung-bach-moc] Tùng Bách Mộc
+    [truong-luu-thuy] Trường Lưu Thủy
+    [sa-trung-kim] Sa Trung Kim
+    [son-ha-hoa] Sơn Hạ Hỏa
+    [binh-dia-moc] Bình Địa Mộc
+    [bich-thuong-tho] Bích Thượng Thổ
+    [kim-bach-kim] Kim Bạch Kim
+    [phu-dang-hoa] Phú Đăng Hỏa
+    [thien-ha-thuy] Thiên Hà Thủy
+    [dai-trach-tho] Đại Trạch Thổ
+    [thoa-xuyen-kim] Thoa Xuyến Kim
+    [tang-do-moc] Tang Đố Mộc
+    [dai-khe-thuy] Đại Khê Thủy
+    [sa-trung-tho] Sa Trung Thổ
+    [thien-thuong-hoa] Thiên Thượng Hỏa
+    [thach-luu-moc] Thạch Lựu Mộc
+   *[dai-hai-thuy] Đại Hải Thủy
 }
 # Solar terms, keys of qplat_astro::terms::SolarTerm::key.
 almanac-term = { $name ->

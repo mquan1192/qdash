@@ -5,7 +5,7 @@
 
 soon-calendar = Lịch tháng có ngày âm và dự báo mưa sẽ hiện ở đây.
 cal-title = Lịch tháng
-cal-about = Ngày âm nằm dưới mỗi ngày dương; "1/11" là mùng 1 tháng 11 âm. Ngày lễ có gạch chân, ngày nghỉ tô đỏ. Chi tiết ngày lấy từ QMystic.
+cal-about = Ngày âm nằm dưới mỗi ngày dương; “1/11” là mùng 1 tháng 11 âm. Ngày lễ có gạch chân, ngày nghỉ tô đỏ. Chi tiết ngày lấy từ QMystic.
 # $month: 1 to 12; $year: "2026" (text, no grouping).
 cal-month = Tháng { $month }/{ $year }
 cal-prev = Tháng trước
@@ -140,7 +140,7 @@ almanac-truc-meaning = { $name ->
     [chap] giữ cái đã thành
     [pha] xung với tháng
     [nguy] biết nguy mà giữ
-    [thanh] thành, đủ tam hợp
+    [thanh] thành công, việc gì cũng nên
     [thu] thu về
     [khai] mở, sinh khí
    *[be] đóng lại

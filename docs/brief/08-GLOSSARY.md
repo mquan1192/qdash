@@ -45,6 +45,19 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Năm Bính Ngọ | Bính Ngọ year (can chi) | can chi names are never translated |
 | Chào buổi sáng / trưa / chiều / tối | Good morning / Hello / Good afternoon / Good evening | hours 4–10, 11–12, 13–17, 18–3 |
 | Trang chủ | Home page | never "trang nhà" |
+| Thẻ | Card | a dashboard card; the browser "tab" stays "tab" |
+| Liên kết | Link | never "link" in Vietnamese text |
+| Trực | Day officer (Trực) | the 12 Trực; names (Kiến, Trừ, Mãn…) are never translated, the short meaning is |
+| Thần / sao của ngày (Thanh Long, Bảo Quang…) | Day god | names never translated, like can chi; shown as "Auspicious day (Bảo Quang)" |
+| Nạp âm | Nạp âm | name never translated (Hải Trung Kim…); the line reads "Metal, nạp âm Hải Trung Kim" |
+| Ngũ hành (Kim, Mộc, Thủy, Hỏa, Thổ) | Element (Metal, Wood, Water, Fire, Earth) | translated |
+| Hỷ thần / Tài thần / Phúc thần | Joy / Wealth / Fortune | directions line; directions Bắc… translated north… |
+| Hợp / Kỵ | Good for / Avoid | labels; the items come from QMystic and stay Vietnamese on /en/ (owner, 18/12/2026) |
+| Tốt xấu | Day quality | |
+| Lưu ý (Tam Nương, Nguyệt Kỵ) | Note | folk days; names never translated |
+| Khả năng mưa | Chance of rain | |
+| Bụi mịn | PM2.5 / PM10 | AQI words: Tốt, Trung bình, Kém, Xấu, Rất xấu, Nguy hại |
+| Trong nước / Thế giới | Domestic / World | news columns |
 
 App tile names are title-cased in Vietnamese (owner's decision): every word starts with a capital.
 

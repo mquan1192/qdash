@@ -217,7 +217,7 @@ async fn english_keeps_qmystic_activities_in_vietnamese() {
     let (_, _, body) = get(&app, "/en/").await;
     let c = card(&body);
     assert!(c.contains("December 2026"));
-    assert!(c.contains("Auspicious day (Precious Light)"));
+    assert!(c.contains("Auspicious day (Bảo Quang)"));
     assert!(c.contains("<span lang=\"vi\">Cúng tế, Xuất hành, Nhập học</span>"));
     assert!(c.contains("<dd lang=\"vi\">Động thổ, An táng</dd>"));
     assert!(
