@@ -1,6 +1,6 @@
 {
   "dir": "h1v2",
-  "generated": "2026-12-18T02:53:53.978Z",
+  "generated": "2026-12-18T03:43:18.771Z",
   "note": "entrance=0, lang=vi; transferred = compressed bytes on the wire (brotli)",
   "results": {
     "390-light": {
@@ -26,7 +26,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 5141,
+      "documentHeight": 5181,
       "checks": {
         "tabularDigits": {
           "w1111": 89.9,
@@ -35,8 +35,8 @@
         },
         "collapse": {
           "toggle": "markets-body",
-          "before": 5141,
-          "after": 4083,
+          "before": 5181,
+          "after": 4123,
           "groupBefore": 1122,
           "groupAfter": 64,
           "pass": true
@@ -49,27 +49,27 @@
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 16662,
-        "js": 42069,
+        "css": 17204,
+        "js": 43881,
         "font": 26785,
-        "image": 31137,
+        "image": 35726,
         "other": 12830,
-        "total": 131121,
-        "requests": 28
+        "total": 138064,
+        "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 74691,
-        "js": 129448,
+        "css": 76669,
+        "js": 134679,
         "font": 26608,
-        "image": 65076,
+        "image": 76056,
         "other": 47982,
-        "total": 347399
+        "total": 365588
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 522
+          "ms": 502
         },
         {
           "call": "press()",
@@ -85,23 +85,23 @@
         },
         {
           "call": "tick()",
-          "ms": 1032
+          "ms": 1015
         },
         {
           "call": "tick()",
-          "ms": 1031
+          "ms": 1015
         },
         {
           "call": "palette(true)",
-          "ms": 208
+          "ms": 209
         },
         {
           "call": "palette(false)",
-          "ms": 22
+          "ms": 21
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 32
+          "ms": 31
         },
         {
           "call": "setState(\"ok\")",
@@ -148,7 +148,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 5141,
+      "documentHeight": 5181,
       "checks": {
         "tabularDigits": {
           "w1111": 89.9,
@@ -157,8 +157,8 @@
         },
         "collapse": {
           "toggle": "markets-body",
-          "before": 5141,
-          "after": 4083,
+          "before": 5181,
+          "after": 4123,
           "groupBefore": 1122,
           "groupAfter": 64,
           "pass": true
@@ -171,27 +171,27 @@
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 16662,
-        "js": 42069,
+        "css": 17204,
+        "js": 43881,
         "font": 26785,
-        "image": 31137,
+        "image": 35730,
         "other": 12830,
-        "total": 131121,
-        "requests": 28
+        "total": 138068,
+        "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 74691,
-        "js": 129448,
+        "css": 76669,
+        "js": 134679,
         "font": 26608,
-        "image": 65076,
+        "image": 76056,
         "other": 47982,
-        "total": 347399
+        "total": 365588
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 502
+          "ms": 508
         },
         {
           "call": "press()",
@@ -203,15 +203,15 @@
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 931
-        },
-        {
-          "call": "tick()",
-          "ms": 1031
+          "ms": 932
         },
         {
           "call": "tick()",
           "ms": 1032
+        },
+        {
+          "call": "tick()",
+          "ms": 1031
         },
         {
           "call": "palette(true)",
@@ -239,7 +239,7 @@
         },
         {
           "call": "idle(true)",
-          "ms": 658
+          "ms": 656
         },
         {
           "call": "idle(false)",
@@ -270,7 +270,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 3227,
+      "documentHeight": 3239,
       "checks": {
         "tabularDigits": {
           "w1111": 114.9,
@@ -279,15 +279,15 @@
         },
         "collapse": {
           "toggle": "own-body",
-          "before": 3227,
-          "after": 3189,
+          "before": 3239,
+          "after": 3201,
           "groupBefore": 163,
           "groupAfter": 26,
           "pass": true
         },
         "touchTargets": {
           "total": 82,
-          "under44": 34,
+          "under44": 37,
           "examples": [
             "button 164x40 \"Tìm kiếm · Ctrl K\"",
             "a 208x40 \"Dịch vụ: 9/9 đang chạy. \"",
@@ -296,40 +296,40 @@
             "button 40x40 \"Mở điều khiển nhanh\"",
             "button 36x36 \"Giới thiệu Hôm nay\"",
             "button 36x36 \"Giới thiệu Cửa chính\"",
+            "button 101x30 \"Nhà làm\"",
             "button 32x32 \"Giới thiệu Tử Vi\"",
             "button 32x32 \"Giới thiệu Luật Việt\"",
             "button 32x32 \"Giới thiệu Kế hoạch\"",
             "button 32x32 \"Giới thiệu Chứng khoán\"",
+            "button 111x30 \"Selfhost\"",
             "button 32x32 \"Giới thiệu Mật khẩu\"",
-            "button 32x32 \"Giới thiệu Lưu trữ\"",
-            "button 32x32 \"Giới thiệu Ảnh\"",
-            "button 32x32 \"Giới thiệu Nhạc\""
+            "button 32x32 \"Giới thiệu Lưu trữ\""
           ]
         }
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 16662,
-        "js": 42069,
+        "css": 17204,
+        "js": 43881,
         "font": 26785,
-        "image": 31137,
+        "image": 35726,
         "other": 12830,
-        "total": 131121,
-        "requests": 28
+        "total": 138064,
+        "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 74691,
-        "js": 129448,
+        "css": 76669,
+        "js": 134679,
         "font": 26608,
-        "image": 65076,
+        "image": 76056,
         "other": 47982,
-        "total": 347399
+        "total": 365588
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 526
+          "ms": 521
         },
         {
           "call": "press()",
@@ -337,11 +337,11 @@
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 1016
+          "ms": 996
         },
         {
           "call": "setTheme(\"light\")",
-          "ms": 932
+          "ms": 912
         },
         {
           "call": "tick()",
@@ -349,7 +349,7 @@
         },
         {
           "call": "tick()",
-          "ms": 1031
+          "ms": 1015
         },
         {
           "call": "palette(true)",
@@ -357,19 +357,19 @@
         },
         {
           "call": "palette(false)",
-          "ms": 33
+          "ms": 28
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 23
+          "ms": 25
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 30
+          "ms": 32
         },
         {
           "call": "effects(false)",
-          "ms": 38
+          "ms": 42
         },
         {
           "call": "effects(true)",
@@ -377,7 +377,7 @@
         },
         {
           "call": "idle(true)",
-          "ms": 658
+          "ms": 657
         },
         {
           "call": "idle(false)",
@@ -408,7 +408,7 @@
           "section#today > span.lg__lens"
         ]
       },
-      "documentHeight": 3227,
+      "documentHeight": 3267,
       "checks": {
         "tabularDigits": {
           "w1111": 114.9,
@@ -417,15 +417,15 @@
         },
         "collapse": {
           "toggle": "own-body",
-          "before": 3227,
-          "after": 3189,
+          "before": 3267,
+          "after": 3229,
           "groupBefore": 163,
           "groupAfter": 26,
           "pass": true
         },
         "touchTargets": {
           "total": 82,
-          "under44": 34,
+          "under44": 37,
           "examples": [
             "button 164x40 \"Tìm kiếm · Ctrl K\"",
             "a 208x40 \"Dịch vụ: 9/9 đang chạy. \"",
@@ -434,40 +434,40 @@
             "button 40x40 \"Mở điều khiển nhanh\"",
             "button 36x36 \"Giới thiệu Hôm nay\"",
             "button 36x36 \"Giới thiệu Cửa chính\"",
+            "button 101x30 \"Nhà làm\"",
             "button 32x32 \"Giới thiệu Tử Vi\"",
             "button 32x32 \"Giới thiệu Luật Việt\"",
             "button 32x32 \"Giới thiệu Kế hoạch\"",
             "button 32x32 \"Giới thiệu Chứng khoán\"",
+            "button 111x30 \"Selfhost\"",
             "button 32x32 \"Giới thiệu Mật khẩu\"",
-            "button 32x32 \"Giới thiệu Lưu trữ\"",
-            "button 32x32 \"Giới thiệu Ảnh\"",
-            "button 32x32 \"Giới thiệu Nhạc\""
+            "button 32x32 \"Giới thiệu Lưu trữ\""
           ]
         }
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 16662,
-        "js": 42069,
+        "css": 17204,
+        "js": 43881,
         "font": 26785,
-        "image": 31137,
+        "image": 35730,
         "other": 12830,
-        "total": 131121,
-        "requests": 28
+        "total": 138068,
+        "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 74691,
-        "js": 129448,
+        "css": 76669,
+        "js": 134679,
         "font": 26608,
-        "image": 65076,
+        "image": 76056,
         "other": 47982,
-        "total": 347399
+        "total": 365588
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 527
+          "ms": 549
         },
         {
           "call": "press()",
@@ -475,47 +475,47 @@
         },
         {
           "call": "setTheme(\"light\")",
-          "ms": 946
+          "ms": 915
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 998
+          "ms": 1015
+        },
+        {
+          "call": "tick()",
+          "ms": 1028
         },
         {
           "call": "tick()",
           "ms": 1031
         },
         {
-          "call": "tick()",
-          "ms": 1032
-        },
-        {
           "call": "palette(true)",
-          "ms": 209
+          "ms": 210
         },
         {
           "call": "palette(false)",
-          "ms": 27
+          "ms": 45
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 36
+          "ms": 23
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 28
-        },
-        {
-          "call": "effects(false)",
           "ms": 35
         },
         {
+          "call": "effects(false)",
+          "ms": 28
+        },
+        {
           "call": "effects(true)",
-          "ms": 27
+          "ms": 41
         },
         {
           "call": "idle(true)",
-          "ms": 657
+          "ms": 658
         },
         {
           "call": "idle(false)",

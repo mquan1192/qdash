@@ -208,6 +208,7 @@ img, svg { display: block; }
   background: linear-gradient(180deg, var(--scene-zenith, var(--scene-sky-top)) 0, var(--scene-sky-top) calc(100% - var(--art-h))); }
 .scene__art { position: absolute; left: 0; right: 0; bottom: 0; height: var(--art-h); }
 .scene__art > svg { width: 100%; height: 100%; }
+.moon-shade { fill: var(--scene-sky-mid, #0b1311); opacity: .86; }
 .scene__deco { position: absolute; inset: 0; pointer-events: none; }
 /* light theme: the city, tinted per time slot (art/README.md § Scenes) */
 :root {
@@ -314,6 +315,7 @@ img, svg { display: block; }
 .count .ev-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--glass-press); }
 .count .ev-ico svg { width: 19px; height: 19px; }
 .count b { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.count .ev__d, .count .ev__w { display: block; white-space: nowrap; }
 .count p { font-size: 12.5px; color: var(--glass-muted); line-height: 1.45; }
 .count .n { font-weight: 700; color: var(--glass-text); font-size: 14px; }
 .count li.tet .ev-ico { background: linear-gradient(140deg, #d9372b, #a71d1d); }
@@ -348,6 +350,8 @@ img, svg { display: block; }
 .svc-sum b { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .svc-sum[data-s="slow"] b { color: var(--slow); } .svc-sum[data-s="down"] b { color: var(--down); }
 .svc-sum .num { display: none; }
+.svc-sum .sum-l { display: none; }
+.door__h { white-space: nowrap; }
 .svc-sum .num::before { content: "·"; margin-right: 7px; color: var(--muted); }
 .lz { margin-top: 2px; }
 .lz__h { display: flex; align-items: center; gap: 10px; min-height: 26px; }
@@ -356,7 +360,7 @@ img, svg { display: block; }
 .group__toggle[aria-expanded="false"] .ico { transform: rotate(-90deg); }
 .lz__note { display: none; font-size: 12.5px; color: var(--muted); }
 [data-group] > [hidden] { display: none !important; }
-.lz__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; margin-top: 4px; }
+.lz__grid { position: relative; z-index: 1; /* tiles win where a group toggle's 44 px box overlaps them (D0-5 N1) */ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; margin-top: 4px; }
 .lz.is-collapsed + .lz { margin-top: 0; }
 
 .tile { position: relative; min-width: 0; border-radius: var(--r-tile); }
@@ -551,8 +555,12 @@ img, svg { display: block; }
 .kpi__v { display: inline-block; font-size: clamp(30px, 6.7cqi, 46px); font-weight: 650; line-height: 1.12; letter-spacing: -.035em; white-space: nowrap; }
 .kpi__buy { margin-top: 2px; font-size: 14px; line-height: 1.5; color: var(--muted); white-space: nowrap; }
 .kpi__buy b { font-weight: 600; color: var(--text); }
-.kpi__chg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; align-self: start; }
-.kpi__chg small { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.kpi__chg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; align-self: start; min-width: 0; }
+.kpi__chg .pchg { flex: none; }
+.kpi__chg small { font-size: 12px; line-height: 1.35; color: var(--muted); white-space: nowrap; } /* the phrase moves under the pill as a whole; never cut (D0-5 N4) */
+.only-light { display: none; }
+[data-theme="light"] .only-light { display: block; }
+[data-theme="light"] .only-dark { display: none; }
 .pi { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 .pi--usd { background: #dcefe4; color: #0d5530; }
 .pi--sjc { background: linear-gradient(140deg, #fff0c2, #f0c35a); color: #5a3700; }
@@ -761,7 +769,7 @@ img, svg { display: block; }
 /* phone (< 760): compact Today, 4-column front door, bottom section bar */
 @media (max-width: 759.98px) {
   .wrap { width: calc(100% - 32px); }
-  .hero { padding-top: 116px; }
+  .hero { padding-top: 124px; } /* 64 px of scene between the top bar and the Today card (D0-5 M2) */
   .hero__body { gap: 14px; }
   .mascot__hint { bottom: 14px; font-size: 12.5px; padding: 6px 44px 6px 11px; max-width: calc(100vw - 96px); }
   .mascot { right: 6px; }
@@ -816,7 +824,9 @@ img, svg { display: block; }
   .nf__card { padding: 22px 18px 18px; }
   .nf__apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 759.98px) { .nm-l { display: none; } .nm-s { display: inline; } } /* English only: "Law" for "Vietnamese law"; Vietnamese never shortened */
+/* English only, where a name would be cut: "Law" (phone and 1100–1199 px), "Vault" (< 360 px); Vietnamese is never shortened */
+@media (max-width: 759.98px), (min-width: 1100px) and (max-width: 1199.98px) { .nm-l--s { display: none; } .nm-s--s { display: inline; } }
+@media (max-width: 359.98px) { .nm-l--xs { display: none; } .nm-s--xs { display: inline; } }
 @media (max-width: 419.98px) { .cmp__wx span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 359.98px) {
   .jump a { font-size: 11px; letter-spacing: -.02em; }
@@ -835,7 +845,7 @@ img, svg { display: block; }
 
 /* short phone screens (browser bars showing): every shortcut stays above the bottom bar (D0-4 M2) */
 @media (max-width: 759.98px) and (max-height: 760px) {
-  .hero { padding-top: 102px; }
+  .hero { padding-top: 108px; }
   .hero__body { gap: 10px; }
   .mascot__hint { font-size: 12px; padding-block: 4px; bottom: 4px; } /* may lap the card edge by a few px; never under the header */
   .cmp__time { font-size: 32px; }
@@ -851,7 +861,7 @@ img, svg { display: block; }
   .tile__icon img { width: 27px; height: 27px; }
   .tile__icon img.full { width: 32px; height: 32px; }
 }
-@media (max-width: 359.98px) and (max-height: 760px) { .hero { padding-top: 98px; } .cmp__time { font-size: 29px; } }
+@media (max-width: 359.98px) and (max-height: 760px) { .hero { padding-top: 106px; } .cmp__time { font-size: 29px; } }
 
 /* tablet and up (≥ 760): sticky header, full Today card, wider tiles with subtitles */
 @media (min-width: 760px) {
@@ -866,6 +876,8 @@ img, svg { display: block; }
   .door { padding: 10px 16px 14px; }
   .door__h { font-size: 18px; }
   .svc-sum .num { display: inline; }
+  .svc-sum .sum-s { display: none; }
+  .svc-sum .sum-l { display: inline; }
   .lz { margin-top: 6px; }
   .lz__note { display: inline; }
   .lz__grid { gap: 6px 8px; margin-top: 6px; }
@@ -882,7 +894,7 @@ img, svg { display: block; }
   .tile--app .tile__sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.8em; text-wrap: balance; }
   .tile--ai .tile__link { padding: 6px 2px; }
   .tile--ai .tile__icon { width: 44px; height: 44px; border-radius: 14px; }
-  .tile .tile__about { display: grid; position: absolute; right: 2px; top: 2px; width: 32px; height: 32px; opacity: 0; transition: opacity .15s; }
+  .tile .tile__about { display: grid; position: absolute; right: 2px; top: 2px; width: 32px; height: 32px; opacity: .4; transition: opacity .15s; } /* faint at rest so a mouse user sees it exists (D0-5 N10) */
   .tile:hover .tile__about, .tile:focus-within .tile__about, .tile__about[aria-expanded="true"] { opacity: 1; }
   .tile--dd .tile__link { padding: 6px 10px; }
   .svc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 10px 4px 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.5; color: var(--muted); }
@@ -905,8 +917,9 @@ img, svg { display: block; }
   .today__full, .today.is-open .today__full { display: block; margin: 0; padding: 0; border: 0; }
   .today.is-open .today__top { display: flex; }
   .mascot { right: 26px; }
-  .mascot__hint { bottom: 14px; } /* width set from the room left of the mascot (app.js fitScene, D0-4 N10) */
-  .hero { padding-top: calc(var(--hdr-h) + 60px); padding-bottom: clamp(150px, 15vw, 230px); }
+  .mascot__hint { bottom: 14px; font-size: 13px; line-height: 1.4; padding-block: 7px; } /* width set from the room left of the mascot (app.js fitScene, D0-4 N10) */
+  .hero { padding-top: calc(var(--hdr-h) + 72px); padding-bottom: clamp(150px, 15vw, 230px); }
+  [data-theme="dark"] .hero { padding-bottom: calc(clamp(150px, 15vw, 230px) + 28px); } /* the night sky gets room for the moon above the trees (D0-5 M1) */
   .scene { height: 100% !important; }
   .hero__body { grid-template-columns: minmax(0, 432px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
   .today { display: flex; flex-direction: column; }
@@ -914,7 +927,7 @@ img, svg { display: block; }
   .count { margin-top: auto; }
   .lunarrow { margin-top: 10px; }
 }
-@media (min-width: 1100px) and (max-height: 820px) { .hero { padding-bottom: 120px; } }
+@media (min-width: 1100px) and (max-height: 820px) { .hero { padding-bottom: 120px; } [data-theme="dark"] .hero { padding-bottom: 148px; } }
 
 @media print {
   :root[data-theme] {
@@ -935,4 +948,16 @@ img, svg { display: block; }
   .cmp { display: none; } .today__full { display: block !important; }
   .day.is-today { background: none; box-shadow: inset 0 0 0 2px #000; }
   [data-theme="dark"] .invert-dark { filter: none; }
+}
+
+/* D0-5 N1: a group toggle keeps its 44 px box, but the box grows upward only, into the gap above its
+   own group, so it never overlaps a tile. With a mouse (>= 760 px, fine pointer) it is a 30 px pill. */
+.lz { --lz-h: 26px; }
+.lz__h { min-height: var(--lz-h); }
+.lz__h .group__toggle { margin-block: calc(var(--lz-h) - 44px) 0; padding-top: calc(44px - var(--lz-h)); }
+.lz + .lz, .lz.is-collapsed + .lz { margin-top: calc(44px - var(--lz-h)); }
+@media (max-width: 759.98px) and (max-height: 760px) { .lz { --lz-h: 22px; } }
+@media (min-width: 760px) and (pointer: fine) {
+  .lz__h .group__toggle { min-height: 30px; margin-block: -2px; padding-top: 0; }
+  .lz + .lz, .lz.is-collapsed + .lz { margin-top: 6px; }
 }

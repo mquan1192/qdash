@@ -31,6 +31,7 @@ Sizes measured with `gzip -9` (VERIFIED, 18/12/2026).
 | `acc-vulan.svg` | 532 | 364 | ≤ 600 B | `0 0 120 120` |
 | `acc-phunu.svg` | 571 | 347 | ≤ 600 B | `0 0 120 120` |
 | `acc-nhagiao.svg` | 579 | 361 | ≤ 600 B | `0 0 120 120` |
+| `acc-muamua.svg` | 429 | 301 | ≤ 600 B | `0 0 120 120` |
 | `deco-tet.svg` | 6 334 | 1 613 | ≤ 4 KB | `0 0 300 200` |
 | `deco-trungthu.svg` | 2 943 | 990 | ≤ 4 KB | `0 0 300 200` |
 | `deco-noel.svg` | 3 167 | 879 | ≤ 4 KB | `0 0 1440 80` |
@@ -84,7 +85,7 @@ Near-black sky (top `#070A09`, never `#000`), ivory full moon with a gradient ha
 | id | What | Animation hook |
 |---|---|---|
 | `sky` | full rect, gradient | none |
-| `moon` | halo r 96, disc r 25 at (878, 86), three soft maria | rise once; a phase path can replace the disc |
+| `moon` | halo r 96, disc r 25 at (878, 86), three soft maria | rise once; a phase path can replace the disc. The page (D0-5) adds one shadow path for the phase and moves the group only to clear-sky slots: x 330, 720 (above the roof), 920 (right of the palm), 1120, with the skyline top under each at y 242, 231, 247, 245 |
 | `stars` | two paths (bright, dim) of round-capped dots | fade in once |
 | `far` | hills, tree line, far palms | none |
 | `near` | field, rows, dikes, reflection, bamboo, palm, house; contains `window` and `fireflies` | none |
@@ -160,6 +161,7 @@ Same `0 0 120 120` viewBox. Two ways to use one:
 | `acc-vulan.svg` | `acc-vulan` | red rose pinned on the chest, two leaves (Vu Lan) | `--acc-rose #E0475B`, `--acc-rose-2 #A8283A`, `--acc-leaf` |
 | `acc-phunu.svg` | `acc-phunu` | pink five-petal flower at the right ear (20/10) | `--acc-pink #F4A3C0`, `--acc-gold`, `--acc-leaf` |
 | `acc-nhagiao.svg` | `acc-nhagiao` | open book held at the chest (20/11) | `--acc-book #3E7FB0`, `--acc-white`, `--acc-line #B9A98F` |
+| `acc-muamua.svg` | `acc-muamua` | nón lá on the head (rainy season, only when it rains; D0-5 N9) | `--acc-straw #EBCB86`, `--acc-straw-2 #C29A4E` |
 
 The five files above were added in the D0-4 fix pass (hand-written, same outline width and palette as the first four; checked on both mascots in a preview sheet, OBSERVED).
 

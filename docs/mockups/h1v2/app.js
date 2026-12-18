@@ -67,7 +67,7 @@
       lunarYear: "Năm âm lịch", countdownTo: "Đếm ngược", close: "Đóng", status: "Trạng thái",
       fam: { up: "Nhanh", slow: "Hơi chậm", down: "Đang ngừng", unknown: "Chưa rõ" },
       famTh: { up: "dưới 400 ms", slow: "từ 400 ms", down: "không phản hồi", unknown: "quá 3 phút chưa có kết quả" },
-      allGood: "Cả nhà đều ổn", needLook: "{n} dịch vụ cần để ý", moreLook: "+{n} cần để ý", running: "{up}/{all} đang chạy", checkEvery: "Kiểm tra mỗi 60 giây",
+      allGood: "Cả nhà đều ổn", needLook: "{n} dịch vụ cần để ý", moreLook: "+{n} cần để ý", shortSt: { down: "{n} ngừng", slow: "{n} chậm", unknown: "{n} chưa rõ" }, running: "{up}/{all} đang chạy", checkEvery: "Kiểm tra mỗi 60 giây",
       downSince: "{x} ngừng phản hồi từ {t}", downFor: "Đã {n} phút · lần kiểm tra cuối {t}",
       slowNow: "{x} hơi chậm · {ms} ms", unknownNow: "{x} chưa rõ · {n} phút chưa có kết quả",
       checking: "Đang kiểm tra…", stillDown: "Kiểm tra lại lúc {t}: vẫn chưa phản hồi",
@@ -134,7 +134,7 @@
       lunarYear: "Lunar year", countdownTo: "Countdown", close: "Close", status: "Status",
       fam: { up: "Fast", slow: "A bit slow", down: "Down", unknown: "Unknown" },
       famTh: { up: "under 400 ms", slow: "400 ms or more", down: "no answer", unknown: "no result for 3 min" },
-      allGood: "All good at home", needLook: "{n} services need a look", moreLook: "+{n} to check", running: "{up}/{all} up", checkEvery: "Checked every 60 s",
+      allGood: "All good at home", needLook: "{n} services need a look", moreLook: "+{n} to check", shortSt: { down: "{n} down", slow: "{n} slow", unknown: "{n} unknown" }, running: "{up}/{all} up", checkEvery: "Checked every 60 s",
       downSince: "{x} not answering since {t}", downFor: "{n} min so far · last check {t}",
       slowNow: "{x} a bit slow · {ms} ms", unknownNow: "{x} unknown · no result for {n} min",
       checking: "Checking…", stillDown: "Checked again at {t}: still not answering",
@@ -155,6 +155,7 @@
       canchi: (c) => `Sexagenary (can chi): day ${c.day} · month ${c.month} · year ${c.year}`,
       year: (y) => `Year of ${y}`,
       kindWord: (good) => (good ? "Auspicious day" : "Inauspicious day"),
+      kindShort: (good) => (good ? "Auspicious" : "Inauspicious"), // compact row below 360 px only
       godLine: (g, good) => `${g} · ${good ? "auspicious" : "inauspicious"}`,
       mascotName: { ngo: "Ngọ the foal", mui: "Mùi the kid goat" },
       hello: (n) => `Hi! I'm ${n}, the mascot of the year.`,
@@ -193,7 +194,7 @@
   const APP_CFG = [
     { id: "astro", kind: "own", icon: "qmystic.svg" },
     { id: "law", kind: "own", icon: "qlaw.svg" },
-    { id: "plans", kind: "own" },
+    { id: "plans", kind: "own", iconLight: "../brand/qn-mark-flat-on-light.svg" }, // the dark mark washes out on a pale tile (D0-5 N5)
     { id: "stocks", kind: "own" },
     { id: "pass", kind: "selfhost" },
     { id: "files", kind: "selfhost" },
@@ -250,7 +251,7 @@
     { id: "nhagiao", solar: [[11, 20], [11, 20]], main: { solar: [11, 20] }, fx: "petal", acc: "acc-nhagiao", ico: "flower" },
     { id: "noel", solar: [[12, 24], [12, 25]], main: { solar: [12, 25] }, fx: "snow", acc: "acc-noel", deco: "deco-noel", ico: "bauble" },
     // light rain in the rainy season (May–November), only when the weather is rain
-    { id: "mua-mua", rainy: [5, 11], fx: "rain", deco: "deco-rain" },
+    { id: "mua-mua", rainy: [5, 11], fx: "rain", acc: "acc-muamua", deco: "deco-rain" },
   ];
   const OCC = Object.fromEntries(OCCASIONS.map((o) => [o.id, o]));
   const inPair = (v, a, b) => { const k = (x) => x[0] * 100 + x[1]; return k(a) <= k(b) ? k(v) >= k(a) && k(v) <= k(b) : k(v) >= k(a) || k(v) <= k(b); };
@@ -371,15 +372,18 @@
     html.lang = S.lang;
     // theme-color and favicon follow the theme (borrowed from H2 and H3)
     const meta = $('meta[name="theme-color"]'); if (meta) meta.content = th === "dark" ? "#070a09" : "#eef6f2";
-    const fav = $('link[rel="icon"]'); if (fav) fav.href = Q.brandBase + (th === "dark" ? "qn-mark-small.svg" : "qn-mark-small-on-light.svg");
+    const fav = $('link[rel="icon"]'); if (fav) fav.href = Q.brandBase + markFile();
+    // header and footer marks: the silver "N" of the dark mark washes out on the mint canvas
+    document.querySelectorAll("img.qn-mk").forEach((i) => { i.src = Q.brandBase + markFile(); });
   }
+  function markFile() { return html.dataset.theme === "dark" ? "qn-mark-small.svg" : "qn-mark-small-on-light.svg"; }
   const motionOK = () => S.fx === "on" && !S.idle;
 
   /* ---------- art: scenes and mascots are inline SVG (fetched once, then inserted into the page) ---------- */
   // The mockup fetches art/*.svg so the files stay editable on their own; R0 inlines them into the HTML at build time.
   // Inline SVG lets CSS custom properties (--scene-*, --m-*, --acc-*) tint them per time slot and theme.
   // Known files only, so no request ever 404s. A missing file falls back to a simple drawn placeholder with the same ids.
-  const ART_FILES = new Set(["scene-day-city", "scene-night-country", "mascot-ngo", "mascot-mui", "acc-tet", "acc-noel", "acc-quockhanh", "acc-trungthu", "acc-tetduonglich", "acc-giotohungvuong", "acc-vulan", "acc-phunu", "acc-nhagiao", "deco-tet", "deco-trungthu", "deco-noel", "deco-rain"]);
+  const ART_FILES = new Set(["scene-day-city", "scene-night-country", "mascot-ngo", "mascot-mui", "acc-tet", "acc-noel", "acc-quockhanh", "acc-trungthu", "acc-tetduonglich", "acc-giotohungvuong", "acc-vulan", "acc-phunu", "acc-nhagiao", "acc-muamua", "deco-tet", "deco-trungthu", "deco-noel", "deco-rain"]);
   const ART = {};
   function art(name) {
     if (!ART[name]) ART[name] = ART_FILES.has(name)
@@ -444,21 +448,63 @@
     }
     if (moon) {
       let mm = m - MOONRISE; if (mm < 0) mm += 1440;
-      const fMoon = mm / 720, [x, y] = arcXY(fMoon > 0 && fMoon < 1 ? fMoon : 0.62);
-      moon.setAttribute("transform", `translate(${(x - 878).toFixed(1)} ${(y - 86).toFixed(1)})`);
-      moon.style.display = slot === "rain" ? "none" : "";
+      const fMoon = mm / 720, spot = slot === "rain" ? null : moonSpot(svg, fMoon > 0 && fMoon < 1 ? fMoon : 0.62);
+      if (spot) moon.setAttribute("transform", `translate(${(spot[0] - 878).toFixed(1)} ${(spot[1] - 86).toFixed(1)})`);
+      moon.style.display = spot ? "" : "none";
+      moonPhase(moon);
     }
+  }
+  // The moon only goes where the night art leaves clear sky (D0-5 M1, M2): a few x slots between the tree crowns,
+  // each with the top of the skyline under it (view-box units, measured from the art), chosen by the hour, and placed
+  // in the band between what covers the sky (the header on narrow screens, the cards side by side) and the skyline.
+  const MOON_SLOTS = [[330, 242], [720, 231], [920, 247], [1120, 245]], MOON_R = 25;
+  function moonSpot(svg, f) {
+    const ctm = svg.getScreenCTM(); if (!ctm) return null;
+    const k = ctm.a, vbY = (y) => (y - ctm.f) / k, scrX = (x) => ctm.e + x * k;
+    const hero = $(".hero").getBoundingClientRect(), wide = innerWidth >= 1100, ring = wide && currentOccasion() && currentOccasion().id === "trungthu" ? 50 : MOON_R;
+    const top = wide ? Math.max($("#today").getBoundingClientRect().bottom, $("#apps").getBoundingClientRect().bottom) : hero.top + $("#hdr").offsetHeight;
+    const mb = !wide && $(".mascot__btn") ? $(".mascot__btn").getBoundingClientRect() : null;
+    const fit = (rr) => MOON_SLOTS.map(([x, sky]) => {
+      const sx = scrX(x), sr = MOON_R * k, lo = vbY(top) + rr + 4, hi = sky - MOON_R - 3;
+      if (sx - sr < 8 || sx + sr > innerWidth - 8 || lo > hi) return null;
+      if (mb && sx + sr > mb.left - 4 && sx - sr < mb.right + 4) return null;
+      return [x, wide ? lo + (hi - lo) * 0.25 : (lo + hi) / 2];
+    }).filter(Boolean);
+    let ok = fit(ring); if (!ok.length && ring > MOON_R) ok = fit(MOON_R); // Trung thu: the ring may tuck under a card, the moon never
+    return ok.length ? ok[Math.min(ok.length - 1, Math.floor(f * ok.length))] : null;
+  }
+  // Phase from the lunar day (day 1 = new moon, rằm = full); waxing is lit on the right. One shadow path, no mask.
+  function moonPhase(moon) {
+    const l = lunarOf(today()), p = l ? (l.d - 1) / 29.53 : C.moon.phase;
+    let sh = $(".moon-shade", moon); if (!sh) { moon.insertAdjacentHTML("beforeend", '<path class="moon-shade"/>'); sh = $(".moon-shade", moon); }
+    if (Math.abs(p - 0.5) < 0.04) { sh.setAttribute("d", ""); return; }
+    const cx = 878, cy = 86, r = MOON_R + 0.5, waxing = p < 0.5, t = r * Math.cos(2 * Math.PI * p) * (waxing ? 1 : -1), pts = [];
+    for (let i = 0; i <= 24; i++) { const u = -1 + i / 12, w = Math.sqrt(Math.max(0, 1 - u * u)); pts.push([cx + (waxing ? -r : r) * w, cy + u * r]); }
+    for (let i = 24; i >= 0; i--) { const u = -1 + i / 12, w = Math.sqrt(Math.max(0, 1 - u * u)); pts.push([cx + t * w, cy + u * r]); }
+    sh.setAttribute("d", "M" + pts.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") + "Z");
   }
   // Below 1100 px the cards stack: the scene ends just under the Today card, so the launcher sits on the canvas.
   function fitScene() {
     // the hint never runs past the left edge: it gets the room left of the mascot, minus a 12 px inset (D0-4 N10)
     const mb = $(".mascot__btn"), hint = $("#mascothint");
-    if (mb && hint) hint.style.maxWidth = innerWidth >= 760 ? Math.max(220, Math.min(560, Math.round(mb.getBoundingClientRect().left) - 14)) + "px" : "";
-    const sc = $("#scene"), door = $("#apps"), hero = $(".hero");
+    // side by side it also stays inside the content column: it starts no further left than the Today card (D0-5 N2)
+    // layout boxes only (offsetLeft, the untransformed wrap): the mascot and the card may still be in their entrance transform
+    const wrap = $(".today-wrap"), mEl = $(".mascot"), wl = wrap ? wrap.getBoundingClientRect().left : 0;
+    const colLeft = innerWidth >= 1100 ? wl : 14;
+    if (mb && hint) hint.style.maxWidth = innerWidth >= 760 ? Math.max(220, Math.min(560, Math.floor(wl + (mEl ? mEl.offsetLeft : 0) - 2 - colLeft))) + "px" : "";
+    const sc = $("#scene"), door = $("#apps"), hero = $(".hero"), box = $("#scene-art"), card = $("#today");
     if (!sc || !door || !hero) return;
-    if (innerWidth >= 1100) { sc.style.height = ""; return; }
-    const top = door.getBoundingClientRect().top - hero.getBoundingClientRect().top;
+    if (innerWidth >= 1100) { sc.style.height = ""; if (box) box.style.cssText = ""; placeSky(); return; }
+    const hr = hero.getBoundingClientRect(), top = door.getBoundingClientRect().top - hr.top;
     sc.style.height = Math.round(top + 28) + "px";
+    // Narrow screens (D0-5 M2): the strip between the top bar and the Today card shows the bottom of the scene, the
+    // roof and the lit window, with the moon above them; the art is scaled so that the strip holds both.
+    if (box && card) {
+      const k = Math.max(innerWidth / 1440, innerWidth < 360 ? 0.4 : 0.46), strip = card.getBoundingClientRect().top - hr.top - $("#hdr").offsetHeight;
+      const anchor = Math.min(288, 247 + strip / k - 2 * MOON_R - 10);
+      box.style.cssText = `top:${Math.round(card.getBoundingClientRect().top - hr.top - anchor * k)}px;bottom:auto;height:${Math.round(360 * k)}px`;
+    }
+    placeSky();
   }
 
   /* ---------- service status (svc=mixed: Ảnh slow 820 ms, Phim down, Nhạc unknown) ---------- */
@@ -492,7 +538,7 @@
     const items = [["top", "home"], ["apps", "grid"], ["markets", "chart"], ["overview", "cal"], ["news", "news"]];
     // DOM order = visual order at every width: brand, sections, then the controls.
     $("#topbar").innerHTML = `
-      <a class="brand" href="#top" aria-label="QHome"><img src="${Q.brandBase}qn-mark-small.svg" alt="" width="34" height="34"><span>${t.brand}</span></a>
+      <a class="brand" href="#top" aria-label="QHome"><img class="qn-mk" src="${Q.brandBase}${markFile()}" alt="" width="34" height="34"><span>${t.brand}</span></a>
       <nav class="jump lg" id="jump" aria-label="${esc(Object.values(J).join(", "))}"><span class="lg__lens" aria-hidden="true"></span>
         ${items.map(([id, i]) => `<a href="#${id}" data-jump="${id}" title="${esc(J[id])}">${ic(i)}<span>${J[id]}</span></a>`).join("")}</nav>
       <div class="hdr__end">
@@ -540,7 +586,7 @@
     const evs = upcoming(dn, 3).map((e) => {
       const days = e.dn - dn, sol = solarOf(e.dn), parts = td.countdown.split("{n}");
       const when = e.now ? L2.now : days === 0 ? L2.today : `${esc(parts[0])}<span class="n num">${days}</span>${esc(parts[1] || "")}`;
-      return `<li class="${e.o.id === "tet" ? "tet" : ""}${e.now || days === 0 ? " is-now" : ""}"><span class="ev-ico">${evi(e.o.ico)}</span><div class="ev"><b>${esc(occName(e.o, e.dn))}</b><p><span class="ev__d"><span class="num">${L2.dateEv(sol, sol.y === thisY)}</span> · </span>${when}</p></div></li>`;
+      return `<li class="${e.o.id === "tet" ? "tet" : ""}${e.now || days === 0 ? " is-now" : ""}"><span class="ev-ico">${evi(e.o.ico)}</span><div class="ev"><b>${esc(occName(e.o, e.dn))}</b><p><span class="ev__d"><span class="num">${L2.dateEv(sol, sol.y === thisY)}</span></span><span class="ev__w">${when}</span></p></div></li>`;
     }).join("");
     const seal = `<p class="seal${F.good ? "" : " seal--bad"}"><span>${F.kind.replace(" ", "</span> <span>")}</span></p>`;
     $("#today").innerHTML = `<span class="lg__lens" aria-hidden="true"></span>
@@ -548,7 +594,7 @@
         <p class="cmp__time num"><time class="js-clock"></time><span class="sec js-sec"></span></p>
         <p class="cmp__wx">${weatherGlyph(night)}<b class="num">${W.tempC}°</b><span>${w.sky}</span></p>
         <button class="cmp__more" type="button" data-act="today-more" aria-expanded="${S.todayOpen}" aria-controls="today-full" aria-label="${esc(L2.more)}">${ic("chevd")}</button>
-        <p class="cmp__date"><span>${esc(F.dateShort)}</span><span class="dot" aria-hidden="true">·</span><span>${esc(F.lunarShort)}</span><span class="dot" aria-hidden="true">·</span><b class="${F.good ? "good" : "bad"}">${esc(F.kind)}</b></p>
+        <p class="cmp__date"><span>${esc(F.dateShort)}</span><span class="dot" aria-hidden="true">·</span><span>${esc(F.lunarShort)}</span><span class="dot" aria-hidden="true">·</span><b class="${F.good ? "good" : "bad"}">${L2.kindShort ? `<span class="nm-l nm-l--xs">${esc(F.kind)}</span><span class="nm-s nm-s--xs">${esc(L2.kindShort(F.good))}</span>` : esc(F.kind)}</b></p>
       </div>
       <div class="today__full" id="today-full">
         <div class="today__head"><h2 class="eyebrow" id="today-h">${td.title}</h2><span class="today__greet" id="greet">${t.greeting[greetKey(m)]}</span>${aboutBtn("today", td.title)}</div>
@@ -611,7 +657,7 @@
   const toggleBtn = (id, label, extra = "") => `<button class="group__toggle" type="button" aria-expanded="${!collapsed().includes(id)}" aria-controls="${id}-body">${ic("chevd")}<span>${label}</span>${extra}</button>`;
   // a subtitle breaks only between its phrases: a phrase of one or two words stays on one line (D0-4 N8)
   const keepPhrases = (x) => esc(x).split(/(: |, )/).map((p, i) => (i % 2 === 0 && p.split(" ").length <= 2 ? p.replace(/ /g, "\u00a0") : p)).join("");
-  const SHORT_EN = { law: "Law" };
+  const SHORT_EN = { law: ["Law", "s"], pass: ["Vault", "xs"] }; // English only; Vietnamese is never shortened
   function appTile(s, first) {
     const t = T(), [name, sub] = svcName(s.id), v = svcStat(s), st = v.s;
     const full = /bitwarden|chung-khoan/.test(s.icon);
@@ -620,8 +666,8 @@
       : `<span class="tile__sub tile__st">${statLabel(st)}${st === "slow" ? ` · <span class="num">${tt(LL().ms, { n: v.ms })}</span>` : ""}</span>`;
     return `<li class="tile tile--app press" data-s="${st}" ${first ? 'data-demo="press"' : ""} style="--app:${s.color}">
       <a class="tile__link" href="${s.url}" target="_blank" rel="noopener" title="${esc(name + " · " + sub)}">
-        <span class="tile__icon"><img class="${full ? "full" : ""}" src="${Q.iconBase}${s.icon}" alt="" width="40" height="40" decoding="async"><span class="stat" data-s="${st}">${shape(st)}</span></span>
-        <span class="tile__txt"><span class="tile__name">${SHORT_EN[s.id] && S.lang === "en" ? `<span class="nm-l">${esc(name)}</span><span class="nm-s" aria-hidden="true">${SHORT_EN[s.id]}</span>` : esc(name)}</span>${line}</span><span class="sr">, ${st === "up" ? t.services.up : statLabel(st)}</span>
+        <span class="tile__icon"><img class="${full ? "full" : ""}${s.iconLight ? " only-dark" : ""}" src="${Q.iconBase}${s.icon}" alt="" width="40" height="40" decoding="async">${s.iconLight ? `<img class="only-light" src="${Q.iconBase}${s.iconLight}" alt="" width="40" height="40" decoding="async">` : ""}<span class="stat" data-s="${st}">${shape(st)}</span></span>
+        <span class="tile__txt"><span class="tile__name">${SHORT_EN[s.id] && S.lang === "en" ? `<span class="nm-l nm-l--${SHORT_EN[s.id][1]}">${esc(name)}</span><span class="nm-s nm-s--${SHORT_EN[s.id][1]}" aria-hidden="true">${SHORT_EN[s.id][0]}</span>` : esc(name)}</span>${line}</span><span class="sr">, ${st === "up" ? t.services.up : statLabel(st)}</span>
       </a>${aboutBtn("app:" + s.id, name, "tile__about")}</li>`;
   }
   function linkTile(a) {
@@ -631,7 +677,8 @@
     const v = svcSummary(), L2 = LL(), bad = v.all - v.n.up;
     const down = C.services.find((x) => svcStat(x).s === "down");
     const head = down ? tt(L2.downSince, { x: svcName(down.id)[0], t: svcStat(down).last }) + (bad > 1 ? ` · ${tt(L2.moreLook, { n: bad - 1 })}` : "") : bad ? tt(L2.needLook, { n: bad }) : L2.allGood;
-    return `<span class="svc-sum" data-s="${v.worst}">${shape(v.worst)}<b>${head}</b><span class="num">${tt(L2.running, { up: v.running, all: v.all })}</span></span>`;
+    const short = bad ? ["down", "slow", "unknown"].filter((k) => v.n[k]).map((k) => tt(L2.shortSt[k], { n: v.n[k] })).join(" · ") : L2.allGood;
+    return `<span class="svc-sum" data-s="${v.worst}">${shape(v.worst)}<b class="sum-l">${head}</b><b class="sum-s">${short}</b><span class="num">${tt(L2.running, { up: v.running, all: v.all })}</span></span>`;
   }
   function renderDoor() {
     const t = T(), L2 = LL(), c = C;
@@ -675,7 +722,8 @@
     };
     const cap1 = (x) => x.charAt(0).toUpperCase() + x.slice(1);
     const kpi = (cls, abbr, name, note, href, buy, sell, change, sellId = "") => {
-      const [src, unit, ...rest] = note.split(" · ");
+      let [src, unit, ...rest] = note.split(" · ");
+      if (src.includes(", ")) { const [a, b] = src.split(", "); src = a; unit = `${b} · ${unit}`; } // one line each (D0-5 N4)
       const words = src.split(" "), last = words.pop();
       const srcHtml = `${esc(words.join(" "))} <span class="nowrap">${esc(last)}${ic("ext")}</span>`;
       const buyLine = buy == null ? sk(cap1(rest.join(" · "))) : sk(`${pr.buy} <b class="num">${buy}</b>`);
@@ -802,7 +850,7 @@
     $$("#below .group__toggle").forEach((b) => setGroup(b, b.getAttribute("aria-expanded") === "true"));
     renderMonth();
     $("#foot").hidden = false;
-    $("#foot").innerHTML = `${sceneStrip()}<div class="wrap"><img class="mk" src="${Q.brandBase}qn-mark-small.svg" alt="" width="28" height="28">
+    $("#foot").innerHTML = `${sceneStrip()}<div class="wrap"><img class="mk qn-mk" src="${Q.brandBase}${markFile()}" alt="" width="28" height="28">
       <span>${t.footer.line} · ${tt(t.footer.build, { b: c.version.build })}</span>
       <nav aria-label="QHome"><a class="lnk" href="${REPO}" target="_blank" rel="noopener">${ic("code")}${L2.source}<span class="ver num">${VERSION}</span></a>
       <a class="lnk" href="${REPO}/releases" target="_blank" rel="noopener">${L2.release}${ic("ext")}</a>
@@ -1155,7 +1203,7 @@
     // Trung thu: the mooncake ring around the moon, inside the scene so it follows the moon
     const moon = $("#scene-art #moon"), old = $("#scene-art .tt-ring");
     if (old) old.remove();
-    if (moon && o && o.id === "trungthu" && $("#trungthu-ring")) moon.insertAdjacentHTML("beforeend", '<use class="tt-ring" href="#trungthu-ring" x="813" y="21" width="130" height="130"/>');
+    if (moon && o && o.id === "trungthu" && $("#trungthu-ring")) moon.insertAdjacentHTML("beforeend", '<use class="tt-ring" href="#trungthu-ring" x="828" y="36" width="100" height="100"/>');
   }
   const PARTS = {
     mai: () => '<svg viewBox="0 0 24 24"><g fill="#f7c948" stroke="#c98a1c" stroke-width=".8">' + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="12" cy="6.8" rx="3.4" ry="4.6" transform="rotate(${a} 12 12)"/>`).join("") + '</g><circle cx="12" cy="12" r="2.3" fill="#e0791f"/></svg>',
@@ -1392,7 +1440,7 @@
   applyFlags();
   preloadScenes();
   if (PAGE === "404") {
-    loadScene().then(() => { placeSky(); renderDeco(); });
+    loadScene().then(() => { fitScene(); renderDeco(); });
     render404(); html.classList.remove("pre-entrance");
     if (S.entrance && S.fx === "on") $("#nf").animate([{ opacity: 0, transform: S.reduced ? "none" : "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.9,.25,1)" });
     return;
