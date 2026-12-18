@@ -7,8 +7,9 @@
 // poll does not turn a fresh page to "unknown".
 // Wording comes from the server (the JSON island, from Fluent); this module
 // only fills placeholders and formats numbers with the page's language.
-// It also opens the door's full legend on mouse hover and on keyboard focus
-// of its one-line button (a tap, a click or Enter open it without script).
+// The apps card has no summary line (layout v3, owner 18/12/2026): a tile's
+// badge follows its data-state (css/door.css), its words are the link's
+// screen-reader text and the tooltip's status line.
 
 import { poll, secondsSince } from "../core/api.js";
 import { all, fill, island, one, root, text } from "../core/dom.js";
@@ -29,11 +30,9 @@ export function init({ nodes }) {
 
   const show = (services) => {
     const counts = { up: 0, slow: 0, down: 0, unknown: 0 };
-    const names = { slow: [], down: [] };
     for (const svc of services) {
       const state = svc.state in counts ? svc.state : "unknown";
       counts[state] += 1;
-      if (names[state]) names[state].push(s.names[svc.id] || svc.id);
       if (!door) continue;
       const label = s.state[state];
       const ms = svc.latency_median_ms;
@@ -41,13 +40,13 @@ export function init({ nodes }) {
         (state === "up" || state === "slow") && typeof ms === "number"
           ? fill(s.latency, { label, ms: nf.format(ms) })
           : label;
-      // the tile and its row in the door's about box
+      // the tile (badge, words, tooltip, about box) and its row in the
+      // apps card's about box
       for (const el of all(`[data-svc="${CSS.escape(svc.id)}"]`, door)) {
         setState(el, state);
         text(one('[data-qd-text="state"]', el), label);
-        one(".tile__link", el)?.setAttribute("title", fill(s.tip, { sub: s.subs?.[svc.id] || "", state: detail }));
         for (const st of all(".pop__st", el)) setState(st, state);
-        text(one('[data-qd-text="detail"]', el), detail);
+        for (const d of all('[data-qd-text="detail"]', el)) text(d, detail);
       }
     }
     const total = services.length;
@@ -63,23 +62,7 @@ export function init({ nodes }) {
       const rest = label.includes(". ") ? label.slice(label.indexOf(". ")) : "";
       chip.setAttribute("aria-label", long + rest);
     }
-    if (door) {
-      const sum = one(".svc-sum", door);
-      setState(sum, worst);
-      // every app that is down or slow is named, down first
-      const down = counts.down ? fill(s.door.down, { names: names.down.join(", ") }) : "";
-      const slow = counts.slow ? fill(s.door.slow, { names: names.slow.join(", ") }) : "";
-      let line = down && slow ? fill(s.door.both, { down, slow }) : down || slow;
-      if (!line && worst === "unknown") {
-        line = counts.unknown === 1 ? s.door.unknown_one : fill(s.door.unknown, { n: nf.format(counts.unknown) });
-      }
-      if (!line) line = s.door.up;
-      text(one('[data-qd-text="door"]', door), line);
-      text(one('[data-qd-text="door-count"]', door), fill(s.count, numbers));
-    }
   };
-
-  if (door) legend(door);
 
   const onData = (body) => {
     if (!body || !Array.isArray(body.services)) return;
@@ -95,46 +78,4 @@ export function init({ nodes }) {
   };
 
   return poll(s.url, s.every_s, onData, onError, false, true);
-}
-
-// The one-line legend: hover (mouse) and keyboard focus show the full legend
-// next to the button; leaving hides it unless a click, tap or Enter pinned
-// it open (the browser's popovertarget, action "show"). Esc and a tap
-// elsewhere close it (light dismiss).
-function legend(door) {
-  const button = one(".svc-legend", door);
-  const pop = document.getElementById("door-legend");
-  if (!button || !pop) return;
-  let pinned = false;
-  const open = () => pop.matches(":popover-open");
-  const show = () => {
-    if (open()) return;
-    pinned = false;
-    try {
-      pop.showPopover({ source: button });
-    } catch {
-      pop.showPopover();
-    }
-  };
-  const hide = () => {
-    if (!pinned && open()) pop.hidePopover();
-  };
-  button.addEventListener("click", () => {
-    pinned = true;
-  });
-  // "beforetoggle" runs at once; "toggle" is queued and coalesced, so a close
-  // followed quickly by a reopen could leave `pinned` set (a Tab then kept it)
-  pop.addEventListener("beforetoggle", (e) => {
-    if (e.newState === "closed") pinned = false;
-  });
-  button.addEventListener("pointerenter", (e) => {
-    if (e.pointerType === "mouse") show();
-  });
-  button.addEventListener("pointerleave", (e) => {
-    if (e.pointerType === "mouse") hide();
-  });
-  button.addEventListener("focus", () => {
-    if (button.matches(":focus-visible")) show();
-  });
-  button.addEventListener("blur", hide);
 }

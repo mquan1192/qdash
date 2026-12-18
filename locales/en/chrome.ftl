@@ -5,12 +5,9 @@
 
 nav-label = Sections
 nav-overview = Overview
-nav-apps = Apps
 nav-markets = Markets
 nav-calendar = Calendar
 nav-news = News
-nav-ai = AI
-nav-news-short = News
 
 lang-switch = Tiếng Việt
     .aria-label = View this page in Vietnamese

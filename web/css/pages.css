@@ -1,0 +1,212 @@
+/* Pages (layout v3, owner 18/12/2026): four full-viewport pages, Tổng quan,
+   Thị trường, Lịch & Trời, Tin tức, each a <section class="pg">. The scroll
+   snaps to page tops: on a wide, tall enough screen (every page fits:
+   1360 × 820 and up) the snap is mandatory, so one wheel notch, one swipe or Page Down goes to the
+   next page; below that it is proximity, so a page taller than the screen
+   (a phone) scrolls inside the flow and nothing is ever cut. A jump link
+   scrolls smoothly only under data-motion="full" (features/jump.js). A
+   collapsed page (A15) keeps only its header (still a snap point). The
+   pages under the overview skip their rendering until they come near the
+   screen (content-visibility), so the first paint lays out the overview
+   only. */
+html {
+  scroll-snap-type: y proximity;
+}
+@media (min-width: 1360px) and (min-height: 820px) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+}
+.pg {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100svh - var(--hdr-h));
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.pg:not(.pg--home) {
+  padding-block: 12px calc(var(--bar-h) + var(--safe-b) + 16px);
+  /* skipped until near the screen; the browser keeps the last real size */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1300px;
+}
+@media (min-width: 760px) {
+  .pg:not(.pg--home) {
+    padding-top: 20px;
+    contain-intrinsic-size: auto 840px;
+  }
+}
+.pg--home {
+  min-height: 100svh;
+}
+/* a collapsed page is its header only; it stays a snap point, so the
+   header can always be reached to open it again */
+.pg:has(> .group[data-closed]),
+.pg:has(> .group > details.group__fold:not([open])) {
+  min-height: 0;
+  content-visibility: visible;
+}
+.foot {
+  scroll-snap-align: end;
+}
+.pg > .group {
+  padding-block: 0;
+}
+.pg__grid {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 760px) {
+  .pg__grid {
+    gap: 18px;
+  }
+}
+/* Thị trường: prices and Đu đỉnh side by side, the world ticker under them */
+@media (min-width: 900px) {
+  .pg__grid--markets {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .pg__grid--markets > :not(.ddc, .prices) {
+    grid-column: 1 / -1;
+  }
+  .pg__grid--markets > .ddc:only-of-type:not(:has(~ .prices)),
+  .pg__grid--markets > .prices:not(.ddc ~ .prices) {
+    grid-column: 1 / -1;
+  }
+}
+/* Lịch & Trời: the month and the rain, 7 : 5 */
+@media (min-width: 1000px) {
+  .pg__grid--calendar:has(> .cal + :not(.cal)) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: stretch;
+  }
+}
+/* beside the month the rain map is at least 300 px high; on a short
+   screen 220 px, so the page still fits */
+@media (min-width: 1000px) {
+  .pg__grid--calendar .rain > .embed {
+    --embed-h: 300px;
+  }
+}
+@media (min-width: 1000px) and (max-height: 879px) {
+  .pg__grid--calendar .rain > .embed {
+    --embed-h: 220px;
+  }
+}
+/* Tin tức: the lists side by side (news.css) */
+
+/* on a phone the Đu đỉnh zone is below the first screen: it is laid out
+   when it comes near (the first paint is CPU-bound there, RQ-07) */
+@media (max-width: 759.98px) {
+  .hero__body > .ddc--zone {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 280px;
+  }
+}
+
+/* ---- the overview ----
+   phone: Today, the price strip, the apps card, Shortcut, Đu đỉnh, one
+   column. 760 px: the same column, Shortcut and Đu đỉnh side by side. From
+   1100 px: Today and its strip on the left; the apps card, Shortcut and Đu
+   đỉnh stacked on the right. From 1360 px three columns: Today and its
+   strip, the apps card over Shortcut, Đu đỉnh as tall as Today; the feet
+   line up. The page is up to 1600 px wide. */
+.hero__body {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 760px) {
+  .hero__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "today today"
+      "strip strip"
+      "door door"
+      "sc dd";
+    gap: 16px;
+    align-items: start;
+  }
+  .hero__body > .today-wrap {
+    grid-area: today;
+  }
+  .hero__body > .pstrip {
+    grid-area: strip;
+  }
+  .hero__body > .door {
+    grid-area: door;
+  }
+  .hero__body > .sc {
+    grid-area: sc;
+  }
+  .hero__body > .ddc--zone {
+    grid-area: dd;
+  }
+  .hero__body:not(:has(> .ddc--zone)) > .sc {
+    grid-column: 1 / -1;
+  }
+  .hero__body:not(:has(> .ddc--zone)) {
+    grid-template-areas:
+      "today today"
+      "strip strip"
+      "door door"
+      "sc sc";
+  }
+  .hero__body > :is(.sc, .ddc--zone) {
+    align-self: stretch;
+  }
+}
+/* Today keeps its R1 width (432 px): its weather row then keeps one box in
+   every state of its sources */
+@media (min-width: 1100px) {
+  .hero__body {
+    grid-template-columns: minmax(0, 432px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "today door"
+      "today sc"
+      "strip dd";
+    gap: 18px 20px;
+  }
+  .hero__body > .pstrip {
+    align-self: start;
+  }
+  .hero__body > .today-wrap {
+    align-self: stretch;
+  }
+  .hero__body:not(:has(> .pstrip)) > .today-wrap {
+    grid-row: 1 / -1;
+  }
+}
+@media (min-width: 1360px) {
+  .hero__body {
+    grid-template-columns: minmax(0, 432px) minmax(0, 1fr) minmax(0, 360px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "today door dd"
+      "today sc dd"
+      "strip sc dd";
+    column-gap: 24px;
+  }
+  .hero__body > .pstrip {
+    align-self: end;
+  }
+  /* Đu đỉnh takes the height Today and the apps set, never its own: a
+     state change of its feed moves nothing else on the page */
+  .hero__body > .ddc--zone {
+    contain: size;
+  }
+  .hero__body:not(:has(> .ddc--zone)) > :is(.door, .sc) {
+    grid-column: 2 / -1;
+  }
+}
+@media (min-width: 1700px) {
+  .hero__body {
+    grid-template-columns: minmax(0, 448px) minmax(0, 1fr) minmax(0, 400px);
+    column-gap: 28px;
+    row-gap: 22px;
+  }
+}

@@ -1,4 +1,5 @@
-//! Footer (A9; task R1-17): "QHome Dashboard · Người duy trì: … · Bản dựng N",
+//! Footer (A9; task R1-17, layout v3): "QHome Dashboard · Bản dựng N" (the
+//! maintainer line was removed by the owner on 18/12/2026),
 //! the "Mã nguồn qdash" link, the version linking to the README (owner,
 //! 18/12/2026) and the donate popover, whose two images load only when it
 //! opens (`loading="lazy"` inside a closed popover). Also the section links
@@ -6,15 +7,12 @@
 //! `components/footer.html`, `404.html`; strings: `footer.ftl`.
 
 use qdash_config::Lang;
-use qdash_config::model::Section;
 
 use super::{Inputs, Text, args, home, tag};
 
 pub struct Footer {
     /// "QHome Dashboard".
     pub brand: String,
-    /// "Người duy trì: …" when the config names a maintainer.
-    pub maintained: Option<String>,
     /// "Bản dựng 1a2b3c4": the short commit, `dev` for a local build.
     pub build: String,
     /// The source repository (`site.repo`).
@@ -55,12 +53,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Footer {
         .map(|r| r.get_ref().trim_end_matches('/').to_owned());
     Footer {
         brand: i18n.t(l, "footer-brand"),
-        maintained: inp
-            .config
-            .site
-            .maintainer
-            .as_ref()
-            .map(|name| i18n.t_args(l, "footer-maintained", &args(&[("name", Text(name))]))),
         build: i18n.t_args(l, "footer-build", &args(&[("label", Text(build))])),
         readme: repo.as_ref().map(|r| format!("{r}#readme")),
         repo,
@@ -80,26 +72,21 @@ fn short_commit(commit: &str) -> &str {
     if ok { &commit[..7] } else { "dev" }
 }
 
-/// One link per group of the home page, in page order; shortcuts only when
-/// the config has some.
+/// One link per page of the home page (layout v3), in page order; news
+/// only when the config reads news.
 fn sections(inp: &Inputs<'_>, lang: Lang) -> Vec<SectionLink> {
     let l = tag(lang);
     let home = home(lang);
-    let shortcuts = inp
-        .config
-        .bookmarks
-        .iter()
-        .any(|b| b.section == Section::Bookmarks && !b.links.is_empty());
     let i18n = inp.i18n;
+    let news = inp.sources.news.is_some();
     [
-        ("apps", i18n.t(l, "nav-apps"), "grid"),
+        ("overview", i18n.t(l, "nav-overview"), "home"),
         ("markets", i18n.t(l, "nav-markets"), "chart"),
         ("calendar", i18n.t(l, "nav-calendar"), "calendar"),
         ("news", i18n.t(l, "nav-news"), "news"),
-        ("shortcuts", i18n.t(l, "shortcuts-title"), "arrow"),
     ]
     .into_iter()
-    .filter(|(id, ..)| *id != "shortcuts" || shortcuts)
+    .filter(|(id, ..)| *id != "news" || news)
     .map(|(id, label, glyph)| SectionLink {
         href: format!("{home}#{id}"),
         label,

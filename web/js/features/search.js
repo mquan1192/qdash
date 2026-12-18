@@ -30,11 +30,12 @@ function collect() {
     seen.add(a.href);
     out.push({ href: a.href, name: label, group: (group || "").trim(), key: fold(label) });
   };
-  for (const a of all("#apps a.tile__link")) {
+  // apps (#apps), then the Shortcut zone: named tiles and logo-only links
+  for (const a of all("#apps a.tile__link, #shortcuts a.tile__link")) {
     add(a, one(".tile__name", a)?.textContent, a.closest(".lz")?.querySelector(".lz__t")?.textContent || words.apps);
   }
-  for (const a of all('[data-qd="bookmarks"] a[href]')) {
-    add(a, a.getAttribute("aria-label") || a.textContent, a.closest(".bm__cat")?.querySelector(".bm__h")?.textContent || words.links);
+  for (const a of all("#shortcuts a.sc__a")) {
+    add(a, a.getAttribute("aria-label"), a.closest(".sc__icons")?.querySelector(".lz__t")?.textContent || words.links);
   }
   return out;
 }

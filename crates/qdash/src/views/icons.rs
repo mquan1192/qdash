@@ -24,6 +24,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("qlaw", "icons/qlaw.svg"),
     ("qmystic", "icons/qmystic.svg"),
     ("qtask", "icons/qtask.svg"),
+    ("qtask-dark", "icons/qtask-dark.svg"),
     ("sftpgo", "icons/sftpgo.png"),
     ("vaultwarden", "icons/vaultwarden.svg"),
     ("vcbs", "icons/vcbs.svg"),
@@ -71,22 +72,36 @@ pub fn file_url(assets: &Assets, file: &str) -> String {
 /// Black monochrome marks that would vanish on the dark theme's surfaces.
 const INVERT_IN_DARK: &[&str] = &["grok", "openai"];
 
-/// CSS class of an icon's `<img>`: `invert-dark` for a black mark, else "".
+/// Icons drawn on their own tile (a dark app icon): shown full size in the
+/// tile's icon box instead of on its light plate (layout v3: Kế Hoạch).
+const OWN_TILE: &[&str] = &["qtask-dark"];
+
+/// CSS class of an icon's `<img>`: `invert-dark` for a black mark,
+/// `own-tile` for an icon with its own tile, else "".
 pub fn class(icon: Option<&str>) -> &'static str {
     match icon {
         Some(name) if INVERT_IN_DARK.contains(&name) => "invert-dark",
+        Some(name) if OWN_TILE.contains(&name) => "own-tile",
         _ => "",
     }
 }
 
 /// The mascot of the zodiac year (owner's H1 v2 point 5): drawn so far for
 /// Bính Ngọ (horse) and Đinh Mùi (goat); other years show none until drawn.
+/// A new drawing also needs its line in `components/today.html`, which
+/// includes the file inline.
 pub fn mascot(branch: Branch) -> Option<&'static str> {
     match branch {
         Branch::Ngo => Some("art/mascot-ngo.svg"),
         Branch::Mui => Some("art/mascot-mui.svg"),
         _ => None,
     }
+}
+
+/// A file's stem: `art/mascot-ngo.svg` → `mascot-ngo`.
+pub fn stem(path: &'static str) -> &'static str {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    name.split('.').next().unwrap_or(name)
 }
 
 #[cfg(test)]

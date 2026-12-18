@@ -5,13 +5,9 @@
 
 nav-label = Các mục
 nav-overview = Tổng quan
-nav-apps = Ứng dụng
 nav-markets = Thị trường
-nav-calendar = Lịch
+nav-calendar = Lịch & Trời
 nav-news = Tin tức
-# Jump bar (A14): short words, the contract's five items.
-nav-ai = AI
-nav-news-short = Tin
 
 lang-switch = English
     .aria-label = Xem trang bằng tiếng Anh

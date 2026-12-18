@@ -1,14 +1,17 @@
-{#- The home page, direction H1 v2 (04-DESIGN-DIRECTIONS § Owner choice at D0).
-    First screen: the sky, the Today card, the price strip and the front door.
-    Below: one group per card slice (R1-PLAN § 1), each a section with its
-    header (components/group-head.html) and its card components. A group
-    whose source is not configured (news, bookmarks) is left out whole,
-    never printed as a bare heading. -#}
+{#- The home page, direction H1 v2, layout v3 (04-DESIGN-DIRECTIONS § Owner
+    feedback on the R1 preview, 18/12/2026): four full-viewport pages, each
+    a <section class="pg"> named by the jump bar: Tổng quan (the sky, the
+    Today card, the price strip, the apps card, the Shortcut zone and the
+    Đu đỉnh zone), Thị trường, Lịch & Trời, Tin tức. css/pages.css snaps
+    the scroll to page edges. Every page below the first has its group
+    header (components/group-head.html) and its cards. A page whose source
+    is not configured (news) is left out whole, never printed as a bare
+    heading. -#}
 {% extends "base.html" %}
 {% block main %}
 <main id="main" tabindex="-1">
 <h1 class="sr">{{ i18n.t(lang, "site-title") }}</h1>
-<div class="hero">
+<section class="pg pg--home hero" id="overview" aria-label="{{ i18n.t(lang, "nav-overview") }}">
 <div class="scene" aria-hidden="true">
 {% include "components/scene-day.html" %}
 {% include "components/scene-night.html" %}
@@ -17,36 +20,44 @@
 {% include "components/today.html" %}
 {%- include "components/price-strip.html" %}
 {% include "components/door.html" %}
+{%- if !shortcut.is_empty() %}
+{% include "components/shortcut.html" %}
+{%- endif %}
+{%- if let Some(dd) = ddz %}
+{% include "components/dudinh-zone.html" %}
+{%- endif %}
 </div>
-</div>
-<div class="below wrap">
+</section>
 {%- let group = markets.group %}
-<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<div class="group wrap">
 {% include "components/group-head.html" %}
+<div class="pg__grid pg__grid--markets">
 {%- include "components/prices.html" %}
 {%- include "components/ticker.html" %}
-{%- include "components/brokers.html" %}
+</div>
+</div>
 </section>
 {%- let group = calendar.group %}
-<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<div class="group wrap">
 {% include "components/group-head.html" %}
+<div class="pg__grid pg__grid--calendar">
 {%- include "components/calendar.html" %}
 {%- include "components/rain.html" %}
+</div>
+</div>
 </section>
 {%- if !news.lists.is_empty() %}
 {%- let group = news.group %}
-<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<div class="group wrap">
 {% include "components/group-head.html" %}
+<div class="pg__grid pg__grid--news">
 {%- include "components/news.html" %}
-</section>
-{%- endif %}
-{%- if !bookmarks.links.is_empty() %}
-{%- let group = bookmarks.group %}
-<section class="group" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
-{% include "components/group-head.html" %}
-{%- include "components/bookmarks.html" %}
-</section>
-{%- endif %}
 </div>
+</div>
+</section>
+{%- endif %}
 </main>
 {% endblock %}

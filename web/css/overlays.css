@@ -352,13 +352,9 @@
   }
 }
 @media (min-width: 760px) {
-  /* the door shows its legend itself from this width */
-  .pop__legend {
-    display: none;
-  }
   .sheet,
   .sheet:popover-open {
-    inset: calc(var(--hdr-h) + 8px) max(16px, calc((100vw - 1200px) / 2)) auto auto;
+    inset: calc(var(--hdr-h) + 8px) max(16px, calc((100vw - 1600px) / 2)) auto auto;
     width: 360px;
     margin: 0;
   }

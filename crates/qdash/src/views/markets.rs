@@ -1,26 +1,26 @@
-//! The markets group (B4, B6, B7, B8, B8a; owner task R1-12): the compact
-//! prices card, the one-line price strip of the first screen, the ticker
-//! frame, the brokers' links and the Đu đỉnh card and tile content, from the
-//! `markets` and `dudinh` sources. Templates: `components/{prices,
-//! price-strip,ticker,brokers,dudinh}.html`; strings: `markets.ftl`; API:
-//! `routes/api/markets.rs`; script: `features/{prices,dudinh}.js`.
+//! The markets page (B4, B7, B8, B8a; owner task R1-12, layout v3): the
+//! compact prices card, the one-line price strip of the overview, the
+//! ticker frame and the Đu đỉnh card and zone content, from the `markets`
+//! and `dudinh` sources. The brokers' links moved to the overview's
+//! Shortcut zone (`views/shortcut.rs`, owner 18/12/2026). Templates:
+//! `components/{prices,price-strip,ticker,dudinh,dudinh-zone}.html`;
+//! strings: `markets.ftl`; API: `routes/api/markets.rs`; script:
+//! `features/{prices,dudinh}.js`.
 //!
 //! Every price row is its own live node (`data-qd-src="markets.usd"` …)
 //! with its own state and age (R1-PLAN § 5): the strip and the card read
 //! the same envelopes and the same `text` keys. The Đu đỉnh content comes
-//! in two shapes from one partial: the large card at the top of the group
-//! (`wide`) and the compact line inside the front door's tile.
+//! in two shapes: the large card of the markets page (`wide`) and the
+//! overview's Đu đỉnh zone.
 
 use jiff::Timestamp;
 use qdash_config::Lang;
-use qdash_config::model::Section;
 use qdash_data::hub::{Envelope, Part};
 use qdash_data::sources::dudinh::{self, AgeClass, DuDinh};
 use qdash_data::sources::markets::{self, ChangeFrom, Fuel, Gold, Markets as Rows, Usd};
 use qplat_web::fmt as qfmt;
 use serde_json::json;
 
-use super::bookmarks::{LinkGroup, link_groups};
 use super::kit::{self, About, Cx, Embed, Group, Link, Live, Text};
 use super::{Inputs, Text as Arg, args, icons, locale, tag};
 
@@ -35,8 +35,6 @@ pub struct Markets {
     pub prices: Option<Prices>,
     /// B4: the ticker frame (config `[[embeds]]` with id `ticker`).
     pub ticker: Option<Ticker>,
-    /// B6: the config's bookmark categories with `section = "markets"`.
-    pub brokers: Vec<LinkGroup>,
     /// B7: the large Đu đỉnh card at the top of the group.
     pub dudinh: Option<DuDinhTile>,
 }
@@ -143,18 +141,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Markets {
             rows: rows(inp, &cx),
         }),
         ticker: ticker(inp, &cx),
-        brokers: link_groups(inp, lang, Section::Markets)
-            .into_iter()
-            .map(|g| LinkGroup {
-                about: Some(About::new(
-                    &cx,
-                    format!("brokers-{}", g.id),
-                    g.title.clone(),
-                    vec![inp.i18n.t(l, "brokers-about")],
-                )),
-                ..g
-            })
-            .collect(),
         dudinh: tile(inp, lang, true),
     }
 }
@@ -171,8 +157,8 @@ pub fn strip(inp: &Inputs<'_>, lang: Lang) -> Strip {
     }
 }
 
-/// The Đu đỉnh tile's content in the front door (compact); `None` without
-/// the `[dudinh]` item or its source.
+/// The Đu đỉnh zone of the overview; `None` without the `[dudinh]` item
+/// or its source.
 pub fn dudinh(inp: &Inputs<'_>, lang: Lang) -> Option<DuDinhTile> {
     tile(inp, lang, false)
 }

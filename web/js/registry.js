@@ -21,7 +21,7 @@ export const features = [
   { id: "calendar", when: "visible", load: () => import("./features/calendar.js") },
   { id: "rain", when: "visible", load: () => import("./features/rain.js") },
   { id: "news", when: "visible", load: () => import("./features/news.js") },
-  { id: "bookmarks", when: "visible", load: () => import("./features/bookmarks.js") },
+  { id: "tips", when: "idle", load: () => import("./features/tips.js") },
   { id: "embed", when: "visible", load: () => import("./features/embed.js") },
   { id: "search", when: "idle", load: () => import("./features/search.js") },
   { id: "controls", when: "interaction", load: () => import("./features/controls.js") },
@@ -29,4 +29,5 @@ export const features = [
   { id: "mascot", when: "idle", load: () => import("./features/mascot.js") },
   { id: "groups", when: "idle", load: () => import("./features/groups.js") },
   { id: "offline", when: "idle", load: () => import("./features/offline.js") },
+  { id: "cardfx", when: "idle", headless: true, load: () => import("./features/cardfx.js") },
 ];

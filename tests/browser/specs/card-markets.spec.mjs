@@ -1,10 +1,12 @@
-// The markets group (R1-12; contract B4, B6, B7, B8, B8a; R1-PLAN § 5):
-// the one-line price strip on the first screen (≤ 40 px, inside 1440 × 900,
-// directly under the Today card at 390), one state per price row (fresh,
-// loading, stale, error, empty, offline) with the same box in each, "—" and
-// the source link on an expired row, the money format, the Đu đỉnh card
-// with its warning and one pulse per new video id (none with effects off),
-// the ticker frame only near the viewport, the brokers' links, no image or
+// The markets page (R1-12; layout v3, owner 18/12/2026; contract B4, B6,
+// B7, B8, B8a; R1-PLAN § 5): the price strip on the overview (three equal
+// centred cells, a symbol and a change arrow each, ≤ 52 px, inside
+// 1440 × 900, directly under the Today card at 390), one state per price
+// row (fresh, loading, stale, error, empty, offline) with the same box in
+// each, "—" and the source link on an expired row, the money format, the
+// Đu đỉnh card (markets page) and zone (overview) with the warning and one
+// pulse per new video id (none with effects off), the ticker frame only
+// near the viewport, the brokers' links in the Shortcut zone, no image or
 // request off the origin. Private servers with seeded data and a moved
 // clock; words come from the island and the rendered page, not from here.
 
@@ -89,7 +91,8 @@ async function openCase(page, name, path = "/", opts = {}) {
 const strip = (page) => page.locator(".pstrip");
 const stripItem = (page, k) => page.locator(`.pstrip__i[data-k="${k}"]`);
 const row = (page, k) => page.locator(`.prow[data-k="${k}"]`);
-const ddCard = (page) => page.locator(".ddc");
+const ddCard = (page) => page.locator(".ddc:not(.ddc--zone)");
+const ddZone = (page) => page.locator(".ddc--zone");
 
 async function axe(page, scopes) {
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
@@ -117,7 +120,7 @@ async function contrast(page) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await nextFrames(page);
   results.push(...(await measureView(page, ".pstrip", seen)));
-  for (const scope of [".ddc", ".prices", ".brokers"]) {
+  for (const scope of [".ddc--zone", ".ddc:not(.ddc--zone)", ".prices", "#sc-brokers"]) {
     await page.locator(scope).first().scrollIntoViewIfNeeded();
     await nextFrames(page);
     results.push(...(await measureView(page, scope, seen)));
@@ -131,21 +134,52 @@ test.describe("first screen", () => {
     await settle(page);
     const s = strip(page);
     const b = await s.boundingBox();
-    expect(b.height, "strip height").toBeLessThanOrEqual(40);
+    expect(b.height, "strip height").toBeLessThanOrEqual(52);
     // one line: no item wraps, nothing is cut off
     const tops = await s.locator(".pstrip__i").evaluateAll((items) => items.map((i) => Math.round(i.getBoundingClientRect().top)));
     expect(new Set(tops).size, "items on one line").toBe(1);
     expect(await s.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "nothing clipped").toBe(true);
-    // every item at its full width (none shrinks into the next), with room to spare
+    // three equal cells (layout v3), each item whole and centred in its cell
     const fit = await s.evaluate((el) => {
       const items = Array.from(el.querySelectorAll(".pstrip__i"));
       const clipped = items.filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.dataset.k);
-      const last = el.querySelector(".pstrip__go").getBoundingClientRect().left;
-      const end = Math.max(...items.map((i) => i.getBoundingClientRect().right));
-      return { clipped, spare: last - end };
+      const widths = items.map((i) => i.getBoundingClientRect().width);
+      const off = items.map((i) => {
+        const r = i.getBoundingClientRect();
+        const parts = Array.from(i.children).filter((c) => !c.classList.contains("sr") && c.getBoundingClientRect().width > 0);
+        const left = Math.min(...parts.map((c) => c.getBoundingClientRect().left));
+        const right = Math.max(...parts.map((c) => c.getBoundingClientRect().right));
+        return Math.abs(left - r.left - (r.right - right));
+      });
+      const symbols = items.filter((i) => i.querySelector(".pstrip__sym")?.getBoundingClientRect().width >= 20).length;
+      return { clipped, spread: Math.max(...widths) - Math.min(...widths), off: Math.max(...off), symbols };
     });
     expect(fit.clipped, "items cut off").toEqual([]);
-    expect(fit.spare, "spare room before the arrow").toBeGreaterThanOrEqual(8);
+    expect(fit.spread, "equal cells").toBeLessThanOrEqual(1);
+    expect(fit.off, "content centred in its cell").toBeLessThanOrEqual(6);
+    expect(fit.symbols, "a symbol for each item").toBe(3);
+    // the change arrow: up green, down red, by the answer's change text
+    const apiArrows = await page.evaluate(async (lang) => (await fetch(`/api/markets?lang=${lang}`)).json(), lang);
+    for (const k of ROWS) {
+      const t = apiArrows[k].text;
+      const want = t.up ? "up" : t.down ? "down" : t.flat ? "flat" : null;
+      const arrow = await stripItem(page, k).locator(".pstrip__d").evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { shown: cs.display !== "none", color: cs.backgroundColor, clip: cs.clipPath };
+      });
+      expect(arrow.shown, `${k} arrow`).toBe(want !== null);
+      if (want === "up" || want === "down") {
+        const token = await page.evaluate((v) => {
+          const probe = document.createElement("i");
+          probe.style.setProperty("color", `var(--${v})`);
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        }, want);
+        expect(arrow.color, `${k} ${want} colour`).toBe(token);
+      }
+    }
     expect(b.y + b.height, "inside the first screen").toBeLessThanOrEqual(testInfo.project.use.viewport.height);
     const today = await page.locator(".today-wrap").boundingBox();
     if (testInfo.project.name === "390") {
@@ -154,11 +188,12 @@ test.describe("first screen", () => {
       expect(b.y - (today.y + today.height), "gap under Today").toBeLessThanOrEqual(16);
       expect(b.y).toBeGreaterThan(today.y + today.height - 1);
     } else {
-      // in Today's column, under it; the front door beside both
+      // in Today's column, under it; the apps card beside both
       expect(Math.abs(b.x - today.x), "same column as Today").toBeLessThanOrEqual(1);
       expect(b.y).toBeGreaterThan(today.y + today.height - 1);
       const door = await page.locator(".door").boundingBox();
       expect(door.x).toBeGreaterThan(b.x + b.width);
+      expect(Math.abs(b.width - today.width), "as wide as Today").toBeLessThanOrEqual(1);
     }
     // B8: USD sell, SJC bar, E10 RON 95-V, money format of the answer
     const api = await page.evaluate(async (lang) => (await fetch(`/api/markets?lang=${lang}`)).json(), lang);
@@ -196,7 +231,7 @@ test.describe("states (R1-PLAN § 5)", () => {
         await expect(stripItem(page, k), `strip ${k}`).toHaveAttribute("data-state", c.rows[i]);
       }
       await expect(ddCard(page)).toHaveAttribute("data-state", c.dd);
-      await expect(page.locator(".tile--dd .dd")).toHaveAttribute("data-state", c.dd);
+      await expect(ddZone(page)).toHaveAttribute("data-state", c.dd);
       for (const [i, k] of ROWS.entries()) {
         const r = row(page, k);
         const state = c.rows[i];
@@ -310,6 +345,10 @@ test.describe("live", () => {
     await openCase(page, "fresh", "/", { at: null });
     await page.clock.runFor(3000);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("prices"));
+    // Đu đỉnh starts when its zone is seen (below a phone's first screen)
+    await page.locator(".ddc--zone").scrollIntoViewIfNeeded();
+    await page.clock.runFor(1000);
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
     const real = await page.evaluate(async () => (await fetch("/api/markets?lang=vi")).json());
     const next = structuredClone(real);
     next.usd.text = { ...next.usd.text, sell: "26.320 ₫", strip: "26.320", up: "▲ 60 ₫" };
@@ -325,9 +364,18 @@ test.describe("live", () => {
     await expect(ddCard(page).locator('[data-qd-text="title"]')).toHaveText("Video mới hơn");
     await expect(ddCard(page)).toHaveAttribute("data-age", "h24");
     await expect(ddCard(page).locator(".ddc__video")).toHaveAttribute("href", "https://www.youtube.com/watch?v=qdTestVid02");
+    // the overview's zone follows the same answer
+    await expect(ddZone(page).locator('[data-qd-text="title"]')).toHaveText("Video mới hơn");
+    await expect(ddZone(page).locator(".ddc__video")).toHaveAttribute("href", "https://www.youtube.com/watch?v=qdTestVid02");
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid02");
   });
 });
+
+/** Đu đỉnh starts when its zone comes into view (below a phone's first screen). */
+async function ddReady(page) {
+  await page.locator(".ddc--zone").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+}
 
 test.describe("Đu đỉnh pulse (B7)", () => {
   const pulsing = (page) =>
@@ -337,7 +385,7 @@ test.describe("Đu đỉnh pulse (B7)", () => {
 
   test("plays once per new video id, stored in this browser", async ({ page }) => {
     await openCase(page, "fresh");
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+    await ddReady(page);
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
     expect(await pulsing(page), "pulse on the first sight of the video").toBe(true);
     // a ring animation runs on the dot, and stops: nothing moves at rest
@@ -346,14 +394,14 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     ).toBe(true);
     await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
     await page.reload();
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+    await ddReady(page);
     expect(await pulsing(page), "no pulse for a video already seen").toBe(false);
   });
 
   test("none with effects off; the id is still remembered", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("qdash:effects", "off"));
     await openCase(page, "fresh");
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+    await ddReady(page);
     expect(await pulsing(page)).toBe(false);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
@@ -376,7 +424,7 @@ test.describe("Đu đỉnh pulse (B7)", () => {
   });
 });
 
-test.describe("ticker (B4) and brokers (B6)", () => {
+test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () => {
   test("ticker frame near the viewport only, sandboxed, with its link", async ({ page }) => {
     const outside = await openCase(page, "fresh");
     await settle(page);
@@ -410,10 +458,12 @@ test.describe("ticker (B4) and brokers (B6)", () => {
     expect(boxDiff(await box(embed), ref)).toBe("");
   });
 
-  test("brokers: contract hosts, an embedded logo each, nothing off the origin", async ({ page }) => {
+  test("brokers: contract hosts, an embedded logo and the name each, nothing off the origin", async ({ page }) => {
     const outside = await openCase(page, "fresh");
     await settle(page);
-    const links = page.locator(".brokers a");
+    // the markets page has no brokers card any more (owner 18/12/2026)
+    await expect(page.locator("#markets .brokers, #markets .links")).toHaveCount(0);
+    const links = page.locator("#sc-brokers a");
     expect(await links.count()).toBeGreaterThan(0);
     for (const a of await links.all()) {
       const url = new URL(await a.getAttribute("href"));
@@ -421,10 +471,11 @@ test.describe("ticker (B4) and brokers (B6)", () => {
       const img = a.locator("img");
       await expect(img).toHaveCount(1);
       expect(new URL(await img.getAttribute("src"), page.url()).origin).toBe(new URL(page.url()).origin);
+      await expect(a.locator(".tile__name")).not.toBeEmpty();
       const b = await a.boundingBox();
       expect(Math.min(b.width, b.height), "target size").toBeGreaterThanOrEqual(44);
     }
-    await page.locator(".brokers").scrollIntoViewIfNeeded();
+    await page.locator("#sc-brokers").scrollIntoViewIfNeeded();
     await page.waitForLoadState("networkidle");
     expect(outside).toEqual([]);
   });

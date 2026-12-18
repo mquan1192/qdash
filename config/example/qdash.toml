@@ -21,7 +21,6 @@ health = { interval_s = 60, timeout_ms = 5000, slow_ms = 1000 }   # RQ-08; an ap
 
 [site]
 repo = "https://github.com/mquan1192/qdash"
-maintainer = "mquan1192"
 search = [
     { id = "google", name = "Google", action = "https://www.google.com/search", param = "q" },
 ]
@@ -66,8 +65,9 @@ credit = [
 # ---------------------------------------------------------------------------
 # Apps (contract C1–C9), in launcher order. kind = "own" (built at home) or
 # "selfhost" (installed from another project). `name` is the short tile name;
-# `subtitle` and `about` go to the about button. Without `check` the link
-# itself is checked with the [health] defaults.
+# `subtitle` and `about` go to the about box; `hint` (default: `subtitle`)
+# is the tile's tooltip on hover and on a long press. Without `check` the
+# link itself is checked with the [health] defaults.
 
 [[apps]]
 id = "astrology"
@@ -75,6 +75,7 @@ kind = "own"
 name = { vi = "Tử Vi", en = "Astrology" }
 subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
 about = { vi = "Lá số, chọn ngày, gieo quẻ, phong thủy, văn khấn, từ điển.", en = "Birth charts, choosing days, divination, feng shui, prayers, dictionary." }
+hint = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: birth charts, choosing days" }
 href = "https://qhome.cloud/khk/"
 icon = "qmystic"
 check = { url = "https://qhome.cloud/khk/api/health", expect = [200] }
@@ -84,6 +85,7 @@ id = "law"
 kind = "own"
 name = { vi = "Tra Luật", en = "Law" }
 subtitle = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
+hint = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
 href = "https://qhome.cloud/luat/"
 icon = "qlaw"
 check = { url = "https://qhome.cloud/luat/healthz", expect = [200] }
@@ -93,14 +95,16 @@ id = "plans"
 kind = "own"
 name = { vi = "Kế Hoạch", en = "Plans" }
 subtitle = { vi = "QTask: sự kiện & công việc", en = "QTask: events & tasks" }
+hint = { vi = "QTask: sự kiện & công việc", en = "QTask: events & tasks" }
 href = "https://wd.qhome.cloud/"
-icon = "qtask"
+icon = "qtask-dark"
 
 [[apps]]
 id = "stocks"
 kind = "own"
 name = { vi = "Chứng Khoán", en = "Stocks" }
 subtitle = { vi = "Báo cáo hằng ngày", en = "Daily report" }
+hint = { vi = "Báo cáo hằng ngày", en = "Daily market report" }
 href = "https://qhome.cloud/chung-khoan/"
 icon = "chung-khoan"
 
@@ -109,6 +113,7 @@ id = "passwords"
 kind = "selfhost"
 name = { vi = "Mật Khẩu", en = "Passwords" }
 subtitle = { vi = "Vaultwarden: két mật khẩu", en = "Vaultwarden: password vault" }
+hint = { vi = "Vaultwarden: két mật khẩu", en = "Vaultwarden: password vault" }
 href = "https://luupass.qhome.cloud"
 icon = "vaultwarden"
 
@@ -117,6 +122,7 @@ id = "files"
 kind = "selfhost"
 name = { vi = "Lưu Trữ", en = "Files" }
 subtitle = { vi = "SFTPGo: tệp & chia sẻ", en = "SFTPGo: files & sharing" }
+hint = { vi = "SFTPGo: tệp & chia sẻ", en = "SFTPGo: files & sharing" }
 href = "https://luutru.qhome.cloud"
 icon = "sftpgo"
 
@@ -125,6 +131,7 @@ id = "photos"
 kind = "selfhost"
 name = { vi = "Ảnh", en = "Photos" }
 subtitle = { vi = "Immich: album gia đình", en = "Immich: family albums" }
+hint = { vi = "Immich: album gia đình", en = "Immich: family albums" }
 href = "https://photo.qhome.cloud"
 icon = "immich"
 
@@ -133,6 +140,7 @@ id = "music"
 kind = "selfhost"
 name = { vi = "Nhạc", en = "Music" }
 subtitle = { vi = "Navidrome: thư viện nhạc", en = "Navidrome: music library" }
+hint = { vi = "Navidrome: thư viện nhạc", en = "Navidrome: music library" }
 href = "https://nhac.qhome.cloud/"
 icon = "navidrome"
 
@@ -141,13 +149,16 @@ id = "films"
 kind = "selfhost"
 name = { vi = "Phim", en = "Films" }
 subtitle = { vi = "Jellyfin: phim tại nhà", en = "Jellyfin: home cinema" }
+hint = { vi = "Jellyfin: phim tại nhà", en = "Jellyfin: home cinema" }
 href = "https://media.qhome.cloud/"
 icon = "jellyfin"
 
 # ---------------------------------------------------------------------------
-# Link categories, in page order. section = "door" (front-door launcher),
-# "markets" (markets group) or "bookmarks" (compact bookmark area, the default).
-# Each category's links follow its [[bookmarks]] header directly.
+# Link categories of the overview's Shortcut zone, in page order (layout v3,
+# owner 18/12/2026). section = "door" or "markets": logo tiles with the name
+# under the logo (AI, brokers); "bookmarks" (the default): small logo-only
+# links, the name in the tooltip and the accessible name (tools). `about` is
+# a link's tooltip. Each category's links follow its [[bookmarks]] header.
 
 [[bookmarks]]
 id = "ai"
@@ -159,34 +170,39 @@ id = "chatgpt"
 name = "ChatGPT"
 href = "https://chatgpt.com/"
 icon = "openai"
+about = { vi = "Trợ lý AI từ OpenAI", en = "AI assistant from OpenAI" }
 
 [[bookmarks.links]]
 id = "gemini"
 name = "Gemini"
 href = "https://gemini.google.com/"
 icon = "google-gemini"
+about = { vi = "Trợ lý AI từ Google", en = "AI assistant from Google" }
 
 [[bookmarks.links]]
 id = "copilot"
 name = "Copilot"
 href = "https://copilot.microsoft.com/"
 icon = "microsoft-copilot"
+about = { vi = "Trợ lý AI từ Microsoft", en = "AI assistant from Microsoft" }
 
 [[bookmarks.links]]
 id = "claude"
 name = "Claude"
 href = "https://claude.ai/"
 icon = "claude-ai"
+about = { vi = "Trợ lý AI từ Anthropic", en = "AI assistant from Anthropic" }
 
 [[bookmarks.links]]
 id = "grok"
 name = "Grok"
 href = "https://grok.com/"
 icon = "grok"
+about = { vi = "Trợ lý AI từ xAI", en = "AI assistant from xAI" }
 
 [[bookmarks]]
 id = "brokers"
-title = { vi = "Công ty chứng khoán", en = "Brokers" }
+title = { vi = "Chứng khoán", en = "Stocks" }
 section = "markets"
 
 [[bookmarks.links]]
@@ -194,132 +210,73 @@ id = "vpbs"
 name = "VPBS"
 href = "https://neoinvest.vpbanks.com.vn/"
 icon = "vpbs"
+about = { vi = "Bảng giá VPBS trực tuyến", en = "VPBS online price board" }
 
 [[bookmarks.links]]
 id = "vcbs"
 name = "VCBS"
 href = "https://invest.vcbs.com.vn/"
 icon = "vcbs"
+about = { vi = "Bảng giá VCBS trực tuyến", en = "VCBS online price board" }
 
 [[bookmarks.links]]
 id = "vps"
 name = "VPS"
 href = "https://smartone.vps.com.vn/"
 icon = "vps"
-
-# Bookmark area: every link as a logo (owner, 18/12/2026), by category.
-
-[[bookmarks]]
-id = "bm-ai"
-title = "AI"
-
-[[bookmarks.links]]
-id = "bm-chatgpt"
-name = "ChatGPT"
-href = "https://chatgpt.com/"
-icon = "openai"
-
-[[bookmarks.links]]
-id = "bm-gemini"
-name = "Gemini"
-href = "https://gemini.google.com/"
-icon = "google-gemini"
-
-[[bookmarks.links]]
-id = "bm-copilot"
-name = "Copilot"
-href = "https://copilot.microsoft.com/"
-icon = "microsoft-copilot"
-
-[[bookmarks.links]]
-id = "bm-claude"
-name = "Claude"
-href = "https://claude.ai/"
-icon = "claude-ai"
-
-[[bookmarks.links]]
-id = "bm-grok"
-name = "Grok"
-href = "https://grok.com/"
-icon = "grok"
-
-[[bookmarks.links]]
-id = "bm-perplexity"
-name = "Perplexity"
-href = "https://www.perplexity.ai/"
-icon = "perplexity"
+about = { vi = "Nền tảng VPS SmartOne trực tuyến", en = "VPS SmartOne online platform" }
 
 [[bookmarks]]
-id = "bm-stocks"
-title = { vi = "Chứng khoán", en = "Stocks" }
-
-[[bookmarks.links]]
-id = "bm-vpbs"
-name = "VPBS"
-href = "https://neoinvest.vpbanks.com.vn/"
-icon = "vpbs"
-
-[[bookmarks.links]]
-id = "bm-vcbs"
-name = "VCBS"
-href = "https://invest.vcbs.com.vn/"
-icon = "vcbs"
-
-[[bookmarks.links]]
-id = "bm-vps"
-name = "VPS"
-href = "https://smartone.vps.com.vn/"
-icon = "vps"
-
-[[bookmarks]]
-id = "bm-tools"
+id = "tools"
 title = { vi = "Công cụ", en = "Tools" }
 
 [[bookmarks.links]]
-id = "bm-gmail"
+id = "gmail"
 name = "Gmail"
 href = "https://mail.google.com/"
 icon = "gmail"
 
 [[bookmarks.links]]
-id = "bm-drive"
+id = "drive"
 name = "Google Drive"
 href = "https://drive.google.com/"
 icon = "google-drive"
 
 [[bookmarks.links]]
-id = "bm-maps"
+id = "maps"
 name = { vi = "Bản đồ Google", en = "Google Maps" }
 href = "https://maps.google.com/"
 icon = "google-maps"
 
 [[bookmarks.links]]
-id = "bm-translate"
+id = "translate"
 name = { vi = "Google Dịch", en = "Google Translate" }
 href = "https://translate.google.com/"
 icon = "google-translate"
 
 [[bookmarks.links]]
-id = "bm-github"
-name = "GitHub"
-href = "https://github.com/"
-icon = "github"
+id = "gnews"
+name = "Google News"
+href = "https://news.google.com/"
+icon = "google-news"
 
 [[bookmarks.links]]
-id = "bm-youtube"
+id = "perplexity"
+name = "Perplexity"
+href = "https://www.perplexity.ai/"
+icon = "perplexity"
+
+[[bookmarks.links]]
+id = "youtube"
 name = "YouTube"
 href = "https://www.youtube.com/"
 icon = "youtube"
 
-[[bookmarks]]
-id = "bm-news"
-title = { vi = "Tin tức", en = "News" }
-
 [[bookmarks.links]]
-id = "bm-gnews"
-name = "Google News"
-href = "https://news.google.com/"
-icon = "google-news"
+id = "github"
+name = "GitHub"
+href = "https://github.com/mquan1192"
+icon = "github"
 
 # More categories go here, for example:
 #

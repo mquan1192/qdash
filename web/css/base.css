@@ -7,7 +7,7 @@
 /* every fixed or sticky bar reserves its height, so focus never lands under it */
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--hdr-h) + 16px);
+  scroll-padding-top: var(--hdr-h);
   scroll-padding-bottom: calc(var(--bar-h) + var(--safe-b) + 16px);
 }
 body {
@@ -71,9 +71,15 @@ svg {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* the page width (layout v3): up to 1600 px */
 .wrap {
-  width: min(1200px, 100% - 48px);
+  width: min(1600px, 100% - 24px);
   margin-inline: auto;
+}
+@media (min-width: 760px) {
+  .wrap {
+    width: min(1600px, 100% - 64px);
+  }
 }
 :focus-visible {
   outline: 2px solid var(--focus-halo);

@@ -2,19 +2,8 @@
    each solar day, navigation, the selected day's line, the legend and
    today's details (a live part on the almanac source, cards.css) with its
    panel. The grid is a fixed 6 × 7 table: months and states never move the
-   card. Nothing animates. From 1000 px the calendar shares its group with
-   the next card (the rain card, R1-11): 7 : 5 columns. */
-@media (min-width: 1000px) {
-  .group:has(> .cal + :not(.cal)) {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    column-gap: 16px;
-    align-items: start;
-  }
-  .group:has(> .cal + :not(.cal)) > .group__fold {
-    grid-column: 1 / -1;
-  }
-}
+   card. Nothing animates. From 1000 px the calendar shares its page with
+   the next card (the rain card, R1-11): 7 : 5 columns (pages.css). */
 .cal {
   display: grid;
   gap: 10px;
@@ -381,3 +370,32 @@
     --live-h: 122px;
   }
 }
+
+/* a wide page (layout v3): the month on the left, the selected day's line,
+   the legend and today's details on the right, so the page fits one
+   screen */
+@media (min-width: 1100px) {
+  .cal {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    column-gap: 28px;
+    align-content: start;
+  }
+  .cal > .cal__head {
+    grid-column: 1 / -1;
+  }
+  .cal > :not(.cal__head) {
+    grid-column: 2;
+  }
+  .cal > .cal__grid {
+    grid-column: 1;
+    grid-row: 2 / span 5;
+    align-self: start;
+  }
+  .cal > .cal__day {
+    padding-top: 14px;
+  }
+  .cal__grid td {
+    height: 60px;
+  }
+}
+

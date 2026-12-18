@@ -1,19 +1,23 @@
-{#- The one-line price strip of the first screen (B8; owner task R1-12):
-    USD sell, SJC bar, E10 RON 95-V under the Today card, one link to the
-    prices card. Each item is its own live node (data-qd-src="markets.<row>")
-    with its own state: a value, "—" when expired or empty, a still bar while
-    loading, a diamond and the "cũ" words (screen readers) while stale.
-    Solid surface, not glass. View: views/markets.rs (Strip). -#}
+{#- The one-line price strip of the overview (B8; owner task R1-12, layout
+    v3): USD sell, SJC bar, E10 RON 95-V under the Today card, one link to
+    the prices card. Three equal centred cells, each with its symbol, its
+    short name, the value and an arrow for the change (green up, red down,
+    a grey bar when unchanged, none without a change value; drawn by
+    css/markets.css from which change text is present). Each item is its own
+    live node (data-qd-src="markets.<row>") with its own state: a value,
+    "—" when expired or empty, a still bar while loading, a diamond and the
+    "cũ" words (screen readers) while stale. Solid surface, not glass.
+    View: views/markets.rs (Strip). -#}
 {%- if strip.shown %}
 <a class="pstrip press" href="#markets" data-qd="prices" data-qd-part="strip" title="{{ strip.title }}">
 <span class="sr">{{ strip.label }}:</span>
 {%- for row in strip.items %}
 <span class="pstrip__i" data-qd-src="{{ row.src }}" data-state="{{ row.live.state }}" data-k="{{ row.key }}"{% if row.live.busy %} aria-busy="true"{% endif %}>
-<span class="pstrip__k" aria-hidden="true">{{ row.short }}</span>
+<svg class="pstrip__sym" aria-hidden="true"><use href="#p-{{ row.key }}"/></svg><span class="pstrip__k" aria-hidden="true">{{ row.short }}</span>
 <span class="pstrip__cell"><span class="pstrip__v"><span class="tnum" aria-hidden="true" data-qd-text="strip">{{ row.val("strip") }}</span><span class="sr" data-qd-text="sr">{{ row.val("sr") }}</span></span><span class="pstrip__none"><span aria-hidden="true">—</span><span class="sr">{{ row.none }}</span></span><span class="pstrip__skel" aria-hidden="true"></span></span>
+<span class="pstrip__d" aria-hidden="true"></span><span class="sr pstrip__chg"><span data-qd-text="up">{{ row.val("up") }}</span><span data-qd-text="down">{{ row.val("down") }}</span><span data-qd-text="flat">{{ row.val("flat") }}</span></span>
 <span class="pstrip__age" data-qd-age data-age-s="{{ row.live.age_s }}" data-stale-s="{{ row.live.stale_s }}" data-expire-s="{{ row.live.expire_s }}"><span class="live__badge">{{ row.live.badge }}</span></span>
 </span>
 {%- endfor %}
-<svg class="ico pstrip__go" aria-hidden="true"><use href="#g-arrow"/></svg>
 </a>
 {%- endif %}

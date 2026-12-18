@@ -1,16 +1,17 @@
-// The front door v2 (R1-14; contract C1–C9, B5, A10, A16; owner decisions
-// of 18/12/2026): every app, AI link and the Đu đỉnh tile on the first
-// screen at 390 × 844 and 1440 × 900 with the Today card and the price strip
-// above; short names only, the subtitle in the about popover and the
-// tooltip; real logos from /assets/; the status mark in the tile's top-left
-// corner and the about button (≥ 24 px) in the top-right one, neither over
-// the icon or the name; the whole tile is the link; the incident line names
-// every app that is not up and is never cut; group names from door.ftl; the
-// legend is one line and its full form opens on hover, keyboard focus and
-// tap; the apps' state cells of R1-PLAN § 5 (fresh, loading, stale) with
-// the same box. A private server runs the example config (nine apps, five
-// AI links, Đu đỉnh) against the mock upstream. Words come from the island,
-// the page or the Fluent files, never from this file.
+// The apps card and the Shortcut zone (R1-14; layout v3, owner 18/12/2026;
+// contract C1–C9, B5, B6, A10, A16): every app on the first screen at
+// 390 × 844, and with Shortcut and Đu đỉnh at 1440 × 900, the Today card
+// and the price strip above or beside; short names only, the old site's
+// hint as the tooltip (hover, keyboard focus, long press) and the link's
+// description, the subtitle in the about box; real logos from /assets/;
+// no dot and no "i" on a tile: a badge on the icon only for slow (diamond)
+// and down (dot with a cross); the whole tile is the link; group names
+// from door.ftl; no summary line in the card (the header chip has it) and
+// the legend in the card's about box; the apps' state cells of R1-PLAN § 5
+// (fresh, loading, stale) with the same box. A private server runs the
+// example config (nine apps, five AI links, three brokers, eight tools,
+// Đu đỉnh) against the mock upstream. Words come from the island, the
+// page, the example config or the Fluent files, never from this file.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -44,6 +45,10 @@ const STATES = {
 const APPS = Object.keys(STATES);
 /** Contract B5: the five AI hosts. */
 const AI_HOSTS = ["chatgpt.com", "gemini.google.com", "copilot.microsoft.com", "claude.ai", "grok.com"];
+/** Contract B6 (in Shortcut since layout v3): the three brokers. */
+const BROKERS = ["VPBS", "VCBS", "VPS"];
+/** The old "Lối tắt" tools, logo-only in Shortcut (owner 18/12/2026). */
+const TOOLS = 8;
 const phone = (testInfo) => testInfo.project.name === "390";
 
 /** `key = value` lines of locales/<lang>/door.ftl. */
@@ -57,6 +62,22 @@ function words(lang) {
       .map((m) => [m[1], m[2].trim()]),
   );
 }
+
+/** Each app of config/example/qdash.toml: name, subtitle and hint in both languages. */
+function exampleApps() {
+  const text = fs.readFileSync(path.join(ROOT, "config/example/qdash.toml"), "utf8");
+  const field = (block, key) => {
+    const m = block.match(new RegExp(`^${key} = \\{ vi = "([^"]*)", en = "([^"]*)" \\}`, "m"));
+    return m ? { vi: m[1], en: m[2] } : null;
+  };
+  const out = {};
+  for (const block of text.split("[[apps]]").slice(1)) {
+    const id = block.match(/^id = "([^"]+)"/m)[1];
+    out[id] = { name: field(block, "name"), subtitle: field(block, "subtitle"), hint: field(block, "hint") };
+  }
+  return out;
+}
+const EXAMPLE = exampleApps();
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -170,30 +191,45 @@ async function axe(page, scopes) {
   }, scopes);
 }
 
-/** Runs in the page: the boxes of every front-door tile and their parts. */
+/** Runs in the page: the boxes of every apps-card tile and their parts. */
 function tileBoxes() {
   const r = (el) => {
     if (!el) return null;
     const b = el.getBoundingClientRect();
+    if (!b.width || getComputedStyle(el).visibility === "hidden") return null;
     return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom };
   };
-  return Array.from(document.querySelectorAll("#apps .tile"), (t) => ({
-    id: t.querySelector(".tile__about")?.getAttribute("popovertarget")?.replace(/^about-/, ""),
+  return Array.from(document.querySelectorAll("#apps .tile, #shortcuts .tile"), (t) => ({
+    id: t.dataset.svc || t.querySelector("a").getAttribute("href"),
+    state: t.dataset.state || null,
     kind: [...t.classList].find((c) => c.startsWith("tile--")),
     tile: r(t),
     link: r(t.querySelector(".tile__link")),
     icon: r(t.querySelector(".tile__icon")),
     name: r(t.querySelector(".tile__name")),
-    mark: r(t.querySelector(".tile__link > .mark")),
-    about: r(t.querySelector(".tile__about")),
+    badge: r(t.querySelector(".tile__badge")),
+    dot: Boolean(t.querySelector(".tile__link > .mark, .tile__about, .about")),
   }));
 }
 
 const meets = (a, b) => a && b && a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5;
 
+/** Shows a tile's tooltip: hover with a mouse, a long press on touch. */
+async function showTip(page, item, touch) {
+  if (!touch) {
+    await item.hover();
+    return;
+  }
+  const at = await item.locator("a").first().boundingBox();
+  const init = { pointerType: "touch", isPrimary: true, bubbles: true, clientX: at.x + at.width / 2, clientY: at.y + at.height / 2 };
+  await item.locator("a").first().dispatchEvent("pointerdown", init);
+  await page.waitForTimeout(650);
+  await item.locator("a").first().dispatchEvent("pointerup", init);
+}
+
 test.describe("first screen", () => {
   for (const p of PAGES) {
-    test(`every app, AI link and Đu đỉnh without scrolling ${p.lang}`, async ({ page }, testInfo) => {
+    test(`every app without scrolling, Shortcut and Đu đỉnh too from 1440 px ${p.lang}`, async ({ page }, testInfo) => {
       await openDoor(page, "fresh", p);
       await settle(page);
       const fit = await page.evaluate(() => {
@@ -201,40 +237,50 @@ test.describe("first screen", () => {
         const br = bar?.getBoundingClientRect();
         const fixed = bar && getComputedStyle(bar).position === "fixed" && br.top > innerHeight / 2;
         const limit = fixed ? br.top : innerHeight;
-        const tiles = [...document.querySelectorAll("#apps .lz__grid > li")];
-        const rects = tiles.map((t) => t.getBoundingClientRect());
+        const low = (sel) => Math.max(...[...document.querySelectorAll(sel)].map((t) => t.getBoundingClientRect().bottom));
         const rect = (s) => document.querySelector(s)?.getBoundingClientRect();
         return {
           scrollY,
-          tiles: tiles.length,
           apps: document.querySelectorAll("#apps .tile--app").length,
-          ai: document.querySelectorAll("#apps .tile--ai").length,
-          dd: document.querySelectorAll('#apps .tile--dd [data-qd="dudinh"]').length,
-          top: Math.min(...rects.map((b) => b.top)),
-          low: Math.max(...rects.map((b) => b.bottom)),
-          legend: rect(".svc-legend").bottom,
+          ai: document.querySelectorAll("#sc-ai .tile").length,
+          brokers: [...document.querySelectorAll("#sc-brokers .tile__name")].map((n) => n.textContent.trim()),
+          tools: document.querySelectorAll("#shortcuts .sc__a").length,
+          top: Math.min(...[...document.querySelectorAll("#apps .tile")].map((t) => t.getBoundingClientRect().top)),
+          appsLow: low("#apps .tile"),
+          scLow: low("#shortcuts .tile, #shortcuts .sc__a"),
+          dd: rect(".ddc--zone"),
           limit,
           today: rect(".today-wrap"),
           strip: rect(".pstrip"),
           door: rect("#apps"),
+          sc: rect("#shortcuts"),
+          // no summary line and no legend line in the card (owner 18/12/2026)
+          summary: document.querySelectorAll("#apps .svc-sum, #apps .svc-legend").length,
+          subtitle: document.querySelectorAll("#apps .lz__note").length,
         };
       });
-      testInfo.annotations.push({ type: "first screen", description: JSON.stringify({ low: Math.round(fit.low), legend: Math.round(fit.legend), limit: Math.round(fit.limit) }) });
+      testInfo.annotations.push({ type: "first screen", description: JSON.stringify({ apps: Math.round(fit.appsLow), sc: Math.round(fit.scLow), limit: Math.round(fit.limit) }) });
       expect(fit.scrollY).toBe(0);
       expect(fit.apps, "nine apps").toBe(APPS.length);
       expect(fit.ai, "five AI links").toBe(AI_HOSTS.length);
-      expect(fit.dd, "the Đu đỉnh tile").toBe(1);
+      expect(fit.brokers, "three brokers, named").toEqual(BROKERS);
+      expect(fit.tools, "the tools, logo-only").toBe(TOOLS);
+      expect(fit.summary + fit.subtitle, "no status line, legend line or group subtitle").toBe(0);
       expect(fit.top).toBeGreaterThan(0);
-      expect(fit.low, `last tile bottom ${fit.low} within ${fit.limit}`).toBeLessThanOrEqual(fit.limit);
-      expect(fit.legend, `legend bottom ${fit.legend} within ${fit.limit}`).toBeLessThanOrEqual(fit.limit);
+      expect(fit.appsLow, `last app bottom ${fit.appsLow} within ${fit.limit}`).toBeLessThanOrEqual(fit.limit);
       // the Today card and the price strip stay above (390) or beside (1440)
       expect(fit.today && fit.strip, "Today and the strip").toBeTruthy();
       if (phone(testInfo)) {
         expect(fit.door.top).toBeGreaterThanOrEqual(fit.strip.bottom);
         expect(fit.strip.top).toBeGreaterThanOrEqual(fit.today.bottom);
+        expect(fit.sc.top).toBeGreaterThanOrEqual(fit.door.bottom);
       } else {
         expect(fit.door.left).toBeGreaterThan(fit.today.right);
         expect(fit.door.left).toBeGreaterThan(fit.strip.right);
+        // the whole overview on one screen
+        expect(fit.scLow, "Shortcut on the first screen").toBeLessThanOrEqual(fit.limit);
+        expect(fit.dd.bottom, "Đu đỉnh on the first screen").toBeLessThanOrEqual(fit.limit);
+        expect(fit.strip.bottom, "the strip on the first screen").toBeLessThanOrEqual(fit.limit);
       }
       await shot(page, `card-door-first-${testInfo.project.name}-${p.lang}`);
     });
@@ -242,35 +288,69 @@ test.describe("first screen", () => {
 });
 
 test.describe("tiles", () => {
-  test("C1–C9: short name, link, logo, live status, tooltip, about with subtitle", async ({ page }, testInfo) => {
+  test("C1–C9: short name, link, logo, live status, hint tooltip, about with subtitle", async ({ page }, testInfo) => {
     await openDoor(page, "fresh");
     await settle(page);
     const strings = (await island(page)).status;
+    const touch = phone(testInfo);
     for (const id of APPS) {
+      const app = EXAMPLE[id];
       const tile = page.locator(`#apps .tile[data-svc="${id}"]`);
       const link = tile.locator(".tile__link");
       await expect(tile).toHaveAttribute("data-state", STATES[id]);
-      // short name only: the subtitle is not in the tile's visible text
-      await expect(tile.locator(".tile__name")).toHaveText(strings.names[id]);
-      expect(await tile.locator(".tile__txt").evaluate((e) => e.innerText.trim())).toBe(strings.names[id]);
-      expect(await link.evaluate((a) => a.textContent)).not.toContain(strings.subs[id]);
+      // short name only: the subtitle and the hint are not in the tile's visible text
+      await expect(tile.locator(".tile__name")).toHaveText(app.name.vi);
+      // the visible text of the link, without the status word kept for screen readers
+      expect(
+        await link.evaluate((a) => {
+          const c = a.cloneNode(true);
+          c.querySelectorAll(".sr, .tip").forEach((n) => n.remove());
+          return c.textContent.replace(/\s+/g, " ").trim();
+        }),
+      ).toBe(app.name.vi);
       expect(await link.getAttribute("href")).toMatch(/^https:\/\/([a-z0-9-]+\.)?qhome\.cloud(\/|$)/);
       // a real logo from the page's own origin, never a letter badge
       await expect(tile.locator(".tile__initial")).toHaveCount(0);
       expect(await tile.locator(".tile__icon img").getAttribute("src")).toMatch(/^\/assets\/icons\//);
-      // the accessible name carries the status word; the tooltip the subtitle and the status
-      await expect(link).toHaveAccessibleName(new RegExp(`${strings.names[id]}.*${strings.state[STATES[id]]}`));
-      const title = await link.getAttribute("title");
-      expect(title).toContain(strings.subs[id]);
-      expect(title).toContain(strings.state[STATES[id]]);
-      // the about popover: by tap on a phone, by click on a desktop
-      const about = tile.locator(".tile__about");
-      if (phone(testInfo)) await about.tap();
-      else await about.click();
+      // the accessible name carries the status word, the description the hint
+      await expect(link).toHaveAccessibleName(new RegExp(`${app.name.vi}.*${strings.state[STATES[id]]}`));
+      await expect(link).toHaveAccessibleDescription(new RegExp(app.hint.vi.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      expect(await link.getAttribute("title"), "no native title").toBeNull();
+      // the tooltip: hidden at rest, the hint on hover or long press
+      const tip = tile.locator(".tip");
+      await expect(tip).toBeHidden();
+      if (id === "law" || id === "photos") {
+        await showTip(page, tile, touch);
+        await expect(tip).toBeVisible();
+        await expect(tip.locator(".tip__t")).toHaveText(app.hint.vi);
+        // the status line only when the app is slow or down
+        if (STATES[id] === "slow") await expect(tip.locator(".tip__st")).toContainText(strings.state.slow);
+        else await expect(tip.locator(".tip__st")).toBeHidden();
+        // inside the window
+        const tb = await tip.boundingBox();
+        expect(tb.x).toBeGreaterThanOrEqual(0);
+        expect(tb.x + tb.width).toBeLessThanOrEqual(testInfo.project.use.viewport.width);
+        // Escape hides it (WCAG 1.4.13)
+        await page.keyboard.press("Escape");
+        await expect(tip).toBeHidden();
+        if (!touch) await page.mouse.move(2, 2);
+        if (id === "law") await shot(page, `card-door-tip-${testInfo.project.name}-vi`);
+      }
+    }
+    // the about boxes (A16): from the card's about box, every app's own box
+    const corner = page.locator("#apps .about--corner");
+    if (touch) await corner.tap();
+    else await corner.click();
+    const box = page.locator("#about-door");
+    await expect(box).toBeVisible();
+    for (const id of ["astrology", "plans"]) {
+      const row = box.locator(`[popovertarget="about-${id}"]`);
+      if (touch) await row.tap();
+      else await row.click();
       const pop = page.locator(`#about-${id}`);
       await expect(pop).toBeVisible();
-      await expect(pop.locator("h3")).toHaveText(strings.names[id]);
-      await expect(pop.locator(".pop__sub")).toHaveText(strings.subs[id]);
+      await expect(pop.locator("h3")).toHaveText(EXAMPLE[id].name.vi);
+      await expect(pop.locator(".pop__sub")).toHaveText(EXAMPLE[id].subtitle.vi);
       await expect(pop.locator(".pop__st")).toHaveAttribute("data-state", STATES[id]);
       await expect(pop.locator('[data-qd-text="detail"]')).toContainText(strings.state[STATES[id]]);
       if (id === "astrology") {
@@ -280,148 +360,150 @@ test.describe("tiles", () => {
       await page.keyboard.press("Escape");
       await expect(pop).toBeHidden();
     }
-    // the keyboard: Enter on the about button opens, Escape closes and returns focus
-    const about = page.locator('#apps .tile[data-svc="law"] .tile__about');
-    await about.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator("#about-law")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator("#about-law")).toBeHidden();
-    expect(await about.evaluate((el) => el === document.activeElement)).toBe(true);
+    await expect(box).toBeHidden();
+    // the keyboard: Enter on the about button opens, Escape closes and returns focus
+    await corner.focus();
+    await page.keyboard.press("Enter");
+    await expect(box).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(box).toBeHidden();
+    expect(await corner.evaluate((el) => el === document.activeElement)).toBe(true);
+    // keyboard focus on a tile shows its tooltip
+    await page.locator('#apps .tile[data-svc="astrology"] .tile__link').focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator('#apps .tile[data-svc="law"] .tip')).toBeVisible();
   });
 
-  test("B5: five AI links with the contract hosts and real logos; Đu đỉnh beside them", async ({ page }) => {
+  test("B5, B6: Shortcut has the five AI links and the brokers named, the tools logo-only", async ({ page }, testInfo) => {
     await openDoor(page, "fresh");
     await settle(page);
-    const ai = page.locator("#apps .tile--ai .tile__link");
+    const ai = page.locator("#sc-ai .tile__link");
     await expect(ai).toHaveCount(AI_HOSTS.length);
     const hosts = await ai.evaluateAll((as) => as.map((a) => new URL(a.href).host));
     expect(hosts).toEqual(AI_HOSTS);
-    await expect(page.locator("#apps .tile--ai .tile__initial")).toHaveCount(0);
-    for (const src of await page.locator("#apps .tile--ai .tile__icon img").evaluateAll((i) => i.map((e) => e.getAttribute("src")))) {
+    await expect(page.locator("#sc-ai .tile__initial")).toHaveCount(0);
+    for (const src of await page.locator("#shortcuts img").evaluateAll((i) => i.map((e) => e.getAttribute("src")))) {
       expect(src).toMatch(/^\/assets\/icons\//);
     }
-    const dd = page.locator("#apps .tile--dd");
-    await expect(dd).toHaveCount(1);
-    await expect(dd.locator("img")).toHaveAttribute("src", /^\/assets\/icons\//);
-    // the AI group's anchor for the jump bar (R1-15)
-    await expect(page.locator("#apps .lz--links").first()).toHaveAttribute("id", /^door-/);
+    // names under the logos
+    for (const n of await page.locator("#sc-ai .tile__name, #sc-brokers .tile__name").all()) await expect(n).toBeVisible();
+    await expect(page.locator("#sc-brokers .tile__name")).toHaveText(BROKERS);
+    // tools: logo-only, the name as the accessible name and the tooltip
+    const tools = page.locator("#shortcuts .sc__a");
+    await expect(tools).toHaveCount(TOOLS);
+    for (const a of await tools.all()) {
+      const name = await a.getAttribute("aria-label");
+      expect(name, "a name").toBeTruthy();
+      expect((await a.innerText()).trim(), "no visible name").toBe("");
+      await expect(a.locator("xpath=following-sibling::span[contains(@class,'tip')]")).toHaveText(name);
+      const b = await a.boundingBox();
+      expect(Math.min(b.width, b.height), "target size").toBeGreaterThanOrEqual(phone(testInfo) ? 44 : 40);
+    }
+    await expect(page.locator('#shortcuts .sc__a[href="https://github.com/mquan1192"]')).toHaveCount(1);
+    if (!phone(testInfo)) {
+      const gmail = page.locator("#shortcuts .sc__i").first();
+      await gmail.hover();
+      await expect(gmail.locator(".tip")).toBeVisible();
+    }
+    // no status and no "i" in Shortcut; no AI group in the apps card
+    await expect(page.locator("#shortcuts [data-state], #shortcuts .about, #shortcuts .mark")).toHaveCount(0);
+    await expect(page.locator("#apps .lz--links, #apps .tile--link")).toHaveCount(0);
   });
 
-  test("geometry: whole tile is the link; about ≥ 24 px, mark and about never over the icon or the name", async ({ page }, testInfo) => {
+  test("geometry: whole tile is the link; no dot or \"i\"; a badge on the icon only when slow or down", async ({ page }, testInfo) => {
     await openDoor(page, "fresh");
     await settle(page);
     const tiles = await page.evaluate(tileBoxes);
-    expect(tiles.length).toBe(APPS.length + AI_HOSTS.length + 1);
+    expect(tiles.length).toBe(APPS.length + AI_HOSTS.length + BROKERS.length);
     const bad = [];
     for (const t of tiles) {
-      if (!t.about) {
-        bad.push(`${t.id}: no about button`);
-        continue;
+      if (t.dot) bad.push(`${t.id}: a dot or an about button on the tile`);
+      const shows = t.state === "slow" || t.state === "down";
+      if (shows && !t.badge) bad.push(`${t.id}: no badge while ${t.state}`);
+      if (!shows && t.badge) bad.push(`${t.id}: a badge while ${t.state}`);
+      if (t.badge) {
+        // on the icon's top-right corner, clear of the name
+        if (!meets(t.badge, t.icon)) bad.push(`${t.id}: badge off the icon`);
+        if (meets(t.badge, t.name)) bad.push(`${t.id}: badge over the name`);
+        if (t.badge.x + t.badge.w / 2 < t.icon.x + t.icon.w / 2 || t.badge.y + t.badge.h / 2 > t.icon.y + t.icon.h / 2) bad.push(`${t.id}: badge not at the top-right corner`);
       }
-      if (Math.min(t.about.w, t.about.h) < 24) bad.push(`${t.id}: about ${t.about.w}×${t.about.h}`);
-      if (meets(t.about, t.icon)) bad.push(`${t.id}: about over the icon`);
-      if (meets(t.about, t.name)) bad.push(`${t.id}: about over the name`);
-      if (t.mark && meets(t.mark, t.name)) bad.push(`${t.id}: status mark over the name`);
-      if (t.mark && meets(t.mark, t.icon)) bad.push(`${t.id}: status mark over the icon`);
-      if (t.mark && meets(t.mark, t.about)) bad.push(`${t.id}: status mark meets the about button`);
-      if (t.kind === "tile--app" && !t.mark) bad.push(`${t.id}: no status mark`);
       // the link covers the tile
       if (Math.abs(t.link.w - t.tile.w) > 1 || Math.abs(t.link.h - t.tile.h) > 1) bad.push(`${t.id}: link ${t.link.w}×${t.link.h} in tile ${t.tile.w}×${t.tile.h}`);
     }
     expect(bad, `at ${testInfo.project.name} px`).toEqual([]);
-    // hit tests: every point of the tile opens the link, except the about corner
+    // the badge's shape by state: a diamond (slow), a dot with a cross (down)
+    const shapes = await page.evaluate(() =>
+      Object.fromEntries(
+        ["law", "plans"].map((id) => {
+          const cs = getComputedStyle(document.querySelector(`#apps .tile[data-svc="${id}"] .tile__badge`));
+          return [id, { radius: cs.borderTopLeftRadius, transform: cs.transform, image: cs.backgroundImage }];
+        }),
+      ),
+    );
+    expect(shapes.law.transform, "slow: a diamond").not.toBe("none");
+    expect(shapes.plans.image, "down: a cross").toContain("gradient");
+    // hit tests: every point of the tile opens the link (each tile in the
+    // middle of the window, clear of the sticky header and the phone bar)
     const hits = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("#apps .tile"), (t) => {
+      Array.from(document.querySelectorAll("#apps .tile, #shortcuts .tile"), (t) => {
+        t.scrollIntoView({ block: "center", behavior: "instant" });
         const b = t.getBoundingClientRect();
-        const a = t.querySelector(".tile__about").getBoundingClientRect();
         const link = t.querySelector(".tile__link");
-        // 6 px in from each rounded corner: inside the tile's radius
         const pts = [
           [b.left + 6, b.top + 6],
           [b.left + b.width / 2, b.top + 3],
           [b.left + b.width / 2, b.top + b.height / 2],
           [b.left + 6, b.bottom - 6],
           [b.right - 6, b.bottom - 6],
-          [b.right - 3, a.bottom + 2],
+          [b.right - 6, b.top + 6],
         ];
         const miss = pts.filter(([x, y]) => !link.contains(document.elementFromPoint(x, y)));
-        const top = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
-        return { id: link.getAttribute("href"), miss: miss.length, about: Boolean(top?.closest(".tile__about")) };
+        return { id: link.getAttribute("href"), miss: miss.length };
       }),
     );
-    expect(hits.filter((h) => h.miss || !h.about)).toEqual([]);
+    expect(hits.filter((h) => h.miss)).toEqual([]);
   });
 });
 
 test.describe("status", () => {
   for (const p of PAGES) {
-    test(`incident line, group names and the one-line legend ${p.lang}`, async ({ page }, testInfo) => {
+    test(`group names, the header chip's summary and the legend in the about box ${p.lang}`, async ({ page }, testInfo) => {
       await openDoor(page, "fresh", p);
       await settle(page);
       const strings = (await island(page)).status;
       const w = words(p.lang);
-      // group names from door.ftl
-      await expect(page.locator("#apps .lz--own .lz__t")).toHaveText(w["group-own"]);
-      await expect(page.locator("#apps .lz--selfhost .lz__t")).toHaveText(w["group-selfhost"]);
-      // the incident line: every app not up, by name; wrapped, never cut
-      const line = page.locator('#apps [data-qd-text="door"]');
-      await expect(line).toContainText(strings.names.plans);
-      await expect(line).toContainText(strings.names.law);
-      await expect(page.locator("#apps .svc-sum")).toHaveAttribute("data-state", "down");
-      expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== "ellipsis")).toBe(true);
-      // the legend: one line, the four status words, the full legend hidden
-      const legend = page.locator("#apps .svc-legend");
-      const items = legend.locator(".svc-legend__i");
-      await expect(items).toHaveCount(4);
-      for (const k of ["up", "slow", "down", "unknown"]) await expect(legend.locator(`[data-state="${k}"]`)).toHaveText(strings.state[k]);
-      const tops = await items.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-      expect(new Set(tops).size, "one line").toBe(1);
-      expect(await legend.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "nothing clipped").toBe(true);
-      // it fits by a margin, not by luck (other fonts render a little wider)
-      const spare = await legend.evaluate((el) => {
-        const box = el.parentElement;
-        const cs = getComputedStyle(box);
-        return box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - el.scrollWidth;
-      });
-      expect(spare, "room to spare beside the legend").toBeGreaterThanOrEqual(12);
-      const lb = await legend.boundingBox();
-      expect(lb.height).toBeGreaterThanOrEqual(24);
-      expect(lb.height).toBeLessThanOrEqual(30);
-      const full = page.locator("#door-legend");
-      await expect(full).toBeHidden();
-      if (phone(testInfo)) {
-        // tap
-        await legend.tap();
-        await expect(full).toBeVisible();
-      } else {
-        // hover shows, leaving hides
-        await legend.hover();
-        await expect(full).toBeVisible();
-        await page.mouse.move(2, 2);
-        await expect(full).toBeHidden();
-        // a click keeps it open after the pointer leaves
-        await legend.click();
-        await page.mouse.move(2, 2);
-        await expect(full).toBeVisible();
-      }
+      // group names from door.ftl; QHome first
+      await expect(page.locator("#apps .lz__t")).toHaveText([w["group-own"], w["group-selfhost"]]);
+      // the summary is the header chip's (A10): the worst state, the count
+      const chip = page.locator(".chip--svc");
+      await expect(chip).toHaveAttribute("data-state", "down");
+      const up = Object.values(STATES).filter((s) => s === "up" || s === "slow").length;
+      await expect(chip).toHaveAccessibleName(new RegExp(fill(strings.chip, { up: String(up), total: String(APPS.length) }).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      // the legend lives in the card's about box: four states and how often
+      const corner = page.locator("#apps .about--corner");
+      const b = await corner.boundingBox();
+      expect(Math.min(b.width, b.height), "about target").toBeGreaterThanOrEqual(phone(testInfo) ? 44 : 24);
+      if (phone(testInfo)) await corner.tap();
+      else await corner.click();
+      const full = page.locator("#about-door");
+      await expect(full).toBeVisible();
+      await expect(full.locator(".pop__h").first()).toHaveText(w["legend-title"]);
       await expect(full.locator(".pop__legend li")).toHaveCount(4);
-      await expect(full.locator(".pop__legend li").first()).toBeVisible();
+      for (const k of ["up", "slow", "down", "unknown"]) {
+        await expect(full.locator(`.pop__legend li[data-state="${k}"] b`)).toHaveText(strings.state[k]);
+        await expect(full.locator(`.pop__legend li[data-state="${k}"] .mark`)).toBeVisible();
+      }
       await expect(full.locator(".pop__every")).not.toBeEmpty();
+      // every app with its status word
+      await expect(full.locator(".pop__apps li")).toHaveCount(APPS.length);
+      for (const [id, st] of Object.entries(STATES)) await expect(full.locator(`.pop__apps li[data-svc="${id}"] [data-qd-text="state"]`)).toHaveText(strings.state[st]);
       await shot(page, `card-door-legend-${testInfo.project.name}-${p.lang}`);
       await page.keyboard.press("Escape");
-      await expect(full).toBeHidden();
-      // keyboard focus shows it; Tab on hides it
-      await page.locator("#apps .tile__about").last().focus();
-      await page.keyboard.press("Tab");
-      expect(await legend.evaluate((el) => el === document.activeElement)).toBe(true);
-      await expect(full).toBeVisible();
-      await page.keyboard.press("Tab");
       await expect(full).toBeHidden();
     });
   }
 });
-
 /**
  * R1-PLAN § 5, row "Apps": fresh (server states), loading (no check yet:
  * grey marks), stale (no answer past 150 s: every app unknown). Same box in
@@ -456,8 +538,10 @@ test.describe("state cells", () => {
     await settle(page);
     const strings = (await island(page)).status;
     await expect(page.locator("#apps .tile[data-state=unknown]")).toHaveCount(APPS.length);
-    await expect(page.locator("#apps .svc-sum")).toHaveAttribute("data-state", "unknown");
-    await expect(page.locator('#apps [data-qd-text="door"]')).toHaveText(fill(strings.door.unknown, { n: new Intl.NumberFormat("vi").format(APPS.length) }));
+    // no badge while unknown; the header chip says so
+    await expect(page.locator("#apps .tile__badge").filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator(".chip--svc")).toHaveAttribute("data-state", "unknown");
+    await expect(page.locator('#apps .tile[data-svc="law"] .tile__link')).toHaveAccessibleName(new RegExp(strings.state.unknown));
     expect(boxDiff(await box(door(page)), want), "same box as fresh").toBe("");
     expect(await axe(page, ["#apps"])).toEqual([]);
     await shot(page, `states-door-loading-${testInfo.project.name}-vi`, { locator: door(page) });
@@ -477,7 +561,9 @@ test.describe("state cells", () => {
       await page.clock.runFor(181_000);
       await expect(page.locator("#apps .tile[data-state=unknown]")).toHaveCount(APPS.length);
       const strings = (await island(page)).status;
-      await expect(page.locator('#apps [data-qd-text="door"]')).toHaveText(fill(strings.door.unknown, { n: new Intl.NumberFormat(p.lang).format(APPS.length) }));
+      await expect(page.locator("#apps .tile__badge").filter({ visible: true })).toHaveCount(0);
+      await expect(page.locator(".chip--svc")).toHaveAttribute("data-state", "unknown");
+      await expect(page.locator('#apps .tile[data-svc="plans"] .tile__link')).toHaveAccessibleName(new RegExp(strings.state.unknown));
       await page.clock.runFor(2_000);
       await nextFrames(page);
       if (p.lang === "vi") expect(boxDiff(await box(door(page)), want), "same box as fresh").toBe("");

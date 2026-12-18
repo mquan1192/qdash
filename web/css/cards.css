@@ -287,6 +287,7 @@ details.group__fold:not([open]) .group__chev::before,
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 14px;
   padding-block: 18px calc(40px + var(--bar-h) + var(--safe-b));
+  scroll-snap-align: start;
 }
 .kit-demo .embed {
   grid-column: 1 / -1;

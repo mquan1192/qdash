@@ -378,7 +378,8 @@ test.describe("phone", () => {
     await expect(card(page).locator(".tbq .tb__v")).toBeVisible();
     const b = await more.boundingBox();
     expect(Math.min(b.width, b.height), "chevron target").toBeGreaterThanOrEqual(44);
-    // the first screen: every tile of the front door (apps, AI links, Đu đỉnh)
+    // the first screen: every tile of the apps card (layout v3, owner
+    // 18/12/2026: Đu đỉnh is its own zone of the overview page, under it)
     const fit = await page.evaluate(() => {
       const bar = document.querySelector(".jump");
       const r = bar?.getBoundingClientRect();
@@ -387,11 +388,11 @@ test.describe("phone", () => {
       const tiles = [...document.querySelectorAll("#apps .lz__grid > li")];
       const low = Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom));
       const today = document.querySelector('[data-qd="today"]').getBoundingClientRect();
-      return { tiles: tiles.length, low: Math.round(low), limit: Math.round(limit), today: Math.round(today.height), dd: Boolean(document.querySelector('#apps [data-qd="dudinh"]')) };
+      return { tiles: tiles.length, low: Math.round(low), limit: Math.round(limit), today: Math.round(today.height), dd: Boolean(document.querySelector('#overview .ddc--zone[data-qd="dudinh"]')) };
     });
     testInfo.annotations.push({ type: "first screen", description: JSON.stringify(fit) });
     expect(fit.tiles).toBeGreaterThan(0);
-    expect(fit.dd, "Đu đỉnh tile in the door").toBe(true);
+    expect(fit.dd, "Đu đỉnh zone on the overview page").toBe(true);
     expect(fit.low, `front door bottom ${fit.low} within ${fit.limit}`).toBeLessThanOrEqual(fit.limit);
     await shot(page, `card-today-first-screen-390-vi`);
     // tap opens, tap closes; the keyboard does the same

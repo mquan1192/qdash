@@ -30,6 +30,7 @@ pub mod kit;
 pub mod markets;
 pub mod news;
 pub mod rain;
+pub mod shortcut;
 pub mod sky;
 pub mod today;
 
@@ -125,11 +126,13 @@ pub struct IndexPage<'a> {
     /// The one-line price strip of the first screen (R1-12).
     pub strip: markets::Strip,
     pub door: door::Door,
+    pub shortcut: shortcut::Shortcut,
+    /// The overview's Đu đỉnh zone.
+    pub ddz: Option<markets::DuDinhTile>,
     pub markets: markets::Markets,
     pub calendar: calendar::Calendar,
     pub rain: rain::Rain,
     pub news: news::News,
-    pub bookmarks: bookmarks::Bookmarks,
 }
 
 /// The designed 404 page.
@@ -342,7 +345,6 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Island {
         ("calendar", calendar::island(inp, lang)),
         ("rain", rain::island(inp, lang)),
         ("news", news::island(inp, lang)),
-        ("bookmarks", bookmarks::island(inp, lang)),
         ("chrome", chrome::island(inp, lang)),
         ("states", kit::island(inp, lang)),
     ];
@@ -367,11 +369,12 @@ pub fn index<'a>(inp: &Inputs<'a>, lang: Lang) -> IndexPage<'a> {
         today: today::build(inp, lang, &moment),
         strip: markets::strip(inp, lang),
         door: door::build(inp, lang),
+        shortcut: shortcut::build(inp, lang),
+        ddz: markets::dudinh(inp, lang),
         markets: markets::build(inp, lang),
         calendar: calendar::build(inp, lang, &moment),
         rain: rain::build(inp, lang),
         news: news::build(inp, lang),
-        bookmarks: bookmarks::build(inp, lang),
     }
 }
 

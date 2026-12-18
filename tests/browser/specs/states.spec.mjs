@@ -1,5 +1,6 @@
 // States (ARCHITECTURE-D0 § 9). R0 has one live slice, the app health on the
-// front-door tiles, the header chip and the door summary. Covered here:
+// apps card's tiles (a badge on the icon when slow or down, layout v3), the
+// header chip and the rows of the apps card's about box. Covered here:
 // up, slow, down and unknown from the server (mock upstream, test hooks), a
 // live change through /api/status, offline before any answer, and an answer
 // that grew older than the stale limit. Screenshots go to shots/ for the
@@ -47,7 +48,19 @@ async function expectStates(page, expected, why) {
   }
   const top = worst(Object.values(expected));
   await expect(page.locator('[data-qd-part="chip"]'), `chip state ${why}`).toHaveAttribute("data-state", top);
-  await expect(page.locator(".svc-sum"), `door summary state ${why}`).toHaveAttribute("data-state", top);
+  // layout v3 (owner 18/12/2026): no door summary; the chip holds the
+  // count, and a tile's badge shows only when its app is slow or down
+  const running = Object.values(expected).filter((s) => s === "up" || s === "slow").length;
+  await expect(page.locator('[data-qd-part="chip"] [data-qd-text="chip"]'), `chip count ${why}`).toContainText(
+    `${running}/${Object.keys(expected).length}`,
+  );
+  await expect(page.locator(".svc-sum"), "no door summary").toHaveCount(0);
+  const badges = await page.evaluate(() =>
+    Object.fromEntries(Array.from(document.querySelectorAll(".tile[data-svc]"), (t) => [t.dataset.svc, t.querySelector(".tile__badge").checkVisibility({ visibilityProperty: true })])),
+  );
+  for (const [id, state] of Object.entries(expected)) {
+    expect(badges[id], `badge of ${id} when ${state} (${why})`).toBe(state === "slow" || state === "down");
+  }
 }
 
 /** A synthetic /api/status body in RQ-08's shape. */
@@ -72,8 +85,9 @@ for (const p of PAGES) {
       await open(page, p.path, { theme });
       await settle(page);
       await expectStates(page, STATES, "from the server");
+      // the down app's tooltip and about box say so (the door line is gone)
       const strings = (await island(page)).status;
-      await expect(page.locator('[data-qd-text="door"]')).toContainText(strings.names.plans);
+      await expect(page.locator('#tip-plans [data-qd-text="detail"]')).toHaveText(strings.state.down);
       const tag = `${testInfo.project.name}-${p.lang}-${theme}`;
       await page.locator("#apps").scrollIntoViewIfNeeded();
       await shot(page, `states-door-${tag}`, { locator: page.locator("#apps") });
@@ -101,8 +115,7 @@ for (const p of PAGES) {
     // The next poll (30 s) brings a change: every app is up.
     await page.clock.runFor(31_000);
     await expectStates(page, allUp, "after a live answer");
-    const strings = (await island(page)).status;
-    await expect(page.locator('[data-qd-text="door"]')).toHaveText(strings.door.up);
+    await expect(page.locator(".tile__badge").filter({ visible: true }), "no badge when every app is up").toHaveCount(0);
     await shot(page, `states-live-up-${testInfo.project.name}-${p.lang}`, { locator: page.locator("#apps") });
 
     // Offline: answers stop. Within the stale limit the last answer stays...
@@ -212,7 +225,8 @@ for (const [name, lang, theme] of [
 // ---------------------------------------------------------------------------
 // Cross-card case (R1-PLAN § 5, last line): with every source failing and no
 // value anywhere, the page still renders, throws no console error, starts every
-// feature, and the front door is complete. (The 20 ms render limit is measured on
+// feature, and the overview is complete (layout v3: the apps card, the
+// Shortcut zone and the Đu đỉnh zone). (The 20 ms render limit is measured on
 // the release build in vitals.spec.)
 
 for (const p of PAGES) {
@@ -231,11 +245,14 @@ for (const p of PAGES) {
       await settle(page);
       await page.waitForTimeout(1500); // the first /api reads come back empty
       expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), "features that failed to start").toBe("");
-      // The front door: nine apps, five AI links, Đu đỉnh, the five jump links, the clock.
+      // The overview: nine apps, five AI links and three brokers, the tool
+      // links, the Đu đỉnh zone, the four jump links, the clock.
       expect(await page.locator("li.tile--app a.tile__link").count()).toBe(9);
-      expect(await page.locator(".tile--ai a.tile__link").count()).toBe(5);
-      expect(await page.locator(".tile--dd a.tile__link").count()).toBe(1);
-      expect(await page.locator(".jump a").count()).toBe(5);
+      expect(await page.locator("#sc-ai a.tile__link").count()).toBe(5);
+      expect(await page.locator("#sc-brokers a.tile__link").count()).toBe(3);
+      expect(await page.locator("#shortcuts a.sc__a").count()).toBeGreaterThanOrEqual(8);
+      expect(await page.locator("#overview .ddc--zone").count()).toBe(1);
+      expect(await page.locator(".jump a").count()).toBe(4);
       await expect(page.locator('[data-qd="clock"] time')).toBeVisible();
       // No card claims a value it does not have.
       const states = await page.evaluate(() =>

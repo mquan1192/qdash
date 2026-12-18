@@ -1,21 +1,22 @@
-/* Markets group (R1-12, views/markets.rs): the one-line price strip of the
-   first screen, the Đu đỉnh card and its compact line in the front door's
-   tile, the compact prices card, the ticker frame and the brokers. Each
+/* Markets (R1-12, views/markets.rs): the one-line price strip of the
+   overview, the Đu đỉnh card (markets page) and zone (overview), the
+   compact prices card and the ticker frame (the page grid: pages.css). Each
    price row and each Đu đỉnh node is its own live node (data-qd-src,
    data-state): the value, the "—" and the still placeholder share one cell,
    so every state keeps the box. Solid surfaces, never glass. Nothing moves
    at rest; the one decorative motion is the Đu đỉnh pulse, once per new
    video, only under data-motion="full" (a fade under "reduced"). */
 
-/* ---- the price strip (B8): one line, 36 px, under the Today card ---- */
+/* ---- the price strip (B8; layout v3): three equal centred cells under
+   the Today card, each its symbol, short name, value and change arrow ---- */
 .pstrip {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 4px;
   min-width: 0;
-  height: 36px;
-  padding: 0 6px 0 12px;
-  border-radius: 14px;
+  height: 48px;
+  padding: 0 4px;
+  border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--card-rim), var(--card-shadow);
@@ -26,27 +27,54 @@
   white-space: nowrap;
   overflow: hidden;
 }
+/* a cell: the symbol, the short name over the value, the arrow */
 .pstrip__i {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-areas:
+    "sym k age"
+    "sym v d";
+  justify-content: center;
+  align-items: center;
+  column-gap: 7px;
   min-width: 0;
-  flex: 0 1 auto;
+  height: 34px;
 }
 .pstrip__i + .pstrip__i {
-  padding-left: 7px;
-  margin-left: 4px;
   border-left: 1px solid var(--line);
 }
+.pstrip__sym {
+  grid-area: sym;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  color: var(--accent-ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pstrip__i[data-k="gold"] .pstrip__sym {
+  background: color-mix(in oklab, var(--gold) 22%, var(--surface));
+  color: var(--gold-ink);
+}
 .pstrip__k {
-  font-size: 11.5px;
+  grid-area: k;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
   color: var(--muted);
 }
 .pstrip__cell {
+  grid-area: v;
   display: inline-grid;
-  align-items: baseline;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.25;
 }
 .pstrip__v,
 .pstrip__none,
@@ -83,12 +111,40 @@
 .pstrip__i:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .pstrip__v {
   display: none;
 }
+/* the change arrow: a triangle up (green) or down (red), a short bar when
+   unchanged, nothing without a change value or without a fresh value */
+.pstrip__d {
+  grid-area: d;
+  display: none;
+  width: 9px;
+  height: 8px;
+  background: currentColor;
+}
+.pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="up"]:not(:empty)) .pstrip__d {
+  display: block;
+  color: var(--up);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="down"]:not(:empty)) .pstrip__d {
+  display: block;
+  color: var(--down);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="flat"]:not(:empty)) .pstrip__d {
+  display: block;
+  height: 2.5px;
+  border-radius: 2px;
+  color: var(--muted);
+}
 /* stale: muted value and the "slow" diamond; the words for screen readers */
 .pstrip__age .live__badge {
   display: none;
 }
 .pstrip__i[data-state="stale"] .pstrip__v {
   color: var(--stale-ink);
+}
+.pstrip__age {
+  grid-area: age;
 }
 .pstrip__i[data-state="stale"] .pstrip__age {
   align-self: center;
@@ -107,65 +163,32 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.pstrip__go {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-left: auto;
-  color: var(--muted);
-}
 @media (hover: hover) and (pointer: fine) {
   .pstrip:hover {
     background: var(--surface-2);
   }
-  .pstrip:hover .pstrip__go {
-    color: var(--link);
+}
+@media (min-width: 760px) {
+  .pstrip {
+    height: 52px;
+    font-size: 14.5px;
+  }
+  .pstrip__k {
+    font-size: 11px;
   }
 }
-/* From 1100 px Today and the front door sit side by side: the strip takes
-   the foot of Today's column, the door spans both rows. */
-@media (min-width: 1100px) {
-  .hero__body:has(> .pstrip) {
-    grid-template-rows: minmax(0, 1fr) auto;
+@media (max-width: 379.98px) {
+  .pstrip__i {
+    column-gap: 5px;
   }
-  .hero__body > .pstrip {
-    grid-column: 1;
-    grid-row: 2;
-    height: 40px;
-    padding-inline: 14px 8px;
-    font-size: 13.5px;
+  .pstrip__sym {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
   }
-  .hero__body:has(> .pstrip) > .today-wrap {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  /* the door's own placement (both rows) is in door.css */
 }
 
-/* ---- the group: Đu đỉnh and prices, then the ticker, then brokers ---- */
-@media (min-width: 900px) {
-  #markets:has(> .ddc, > .prices) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 16px;
-    align-items: stretch;
-  }
-  #markets > :not(.ddc, .prices) {
-    grid-column: 1 / -1;
-  }
-  #markets > .ddc:not(:has(~ .prices)),
-  #markets > .prices:not(.ddc ~ .prices) {
-    grid-column: 1 / -1;
-  }
-}
-#markets > .card + .card {
-  margin-top: 14px;
-}
-@media (min-width: 900px) {
-  #markets > .ddc + .prices {
-    margin-top: 0;
-  }
-}
+/* ---- the Đu đỉnh card on the markets page and the prices card ---- */
 .prices__head,
 .ticker__head,
 .ddc__head {
@@ -176,7 +199,7 @@
 }
 .prices__head h3,
 .ticker__head h3,
-.ddc__head h3 {
+.ddc__head :is(h2, h3) {
   flex: 1 1 auto;
   min-width: 0;
   font-size: 15px;
@@ -225,11 +248,14 @@
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--accent-ink);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+}
+.prow__pi .ico {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
 }
 .prow[data-k="gold"] .prow__pi {
+  background: color-mix(in oklab, var(--gold) 18%, var(--surface));
   color: var(--gold-ink);
 }
 .prow__name {
@@ -403,19 +429,6 @@
   margin-top: 6px;
 }
 
-/* ---- brokers (B6): logo links ---- */
-.brokers .links {
-  margin-top: 0;
-}
-.brokers .links__h {
-  margin-bottom: 10px;
-}
-.brokers .links__a img {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-}
-
 /* ---- Đu đỉnh: age classes (shape: a dot that fills less as it ages) ---- */
 [data-qd="dudinh"] {
   --dd-dot: var(--dot-unk);
@@ -514,7 +527,7 @@
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.ddc__head h3 {
+.ddc__head :is(h2, h3) {
   flex: 0 1 auto;
   margin-right: auto;
 }
@@ -695,34 +708,71 @@
   display: inline-flex;
 }
 
-/* ---- the compact line inside the front door's tile ---- */
-.dd {
-  display: flex;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--muted);
+/* ---- the Đu đỉnh zone of the overview: the same parts in a narrower
+   box, the video panel beside the title from 760 px ---- */
+.ddc--zone {
+  row-gap: 10px;
+  align-content: start;
+  grid-template-rows: auto auto auto 1fr;
+  border-radius: 24px;
 }
-.dd__line {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+.ddc--zone .ddc__icon {
+  width: 32px;
+  height: 32px;
 }
-.dd__line .dd__dot {
-  width: 7px;
-  height: 7px;
+.ddc--zone .ddc__body {
+  min-height: 64px;
 }
-.dd__latest {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.ddc--zone .ddc__video {
+  font-size: 15px;
 }
-.dd:not([data-state="fresh"], [data-state="stale"]) .dd__line {
-  visibility: hidden;
+.ddc--zone .ddc__warn {
+  font-size: 12.5px;
+  padding: 7px 10px;
 }
-.dd__age .live__badge {
-  display: none;
+.ddc--zone .ddc__foot {
+  align-self: end;
 }
-/* the compact line's place in the front-door tile (phone: the age dot in
-   the status corner; from 760 px under the name) is in door.css */
+@media (min-width: 760px) {
+  .ddc--zone .ddc__play {
+    width: 112px;
+  }
+  .ddc--zone .ddc__video {
+    font-size: 15.5px;
+  }
+}
+/* from 1360 px the zone is the overview's right column, as tall as Today:
+   a video poster on top that takes the spare height, the title under it */
+@media (min-width: 1360px) {
+  .ddc--zone {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+  .ddc--zone .ddc__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 1fr) auto;
+    row-gap: 12px;
+  }
+  .ddc--zone :is(.ddc__value, .ddc__skel, .ddc__empty) {
+    grid-area: 2 / 1;
+  }
+  .ddc--zone .ddc__play {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background:
+      radial-gradient(90% 120% at 85% 0, rgb(229 55 44 / 0.3), transparent 60%),
+      radial-gradient(70% 90% at 10% 100%, rgb(79 174 148 / 0.22), transparent 60%),
+      linear-gradient(135deg, #2a2f2d, #121614);
+  }
+  .ddc--zone .ddc__play::before {
+    width: 58px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  .ddc--zone .ddc__play::after {
+    border-width: 9px 0 9px 15px;
+  }
+  .ddc--zone .ddc__video {
+    font-size: 16.5px;
+  }
+}

@@ -134,7 +134,8 @@ for (const p of PAGES) {
 
     const f = foot(page);
     await expect(f.locator(".foot__brand")).toHaveText(w["footer-brand"]);
-    await expect(f.locator(".foot__line")).toContainText(w["footer-maintained"].replace("{ $name }", "mquan1192"));
+    // no maintainer line since layout v3 (owner 18/12/2026)
+    await expect(f.locator(".foot__line")).not.toContainText("mquan1192");
     const build = await f.locator(".foot__line .tnum").textContent();
     expect(build).toMatch(new RegExp(`^${w["footer-build"].replace("{ $label }", "")}([0-9a-f]{7}|dev)$`));
 
