@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="body" stroke="var(--m-line, #6E4630)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--m-coat, #F7EEE1)" d="M80 94c5-2 9-7 9-12c4 3 5 9 2 13c-3 3-7 3-11 1z"/>
+<path fill="var(--m-coat, #F7EEE1)" d="M47 100h11v12.5a5.5 5.5 0 0 1-11 0zM62 100h11v12.5a5.5 5.5 0 0 1-11 0z"/>
+<path fill="var(--m-hoof, #9A7458)" stroke="none" d="M47.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0zM62.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0z"/>
+<path fill="var(--m-coat, #F7EEE1)" d="M38 98c0-11 10-18 22-18s22 7 22 18c0 6-9 9-22 9s-22-3-22-9z"/>
+<path fill="var(--m-horn, #DDB98E)" d="M46 27c-3-9-9-14-16-13c5 2 8 7 9 15zM74 27c3-9 9-14 16-13c-5 2-8 7-9 15z"/>
+<path fill="var(--m-coat, #F7EEE1)" d="M34 45c-9-6-19-4-24 2c5 6 15 8 24 4zM86 45c9-6 19-4 24 2c-5 6-15 8-24 4z"/>
+<path fill="var(--m-ear, #F1BFA8)" stroke="none" d="M31 47c-6-3-12-2-16 0c4 3 10 4 16 2zM89 47c6-3 12-2 16 0c-4 3-10 4-16 2z"/>
+<ellipse fill="var(--m-coat, #F7EEE1)" cx="60" cy="51" rx="30" ry="27"/>
+<ellipse fill="var(--m-muzzle, #FCE5DC)" cx="60" cy="68" rx="15.5" ry="10.5"/>
+<path fill="var(--m-coat, #F7EEE1)" d="M49 29c-2-6 4-10 8-7c2-5 10-4 10 1c5-1 7 5 3 7c-2 3-6 2-7 0c-2 3-7 3-8 0c-3 2-6 1-6-1z"/>
+<path fill="var(--m-coat, #F7EEE1)" d="M56 77c1 5 2.5 8 4 9c1.5-1 3-4 4-9z"/>
+<g fill="var(--m-blush, #F59A8F)" stroke="none" opacity=".6"><ellipse cx="38" cy="61" rx="5.2" ry="3.2"/><ellipse cx="82" cy="61" rx="5.2" ry="3.2"/></g>
+<path fill="var(--m-nose, #C98B7E)" stroke="none" d="M56.5 63.5h7c0 2.5-2 4-3.5 4s-3.5-1.5-3.5-4z"/>
+<path fill="none" stroke-width="1.8" d="M60 67.5v2.5M55.5 71q2.2 2.4 4.5-1q2.3 3.4 4.5 1"/>
+</g>
+<g id="eyes">
+<ellipse fill="var(--m-eye, #3A2620)" cx="46.5" cy="52" rx="5.2" ry="6.2"/><ellipse fill="var(--m-eye, #3A2620)" cx="73.5" cy="52" rx="5.2" ry="6.2"/>
+<g fill="#FFFDF8"><circle cx="48.2" cy="49.4" r="2.1"/><circle cx="75.2" cy="49.4" r="2.1"/><circle cx="44.8" cy="55" r="1"/><circle cx="71.8" cy="55" r="1"/></g>
+</g>
+<g id="acc"></g>
+</svg>

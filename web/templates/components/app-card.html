@@ -1,0 +1,23 @@
+{#- One front-door tile: an app (with live status), an AI link or Đu đỉnh.
+    Short name only (owner, 18/12/2026); the subtitle and description go to
+    the about popover (A16, works by tap and keyboard) and the tooltip. The
+    status mark has a fixed box at the icon's corner, so it never meets the
+    name (03 § Lesson 6); its words are in the link's accessible name. -#}
+<li class="tile tile--{{ tile.kind }}"{% if let Some(st) = tile.status %} data-svc="{{ tile.id }}" data-state="{{ st.state }}"{% endif %}>
+<a class="tile__link press" href="{{ tile.href }}"{% if let Some(st) = tile.status %} title="{{ st.title }}"{% else %} title="{{ tile.tooltip }}"{% endif %}>
+<span class="tile__icon">
+{%- if let Some(icon) = tile.icon %}<img class="{{ tile.icon_class }}" src="{{ icon }}" width="32" height="32" alt="" loading="lazy" decoding="async">{% else %}<span class="tile__initial" aria-hidden="true">{{ tile.initial }}</span>{% endif -%}
+{%- if tile.status.is_some() %}<span class="mark" aria-hidden="true"></span>{% endif -%}
+</span>
+<span class="tile__txt"><span class="tile__name">{{ tile.name }}</span>{% if let Some(note) = tile.note %}<span class="tile__sub">{{ note }}</span>{% endif %}</span>
+{%- if let Some(st) = tile.status %}<span class="sr" data-qd-text="state">{{ st.label }}</span>{% endif -%}
+</a>
+<button class="tile__about about" type="button" popovertarget="about-{{ tile.id }}" aria-label="{{ tile.about_label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
+<div class="pop" id="about-{{ tile.id }}" popover role="dialog" aria-labelledby="about-{{ tile.id }}-h">
+<h3 id="about-{{ tile.id }}-h">{{ tile.name }}</h3>
+{%- if let Some(sub) = tile.subtitle %}<p class="pop__sub">{{ sub }}</p>{% endif %}
+{%- if let Some(about) = tile.about %}<p>{{ about }}</p>{% endif %}
+{%- if let Some(st) = tile.status %}<p class="pop__st" data-state="{{ st.state }}"><span class="mark" aria-hidden="true"></span><span data-qd-text="detail">{{ st.title }}</span></p>{% endif %}
+<p><a class="lnk" href="{{ tile.href }}">{{ tile.open_label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a></p>
+</div>
+</li>

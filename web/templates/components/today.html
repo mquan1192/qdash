@@ -1,0 +1,23 @@
+{#- Today card (A1, B1, B2a), glass. R0 shows what the server computes itself:
+    clock, date, lunar date (qplat-astro), sunrise or sunset. Weather, the
+    day's almanac and the countdowns are R1 (sized placeholder below). -#}
+<div class="today-wrap">
+{%- if let Some(mascot) = today.mascot %}
+<img class="mascot" src="{{ mascot }}" width="68" height="68" alt="">
+{%- endif %}
+<section class="today lg" aria-labelledby="today-h">
+<span class="lg__lens" aria-hidden="true"></span>
+<div class="today__head"><h2 class="eyebrow" id="today-h">{{ i18n.t(lang, "today-label") }}</h2><span class="today__greet">{{ today.greeting }}</span></div>
+<p class="clock tnum" data-qd="clock" data-offset="{{ today.offset_s }}"><time datetime="{{ today.iso }}"><span data-qd-part="hm">{{ today.hm }}</span><span class="clock__s" data-qd-part="s">{{ today.s }}</span></time></p>
+<p class="date"><span class="date__long">{{ today.date_long }}</span><span class="date__short" aria-hidden="true">{{ today.date_short }}</span></p>
+<div class="lunar">
+<p class="lunar__d"><span class="lunar__long">{{ today.lunar }}</span><span class="lunar__short" aria-hidden="true">{{ today.lunar_short }}</span></p>
+<p class="lunar__y">{{ today.lunar_year }}</p>
+</div>
+<p class="sunline"><svg class="ico" aria-hidden="true"><use href="#g-{{ today.sun_glyph }}"/></svg><span>{{ today.sun_line }}</span><svg class="sunbar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="sunbar__bg" width="100" height="4" rx="2"/><rect class="sunbar__fg" width="{{ today.day_progress }}" height="4" rx="2"/></svg></p>
+<div class="soon soon--today" data-soon="r1">
+<span class="soon__badge">{{ i18n.t(lang, "soon") }}</span>
+<p>{{ i18n.t(lang, "soon-today") }}</p>
+</div>
+</section>
+</div>

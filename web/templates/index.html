@@ -1,0 +1,31 @@
+{#- The home page, direction H1 v2 (04-DESIGN-DIRECTIONS § Owner choice at D0).
+    R0 slice: the frame, the sky, the Today card shell, the front door with live
+    health. Markets, calendar and news are R1: their sections hold a sized,
+    clearly marked placeholder (components/soon.html), never a half feature. -#}
+{% extends "base.html" %}
+{% block main %}
+<main id="main" tabindex="-1">
+<h1 class="sr">{{ i18n.t(lang, "site-title") }}</h1>
+<div class="hero">
+<div class="scene" aria-hidden="true">
+{% include "components/scene-day.html" %}
+{% include "components/scene-night.html" %}
+</div>
+<div class="hero__body wrap">
+{% include "components/today.html" %}
+{% include "components/door.html" %}
+</div>
+</div>
+<div class="below wrap">
+{%- for section in sections %}
+<section class="group" id="{{ section.id }}" aria-labelledby="{{ section.id }}-h">
+<div class="group__head"><h2 id="{{ section.id }}-h">{{ section.title }}</h2><span class="group__rule" aria-hidden="true"></span></div>
+{% include "components/soon.html" %}
+{%- for links in section.links %}
+{% include "components/link-row.html" %}
+{%- endfor %}
+</section>
+{%- endfor %}
+</div>
+</main>
+{% endblock %}

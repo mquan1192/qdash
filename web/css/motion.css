@@ -1,0 +1,62 @@
+/* Motion (ARCHITECTURE-D0 § 7, RQ-07): one state, <html data-motion> =
+   full | reduced | off, written first by boot.js and then by core/motion.js.
+   Decorative motion only under "full"; fades under "reduced"; nothing under
+   "off". Every animation is finite and moves transform and opacity only;
+   nothing runs after the entrance (getAnimations() is empty at rest). */
+.press {
+  transition: transform 0.32s var(--spring);
+}
+[data-motion="full"] .press:active {
+  transform: scale(0.965);
+  transition-duration: 0.09s;
+  transition-timing-function: var(--ease-out);
+}
+[data-motion="full"] .pop:popover-open {
+  animation: qd-pop 0.16s var(--ease-out);
+}
+[data-motion="reduced"] .pop:popover-open {
+  animation: qd-fade 0.16s linear;
+}
+/* the entrance plays once a day (boot.js sets data-entrance) */
+[data-motion="full"][data-entrance] :is(.today-wrap, .door) {
+  animation: qd-rise 0.56s var(--ease-out) backwards;
+}
+[data-motion="full"][data-entrance] .door {
+  animation-delay: 0.08s;
+}
+[data-motion="reduced"][data-entrance] :is(.today-wrap, .door) {
+  animation: qd-fade 0.3s linear backwards;
+}
+/* theme change: a short cross-fade through a View Transition (theme.js asks
+   allows("fade") first) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.24s;
+}
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  transition-duration: 0s !important;
+  animation: none !important;
+}
+[data-motion="reduced"] .press:active,
+[data-motion="reduced"] .tile:hover .tile__icon {
+  transform: none;
+}
+@keyframes qd-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@keyframes qd-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes qd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

@@ -1,0 +1,49 @@
+/* Print: light colours, no sky, no bars, no controls. */
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+    --canvas: #fff;
+    --surface: #fff;
+    --surface-2: #f2f7f4;
+    --line: #cfdcd5;
+    --text: #000;
+    --muted: #3e4c45;
+    --link: #084f3f;
+    --glass-solid: #fff;
+    --glass-text: #000;
+    --glass-muted: #3e4c45;
+    --glass-gold: #6e4204;
+    --card-rim: none;
+    --card-shadow: none;
+  }
+  .jump,
+  .mascot,
+  .scene,
+  .about,
+  .skip,
+  .chip,
+  .pop,
+  .soon {
+    display: none !important;
+  }
+  .hdr {
+    position: static;
+    height: 48px;
+  }
+  .hero {
+    margin: 0;
+    padding: 0 0 12px;
+  }
+  .lg,
+  .lg:has(> .lg__lens),
+  .card,
+  .door,
+  .foot {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    background: #fff;
+  }
+  .lg > .lg__lens {
+    display: none;
+  }
+}

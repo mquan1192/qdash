@@ -1,0 +1,37 @@
+{#- The page frame shared by every HTML page (ARCHITECTURE-D0 § 3.3).
+    The first element after <meta charset> is the theme bootstrap, printed from
+    the embedded web/js/boot.js byte for byte; its SHA-256 is the only inline
+    script the CSP allows. It reads the data-* attributes of <html>; nothing
+    about the request is ever templated into it. No inline style, no on…
+    attribute anywhere (cargo xtask lint). -#}
+<!doctype html>
+<html lang="{{ lang }}" data-theme="{{ page.theme_auto }}" data-theme-auto="{{ page.theme_auto }}" data-sky="{{ page.sky }}" data-sunrise="{{ page.sunrise }}" data-sunset="{{ page.sunset }}" data-now="{{ page.now }}" data-today="{{ page.today }}">
+<head>
+<meta charset="utf-8">
+<script>{{ boot|safe }}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ page.title }}</title>
+<meta name="description" content="{{ i18n.t(lang, "site-description") }}">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="{{ page.theme_color }}" data-qd-theme-color>
+<link rel="icon" type="image/svg+xml" href="{{ page.icon_light }}" data-qd-icon data-light="{{ page.icon_light }}" data-dark="{{ page.icon_dark }}">
+<link rel="alternate" hreflang="vi" href="{{ page.alt_vi }}">
+<link rel="alternate" hreflang="en" href="{{ page.alt_en }}">
+<link rel="alternate" hreflang="x-default" href="{{ page.alt_vi }}">
+<link rel="preload" href="{{ page.font }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ page.css }}">
+{%- for href in page.modules %}
+<link rel="modulepreload" href="{{ href }}">
+{%- endfor %}
+<script type="module" src="{{ page.main_js }}"></script>
+</head>
+<body>
+<a class="skip" href="#main">{{ i18n.t(lang, "skip-link") }}</a>
+{% include "components/glyphs.html" %}
+{% include "components/header.html" %}
+{% block main %}{% endblock %}
+{% include "components/footer.html" %}
+<script type="application/json" id="qd-strings">{{ island|safe }}</script>
+</body>
+</html>

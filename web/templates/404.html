@@ -1,0 +1,20 @@
+{#- The designed 404 page: the same frame and sky, one glass card, a way home.
+    English under /en/, else Vietnamese. Sent with no-store. -#}
+{% extends "base.html" %}
+{% block main %}
+<main id="main" class="nf" tabindex="-1">
+<div class="hero hero--nf">
+<div class="scene" aria-hidden="true">
+{% include "components/scene-day.html" %}
+{% include "components/scene-night.html" %}
+</div>
+<section class="nf__card lg" aria-labelledby="nf-h">
+<span class="lg__lens" aria-hidden="true"></span>
+<p class="nf__code tnum" aria-hidden="true">404</p>
+<h1 class="nf__h" id="nf-h">{{ i18n.t(lang, "not-found-title") }}</h1>
+<p class="nf__p">{{ i18n.t(lang, "not-found-text") }}</p>
+<p><a class="btn" href="{{ page.home }}"><svg class="ico" aria-hidden="true"><use href="#g-home"/></svg>{{ i18n.t(lang, "not-found-home") }}</a></p>
+</section>
+</div>
+</main>
+{% endblock %}

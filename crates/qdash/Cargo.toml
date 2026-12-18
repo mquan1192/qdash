@@ -15,6 +15,21 @@ publish.workspace = true
 qdash-config.workspace = true
 # R0-07: assets (embedded table or disk mode).
 qplat-web.workspace = true
+# R0-09: page shell (templates, routes, serve).
+askama.workspace = true
+axum.workspace = true
+tokio.workspace = true
+log.workspace = true
+jiff.workspace = true
+qplat-astro.workspace = true
+qdash-data.workspace = true
+# R0-12: /api/status.
+serde_json.workspace = true
+
+[features]
+# Test hooks for browser tests and screenshots (fixed clock, local check
+# targets); never in a release build (ARCHITECTURE-D0 § 9).
+test-hooks = []
 
 [build-dependencies]
 # R0-07: build.rs reads dist/manifest.json.
@@ -25,6 +40,8 @@ serde_json.workspace = true
 brotli.workspace = true
 flate2.workspace = true
 sha2.workspace = true
+# R0-09: tests/pages.rs drives the router.
+tower = { workspace = true, features = ["util"] }
 
 [lints]
 workspace = true

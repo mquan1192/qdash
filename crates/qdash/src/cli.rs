@@ -92,7 +92,11 @@ where
                 .unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG));
             match crate::serve::run(&path) {
                 Ok(()) => ExitCode::SUCCESS,
-                Err(message) => {
+                Err(crate::serve::Error::Config(problems)) => {
+                    eprintln!("{problems}\n\n{}: invalid", path.display());
+                    ExitCode::from(EXIT_INVALID_CONFIG)
+                }
+                Err(crate::serve::Error::Runtime(message)) => {
                     eprintln!("qdash: {message}");
                     ExitCode::from(EXIT_RUNTIME)
                 }

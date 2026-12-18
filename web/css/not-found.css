@@ -1,0 +1,55 @@
+/* 404: the same sky, one glass card, a way home. The sky is fixed behind the
+   page; the card sits in the middle of the room between the bars. */
+.nf {
+  min-height: calc(100dvh - 60px);
+}
+.hero--nf {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 76px 16px calc(96px + var(--safe-b));
+  overflow: auto;
+}
+.hero--nf .scene {
+  height: 100%;
+  --art-h: min(46vh, 420px);
+}
+.nf__card {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 100%);
+  border-radius: 28px;
+  padding: 24px 20px 22px;
+  text-align: center;
+}
+.nf__code {
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--glass-gold);
+}
+.nf__h {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.nf__p {
+  margin: 6px 0 20px;
+  color: var(--glass-muted);
+}
+@media (min-width: 760px) {
+  .hero--nf {
+    padding: calc(var(--hdr-h) + 40px) 16px 40px;
+  }
+  .nf__code {
+    font-size: 68px;
+  }
+  .nf__card {
+    padding: 28px 32px 26px;
+  }
+}

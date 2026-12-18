@@ -1,0 +1,29 @@
+{#- "Cửa chính" (front door): every app and shortcut on the first screen,
+    grouped by the config's `kind` (own, selfhost) and by the bookmark
+    categories with section = "door" (AI, then Đu đỉnh). Solid surface: tiles
+    are data, not glass. Live health: features/status.js updates the
+    data-state attributes from /api/status. -#}
+<section class="door" id="apps" aria-labelledby="door-h" data-qd="status" data-qd-part="door">
+<div class="door__head">
+<h2 class="door__h" id="door-h">{{ i18n.t(lang, "door-title") }}</h2>
+<p class="svc-sum" data-state="{{ door.summary.state }}"><span class="mark" aria-hidden="true"></span><b data-qd-text="door">{{ door.summary.text }}</b><span class="svc-sum__n" data-qd-text="door-count">{{ door.summary.count }}</span></p>
+<button class="about" type="button" popovertarget="about-door" aria-label="{{ door.about_label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
+<div class="pop" id="about-door" popover role="dialog" aria-labelledby="about-door-h"><h3 id="about-door-h">{{ i18n.t(lang, "door-title") }}</h3><p>{{ door.about }}</p></div>
+</div>
+{%- for group in door.groups %}
+<div class="lz lz--{{ group.kind }}">
+<h3 class="lz__h"><span class="lz__t">{{ group.title }}</span>{% if let Some(note) = group.note %}<span class="lz__note">{{ note }}</span>{% endif %}</h3>
+<ul class="lz__grid" role="list">
+{%- for tile in group.tiles %}
+{% include "components/app-card.html" %}
+{%- endfor %}
+</ul>
+</div>
+{%- endfor %}
+<p class="svc-legend">
+{%- for item in door.legend %}
+<span data-state="{{ item.state }}"><span class="mark" aria-hidden="true"></span><b>{{ item.label }}</b> {{ item.note }}</span>
+{%- endfor %}
+<span class="svc-legend__every">{{ door.every }}</span>
+</p>
+</section>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="body" stroke="var(--m-line, #6E4630)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--m-mane, #A0603A)" d="M79 97c9 0 15-7 15-17c6 6 7 16 2 22c-4 4-11 4-16 1z"/>
+<path fill="var(--m-coat, #EDB98A)" d="M47 100h11v12.5a5.5 5.5 0 0 1-11 0zM62 100h11v12.5a5.5 5.5 0 0 1-11 0z"/>
+<path fill="var(--m-hoof, #8A5A3E)" stroke="none" d="M47.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0zM62.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0z"/>
+<path fill="var(--m-coat, #EDB98A)" d="M38 98c0-11 10-18 22-18s22 7 22 18c0 6-9 9-22 9s-22-3-22-9z"/>
+<path fill="var(--m-coat, #EDB98A)" d="M41 33C34 22 35 12 41 7c7 5 10 15 8 25zM79 33c7-11 6-21 0-26c-7 5-10 15-8 25z"/>
+<path fill="var(--m-ear, #F3A9A0)" stroke="none" d="M42 28c-3-6-3-11 0-15c3 4 4 9 3 15zM78 28c3-6 3-11 0-15c-3 4-4 9-3 15z"/>
+<ellipse fill="var(--m-coat, #EDB98A)" cx="60" cy="50" rx="30" ry="28"/>
+<ellipse fill="var(--m-muzzle, #FBE4CA)" cx="60" cy="68" rx="16.5" ry="11"/>
+<path fill="var(--m-mane, #A0603A)" d="M43 30C44 19 54 14 64 16c9 2 14 8 13 16l-5-4l-2 6l-5-6l-5 7l-3-7l-5 5l-1-6z"/>
+<g fill="var(--m-blush, #F59A8F)" stroke="none" opacity=".6"><ellipse cx="38" cy="61" rx="5.2" ry="3.2"/><ellipse cx="82" cy="61" rx="5.2" ry="3.2"/></g>
+<path fill="var(--m-nose, #B9805E)" stroke="none" d="M54.5 66.5a1.7 1.4 0 1 0 0 .1zM65.5 66.5a1.7 1.4 0 1 0 0 .1z"/>
+<path fill="none" stroke-width="1.8" d="M56 72q4 3.4 8 0"/>
+</g>
+<g id="eyes">
+<ellipse fill="var(--m-eye, #3A2620)" cx="46.5" cy="52" rx="5.2" ry="6.2"/><ellipse fill="var(--m-eye, #3A2620)" cx="73.5" cy="52" rx="5.2" ry="6.2"/>
+<g fill="#FFFDF8"><circle cx="48.2" cy="49.4" r="2.1"/><circle cx="75.2" cy="49.4" r="2.1"/><circle cx="44.8" cy="55" r="1"/><circle cx="71.8" cy="55" r="1"/></g>
+</g>
+<g id="acc"></g>
+</svg>

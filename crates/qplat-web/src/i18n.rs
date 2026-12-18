@@ -702,12 +702,29 @@ amount = { NUMBER($amount, style: \"currency\", currency: \"VND\") }
             "in 3 hours",
             "x",
         ];
+        // Selector keys (`period`, `prefix`, `leap`) cycle through every
+        // branch; ready strings (`time`, `names`, …) are passed as text.
+        let periods = ["morning", "noon", "afternoon", "evening", "x", "morning"];
+        let prefixes = ["mung", "ngay", "mung", "ngay", "x", "ngay"];
+        let leaps = ["no", "yes", "no", "yes", "x", "no"];
+        let texts = ["Phim", "Ảnh, Nhạc", "17:34", "Bính Ngọ", "{names}", "x"];
         (0..numbers.len())
             .map(|k| {
                 let mut args = FluentArgs::new();
                 args.set("count", numbers[k]);
                 args.set("amount", numbers[k]);
                 args.set("ago", agos[k]);
+                for key in ["up", "total", "n", "ms", "s", "day", "month"] {
+                    args.set(key, numbers[k]);
+                }
+                for key in [
+                    "time", "names", "year", "label", "name", "version", "first", "second", "place",
+                ] {
+                    args.set(key, texts[k]);
+                }
+                args.set("period", periods[k]);
+                args.set("prefix", prefixes[k]);
+                args.set("leap", leaps[k]);
                 args
             })
             .collect()
