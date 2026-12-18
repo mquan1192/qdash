@@ -138,7 +138,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-058 | R2 plan | T1 | Fable 5.2 | docs/research/R2-PLAN.md | done: 26 tasks in 7 waves, 9 owner questions with defaults | #4 |
 | T-059 | R2-00 RQ-05 glass refraction (measured), RQ-09, RQ-14 | T1 | Fable 5.2 | docs/research/RQ-05/09/14, bench/rq-05 | running (wt6) | #4 |
 | T-060 | R2-01 performance reserve (phone LCP ≤ 850 ms, requests ≤ 30) | T2+ | Opus 5.5 | product files (alone), tests/budgets.json | running (wt7) | #4 |
-| T-061 | R2-21 release cleanup gap (tests, CI job, README) | T3 | Sonnet 5.5 | release/**, ci.yml (one job) | running (wt8) | #4 |
+| T-061 | R2-21 release cleanup gap (tests, CI job, README) | T3 | Sonnet 5.5 | release/**, ci.yml (one job) | done (d288e8e): two prune cases each (old channel kept with its previous; host after rollback), release-scripts CI job on every PR, operator paragraph; dash and bash --posix pass, ShellCheck clean | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
