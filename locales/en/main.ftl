@@ -41,7 +41,7 @@ svc-chip-label = See the status of the apps
 today-label = Today
 greeting = { $period ->
     [morning] Good morning
-    [noon] Good afternoon
+    [noon] Good day
     [afternoon] Good afternoon
    *[evening] Good evening
 }
@@ -56,13 +56,13 @@ sun-rise = Sunrise { $time }
 sun-rise-tomorrow = Sunrise tomorrow { $time }
 
 soon = Coming soon
-soon-today = Weather, the day's almanac and holidays will show here.
-soon-markets = Gold, USD and petrol prices and the latest Đu đỉnh video will show here.
-soon-calendar = The month with lunar dates and the rain forecast will show here.
-soon-news = Domestic and world news will show here.
+soon-today = Weather, the day's almanac and holidays will appear here.
+soon-markets = Gold, USD and petrol prices and the latest Đu đỉnh video will appear here.
+soon-calendar = The month with lunar dates and the rain forecast will appear here.
+soon-news = Domestic and world news will appear here.
 
 door-title = Front door
-door-about = Every app and shortcut of the home. The server checks their status every { $s } seconds.
+door-about = All the home's apps and shortcuts. The server checks their status every { $s } seconds.
 group-own = QHome
 group-own-note = Apps built at home
 group-selfhost = Utilities

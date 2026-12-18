@@ -198,6 +198,55 @@ async fn home_pages_render_in_both_languages() {
     );
 }
 
+/// § 6 test 4, second half: no isolation marks in either page, and every
+/// card name of the example config shows up in both languages.
+#[tokio::test]
+async fn pages_have_no_isolation_marks_and_show_every_card_name() {
+    let (app, state) = app();
+    let config = state.config();
+    for (path, l) in [
+        ("/", qdash_config::Lang::Vi),
+        ("/en/", qdash_config::Lang::En),
+    ] {
+        let reply = call(&app, Method::GET, path, None).await;
+        assert!(
+            !reply
+                .body
+                .contains(['\u{2068}', '\u{2069}', '\u{27E6}', '\u{27E7}']),
+            "{path}: isolation mark or missing-key marker"
+        );
+        let mut names: Vec<&str> = Vec::new();
+        for app in &config.apps {
+            names.push(app.name.get_ref().get(l));
+        }
+        for cat in config
+            .bookmarks
+            .iter()
+            .filter(|b| b.section != qdash_config::model::Section::Door)
+        {
+            names.push(cat.title.get_ref().get(l));
+        }
+        for cat in &config.bookmarks {
+            for link in &cat.links {
+                names.push(link.name.get_ref().get(l));
+            }
+        }
+        if let Some(dd) = &config.dudinh {
+            names.push(dd.name.get_ref().get(l));
+        }
+        for name in names {
+            let escaped = name
+                .replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('\'', "&#x27;");
+            assert!(
+                reply.body.contains(name) || reply.body.contains(&escaped),
+                "{path}: card name {name:?} missing"
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn language_cookie_and_slash_redirects() {
     let (app, _) = app();

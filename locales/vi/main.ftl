@@ -17,7 +17,7 @@ nav-overview = Tổng quan
 nav-apps = Ứng dụng
 nav-markets = Thị trường
 nav-calendar = Lịch
-nav-news = Tin
+nav-news = Tin tức
 
 lang-switch = English
     .aria-label = Xem trang bằng tiếng Anh
@@ -73,7 +73,7 @@ soon-calendar = Lịch tháng có ngày âm và dự báo mưa sẽ hiện ở �
 soon-news = Tin trong nước và thế giới sẽ hiện ở đây.
 
 door-title = Cửa chính
-door-about = Mọi ứng dụng và lối tắt của nhà. Trạng thái được máy chủ kiểm tra mỗi { $s } giây.
+door-about = Ứng dụng và lối tắt của cả nhà. Máy chủ kiểm tra trạng thái mỗi { $s } giây.
 group-own = QHome
 group-own-note = Ứng dụng nhà tự viết
 group-selfhost = Tiện ích
@@ -97,7 +97,7 @@ status-with-latency = { $label } · { $ms } ms
 legend-up = phản hồi dưới { $ms } ms
 legend-slow = từ { $ms } ms
 legend-down = không phản hồi
-legend-unknown = chưa kiểm hoặc quá { $s } giây chưa có kết quả
+legend-unknown = chưa kiểm, hoặc quá { $s } giây không có kết quả
 legend-every = Máy chủ kiểm tra mỗi { $s } giây
 
 data-stale = Cũ
@@ -119,5 +119,5 @@ footer-source = Mã nguồn qdash
 footer-version = Phiên bản { $version }
 
 not-found-title = Không tìm thấy trang
-not-found-text = Trang này không có ở { -brand }. Có thể đường dẫn đã cũ hoặc gõ nhầm.
+not-found-text = Trang này không có trong { -brand }. Liên kết có thể đã cũ hoặc gõ sai.
 not-found-home = Về trang chủ

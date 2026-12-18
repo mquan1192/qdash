@@ -863,8 +863,7 @@ amount = { NUMBER($amount, style: \"currency\", currency: \"VND\") }
                 }
             }
         }
-        // shortcut: the second half of § 6 test 4 (both pages render every
-        // card name of config/example in both languages) needs the pages of
-        // R0-09 and the config of R0-02; it belongs in `crates/qdash/tests`.
+        // The second half of § 6 test 4 (both pages show every card name of
+        // the example config) lives in `crates/qdash/tests/pages.rs`.
     }
 }
