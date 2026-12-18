@@ -187,6 +187,12 @@
   font-size: 11.5px;
   letter-spacing: -0.025em;
 }
+/* Six AI tiles share a phone row (about 52 px each at 390 px): one step
+   smaller keeps about 10 % room for wider font rendering on other devices. */
+.tile--ai .tile__name {
+  font-size: 10.5px;
+  letter-spacing: -0.03em;
+}
 .tile__sub {
   display: none;
 }
@@ -336,7 +342,7 @@
     letter-spacing: -0.03em;
   }
   .tile--ai .tile__name {
-    font-size: 10.5px;
+    font-size: 10px;
   }
   .tile__icon,
   .tile--ai .tile__icon,
