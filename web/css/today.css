@@ -682,6 +682,13 @@
     flex: 1;
     gap: 14px;
   }
+  /* room for a sun sentence on two lines ("Mặt trời mọc ngày mai 06:04"
+     wraps, the day's sentence does not): 2 × 21 px and three lines of
+     19.5 px, so the card keeps its height from day to night (R1-1 m7) */
+  .sky__txt {
+    align-content: start;
+    min-height: 101px;
+  }
   /* the AQI takes what the attribution leaves: the same box with a badge */
   .wxrow {
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -728,15 +735,28 @@
     font-size: 34px;
   }
   .wxnow__g {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
+  /* the sky word one step down, so "Partly cloudy" is not cut (R1-1 m8) */
   .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
-    width: 66px;
+    width: 74px;
+  }
+  .wxnow__s {
+    font-size: 11px;
   }
   .today__line {
     gap: 0 4px;
     font-size: 13px;
+  }
+}
+/* under 380 px: the clock one step down and a tighter row (R1-1 m8) */
+@media (max-width: 379.98px) {
+  .clock {
+    font-size: 32px;
+  }
+  .today__top {
+    gap: 6px;
   }
 }
 @media (max-width: 359.98px) {

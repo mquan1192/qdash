@@ -167,6 +167,19 @@
 [data-theme="dark"] .rain__bars i {
   background: linear-gradient(180deg, #a6d8ec, #4f9fc4);
 }
+/* narrow phones (under 380 px): one font step down in the day boxes, so
+   "32° / 24°" is never cut (R1-1 m8) */
+@media (max-width: 379.98px) {
+  .rain__days li {
+    padding-inline: 8px;
+  }
+  .rain__days li > * {
+    font-size: 12.5px;
+  }
+  .rain__days li > .rain__t {
+    font-size: 14px;
+  }
+}
 /* phones: an hour label every third bar; wider screens: every second one
    in English, whose "10:00" is wider than a column (R1-1 M3) */
 @media (max-width: 759px) {
