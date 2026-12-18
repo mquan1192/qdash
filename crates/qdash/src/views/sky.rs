@@ -3,6 +3,7 @@
 //! scene drawn from the real phase as SVG path data (per-request geometry
 //! goes into attributes, never into inline style).
 
+use qdash_config::model::Scene as SceneConfig;
 use qplat_astro::moon::PhaseName;
 
 /// `<meta name="theme-color">` of the light theme (the mint canvas).
@@ -63,7 +64,8 @@ pub struct Scene {
 }
 
 impl Scene {
-    pub fn new(now: i64, moment: &super::Moment) -> Self {
+    /// `config` is `[scene]`; the day scene's landmarks come from it (R2-03).
+    pub fn new(now: i64, moment: &super::Moment, _config: &SceneConfig) -> Self {
         let phase = qplat_astro::moon_phase(now, moment.offset_s / 60);
         let waxing = matches!(
             phase.name,
