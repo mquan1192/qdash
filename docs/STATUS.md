@@ -128,7 +128,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00..R1-17 (seams, card kit
 | T-050 | R1-17 footer, donate, head icons, 404 | T2 | Opus 5.5 | views/footer.rs, footer/404, web/static | done: footer, donate, head icons, 404; 62 tests | #2 |
 | T-051 | R1-18 contract.json and suite tests, generated R1-contract.md | T3 high | Sonnet 5.5 | tests/contract.json, specs, docs/reports/R1-contract.md | running | #2 |
 | T-052 | R1-20 integration and budgets; CI vitals (phone LCP ~1.6 s, CLS 0.0004), door legend clip, kit flakes, strip spacing | T2+ | Opus 5.5 | any product file (not R1-18 specs, not locales) | running | #2 |
-| T-053 | R1-19 language pass + T1 tone check | T3 (T1 check) | Sonnet 5.5 + Fable 5.2 | locales/**, 08-GLOSSARY | running | #2 |
+| T-053 | R1-19 language pass + T1 tone check | T3 (T1 check) | Sonnet 5.5 + Fable 5.2 | locales/**, 08-GLOSSARY | done: calendar names stay Vietnamese in en, 13 glossary rows; T1 check PASS WITH FIXES (0 blocking, 2 major + 11 minor; major and most minor applied in 911c082; kept: \"Cả nhà đều ổn\", \"QHome Dashboard\" brand line, mixed end stops) | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
