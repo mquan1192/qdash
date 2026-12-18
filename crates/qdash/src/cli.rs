@@ -105,19 +105,27 @@ where
     }
 }
 
+/// Runs both validation passes; every problem goes to stderr, each starting
+/// with `error:` or `warning:` and pointing at `file:line:column`.
 fn check_config(path: &Path) -> ExitCode {
     match qdash_config::load(path) {
         Ok(loaded) => {
             for warning in &loaded.warnings {
-                eprintln!("warning: {warning}");
+                eprintln!("{warning}\n");
             }
-            println!("{}: ok", path.display());
+            let n = loaded.warnings.len();
+            match n {
+                0 => println!("{}: ok", path.display()),
+                _ => println!("{}: ok, {n} warning(s)", path.display()),
+            }
             ExitCode::SUCCESS
         }
         Err(problems) => {
             for problem in &problems {
-                eprintln!("error: {problem}");
+                eprintln!("{problem}\n");
             }
+            let errors = problems.iter().filter(|p| p.is_error()).count();
+            eprintln!("{}: invalid, {errors} error(s)", path.display());
             ExitCode::from(EXIT_INVALID_CONFIG)
         }
     }

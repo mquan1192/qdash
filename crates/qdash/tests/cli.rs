@@ -24,11 +24,50 @@ fn usage_error_exits_64() {
     assert_eq!(qdash(&["no-such-command"]).status.code(), Some(64));
 }
 
-// shortcut: R0-01 only wires the command; until R0-02 fills qdash-config every
-// file is reported as a problem. R0-02 replaces this test with real files.
+fn workspace_file(rel: &str) -> String {
+    format!("{}/../../{rel}", env!("CARGO_MANIFEST_DIR"))
+}
+
 #[test]
-fn check_config_reports_problems_with_exit_2() {
-    let out = qdash(&["check-config", "does-not-matter.toml"]);
+fn check_config_accepts_the_example_with_exit_0() {
+    let path = workspace_file("config/example/qdash.toml");
+    let out = qdash(&["check-config", &path]);
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    assert_eq!(stderr, "", "the example must load without warnings");
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        format!("{path}: ok\n")
+    );
+}
+
+#[test]
+fn check_config_reports_every_problem_with_position_and_exit_2() {
+    let path = workspace_file("crates/qdash-config/tests/fixtures/five-problems.toml");
+    let out = qdash(&["check-config", &path]);
     assert_eq!(out.status.code(), Some(2));
-    assert!(String::from_utf8(out.stderr).unwrap().contains("R0-02"));
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    for at in [":8:", ":10:8", ":12:", ":15:6", ":17:"] {
+        assert!(
+            stderr.contains(&format!("--> {path}{at}")),
+            "{at} missing in:\n{stderr}"
+        );
+    }
+    assert_eq!(stderr.matches("error: ").count(), 4, "{stderr}");
+    assert_eq!(stderr.matches("warning: ").count(), 1, "{stderr}");
+    assert!(
+        stderr.ends_with(&format!("{path}: invalid, 4 error(s)\n")),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn check_config_on_a_missing_file_exits_2() {
+    let out = qdash(&["check-config", "/nonexistent/qdash.toml"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        String::from_utf8(out.stderr)
+            .unwrap()
+            .contains("cannot read the file")
+    );
 }

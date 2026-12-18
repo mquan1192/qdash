@@ -1,0 +1,20 @@
+# RQ-02's five-problem file: every problem must be reported in one run.
+public_origin = "https://qhome.cloud"
+place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }
+
+[[apps]]
+id = "passwords"
+kind = "selfhost"
+name = { vi = "Mật khẩu" }
+subtitle = { vi = "Vaultwarden: két mật khẩu", en = "Vaultwarden: password vault" }
+href = "http://luupass.qhome.cloud"
+icon = "vaultwarden"
+check = { interval_s = 2, timeout_ms = 3000 }
+
+[[apps]]
+id = "passwords"
+kind = "selfhost"
+name = { vi = "", en = "Files" }
+subtitle = { vi = "SFTPGo: tệp & chia sẻ", en = "SFTPGo: files & sharing" }
+href = "https://luutru.qhome.cloud"
+icon = "sftpgo"

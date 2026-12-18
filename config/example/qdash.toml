@@ -1,0 +1,303 @@
+# qdash sample configuration. Public URLs only: the real file lives in
+# /etc/qdash/qdash.toml on the server and may point sources at other addresses.
+#
+# Check a file before installing it:   qdash check-config qdash.toml
+# The running server re-reads the file within 2 s of a change, or on SIGHUP.
+# A file with errors is rejected and the last good one stays active.
+#
+# Text: "QTask" is the same in both languages; { vi = "...", en = "..." } gives
+# both. Vietnamese is required; without `en` the English page shows `vi`
+# (a warning). Every id is unique in the whole file: lower case, digits, dashes.
+
+listen = "127.0.0.1:8080"               # QDASH_LISTEN overrides; a change needs a restart
+public_origin = "https://qhome.cloud"
+default_lang = "vi"
+utc_offset = "+07:00"
+data_dir = "/var/lib/qdash"             # a change needs a restart
+trusted_proxies = ["127.0.0.1"]
+reserved_prefixes = ["/khk", "/luat", "/chung-khoan"]
+place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }
+health = { interval_s = 60, timeout_ms = 5000, slow_ms = 1000 }   # RQ-08; an app may override in `check`
+
+[site]
+repo = "https://github.com/mquan1192/qdash"
+maintainer = "mquan1192"
+search = [
+    { id = "google", name = "Google", action = "https://www.google.com/search", param = "q" },
+]
+donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg", beer = "https://r2.qhome.cloud/qhome-imgs-beer.png" }
+
+# Live data. mode = "native": qdash fetches and parses the upstream itself;
+# mode = "feed": qdash reads a file written by a feed job. This build has:
+# almanac native; dudinh native or feed; holidays, weather, markets, news feed.
+# Optional per source: refresh_s, stale_after_s, expire_after_s.
+[sources]
+almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay" }
+holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
+weather = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-weather.js" }
+markets = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-vn-markets.js" }
+# Native mode reads the channel's YouTube Atom feed
+# (https://www.youtube.com/feeds/videos.xml?channel_id=...).
+dudinh = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-du-dinh.js" }
+news = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-news-index.js" }
+
+# ---------------------------------------------------------------------------
+# Apps (contract C1–C9), in launcher order. kind = "own" (built at home) or
+# "selfhost" (installed from another project). `name` is the short tile name;
+# `subtitle` and `about` go to the about button. Without `check` the link
+# itself is checked with the [health] defaults.
+
+[[apps]]
+id = "astrology"
+kind = "own"
+name = { vi = "Tử Vi", en = "Astrology" }
+subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
+about = { vi = "Lá số, chọn ngày, gieo quẻ, phong thủy, văn khấn, từ điển.", en = "Birth charts, choosing days, divination, feng shui, prayers, dictionary." }
+href = "https://qhome.cloud/khk/"
+icon = "qmystic"
+check = { url = "https://qhome.cloud/khk/api/health", expect = [200] }
+
+[[apps]]
+id = "law"
+kind = "own"
+name = { vi = "Tra Luật", en = "Law" }
+subtitle = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
+href = "https://qhome.cloud/luat/"
+icon = "qlaw"
+check = { url = "https://qhome.cloud/luat/healthz", expect = [200] }
+
+[[apps]]
+id = "plans"
+kind = "own"
+name = { vi = "Kế Hoạch", en = "Plans" }
+subtitle = { vi = "QTask: sự kiện & công việc", en = "QTask: events & tasks" }
+href = "https://wd.qhome.cloud/"
+icon = "qtask"
+
+[[apps]]
+id = "stocks"
+kind = "own"
+name = { vi = "Chứng Khoán", en = "Stocks" }
+subtitle = { vi = "Báo cáo hằng ngày", en = "Daily report" }
+href = "https://qhome.cloud/chung-khoan/"
+icon = "chung-khoan"
+
+[[apps]]
+id = "passwords"
+kind = "selfhost"
+name = { vi = "Mật Khẩu", en = "Passwords" }
+subtitle = { vi = "Vaultwarden: két mật khẩu", en = "Vaultwarden: password vault" }
+href = "https://luupass.qhome.cloud"
+icon = "vaultwarden"
+
+[[apps]]
+id = "files"
+kind = "selfhost"
+name = { vi = "Lưu Trữ", en = "Files" }
+subtitle = { vi = "SFTPGo: tệp & chia sẻ", en = "SFTPGo: files & sharing" }
+href = "https://luutru.qhome.cloud"
+icon = "sftpgo"
+
+[[apps]]
+id = "photos"
+kind = "selfhost"
+name = { vi = "Ảnh", en = "Photos" }
+subtitle = { vi = "Immich: album gia đình", en = "Immich: family albums" }
+href = "https://photo.qhome.cloud"
+icon = "immich"
+
+[[apps]]
+id = "music"
+kind = "selfhost"
+name = { vi = "Nhạc", en = "Music" }
+subtitle = { vi = "Navidrome: thư viện nhạc", en = "Navidrome: music library" }
+href = "https://nhac.qhome.cloud/"
+icon = "navidrome"
+
+[[apps]]
+id = "films"
+kind = "selfhost"
+name = { vi = "Phim", en = "Films" }
+subtitle = { vi = "Jellyfin: phim tại nhà", en = "Jellyfin: home cinema" }
+href = "https://media.qhome.cloud/"
+icon = "jellyfin"
+
+# ---------------------------------------------------------------------------
+# Link categories, in page order. section = "door" (front-door launcher),
+# "markets" (markets group) or "bookmarks" (compact bookmark area, the default).
+# Each category's links follow its [[bookmarks]] header directly.
+
+[[bookmarks]]
+id = "ai"
+title = "AI"
+section = "door"
+
+[[bookmarks.links]]
+id = "chatgpt"
+name = "ChatGPT"
+href = "https://chatgpt.com/"
+icon = "openai"
+
+[[bookmarks.links]]
+id = "gemini"
+name = "Gemini"
+href = "https://gemini.google.com/"
+icon = "google-gemini"
+
+[[bookmarks.links]]
+id = "copilot"
+name = "Copilot"
+href = "https://copilot.microsoft.com/"
+icon = "microsoft-copilot"
+
+[[bookmarks.links]]
+id = "claude"
+name = "Claude"
+href = "https://claude.ai/"
+icon = "claude-ai"
+
+[[bookmarks.links]]
+id = "grok"
+name = "Grok"
+href = "https://grok.com/"
+icon = "grok"
+
+[[bookmarks]]
+id = "brokers"
+title = { vi = "Công ty chứng khoán", en = "Brokers" }
+section = "markets"
+
+[[bookmarks.links]]
+id = "vpbs"
+name = "VPBS"
+href = "https://neoinvest.vpbanks.com.vn/"
+icon = "vpbs"
+
+[[bookmarks.links]]
+id = "vcbs"
+name = "VCBS"
+href = "https://invest.vcbs.com.vn/"
+icon = "vcbs"
+
+[[bookmarks.links]]
+id = "vps"
+name = "VPS"
+href = "https://smartone.vps.com.vn/"
+icon = "vps"
+
+# More categories go here, for example:
+#
+# [[bookmarks]]
+# id = "family"
+# title = { vi = "Gia đình", en = "Family" }
+#
+# [[bookmarks.links]]
+# id = "school"
+# name = { vi = "Trường học", en = "School" }
+# href = "https://..."
+
+# ---------------------------------------------------------------------------
+# Đu đỉnh (B7): link to the channel and its warning; the latest video comes
+# from [sources] dudinh.
+
+[dudinh]
+name = "Đu đỉnh"
+href = "https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos"
+icon = "youtube"
+about = { vi = "Video mới nhất của kênh Đu đỉnh. Chỉ để tham khảo, không phải lời khuyên đầu tư.", en = "Latest video of the Đu đỉnh channel. For reference only, not investment advice." }
+
+# ---------------------------------------------------------------------------
+# Third-party frames, sandboxed. Their origins form the page's frame-src; a
+# frame may not come from public_origin.
+
+[[embeds]]
+id = "rain-map"
+title = { vi = "Dự báo mưa TP.HCM", en = "Rain forecast, Ho Chi Minh City" }
+src = "https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C"
+href = "https://www.windy.com/10.7769/106.7009"
+
+[[embeds]]
+id = "ticker"
+title = { vi = "Giá thế giới", en = "World prices" }
+src = "https://feeds.qhome.cloud/tradingview-ticker-lite.html"
+href = "https://www.tradingview.com/"
+about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gold, crude oil, the USD and Bitcoin from TradingView." }
+
+# ---------------------------------------------------------------------------
+# Occasions: decorations in the window `from`..`to` (default: the day itself)
+# and a countdown to the day. Dates are "MM-DD" in the calendar of the key:
+# solar = "12-25" or lunar = "01-01" (the ordinary month, never a leap one).
+# effect (optional, played once on load): mai, spark, star, petal, lantern, snow.
+# Family days are added the same way, for example a death anniversary:
+#
+# [[occasions]]
+# id = "gio-ong"
+# name = { vi = "Giỗ ông", en = "Grandfather's death anniversary" }
+# lunar = "03-10"
+
+[[occasions]]
+id = "tet"
+name = { vi = "Tết Nguyên Đán", en = "Tết (Lunar New Year)" }
+lunar = "01-01"
+from = "12-23"
+to = "01-07"
+effect = "mai"
+
+[[occasions]]
+id = "tet-duong-lich"
+name = { vi = "Tết Dương lịch", en = "New Year's Day" }
+solar = "01-01"
+from = "12-31"
+effect = "spark"
+
+[[occasions]]
+id = "gio-to-hung-vuong"
+name = { vi = "Giỗ Tổ Hùng Vương", en = "Hùng Kings' Commemoration Day" }
+lunar = "03-10"
+effect = "spark"
+
+[[occasions]]
+id = "thong-nhat"
+name = { vi = "Ngày Thống nhất và Quốc tế Lao động", en = "Reunification Day and Labour Day" }
+solar = "04-30"
+to = "05-01"
+effect = "star"
+
+[[occasions]]
+id = "vu-lan"
+name = "Vu Lan"
+lunar = "07-15"
+effect = "petal"
+
+[[occasions]]
+id = "quoc-khanh"
+name = { vi = "Quốc khánh", en = "National Day" }
+solar = "09-02"
+effect = "star"
+
+[[occasions]]
+id = "trung-thu"
+name = { vi = "Tết Trung thu", en = "Mid-Autumn Festival" }
+lunar = "08-15"
+from = "08-12"
+to = "08-18"
+effect = "lantern"
+
+[[occasions]]
+id = "phu-nu-viet-nam"
+name = { vi = "Ngày Phụ nữ Việt Nam", en = "Vietnamese Women's Day" }
+solar = "10-20"
+effect = "petal"
+
+[[occasions]]
+id = "nha-giao"
+name = { vi = "Ngày Nhà giáo Việt Nam", en = "Vietnamese Teachers' Day" }
+solar = "11-20"
+effect = "petal"
+
+[[occasions]]
+id = "noel"
+name = { vi = "Giáng sinh", en = "Christmas" }
+solar = "12-25"
+from = "12-24"
+effect = "snow"

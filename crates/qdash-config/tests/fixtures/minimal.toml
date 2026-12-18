@@ -1,0 +1,3 @@
+# The smallest valid file.
+public_origin = "https://qhome.cloud"
+place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }

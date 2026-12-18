@@ -1,2 +1,584 @@
-//! Typed config model (`Config`, `Text { vi, en }`, `Lang`, groups, cards,
-//! sources). Filled by task R0-02.
+//! Typed config model: what `/etc/qdash/qdash.toml` may contain (RQ-02,
+//! ARCHITECTURE-D0 § 5, 04-DESIGN-DIRECTIONS § Owner choice).
+//!
+//! Rules: `deny_unknown_fields` on every table, no `untagged`, no `flatten`
+//! (both lose positions and field checks). Fields that pass 2 checks are
+//! `Spanned`, so its messages point into the file. Defaults come from
+//! `#[serde(default)]`. Pass 1 (`toml::from_str`) checks syntax, types,
+//! unknown and missing keys; everything else is in `validate`.
+
+use std::fmt;
+use std::path::PathBuf;
+
+use serde::Deserialize;
+use serde::de::{self, Deserializer, MapAccess, Visitor};
+use toml::Spanned;
+
+/// The whole file.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    /// Address and port of the plain HTTP listener; `QDASH_LISTEN` overrides it.
+    #[serde(default = "default_listen")]
+    pub listen: Spanned<String>,
+    /// `https://` origin the page is served from (hreflang, canonical links).
+    pub public_origin: Spanned<String>,
+    #[serde(default)]
+    pub default_lang: Lang,
+    /// Fixed offset used for "today", the lunar calendar and display, `±HH:MM`.
+    #[serde(default = "default_utc_offset")]
+    pub utc_offset: Spanned<String>,
+    #[serde(default = "default_data_dir")]
+    pub data_dir: PathBuf,
+    /// `X-Forwarded-*` is honoured only from these IP addresses.
+    #[serde(default)]
+    pub trusted_proxies: Vec<Spanned<String>>,
+    /// Paths that belong to other apps behind the same proxy (`/khk`, …).
+    #[serde(default)]
+    pub reserved_prefixes: Vec<Spanned<String>>,
+    /// Body of `/robots.txt`; not answered when absent (RQ-12).
+    #[serde(default)]
+    pub robots_txt: Option<String>,
+    /// The city of the weather, the sky and the sun times.
+    pub place: Place,
+    /// Defaults for every app check.
+    #[serde(default)]
+    pub health: Health,
+    #[serde(default)]
+    pub site: Site,
+    #[serde(default)]
+    pub sources: Sources,
+    /// Launcher apps (contract C1–C9), in page order.
+    #[serde(default)]
+    pub apps: Vec<App>,
+    /// Link categories (AI, brokers, other bookmarks), in page order.
+    #[serde(default)]
+    pub bookmarks: Vec<Bookmarks>,
+    /// The Đu đỉnh item (B7): link, warning text; its data is `sources.dudinh`.
+    #[serde(default)]
+    pub dudinh: Option<DuDinh>,
+    /// Sandboxed third-party frames (B3 Windy, B4 ticker).
+    #[serde(default)]
+    pub embeds: Vec<Embed>,
+    /// Days the page decorates and counts down to; the owner adds family days here.
+    #[serde(default)]
+    pub occasions: Vec<Occasion>,
+}
+
+fn default_listen() -> Spanned<String> {
+    Spanned::new(0..0, "127.0.0.1:8080".to_owned())
+}
+
+fn default_utc_offset() -> Spanned<String> {
+    Spanned::new(0..0, "+07:00".to_owned())
+}
+
+fn default_data_dir() -> PathBuf {
+    PathBuf::from("/var/lib/qdash")
+}
+
+/// Page language.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Lang {
+    #[default]
+    Vi,
+    En,
+}
+
+/// Text the operator owns, in both languages.
+///
+/// In the file: `"QTask"` (same in both languages, for product names) or
+/// `{ vi = "Mật khẩu", en = "Passwords" }`. A table without `en` falls back to
+/// `vi` and is a warning. Hand-written visitor, not `untagged` (RQ-02 trap 7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Text {
+    vi: String,
+    en: Option<String>,
+}
+
+impl Text {
+    /// The text in `lang`; English falls back to Vietnamese.
+    pub fn get(&self, lang: Lang) -> &str {
+        match lang {
+            Lang::Vi => &self.vi,
+            Lang::En => self.en.as_deref().unwrap_or(&self.vi),
+        }
+    }
+
+    pub fn vi(&self) -> &str {
+        &self.vi
+    }
+
+    /// `None` when the file gave only `vi`.
+    pub fn en(&self) -> Option<&str> {
+        self.en.as_deref()
+    }
+}
+
+impl<'de> Deserialize<'de> for Text {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(TextVisitor)
+    }
+}
+
+struct TextVisitor;
+
+impl<'de> Visitor<'de> for TextVisitor {
+    type Value = Text;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a string, or a table { vi = \"...\", en = \"...\" }")
+    }
+
+    fn visit_str<E: de::Error>(self, v: &str) -> Result<Text, E> {
+        Ok(Text {
+            vi: v.to_owned(),
+            en: Some(v.to_owned()),
+        })
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Text, A::Error> {
+        const FIELDS: &[&str] = &["vi", "en"];
+        let mut vi = None;
+        let mut en = None;
+        while let Some(key) = map.next_key::<String>()? {
+            let slot = match key.as_str() {
+                "vi" => &mut vi,
+                "en" => &mut en,
+                other => return Err(de::Error::unknown_field(other, FIELDS)),
+            };
+            if slot.is_some() {
+                return Err(de::Error::duplicate_field(if key == "vi" {
+                    "vi"
+                } else {
+                    "en"
+                }));
+            }
+            *slot = Some(map.next_value::<String>()?);
+        }
+        let vi = vi.ok_or_else(|| de::Error::missing_field("vi"))?;
+        Ok(Text { vi, en })
+    }
+}
+
+/// The city of the weather and the sun times.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Place {
+    pub name: Spanned<Text>,
+    pub lat: Spanned<f64>,
+    pub lon: Spanned<f64>,
+}
+
+/// Health check settings (RQ-08). Defaults: 60 s, 5000 ms, 1000 ms.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Health {
+    #[serde(default = "default_interval_s")]
+    pub interval_s: Spanned<u32>,
+    #[serde(default = "default_timeout_ms")]
+    pub timeout_ms: Spanned<u32>,
+    /// Slower than this is "slow"; `0` turns "slow" off.
+    #[serde(default = "default_slow_ms")]
+    pub slow_ms: Spanned<u32>,
+}
+
+impl Default for Health {
+    fn default() -> Self {
+        Self {
+            interval_s: default_interval_s(),
+            timeout_ms: default_timeout_ms(),
+            slow_ms: default_slow_ms(),
+        }
+    }
+}
+
+fn default_interval_s() -> Spanned<u32> {
+    Spanned::new(0..0, 60)
+}
+
+fn default_timeout_ms() -> Spanned<u32> {
+    Spanned::new(0..0, 5000)
+}
+
+fn default_slow_ms() -> Spanned<u32> {
+    Spanned::new(0..0, 1000)
+}
+
+/// Page-wide settings: footer, search, donate images.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Site {
+    /// Source code link in the footer and the about popover.
+    #[serde(default)]
+    pub repo: Option<Spanned<String>>,
+    /// Name in "Maintained by …".
+    #[serde(default)]
+    pub maintainer: Option<String>,
+    /// Search engines (A3); the first is the default. Their origins join `form-action`.
+    #[serde(default)]
+    pub search: Vec<SearchEngine>,
+    /// Images of the donate popover (A9, A12).
+    #[serde(default)]
+    pub donate: Option<Donate>,
+}
+
+/// One web search engine: a GET form to `action` with the query in `param`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchEngine {
+    pub id: Spanned<String>,
+    pub name: Spanned<Text>,
+    pub action: Spanned<String>,
+    #[serde(default = "default_param")]
+    pub param: String,
+}
+
+fn default_param() -> String {
+    "q".to_owned()
+}
+
+/// Donate popover images.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Donate {
+    pub qr: Spanned<String>,
+    #[serde(default)]
+    pub beer: Option<Spanned<String>>,
+}
+
+/// Live data sources (ARCHITECTURE-D0 § 4.2, § 4.4). A source that is absent
+/// is not fetched and its card shows its empty state.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sources {
+    /// QMystic `lich-ngay` (B1, B1b); native only.
+    #[serde(default)]
+    pub almanac: Option<Source>,
+    /// Holiday ICS (B1); feed only.
+    #[serde(default)]
+    pub holidays: Option<Source>,
+    /// Weather and air quality file (B2, B2a, B3a); feed only.
+    #[serde(default)]
+    pub weather: Option<Source>,
+    /// One file with USD, gold and petrol (B8); feed only.
+    #[serde(default)]
+    pub markets: Option<Source>,
+    /// Đu đỉnh latest video (B7): native (YouTube Atom) or feed.
+    #[serde(default)]
+    pub dudinh: Option<Source>,
+    /// Headlines (D1, D2); feed only.
+    #[serde(default)]
+    pub news: Option<Source>,
+}
+
+impl Sources {
+    /// Every configured source with its id, in a fixed order.
+    pub fn iter(&self) -> impl Iterator<Item = (&'static str, &Source)> {
+        [
+            ("almanac", &self.almanac),
+            ("holidays", &self.holidays),
+            ("weather", &self.weather),
+            ("markets", &self.markets),
+            ("dudinh", &self.dudinh),
+            ("news", &self.news),
+        ]
+        .into_iter()
+        .filter_map(|(id, s)| s.as_ref().map(|s| (id, s)))
+    }
+}
+
+/// One source: how to read it and, optionally, its own timing.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub mode: Spanned<Mode>,
+    pub url: Spanned<String>,
+    /// Override of the built-in refresh interval.
+    #[serde(default)]
+    pub refresh_s: Option<Spanned<u32>>,
+    #[serde(default)]
+    pub stale_after_s: Option<Spanned<u32>>,
+    #[serde(default)]
+    pub expire_after_s: Option<Spanned<u32>>,
+}
+
+/// How qdash gets a source: its own job, or a file written by a feed job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Native,
+    Feed,
+}
+
+/// The two kinds of launcher apps (owner, 18/12/2026).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AppKind {
+    /// Built at home: QMystic, QLaw, QTask, stocks.
+    Own,
+    /// Installed from another project: Vaultwarden, Immich, …
+    Selfhost,
+}
+
+/// One launcher app with a health check.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct App {
+    pub id: Spanned<String>,
+    pub kind: AppKind,
+    /// Short name on the tile ("Tử Vi", "Kế Hoạch").
+    pub name: Spanned<Text>,
+    /// One line under the name: the app's product name and job.
+    pub subtitle: Spanned<Text>,
+    /// Longer text of the about popover (A16).
+    #[serde(default)]
+    pub about: Option<Spanned<Text>>,
+    pub href: Spanned<String>,
+    /// Name of an icon embedded in the binary, or an `https://` URL.
+    pub icon: Spanned<String>,
+    /// Without `check`, the link itself is checked with the `[health]` defaults.
+    #[serde(default)]
+    pub check: Option<Check>,
+}
+
+/// Per-app health check overrides.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Check {
+    /// Defaults to the app's `href`.
+    #[serde(default)]
+    pub url: Option<Spanned<String>>,
+    /// Status codes that mean "up"; default 200–399, 401, 403 (RQ-08).
+    #[serde(default)]
+    pub expect: Option<Spanned<Vec<u16>>>,
+    #[serde(default)]
+    pub interval_s: Option<Spanned<u32>>,
+    #[serde(default)]
+    pub timeout_ms: Option<Spanned<u32>>,
+    #[serde(default)]
+    pub slow_ms: Option<Spanned<u32>>,
+}
+
+/// Where a link category sits on the page.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Section {
+    /// The front-door launcher on the first screen (AI).
+    Door,
+    /// The markets group (brokers).
+    Markets,
+    /// The compact bookmark area.
+    #[default]
+    Bookmarks,
+}
+
+/// A category of plain links, without health checks.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bookmarks {
+    pub id: Spanned<String>,
+    pub title: Spanned<Text>,
+    #[serde(default)]
+    pub section: Section,
+    #[serde(default)]
+    pub links: Vec<Link>,
+}
+
+/// One plain link.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Link {
+    pub id: Spanned<String>,
+    pub name: Spanned<Text>,
+    pub href: Spanned<String>,
+    #[serde(default)]
+    pub icon: Option<Spanned<String>>,
+    #[serde(default)]
+    pub about: Option<Spanned<Text>>,
+}
+
+/// The Đu đỉnh item (B7).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DuDinh {
+    pub name: Spanned<Text>,
+    /// The channel's video page.
+    pub href: Spanned<String>,
+    #[serde(default)]
+    pub icon: Option<Spanned<String>>,
+    /// About text, with the owner's warning.
+    #[serde(default)]
+    pub about: Option<Spanned<Text>>,
+}
+
+/// A sandboxed third-party frame.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Embed {
+    pub id: Spanned<String>,
+    pub title: Spanned<Text>,
+    /// Frame URL; its origin joins `frame-src`. Must not be `public_origin`.
+    pub src: Spanned<String>,
+    /// "Open …" link shown beside the frame and when it fails.
+    pub href: Spanned<String>,
+    #[serde(default)]
+    pub about: Option<Spanned<Text>>,
+}
+
+/// A day the page marks: a countdown and, in its window, decorations.
+///
+/// Dates are `MM-DD` in the calendar named by the key: `solar = "12-25"` or
+/// `lunar = "01-01"`. A lunar date matches the ordinary month, not a leap one.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Occasion {
+    pub id: Spanned<String>,
+    pub name: Spanned<Text>,
+    #[serde(default)]
+    pub solar: Option<Spanned<String>>,
+    #[serde(default)]
+    pub lunar: Option<Spanned<String>>,
+    /// First and last day of the decorations, same calendar; default the day itself.
+    #[serde(default)]
+    pub from: Option<Spanned<String>>,
+    #[serde(default)]
+    pub to: Option<Spanned<String>>,
+    /// Built-in one-shot effect played on load; none when absent.
+    #[serde(default)]
+    pub effect: Option<Effect>,
+    /// Shown in the "coming days" countdown.
+    #[serde(default = "yes")]
+    pub countdown: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// One-shot occasion effects drawn by the page (≤ 3 s, effects on only).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Effect {
+    Mai,
+    Spark,
+    Star,
+    Petal,
+    Lantern,
+    Snow,
+}
+
+/// A month and day, as checked by validation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MonthDay {
+    pub month: u8,
+    pub day: u8,
+}
+
+impl MonthDay {
+    /// Parses `MM-DD` (one or two digits each); range checks are the caller's.
+    pub fn parse(s: &str) -> Option<Self> {
+        let (m, d) = s.split_once('-')?;
+        let digits = |p: &str| (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit());
+        if !digits(m) || !digits(d) {
+            return None;
+        }
+        Some(Self {
+            month: m.parse().ok()?,
+            day: d.parse().ok()?,
+        })
+    }
+}
+
+/// Which calendar an occasion's dates are in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Calendar {
+    Solar,
+    Lunar,
+}
+
+impl Occasion {
+    /// The calendar and the day; `None` only on a file that failed validation.
+    pub fn day(&self) -> Option<(Calendar, MonthDay)> {
+        match (&self.solar, &self.lunar) {
+            (Some(s), None) => Some((Calendar::Solar, MonthDay::parse(s.get_ref())?)),
+            (None, Some(l)) => Some((Calendar::Lunar, MonthDay::parse(l.get_ref())?)),
+            _ => None,
+        }
+    }
+
+    /// First and last day of the window (both inclusive; may wrap over the year end).
+    pub fn window(&self) -> Option<(MonthDay, MonthDay)> {
+        let (_, day) = self.day()?;
+        let from = match &self.from {
+            Some(f) => MonthDay::parse(f.get_ref())?,
+            None => day,
+        };
+        let to = match &self.to {
+            Some(t) => MonthDay::parse(t.get_ref())?,
+            None => day,
+        };
+        Some((from, to))
+    }
+}
+
+impl Config {
+    /// The listen address (validated).
+    pub fn listen_addr(&self) -> std::net::SocketAddr {
+        self.listen
+            .get_ref()
+            .parse()
+            .expect("validated: listen is a socket address")
+    }
+
+    /// The UTC offset in minutes (validated).
+    pub fn utc_offset_minutes(&self) -> i32 {
+        crate::validate::parse_utc_offset(self.utc_offset.get_ref())
+            .expect("validated: utc_offset is ±HH:MM")
+    }
+
+    /// Origins of every frame (`frame-src`), sorted, without duplicates.
+    pub fn frame_origins(&self) -> Vec<String> {
+        collect_origins(self.embeds.iter().map(|e| e.src.get_ref().as_str()))
+    }
+
+    /// Origins of remote images: icons given as URLs and donate images (`img-src`).
+    pub fn image_origins(&self) -> Vec<String> {
+        let icons = self
+            .apps
+            .iter()
+            .map(|a| a.icon.get_ref().as_str())
+            .chain(
+                self.bookmarks
+                    .iter()
+                    .flat_map(|b| &b.links)
+                    .filter_map(|l| l.icon.as_ref().map(|i| i.get_ref().as_str())),
+            )
+            .chain(
+                self.dudinh
+                    .iter()
+                    .filter_map(|d| d.icon.as_ref().map(|i| i.get_ref().as_str())),
+            );
+        let donate = self.site.donate.iter().flat_map(|d| {
+            std::iter::once(d.qr.get_ref().as_str())
+                .chain(d.beer.as_ref().map(|b| b.get_ref().as_str()))
+        });
+        collect_origins(icons.chain(donate))
+    }
+
+    /// Origins of search forms (`form-action`).
+    pub fn form_origins(&self) -> Vec<String> {
+        collect_origins(self.site.search.iter().map(|s| s.action.get_ref().as_str()))
+    }
+}
+
+fn collect_origins<'a>(urls: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut out: Vec<String> = urls
+        .filter_map(crate::validate::https_origin)
+        .map(str::to_owned)
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
