@@ -284,6 +284,46 @@ async fn not_found_is_designed_and_never_cached() {
     assert_eq!(reply.status, StatusCode::METHOD_NOT_ALLOWED);
 }
 
+/// R0 security review m5: unknown paths reuse one rendered, compressed page
+/// per language, coding and second, and the cache never mixes languages.
+#[tokio::test]
+async fn not_found_is_rendered_once_per_second_and_language() {
+    use std::io::Read;
+    let (app, state) = app();
+    let first = state.now();
+    for i in 0..40 {
+        let (path, lang) = if i % 2 == 0 {
+            (format!("/x{i}"), "vi")
+        } else {
+            (format!("/en/x{i}"), "en")
+        };
+        let request = Request::builder()
+            .uri(&path)
+            .header("accept-encoding", "br")
+            .body(Body::empty())
+            .unwrap();
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        assert_eq!(response.headers()["content-encoding"], "br");
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        let packed = to_bytes(response.into_body(), 1 << 22).await.unwrap();
+        let mut html = String::new();
+        brotli::Decompressor::new(&packed[..], 4096)
+            .read_to_string(&mut html)
+            .unwrap();
+        assert!(html.contains(&format!("<html lang=\"{lang}\"")), "{path}");
+    }
+    // Plain requests are a third and fourth entry, not a copy of the br one.
+    let plain = call(&app, Method::GET, "/en/y", None).await;
+    assert_page_rules(&plain, "en");
+    let seconds = u64::try_from(state.now() - first + 1).unwrap();
+    assert!(
+        state.not_found.renders() <= 3 * seconds,
+        "{} renders in {seconds} s",
+        state.not_found.renders()
+    );
+}
+
 #[tokio::test]
 async fn api_status_has_the_rq08_shape() {
     let (app, state) = app();

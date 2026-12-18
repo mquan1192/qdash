@@ -38,13 +38,30 @@ pub fn i18n() -> Result<I18n, String> {
 /// The page policy for a config: frame, image and form origins come from it
 /// (ARCHITECTURE-D0 § 8, decision 7).
 pub fn policy(assets: &Assets, config: &Config) -> Result<Policy, String> {
-    let sources = Sources {
+    Policy::new(assets.boot_script(), &sources(config)).map_err(|e| e.join("; "))
+}
+
+fn sources(config: &Config) -> Sources {
+    Sources {
         img_src: config.image_origins(),
         frame_src: config.frame_origins(),
         form_action: config.form_origins(),
         trusted_types: vec!["qdash-sw".to_owned()],
-    };
-    Policy::new(assets.boot_script(), &sources).map_err(|e| e.join("; "))
+    }
+}
+
+/// Whether the page policy can be built from `config`: the origin check
+/// `serve` runs, shared by `check-config` so both refuse the same files
+/// (R0 security review m3). Fails with every problem.
+pub fn check_policy(config: &Config) -> Result<(), Vec<String>> {
+    Policy::new("", &sources(config))
+        .map(drop)
+        .map_err(|problems| {
+            problems
+                .iter()
+                .map(|p| format!("error: content security policy: {p}"))
+                .collect()
+        })
 }
 
 /// What the test-hook build may change (feature `test-hooks`; the release
@@ -66,6 +83,7 @@ pub struct Shared {
     pub clock: SharedClock,
     pub policy: PolicyHandle,
     pub hooks: Hooks,
+    pub not_found: crate::routes::pages::NotFoundCache,
 }
 
 /// Cheap to clone; one per router.
@@ -103,6 +121,7 @@ impl AppState {
             clock,
             policy,
             hooks,
+            not_found: Default::default(),
         }));
         state.apply_health(&config, check);
         Ok(state)

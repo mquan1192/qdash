@@ -727,6 +727,8 @@ dependencies = [
  "axum",
  "brotli",
  "flate2",
+ "hyper",
+ "hyper-util",
  "jiff",
  "log",
  "qdash-config",
@@ -737,6 +739,7 @@ dependencies = [
  "sha2",
  "tokio",
  "tower",
+ "tower-service",
 ]
 
 [[package]]

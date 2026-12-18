@@ -378,10 +378,18 @@ const CLIENT_PER_SEC: f64 = 1.0 / 3.0;
 /// All clients together.
 const GLOBAL_BURST: f64 = 200.0;
 const GLOBAL_PER_SEC: f64 = 2.0;
+/// The last tokens of the global bucket serve only a client whose own
+/// bucket is full (quiet for a minute: a visitor's first report of a page
+/// load), so clients sending at their steady rate cannot shut real reports
+/// out (R0 security review m2).
+const GLOBAL_RESERVE: f64 = 50.0;
 /// Clients tracked at once; idle ones are dropped first.
 const MAX_CLIENTS: usize = 4_096;
-/// Distinct (directive, origin) pairs counted; later pairs count as "other".
+/// Distinct (directive, origin) pairs counted at once; when full, pairs not
+/// seen for `KIND_TTL` go first, then the least recently seen one, so a
+/// flood of made-up pairs cannot hide a new real one.
 const MAX_KINDS: usize = 256;
+const KIND_TTL: std::time::Duration = std::time::Duration::from_secs(3_600);
 /// Reports read from one `application/reports+json` body.
 const MAX_REPORTS_PER_BODY: usize = 32;
 
@@ -455,7 +463,8 @@ impl RateLimiter {
             _ => &mut self.overflow,
         };
         bucket.refill(CLIENT_BURST, CLIENT_PER_SEC, now);
-        if bucket.tokens < 1.0 {
+        let quiet = bucket.tokens >= CLIENT_BURST;
+        if bucket.tokens < 1.0 || (!quiet && self.global.tokens < GLOBAL_RESERVE + 1.0) {
             return false;
         }
         bucket.tokens -= 1.0;
@@ -464,10 +473,17 @@ impl RateLimiter {
     }
 }
 
+/// How often a (directive, origin) pair was reported, and when last.
+#[derive(Clone, Copy, Debug)]
+struct Kind {
+    count: u64,
+    last: Instant,
+}
+
 #[derive(Debug)]
 struct ReportsInner {
     limiter: Mutex<RateLimiter>,
-    seen: Mutex<HashMap<(String, String), u64>>,
+    seen: Mutex<HashMap<(String, String), Kind>>,
     log: Log,
 }
 
@@ -498,14 +514,30 @@ impl CspReports {
 
     /// Counts one violation; logs the 1st, 10th, 100th … of each kind.
     fn record(&self, directive: String, blocked: String) {
+        self.record_at(directive, blocked, Instant::now());
+    }
+
+    fn record_at(&self, directive: String, blocked: String, now: Instant) {
         let mut seen = self.0.seen.lock().unwrap_or_else(|e| e.into_inner());
-        let mut key = (directive, blocked);
+        let key = (directive, blocked);
         if !seen.contains_key(&key) && seen.len() >= MAX_KINDS {
-            key = ("other".to_owned(), "other".to_owned());
+            seen.retain(|_, k| now.saturating_duration_since(k.last) < KIND_TTL);
+            if seen.len() >= MAX_KINDS
+                && let Some(oldest) = seen
+                    .iter()
+                    .min_by_key(|(_, k)| k.last)
+                    .map(|(k, _)| k.clone())
+            {
+                seen.remove(&oldest);
+            }
         }
-        let count = seen.entry(key.clone()).or_insert(0);
-        *count += 1;
-        let count = *count;
+        let kind = seen.entry(key.clone()).or_insert(Kind {
+            count: 0,
+            last: now,
+        });
+        kind.count += 1;
+        kind.last = now;
+        let count = kind.count;
         drop(seen);
         if count == 1 || is_power_of_ten(count) {
             self.0.log.write(&format!(
@@ -602,6 +634,37 @@ fn violations(json: &Value) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
+/// CSP directive names a browser may report; anything else is `other`.
+const DIRECTIVES: [&str; 27] = [
+    "base-uri",
+    "child-src",
+    "connect-src",
+    "default-src",
+    "fenced-frame-src",
+    "font-src",
+    "form-action",
+    "frame-ancestors",
+    "frame-src",
+    "img-src",
+    "manifest-src",
+    "media-src",
+    "object-src",
+    "prefetch-src",
+    "report-to",
+    "require-trusted-types-for",
+    "sandbox",
+    "script-src",
+    "script-src-attr",
+    "script-src-elem",
+    "style-src",
+    "style-src-attr",
+    "style-src-elem",
+    "trusted-types",
+    "upgrade-insecure-requests",
+    "webrtc",
+    "worker-src",
+];
+
 /// A directive name as logged: `script-src-elem`, else `other`.
 fn directive_name(raw: &str) -> String {
     let name = raw
@@ -609,10 +672,7 @@ fn directive_name(raw: &str) -> String {
         .next()
         .unwrap_or("")
         .to_ascii_lowercase();
-    if !name.is_empty()
-        && name.len() <= 40
-        && name.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')
-    {
+    if DIRECTIVES.contains(&name.as_str()) {
         name
     } else {
         "other".to_owned()
@@ -1075,6 +1135,86 @@ mod tests {
         // 200 at once plus 2 per second over 100 s.
         assert!(ok <= 200 + 2 * 100 + 1, "{ok}");
         assert!(limiter.allow(None, t0 + Duration::from_secs(1_000)));
+    }
+
+    /// R0 security review m2: one client's burst of made-up pairs fills the
+    /// table, yet a later real violation is still logged by name, and the
+    /// table never grows past its bound.
+    #[tokio::test]
+    async fn a_flood_of_made_up_reports_cannot_hide_a_real_one() {
+        let lines = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&lines);
+        let reports = CspReports::new(Log::new(move |l| sink.lock().unwrap().push(l.to_owned())));
+        let app = report_router(reports.clone()).layer(axum::Extension(TrustedProxies::none()));
+        for burst in 0..20 {
+            let body: Vec<String> = (0..MAX_REPORTS_PER_BODY)
+                .map(|i| {
+                    format!(
+                        r#"{{"type":"csp-violation","body":{{"effectiveDirective":"img-src","blockedURL":"https://a{burst}-{i}.example/"}}}}"#
+                    )
+                })
+                .collect();
+            let body = format!("[{}]", body.join(","));
+            let got = status(
+                &app,
+                report_request("application/reports+json", body, Some("203.0.113.5")),
+            )
+            .await;
+            assert_eq!(got, StatusCode::NO_CONTENT);
+        }
+        assert_eq!(reports.0.seen.lock().unwrap().len(), MAX_KINDS);
+        let got = status(
+            &app,
+            report_request("application/csp-report", LEGACY, Some("198.51.100.7")),
+        )
+        .await;
+        assert_eq!(got, StatusCode::NO_CONTENT);
+        assert_eq!(
+            lines.lock().unwrap().last().unwrap(),
+            "csp-report: directive=script-src-elem blocked=https://evil.example:8443 count=1"
+        );
+        assert!(reports.0.seen.lock().unwrap().len() <= MAX_KINDS);
+        // Pairs not seen for an hour are forgotten when room is needed.
+        let later = Instant::now() + KIND_TTL + Duration::from_secs(1);
+        reports.record_at("img-src".into(), "https://b.example".into(), later);
+        assert_eq!(reports.0.seen.lock().unwrap().len(), 1);
+        // Directive names outside the CSP list are not keys of their own.
+        assert_eq!(directive_name("made-up-directive"), "other");
+    }
+
+    /// R0 security review m2: clients at their steady rate (or one client
+    /// sending as fast as it can) cannot push a quiet visitor's first report
+    /// to 429; the last tokens of the global bucket are kept for it.
+    #[test]
+    fn steady_clients_cannot_drain_the_reserve() {
+        let t0 = Instant::now();
+        let client = |i: u32| IpAddr::from((0xCB00_7100u32 | i).to_be_bytes());
+        // One client alone takes its burst and no more.
+        let mut limiter = RateLimiter::new(t0);
+        let taken = (0..1_000)
+            .filter(|_| limiter.allow(Some(client(0)), t0))
+            .count();
+        assert_eq!(taken, 20);
+        assert!(limiter.global.tokens >= GLOBAL_BURST - CLIENT_BURST);
+        // Twelve clients: a burst each, then one request a second each for
+        // a minute (four times their steady rate together, twice the refill).
+        let mut limiter = RateLimiter::new(t0);
+        for i in 0..12 {
+            for _ in 0..20 {
+                limiter.allow(Some(client(i)), t0);
+            }
+        }
+        for sec in 1..=60 {
+            for i in 0..12 {
+                limiter.allow(Some(client(i)), t0 + Duration::from_secs(sec));
+            }
+        }
+        let now = t0 + Duration::from_secs(60);
+        assert!(limiter.global.tokens >= GLOBAL_RESERVE - 12.0);
+        assert!(
+            limiter.allow(Some(client(100)), now),
+            "a quiet visitor gets in"
+        );
     }
 
     #[test]

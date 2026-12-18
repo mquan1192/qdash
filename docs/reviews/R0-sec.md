@@ -108,3 +108,30 @@ Suggested fix: keep the 404 page small (it now carries both sky scenes), or cach
 ## Verdict
 
 No blocking finding. The parts that decide whether a visitor can run script or steer the server are sound and were confirmed by running them: a hash-only CSP with Trusted Types that matches the served bootstrap byte for byte, correct escaping of hostile config text in HTML and in the JSON island, fixed relative redirects that ignore `Host`, forwarding headers honoured only from a listed peer, table-based asset serving, generic error bodies, `no-store` on `/api/status`, and an outbound client that speaks verified https only and follows no redirect. The one item to fix before R0 is declared done is M1: the listener has no header timeout, buffer limit or connection cap, and 300 half-open requests took the process to 130 MB, above its own memory limit; the fix is local to `serve.rs`. The five minor findings (proxy list not reloaded, CSP report log can be blinded, two origin validators that disagree, no build-time proof that test hooks stay out of a release, uncached compressed 404) are robustness and hardening work that can follow in R0 or early R1 without changing the design.
+
+## Fixes
+
+Worker T2 (Opus 5.5), 2026-12-18, uncommitted on `claude/project-thread-fzj5tw`. Checks: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check` (advisories, bans, licenses, sources ok; the `windows-sys` duplicate warning was there before), `cargo xtask lint`: all pass (VERIFIED).
+
+| Finding | Fix | Regression test | State |
+|---|---|---|---|
+| M1 | `serve::listen` replaces `axum::serve`: hyper `http1::Builder` with `TokioTimer`, header read timeout 10 s (hyper also uses it as the keep-alive idle timeout), `max_buf_size` 32 KiB (a longer head gets `431`), a `Semaphore` of 256 connections around `accept`, and a 10 s limit on each request (handler and body read; then `408` with `Connection: close`). `ConnectInfo<SocketAddr>` is inserted by hand; drain on `SIGTERM` uses hyper-util `GracefulShutdown`, at most 5 s. No new crate: `hyper` (`server`), `hyper-util` (`server`, `server-graceful`) and `tower-service` were already in the tree through axum; `Cargo.lock` only gains three lines in the `qdash` entry. | `crates/qdash/tests/listen.rs` (loopback, 0,6 s): a half-open head and a silent socket are closed after the timeout; a head four times the buffer gets `431` without being read; a slow body gets `408`; a third client waits for a slot when the cap is 2 | VERIFIED |
+| m1 | `trusted_proxies` added to `needs_restart`, so a reload logs `config: trusted_proxies change(s) need a restart`; the example config says so next to the key | `a_trusted_proxy_change_needs_a_restart` in `crates/qdash-config/tests/reload.rs` | VERIFIED |
+| m2 | The `seen` table remembers when each pair was last seen: when full, pairs older than 1 h go first, then the least recently seen, so a new real pair always gets its own line. Directive names come from a fixed list of CSP directives (else `other`). The last 50 tokens of the global bucket serve only a client whose own bucket is full (quiet for a minute), so clients at their steady rate cannot push a visitor's first report to `429`; one client alone takes 20 at most | `a_flood_of_made_up_reports_cannot_hide_a_real_one` (20 bodies of 32 made-up pairs from one address, then a real report is logged by name; 1 h ageing), `steady_clients_cannot_drain_the_reserve` (12 clients for a minute at twice the refill; a new client still gets in) in `security.rs` | VERIFIED |
+| m3 | `state::check_policy` builds the page policy with `qplat_web::security::Policy::new`, the check `serve` runs; `check-config` and `serve` both call it before anything else and exit 2 with every problem | `check_config_and_serve_refuse_the_same_origins` in `crates/qdash/tests/cli.rs` (`:99999` port: both exit 2, `bad port`) | VERIFIED |
+| m4 | Step "No test hooks" in the `build` job of `release.yml`, after the static check: fails when `$BIN` contains `QDASH_TEST_` | Local run of the same `grep -qaF`: the release binary passes; a release build with `--features test-hooks` would fail the step. The step itself in GitHub Actions: NOT RUN | VERIFIED locally |
+| m5 | The rendered and compressed 404 page is cached per language, content coding and second, and only for the config it was made from (`NotFoundCache` in `routes/pages.rs`) | `not_found_is_rendered_once_per_second_and_language` in `crates/qdash/tests/pages.rs` (40 br requests alternating `vi` / `en`, each decoded and checked for its `lang`; at most 3 renders per second) | VERIFIED |
+
+M1 measured as in the review (release binary, loopback, config hosts on `*.qhome.invalid`, `VmRSS` from `/proc`), VERIFIED:
+
+| Probe | Before (release binary built before the fix) | After |
+|---|---|---|
+| 300 connections, each an unfinished 380 KB head | 7,4 → 123,0 MB, all 300 still open after 14 s | 7,6 → 7,7 MB; every connection answered `431` and closed at once |
+| 300 connections, each an unfinished 20 KB head (under the buffer) | 7,5 → 18,6 MB, all 300 still open after 14 s | 7,4 → 16,3 MB; 256 accepted, closed after 10 s, the other 44 then accepted and closed; 0 open after 26 s, 15,8 MB |
+| 200 KB header line | `200 OK` (review) | `431`, closed |
+| `POST /api/csp-report`, `Content-Length: 100`, 1 byte sent | open > 20 s (review) | `408` after 10,0 s, closed |
+| Socket that sends nothing | open > 10 s (review) | closed after 10,0 s |
+| `GET /x<n>`, `Accept-Encoding: br`, one keep-alive connection, 500 requests (m5) | 1,41 ms (`vi`), 1,47 ms (`en`) | 0,05 ms, 0,05 ms |
+| `SIGTERM` after one request | | exit 0 after 4 ms |
+
+Not done: the operator note that `listen` stays on loopback (the operator documents are private); the `compile_error!` guard in `hooks.rs` (the browser harness may build a release binary with `test-hooks`); a request rate limit at the proxy (outside this repository).

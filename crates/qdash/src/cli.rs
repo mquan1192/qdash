@@ -114,6 +114,13 @@ where
 fn check_config(path: &Path) -> ExitCode {
     match qdash_config::load(path) {
         Ok(loaded) => {
+            if let Err(problems) = crate::state::check_policy(&loaded.config) {
+                for problem in &problems {
+                    eprintln!("{problem}\n");
+                }
+                eprintln!("{}: invalid, {} error(s)", path.display(), problems.len());
+                return ExitCode::from(EXIT_INVALID_CONFIG);
+            }
             for warning in &loaded.warnings {
                 eprintln!("{warning}\n");
             }

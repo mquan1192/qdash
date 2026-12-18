@@ -105,6 +105,13 @@ jobs:
           if grep -q NEEDED <<<"$dynamic"; then echo "::error::dynamic dependencies"; exit 1; fi
           if grep -q INTERP <<<"$headers"; then echo "::error::program interpreter present"; exit 1; fi
 
+      - name: No test hooks (R0 security review m4)
+        run: |
+          # The `test-hooks` feature reads QDASH_TEST_* variables; a release
+          # binary that contains the name was built with it.
+          if grep -qaF QDASH_TEST_ "$BIN"; then echo "::error::release binary contains test hooks (QDASH_TEST_)"; exit 1; fi
+          echo "no QDASH_TEST_ string in $BIN"
+
       - name: Smoke (--version, check-config)
         env:
           VERSION: ${{ steps.version.outputs.version }}

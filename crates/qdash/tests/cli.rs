@@ -71,3 +71,35 @@ fn check_config_on_a_missing_file_exits_2() {
             .contains("cannot read the file")
     );
 }
+
+/// `check-config` runs the origin check `serve` runs, so a file one accepts
+/// never stops the other (R0 security review m3): both exit 2.
+#[test]
+fn check_config_and_serve_refuse_the_same_origins() {
+    let example = std::fs::read_to_string(workspace_file("config/example/qdash.toml")).unwrap();
+    let bad = example.replace(
+        "\"https://www.google.com/search\"",
+        "\"https://www.google.com:99999/search\"",
+    );
+    assert_ne!(bad, example, "the example has a search form");
+    let dir = std::env::temp_dir().join(format!("qdash-cli-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("qdash.toml");
+    std::fs::write(&path, bad).unwrap();
+    let path = path.to_str().unwrap();
+
+    let check = qdash(&["check-config", path]);
+    let stderr = String::from_utf8(check.stderr).unwrap();
+    assert_eq!(check.status.code(), Some(2), "{stderr}");
+    assert!(stderr.contains("bad port"), "{stderr}");
+
+    let serve = Command::new(env!("CARGO_BIN_EXE_qdash"))
+        .args(["serve", "--config", path])
+        .env("QDASH_LISTEN", "127.0.0.1:0")
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8(serve.stderr).unwrap();
+    assert_eq!(serve.status.code(), Some(2), "{stderr}");
+    assert!(stderr.contains("bad port"), "{stderr}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

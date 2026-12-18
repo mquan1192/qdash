@@ -92,6 +92,17 @@ fn bad_file_keeps_the_last_good_config() {
 }
 
 #[test]
+fn a_trusted_proxy_change_needs_a_restart() {
+    let file = TempConfig::new(&format!("trusted_proxies = [\"127.0.0.1\"]\n{GOOD}"));
+    let (mut r, _) = Reloader::start(&file.path).unwrap();
+    file.write(&format!("trusted_proxies = [\"::1\"]\n{GOOD}"));
+    match r.poll() {
+        Outcome::Applied { needs_restart, .. } => assert_eq!(needs_restart, ["trusted_proxies"]),
+        other => panic!("expected Applied, got {other:?}"),
+    }
+}
+
+#[test]
 fn forced_reload_reads_an_unchanged_file() {
     let file = TempConfig::new(GOOD);
     let (mut r, _) = Reloader::start(&file.path).unwrap();

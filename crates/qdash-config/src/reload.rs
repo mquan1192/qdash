@@ -173,6 +173,16 @@ fn needs_restart(old: &Config, new: &Config) -> Vec<&'static str> {
     if old.data_dir != new.data_dir {
         keys.push("data_dir");
     }
+    // The proxy list is attached to the router once (R0 security review m1).
+    let proxies = |c: &Config| -> Vec<String> {
+        c.trusted_proxies
+            .iter()
+            .map(|p| p.get_ref().clone())
+            .collect()
+    };
+    if proxies(old) != proxies(new) {
+        keys.push("trusted_proxies");
+    }
     keys
 }
 

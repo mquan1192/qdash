@@ -14,7 +14,7 @@ public_origin = "https://qhome.cloud"
 default_lang = "vi"
 utc_offset = "+07:00"
 data_dir = "/var/lib/qdash"             # a change needs a restart
-trusted_proxies = ["127.0.0.1"]
+trusted_proxies = ["127.0.0.1"]         # a change needs a restart
 reserved_prefixes = ["/khk", "/luat", "/chung-khoan"]
 place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }
 health = { interval_s = 60, timeout_ms = 5000, slow_ms = 1000 }   # RQ-08; an app may override in `check`

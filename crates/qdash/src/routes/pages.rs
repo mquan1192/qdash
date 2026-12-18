@@ -4,13 +4,17 @@
 //! at the `qdash_lang` cookie (set by the language switch): `en` sends a
 //! `302` to `/en/`, never cached. Query strings are ignored and never echoed.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
 use askama::Template;
+use axum::body::{Body, Bytes};
 use axum::extract::{Request, State};
 use axum::http::header::{CACHE_CONTROL, COOKIE, LOCATION, VARY};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use qdash_config::Lang;
-use qplat_web::assets::{self, HTML_TYPE, NO_STORE};
+use qdash_config::{Config, Lang};
+use qplat_web::assets::{self, Encoding, HTML_TYPE, NO_STORE};
 
 use crate::state::AppState;
 use crate::views::{self, Inputs};
@@ -98,21 +102,104 @@ pub async fn not_found(State(state): State<AppState>, request: Request) -> Respo
     } else {
         Lang::Vi
     };
+    let encoding = assets::negotiate(request.headers(), true, true);
+    let now = state.now();
+    if let Some(hit) = state.not_found.get(lang, encoding, now, &config) {
+        return hit;
+    }
     let status = state.health.status();
     let inputs = Inputs {
         config: &config,
         i18n: &state.i18n,
         assets: &state.assets,
         status: &status,
-        now: state.now(),
+        now,
     };
     match views::not_found(&inputs, lang).render() {
         Ok(body) => {
-            let mut response = assets::compressed(body, HTML_TYPE, NO_STORE, request.headers());
-            *response.status_mut() = StatusCode::NOT_FOUND;
-            response
+            let (parts, body) =
+                assets::compressed(body, HTML_TYPE, NO_STORE, request.headers()).into_parts();
+            let Ok(body) = axum::body::to_bytes(body, usize::MAX).await else {
+                return render_error(&askama::Error::Fmt);
+            };
+            state.not_found.put(Cached {
+                lang,
+                encoding,
+                second: now,
+                config,
+                headers: parts.headers,
+                body,
+            })
         }
         Err(e) => render_error(&e),
+    }
+}
+
+/// The designed 404 page, rendered and compressed at most once per second
+/// for each language and content coding, so unknown paths cost little
+/// (R0 security review m5). An entry is used only in the second it was made
+/// and with the config it was made from.
+#[derive(Debug, Default)]
+pub struct NotFoundCache {
+    entries: Mutex<Vec<Cached>>,
+    renders: AtomicU64,
+}
+
+#[derive(Debug)]
+struct Cached {
+    lang: Lang,
+    encoding: Encoding,
+    second: i64,
+    config: Arc<Config>,
+    headers: HeaderMap,
+    body: Bytes,
+}
+
+impl Cached {
+    fn response(&self) -> Response {
+        let mut response = Response::new(Body::from(self.body.clone()));
+        *response.status_mut() = StatusCode::NOT_FOUND;
+        *response.headers_mut() = self.headers.clone();
+        response
+    }
+}
+
+impl NotFoundCache {
+    /// How many times the page was rendered (for tests).
+    pub fn renders(&self) -> u64 {
+        self.renders.load(Ordering::Relaxed)
+    }
+
+    fn get(
+        &self,
+        lang: Lang,
+        encoding: Encoding,
+        second: i64,
+        config: &Arc<Config>,
+    ) -> Option<Response> {
+        let entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
+        entries
+            .iter()
+            .find(|c| {
+                c.lang == lang
+                    && c.encoding == encoding
+                    && c.second == second
+                    && Arc::ptr_eq(&c.config, config)
+            })
+            .map(Cached::response)
+    }
+
+    fn put(&self, cached: Cached) -> Response {
+        self.renders.fetch_add(1, Ordering::Relaxed);
+        let response = cached.response();
+        let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
+        entries.retain(|c| {
+            c.second == cached.second
+                && Arc::ptr_eq(&c.config, &cached.config)
+                && !(c.lang == cached.lang && c.encoding == cached.encoding)
+        });
+        entries.push(cached);
+        response
     }
 }
 

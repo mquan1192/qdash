@@ -25,6 +25,11 @@ qplat-astro.workspace = true
 qdash-data.workspace = true
 # R0-12: /api/status.
 serde_json.workspace = true
+# R0 security review M1: the listener with per-connection limits (header
+# timeout, buffer size). All three are already in the tree through axum.
+hyper = { workspace = true, features = ["server"] }
+hyper-util = { workspace = true, features = ["server", "server-graceful"] }
+tower-service.workspace = true
 
 [features]
 # Test hooks for browser tests and screenshots (fixed clock, local check
