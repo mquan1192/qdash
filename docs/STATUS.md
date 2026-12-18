@@ -45,6 +45,14 @@ Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old build
 ## Decisions and assumptions
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2026-12-18 | Config model uses `[[apps]]` with `kind = own/selfhost`, `[[bookmarks]]` with categories and `section`, `[dudinh]`, `[[embeds]]`, `[[occasions]]` (solar or lunar MM-DD) instead of ARCHITECTURE-D0 § 5 groups/cards | Owner's H1 v2 wishes; § 5's card `kind` clashed | Rename keys before v1.0.0 |
+| 2026-12-18 | Six data source ids: almanac, holidays, weather, markets, dudinh, news; Đu đỉnh read in feed mode until the channel id is known | RQ-03 | Native mode when the id is set |
+| 2026-12-18 | App short names use the owner's capitalised form ("Mật Khẩu", "Kế Hoạch") | Owner's wording 18/12 | Glossary update |
+| 2026-12-18 | CSP: non-page responses get only CSP and nosniff; csp-report rate limits (20 per client then 1/3 s; 200 global then 2/s), logs origin only, no IP or body | RQ-06 | Tune after T1 security review |
+| 2026-12-18 | Logging through a `Log` callback until R0-11 picks a crate; trusted_proxies and listen/data_dir changes need a restart | Small R0 surface | Hot reload later |
+| 2026-12-18 | qplat-astro has no dependencies; month can chi by lunar month (leap month repeats); dates before 1968 assume UTC+7 | Vietnamese almanac practice; R0-08 report | Add UTC+8 era if ever needed |
+| 2026-12-18 | Correction to RQ-10 / § 4.5: ICU's 7/2/2027 for Tết is not a time-zone effect (UTC+8 also gives 6/2); still never use ICU for the lunar calendar | R0-08 measurement | — |
+| 2026-12-18 | Workspace lint for unused workspace dependencies is off during R0 (`shortcut:` in Cargo.toml) | Crates add deps as tasks land | Turn on at the end of R0 |
 | 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
 | 2026-12-18 | Owner: H1, revised as H1 v2 (04 § Owner choice); mockup and review first, R0 waits | Owner's D0 answer | Owner chooses again |
 | 2026-12-18 | Owner: QTask (Kế hoạch) is own-built, so it is in "Nhà làm"; its repository stays out of the project (too heavy) | Owner | Config field `kind` |
