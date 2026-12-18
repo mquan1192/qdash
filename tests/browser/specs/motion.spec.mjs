@@ -283,3 +283,189 @@ test.describe("card effects (layout v3)", () => {
     expect(await glow.evaluate((el) => getComputedStyle(el).opacity), "no glow under reduced motion").toBe("0");
   });
 });
+
+// One notch, one page (R2-L2, owner 18/12/2026; features/jump.js): where
+// the snap is mandatory (1360 × 820 and up), one wheel gesture moves exactly
+// one page, to the page's snap position (its top under the header): a mouse
+// notch, a trackpad burst of small deltas; up returns. Zoom (Ctrl + wheel),
+// a box that can still scroll and an open popover are left to the browser;
+// reduced motion pages at once; a phone scrolls as always. Every page fits
+// the snapport, so none traps the scroll.
+test.describe("pager (one notch, one page)", () => {
+  /** The scroll position that puts a page's top under the header. */
+  const snapOf = (page, id) =>
+    page.evaluate((id) => {
+      const el = document.getElementById(id);
+      const cs = getComputedStyle(document.documentElement);
+      const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY + margin - parseFloat(cs.scrollPaddingTop)));
+    }, id);
+  const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
+  /** Records whether each wheel event was taken (defaultPrevented), after jump.js saw it. */
+  const watchWheel = (page) =>
+    page.evaluate(() => {
+      window.__qdWheel = [];
+      window.addEventListener("wheel", (e) => window.__qdWheel.push(e.defaultPrevented), { passive: true });
+    });
+  /** Waits until the scroll has rested for 300 ms and returns where. */
+  const rest = async (page) => {
+    let y = await scrollY(page);
+    for (let still = 0; still < 300; ) {
+      await page.waitForTimeout(100);
+      const next = await scrollY(page);
+      still = next === y ? still + 100 : 0;
+      y = next;
+    }
+    return y;
+  };
+  const ready = async (page) => {
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("jump"));
+    await page.mouse.move(700, 450);
+  };
+
+  test("every page fits the snapport at 1440 × 900", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await visitAll(page);
+    const sizes = await page.evaluate(() => {
+      const cs = getComputedStyle(document.documentElement);
+      const port = window.innerHeight - parseFloat(cs.scrollPaddingTop) - parseFloat(cs.scrollPaddingBottom);
+      return [...document.querySelectorAll("main > .pg")].map((el) => ({
+        id: el.id,
+        area: Math.round(el.getBoundingClientRect().height + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)),
+        port: Math.round(port),
+      }));
+    });
+    expect(sizes.length).toBe(4);
+    for (const s of sizes) expect(s.area, `${s.id}: snap area vs snapport`).toBeLessThanOrEqual(s.port);
+  });
+
+  test("a notch turns one page down and one up; keys land on the same stops", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
+    await openSeeded(page, PAGES[0]);
+    await ready(page);
+    const markets = await snapOf(page, "markets");
+    const calendar = await snapOf(page, "calendar");
+    expect(markets).toBeGreaterThan(400);
+    await watchWheel(page);
+    await page.mouse.wheel(0, 120);
+    expect(await rest(page), "one notch from the top").toBe(markets);
+    await page.mouse.wheel(0, 100);
+    expect(await rest(page), "the next notch").toBe(calendar);
+    await page.mouse.wheel(0, -120);
+    expect(await rest(page), "a notch up").toBe(markets);
+    await page.mouse.wheel(0, -120);
+    expect(await rest(page), "back to the overview").toBe(0);
+    expect(await page.evaluate(() => window.__qdWheel), "every notch taken").toEqual([true, true, true, true]);
+    // the browser's own keys and the jump bar stop at the same positions
+    await page.keyboard.press("PageDown");
+    expect(await rest(page)).toBe(markets);
+    await page.keyboard.press("ArrowDown");
+    expect(await rest(page)).toBe(calendar);
+    await page.keyboard.press("PageUp");
+    expect(await rest(page)).toBe(markets);
+    await page.locator('.jump a[href$="#calendar"]').click();
+    expect(await rest(page)).toBe(calendar);
+    await page.locator('.jump a[href$="#overview"]').click();
+    expect(await rest(page)).toBe(0);
+  });
+
+  test("a trackpad burst turns exactly one page; lines count as a notch", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
+    await openSeeded(page, PAGES[0]);
+    await ready(page);
+    const markets = await snapOf(page, "markets");
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 12);
+    expect(await rest(page), "ten small deltas: one page").toBe(markets);
+    // a long swipe with momentum (40 events, one a frame) is one gesture too
+    for (let i = 0; i < 40; i++) {
+      await page.mouse.wheel(0, 30);
+      await page.waitForTimeout(16);
+    }
+    expect(await rest(page), "a long swipe: one page").toBe(await snapOf(page, "calendar"));
+    // deltaMode 1 (lines, as Firefox sends): three lines up is one notch
+    await page.evaluate(() =>
+      document.querySelector("#calendar").dispatchEvent(new WheelEvent("wheel", { deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true })),
+    );
+    expect(await rest(page), "three lines up").toBe(markets);
+  });
+
+  test("left to the browser: zoom, a box that still scrolls, an open popover", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await ready(page);
+    await watchWheel(page);
+    // Ctrl + wheel is zoom: not taken, no page turned
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 120);
+    await page.keyboard.up("Control");
+    expect(await rest(page)).toBe(0);
+    // a box that can still scroll down keeps the wheel
+    await page.evaluate(() => {
+      const box = document.createElement("div");
+      box.id = "qd-test-box";
+      box.style.cssText = "position:fixed;left:600px;top:300px;width:200px;height:120px;overflow:auto;z-index:99;background:#fff";
+      const tall = document.createElement("div");
+      tall.style.height = "400px";
+      box.append(tall);
+      document.body.append(box);
+    });
+    await page.mouse.move(700, 360);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => page.evaluate(() => document.getElementById("qd-test-box").scrollTop)).toBeGreaterThan(0);
+    expect(await rest(page), "the page stays while the box scrolls").toBe(0);
+    await page.evaluate(() => document.getElementById("qd-test-box").remove());
+    // an open popover: the wheel is the browser's
+    await page.mouse.move(700, 450);
+    expect(await openPopover(page, "qd-controls")).toBe(true);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(200);
+    await closePopovers(page);
+    expect(await page.evaluate(() => window.__qdWheel), "zoom, box and popover not taken").toEqual([false, false, false]);
+  });
+
+  test("reduced motion: a notch still turns the page, at once", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openSeeded(page, PAGES[0]);
+    await ready(page);
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+    const markets = await snapOf(page, "markets");
+    await page.evaluate(() => {
+      window.__qdYs = [];
+      window.addEventListener("scroll", () => window.__qdYs.push(Math.round(window.scrollY)), { passive: true });
+    });
+    await page.mouse.wheel(0, 120);
+    expect(await rest(page)).toBe(markets);
+    // instant: no position between the two pages
+    const between = await page.evaluate((m) => window.__qdYs.filter((y) => y > 0 && y < m), markets);
+    expect(between, "no smooth steps under reduced motion").toEqual([]);
+  });
+
+  test("below the mandatory snap the wheel scrolls as always (phone, short screen)", async ({ page }, testInfo) => {
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await ready(page);
+    if (testInfo.project.name === "390") {
+      // a phone has no wheel in emulation: a wheel event is simply not taken
+      const taken = await page.evaluate(
+        () => !document.getElementById("markets").dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true })),
+      );
+      expect(taken, "a wheel on a phone is not taken").toBe(false);
+      expect(await rest(page)).toBe(0);
+      return;
+    }
+    // a desktop window under 820 px tall: proximity snap, a plain scroll
+    await page.setViewportSize({ width: 1440, height: 760 });
+    await watchWheel(page);
+    await page.mouse.move(700, 400);
+    await page.mouse.wheel(0, 120);
+    const y = await rest(page);
+    expect(await page.evaluate(() => window.__qdWheel)).toEqual([false]);
+    // the browser's own scroll (proximity may settle it a little): within the overview
+    expect(y, "a plain scroll").toBeGreaterThan(0);
+    expect(y, "not the next page").toBeLessThan(await snapOf(page, "markets"));
+  });
+});
