@@ -126,7 +126,9 @@ impl Policy {
         let base = if failures == 0 {
             self.refresh
         } else {
-            let i = (failures as usize - 1).min(self.retry.len().saturating_sub(1));
+            let i = (failures as usize)
+                .saturating_sub(1)
+                .min(self.retry.len().saturating_sub(1));
             self.retry
                 .get(i)
                 .copied()

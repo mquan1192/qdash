@@ -629,7 +629,7 @@ impl Raw {
         let year = i64::from(date.year());
         if !(1..=30).contains(&l.day)
             || !(1..=12).contains(&l.month)
-            || !(year - 1..=year).contains(&l.year)
+            || !(year.saturating_sub(1)..=year).contains(&l.year)
         {
             return Err(invalid("`lunar` day, month or year out of range"));
         }
@@ -779,12 +779,15 @@ struct Pair {
 
 impl Pair {
     fn key(self) -> String {
-        format!("{}-{}", STEMS[self.stem].1, BRANCHES[self.branch].1)
+        let name = |list: &[(&str, &'static str)], i: usize| list.get(i).map_or("", |n| n.1);
+        format!("{}-{}", name(STEMS, self.stem), name(BRANCHES, self.branch))
     }
 
     /// Position in the sexagenary cycle, 0 = Giáp Tý.
     fn cycle(self) -> usize {
-        ((6 * self.stem as i64 - 5 * self.branch as i64).rem_euclid(60)) as usize
+        // stem < 10 and branch < 12: the products are small.
+        let (s, b) = (self.stem as i64, self.branch as i64);
+        (s.saturating_mul(6).saturating_sub(b.saturating_mul(5))).rem_euclid(60) as usize
     }
 
     fn of(sb: StemBranch) -> Self {
@@ -905,10 +908,11 @@ pub fn cross_check(a: &Almanac, offset_min: i32) -> Vec<Mismatch> {
     let term_year = if sd >= lap_xuan {
         sd.year()
     } else {
-        sd.year() - 1
+        sd.year().saturating_sub(1)
     };
     // Lập xuân (index 2) opens month 1 (Dần); every two terms, one month.
-    let month = ((solar_term_of(sd, offset_min).index() + 22) % 24) / 2 + 1;
+    let month =
+        ((solar_term_of(sd, offset_min).index().saturating_add(22) % 24) / 2).saturating_add(1);
     check(
         "can_chi.month",
         a.can_chi.month.clone(),
@@ -919,11 +923,9 @@ pub fn cross_check(a: &Almanac, offset_min: i32) -> Vec<Mismatch> {
         a.can_chi.year.clone(),
         Pair::of(year_stem_branch(term_year)).key(),
     );
-    check(
-        "nap_am",
-        a.nap_am.clone(),
-        NAP_AM[day.cycle() / 2].key.to_owned(),
-    );
+    if let Some(nap_am) = NAP_AM.get(day.cycle() / 2) {
+        check("nap_am", a.nap_am.clone(), nap_am.key.to_owned());
+    }
     out
 }
 

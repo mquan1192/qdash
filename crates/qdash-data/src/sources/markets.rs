@@ -286,7 +286,7 @@ fn usd(
     let fetched = time(o, "fetchedAt")?;
     check_as_of(fetched, now)?;
     let quoted = time(o, "quotedAt")?;
-    let lead = quoted.as_second() - fetched.as_second();
+    let lead = quoted.as_second().saturating_sub(fetched.as_second());
     if !(-QUOTE_BEHIND..=QUOTE_AHEAD).contains(&lead) {
         return Err(bad("`quotedAt` is far from `fetchedAt`"));
     }
@@ -390,7 +390,7 @@ fn day_open_of(
 }
 
 fn delta(now: u64, before: u64) -> i64 {
-    now as i64 - before as i64
+    (now as i64).saturating_sub(before as i64)
 }
 
 fn bad(detail: impl Into<String>) -> FetchError {

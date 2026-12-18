@@ -98,7 +98,7 @@ impl Kind {
 
 impl Holiday {
     fn span(&self) -> i32 {
-        jdn(self.end) - jdn(self.start)
+        jdn(self.end).saturating_sub(jdn(self.start))
     }
 }
 
@@ -217,7 +217,7 @@ pub fn upcoming(
             Upcoming {
                 id: o.id.clone(),
                 date: o.date,
-                days_left: jdn(o.date) - t,
+                days_left: jdn(o.date).saturating_sub(t),
                 name: o.name.clone(),
                 from: From::Occasion,
             },
@@ -233,14 +233,14 @@ pub fn upcoming(
             Upcoming {
                 id: e.id.clone(),
                 date: e.start,
-                days_left: jdn(e.start) - t,
+                days_left: jdn(e.start).saturating_sub(t),
                 name: Name {
                     vi: e.name.clone(),
                     en: english(&e.id).map(str::to_owned),
                 },
                 from: From::Holiday,
             },
-            1 + e.kind.rank(),
+            e.kind.rank().saturating_add(1),
         ));
     }
     // Stable: file order breaks the remaining ties.
@@ -267,11 +267,11 @@ pub fn decode(body: &[u8], today: Date) -> Result<Decoded, FetchError> {
     let mut events = Vec::with_capacity(cal.events.len());
     for e in cal.events {
         let Some(h) = check(&e, &mut unknown) else {
-            dropped += 1;
+            dropped = dropped.saturating_add(1);
             continue;
         };
         if !ids.insert(e.uid) {
-            dropped += 1;
+            dropped = dropped.saturating_add(1);
             continue;
         }
         events.push(h);
@@ -280,7 +280,7 @@ pub fn decode(body: &[u8], today: Date) -> Result<Decoded, FetchError> {
     let t = jdn(today);
     let soon = events
         .iter()
-        .any(|e| jdn(e.end) >= t && jdn(e.start) <= t + HORIZON_DAYS);
+        .any(|e| jdn(e.end) >= t && jdn(e.start) <= t.saturating_add(HORIZON_DAYS));
     if !soon {
         return Err(FetchError::new(
             ErrorKind::Invalid,
@@ -303,7 +303,7 @@ fn check(e: &ics::Event, unknown: &mut BTreeSet<String>) -> Option<Holiday> {
     if !(2000..=2100).contains(&e.start.year()) {
         return None;
     }
-    let span = jdn(e.end) - jdn(e.start);
+    let span = jdn(e.end).saturating_sub(jdn(e.start));
     if !(1..=MAX_SPAN_DAYS).contains(&span) {
         return None;
     }

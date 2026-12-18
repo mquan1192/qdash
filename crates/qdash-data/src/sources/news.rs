@@ -151,7 +151,7 @@ fn item(o: &Map<String, Value>) -> Option<Item> {
 /// line breaks become a space), runs of spaces folded, trimmed, at most `max` characters. The
 /// characters `<`, `>`, `&` and quotes stay as they came.
 fn clean(s: &str, max: usize) -> String {
-    let mut out = String::with_capacity(s.len().min(max * 4));
+    let mut out = String::with_capacity(s.len().min(max.saturating_mul(4)));
     let mut gap = false;
     for c in s.chars() {
         let c = if c.is_control() && c.is_whitespace() {
@@ -173,7 +173,7 @@ fn clean(s: &str, max: usize) -> String {
         out.push(c);
     }
     if out.chars().count() > max {
-        let cut: String = out.chars().take(max - 1).collect();
+        let cut: String = out.chars().take(max.saturating_sub(1)).collect();
         return format!("{}…", cut.trim_end());
     }
     out
