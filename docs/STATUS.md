@@ -2,10 +2,11 @@
 Updated: 2026-12-17 20:00 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 20:00 UTC)
 Phase: D0-B (D0-A done)
-Next: **owner approves mockup H1 v2** (docs/reports/D0.md § Cập nhật 18/12) → R0. R0 does not start before the owner approves (owner, 18/12/2026).
+Phase: R0. Next: R0-00a/00b (RQ-07, RQ-11 incl. the owner's cleanup of old builds) and R0-01 (workspace, CI) in parallel; then R0-02..R0-16 per ARCHITECTURE-D0 § 12.
 
 ## Owner decisions needed
-- **(blocking R0) Close D0 with H1 v2 and start the real build**, or one more mockup round. Owner likes H1 v2 (18/12/2026); feedback logged in 04 § Owner feedback on mockup H1 v2. Recommendation: start R0, put the feedback into R1/R2, send a live preview at each milestone.
+- (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
+- (owner action) Merge PR #1 (D0 docs and mockups), or tell the coordinator to merge it.
 - (non-blocking) Group names: "QHome" / "Tiện ích" proposed in place of "Nhà làm" / "Selfhost".
 - (non-blocking) H3's 30-check service history kept in memory (lost on restart): build it or not.
 - (inferred from the owner's day/night scenes, 18/12/2026: A, by the sun; owner may still say otherwise) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
@@ -44,6 +45,7 @@ Next: **owner approves mockup H1 v2** (docs/reports/D0.md § Cập nhật 18/12)
 ## Decisions and assumptions
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2026-12-18 | R0 runs on the same branch `claude/project-thread-fzj5tw` with one PR per phase (not one per task) | The platform session may push only to this branch | Split later if the owner opens other branches |
 | 2026-12-18 | Owner: H1, revised as H1 v2 (04 § Owner choice); mockup and review first, R0 waits | Owner's D0 answer | Owner chooses again |
 | 2026-12-18 | Owner: QTask (Kế hoạch) is own-built, so it is in "Nhà làm"; its repository stays out of the project (too heavy) | Owner | Config field `kind` |
 | 2026-12-18 | Owner: mascot of the zodiac year, must be cute; changes at Tết | Owner | Config |
@@ -74,4 +76,4 @@ Next: **owner approves mockup H1 v2** (docs/reports/D0.md § Cập nhật 18/12)
 | 2026-12-17 | T-015 reviews D0-2, D0-3 | T1 | Fresh-context gate re-review, different tier from the fixers |
 
 ## Gate results
-- D0: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
+- D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
