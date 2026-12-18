@@ -151,7 +151,7 @@ Sources in v1.0 (numbers from RQ-03 and RQ-08; all overridable in config). Windy
 
 ### 4.3 JSON shapes
 
-`/api/status` is exactly RQ-08's. The other three share one envelope per source. Values are samples.
+`/api/status` is exactly RQ-08's. The other three share one envelope per source. Values are samples. R1 changes these shapes (R1-PAYLOADS § 9): see R1-PLAN § 9 "Seams", which wins where the two differ.
 
 ```jsonc
 // envelope, used for every source below

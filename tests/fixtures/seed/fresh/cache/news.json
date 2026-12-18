@@ -1,0 +1,192 @@
+{
+ "schema": 1,
+ "id": "news",
+ "as_of": "2026-12-17T03:01:07Z",
+ "saved_at": "2026-12-17T03:11:30Z",
+ "value": {
+  "domestic": [
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 1: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-01",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:59:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 2: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-02",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:56:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu có </script><b>thẻ</b> & \"ngoặc kép\"",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-03",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:53:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 4: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-04",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:50:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 5: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-05",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:47:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 6: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-06",
+    "source": "VnExpress",
+    "published_at": null
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 7: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-07",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:41:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 8: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-08",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:38:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 9: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-09",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:35:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 10: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-10",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:32:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 11: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-11",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:29:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 12: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-12",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:26:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 13: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-13",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:23:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 14: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-14",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:20:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu trong-nuoc số 15: nội dung bịa cho kiểm thử",
+    "url": "https://vnexpress.net/qdash-fixture-trong-nuoc-15",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:17:00Z"
+   }
+  ],
+  "world": [
+   {
+    "title": "Tiêu đề mẫu the-gioi số 1: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-01",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:59:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 2: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-02",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:56:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 3: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-03",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:53:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 4: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-04",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:50:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 5: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-05",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:47:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 6: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-06",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:44:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 7: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-07",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:41:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 8: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-08",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:38:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 9: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-09",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:35:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 10: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-10",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:32:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 11: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-11",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:29:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 12: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-12",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:26:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 13: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-13",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:23:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 14: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-14",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:20:00Z"
+   },
+   {
+    "title": "Tiêu đề mẫu the-gioi số 15: nội dung bịa cho kiểm thử",
+    "url": "https://news.example/qdash-fixture-the-gioi-15",
+    "source": "VnExpress",
+    "published_at": "2026-12-17T02:17:00Z"
+   }
+  ]
+ }
+}

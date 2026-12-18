@@ -31,15 +31,37 @@ donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg", beer = "https
 # mode = "feed": qdash reads a file written by a feed job. This build has:
 # almanac native; dudinh native or feed; holidays, weather, markets, news feed.
 # Optional per source: refresh_s, stale_after_s, expire_after_s.
+# `credit`: the publisher shown beside the data with a link (never taken from
+# the payload). `part` names one block of a source: weather, air (weather);
+# usd, gold, fuel (markets); domestic, world (news).
 [sources]
-almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay" }
+almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qhome.cloud/khk/" }] }
 holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
-weather = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-weather.js" }
-markets = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-vn-markets.js" }
-# Native mode reads the channel's YouTube Atom feed
-# (https://www.youtube.com/feeds/videos.xml?channel_id=...).
-dudinh = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-du-dinh.js" }
-news = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-news-index.js" }
+# Native mode reads the channel's public YouTube Atom feed; feed mode reads
+# https://feeds.qhome.cloud/qhome-du-dinh.js instead.
+dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }
+
+[sources.weather]
+mode = "feed"
+url = "https://feeds.qhome.cloud/qhome-weather.js"
+credit = [{ name = "Open-Meteo.com", href = "https://open-meteo.com/" }]
+
+[sources.markets]
+mode = "feed"
+url = "https://feeds.qhome.cloud/qhome-vn-markets.js"
+credit = [
+    { part = "usd", name = "Vietcombank", href = "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia" },
+    { part = "gold", name = "PNJ", href = "https://www.pnj.com.vn/site/gia-vang" },
+    { part = "fuel", name = "Petrolimex (giaxanghomnay.com)", href = "https://giaxanghomnay.com/" },
+]
+
+[sources.news]
+mode = "feed"
+url = "https://feeds.qhome.cloud/qhome-news-index.js"
+credit = [
+    { part = "domestic", name = "VnExpress", href = "https://vnexpress.net/" },
+    { part = "world", name = "Google News", href = "https://news.google.com/" },
+]
 
 # ---------------------------------------------------------------------------
 # Apps (contract C1–C9), in launcher order. kind = "own" (built at home) or

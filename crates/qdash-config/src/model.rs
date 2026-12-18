@@ -287,6 +287,17 @@ impl Sources {
         .into_iter()
         .filter_map(|(id, s)| s.as_ref().map(|s| (id, s)))
     }
+
+    /// The parts of a source that have their own envelope and may have their
+    /// own credit (ARCHITECTURE-D0 § 4.3 as changed by R1-PAYLOADS § 9).
+    pub fn parts(id: &str) -> &'static [&'static str] {
+        match id {
+            "weather" => &["weather", "air"],
+            "markets" => &["usd", "gold", "fuel"],
+            "news" => &["domestic", "world"],
+            _ => &[],
+        }
+    }
 }
 
 /// One source: how to read it and, optionally, its own timing.
@@ -302,6 +313,38 @@ pub struct Source {
     pub stale_after_s: Option<Spanned<u32>>,
     #[serde(default)]
     pub expire_after_s: Option<Spanned<u32>>,
+    /// Who published the data, shown beside it with a link (contract B2,
+    /// B8a, D1): never taken from the payload. An entry without `part`
+    /// covers the whole source; `part` names one block of it (see
+    /// [`Sources::parts`]) and wins for that block.
+    #[serde(default)]
+    pub credit: Vec<Credit>,
+}
+
+impl Source {
+    /// The credit of `part` (`None`: the whole source), else the one
+    /// without a part.
+    pub fn credit(&self, part: Option<&str>) -> Option<&Credit> {
+        let named = part.and_then(|p| {
+            self.credit
+                .iter()
+                .find(|c| c.part.as_ref().is_some_and(|q| q.get_ref() == p))
+        });
+        named.or_else(|| self.credit.iter().find(|c| c.part.is_none()))
+    }
+}
+
+/// Attribution of a source or of one part of it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Credit {
+    /// The block it covers (`usd`, `air`, `world`, …); absent: the whole source.
+    #[serde(default)]
+    pub part: Option<Spanned<String>>,
+    /// Publisher name as shown ("Open-Meteo.com", "Vietcombank").
+    pub name: Spanned<Text>,
+    /// The publisher's public page (`https://` only).
+    pub href: Spanned<String>,
 }
 
 /// How qdash gets a source: its own job, or a file written by a feed job.
@@ -458,7 +501,7 @@ fn yes() -> bool {
 }
 
 /// One-shot occasion effects drawn by the page (≤ 3 s, effects on only).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Effect {
     Mai,

@@ -1,0 +1,6 @@
+{#- The compact prices card (B8, B8a; owner task R1-12): USD, gold and
+    petrol rows, each with its own state. Until then the R1 placeholder.
+    View: views/markets.rs (Markets). -#}
+{%- if let Some(soon) = markets.soon %}
+{% include "components/soon.html" %}
+{%- endif %}

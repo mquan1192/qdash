@@ -1,0 +1,5 @@
+{#- The brokers' links (B6; owner task R1-12): the config's categories with
+    section = "markets". View: views/markets.rs (Markets.brokers). -#}
+{%- for links in markets.brokers %}
+{% include "components/link-row.html" %}
+{%- endfor %}

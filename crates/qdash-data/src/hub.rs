@@ -14,7 +14,9 @@
 use std::any::Any;
 use std::collections::BTreeMap;
 use std::future::Future;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::time::Duration;
 
 use jiff::Timestamp;
 use serde::{Serialize, Serializer};
@@ -71,6 +73,148 @@ pub struct Snapshot<V> {
     pub policy: Policy,
 }
 
+impl<V: Serialize> Snapshot<V> {
+    /// The envelope with the whole value.
+    pub fn envelope(&self) -> Envelope {
+        self.with_value(self.value.as_ref().map(|v| Arc::new(v.json.clone())))
+    }
+
+    /// The envelope with a view of the value as JSON (`None` from `view`:
+    /// no value shown; see [`to_json`]). State, ages and error are the
+    /// source's.
+    pub fn envelope_of(&self, view: impl FnOnce(&V) -> Option<serde_json::Value>) -> Envelope {
+        let value = self
+            .value
+            .as_ref()
+            .and_then(|v| view(&v.value))
+            .map(Arc::new);
+        self.with_value(value)
+    }
+
+    fn with_value(&self, value: Option<Arc<serde_json::Value>>) -> Envelope {
+        Envelope {
+            state: self.state,
+            as_of: self.as_of.map(rfc3339),
+            age_s: self.age_s,
+            checked_at: self.checked_at.map(rfc3339),
+            stale_after_s: self.policy.stale_after.map(|d| d.as_secs()),
+            expire_after_s: self.policy.expire_after.map(|d| d.as_secs()),
+            error: self.error.map(ErrorKind::key),
+            value,
+        }
+    }
+
+    /// The envelope of one part of the value that ages on its own: the air
+    /// block (its own `generatedAt`), each market row (its own `fetchedAt`
+    /// and limits), each news list. `pick` returns the part, or `None` when
+    /// the value has no such part (then the part is `empty`).
+    ///
+    /// Rule: no value yet → the source's state (`pending` or `empty`); the
+    /// source `expired` → `expired`; otherwise the state is derived from the
+    /// part's own time (the source's `as_of` when it has none) and `limits`.
+    /// `checked_at` and `error` are the source's.
+    pub fn part(
+        &self,
+        now: Timestamp,
+        limits: Limits,
+        pick: impl FnOnce(&V) -> Option<Part>,
+    ) -> Envelope {
+        let base = Envelope {
+            state: self.state,
+            as_of: None,
+            age_s: None,
+            checked_at: self.checked_at.map(rfc3339),
+            stale_after_s: limits.stale_after.map(|d| d.as_secs()),
+            expire_after_s: limits.expire_after.map(|d| d.as_secs()),
+            error: self.error.map(ErrorKind::key),
+            value: None,
+        };
+        let Some(held) = self.value.as_ref() else {
+            return base;
+        };
+        let Some(part) = pick(&held.value) else {
+            return Envelope {
+                state: State::Empty,
+                ..base
+            };
+        };
+        let as_of = part.as_of.unwrap_or(held.as_of);
+        let policy = Policy {
+            stale_after: limits.stale_after,
+            expire_after: limits.expire_after,
+            ..self.policy.clone()
+        };
+        let state = crate::source::state_at(
+            &policy,
+            Some(Held {
+                as_of,
+                expires_at: held.expires_at,
+                empty: part.empty,
+            }),
+            true,
+            now,
+        );
+        Envelope {
+            state,
+            as_of: Some(rfc3339(as_of)),
+            age_s: Some(seconds_between(as_of, now).max(0)),
+            value: (state != State::Expired).then(|| Arc::new(part.value)),
+            ..base
+        }
+    }
+}
+
+/// Age limits of a part (see [`Snapshot::part`]); `None`: never by age.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Limits {
+    pub stale_after: Option<Duration>,
+    pub expire_after: Option<Duration>,
+}
+
+impl Limits {
+    /// The source's own limits.
+    pub fn of(policy: &Policy) -> Self {
+        Self {
+            stale_after: policy.stale_after,
+            expire_after: policy.expire_after,
+        }
+    }
+}
+
+/// One part of a value, as [`Snapshot::part`] needs it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    /// The part as the envelope's `value`.
+    pub value: serde_json::Value,
+    /// The part's own time; `None`: the source's `as_of`.
+    pub as_of: Option<Timestamp>,
+    /// A valid, legitimately empty part (an empty list).
+    pub empty: bool,
+}
+
+impl Part {
+    /// `value` as JSON, with its own time (`None`: the source's).
+    pub fn of<T: Serialize + ?Sized>(value: &T, as_of: Option<Timestamp>) -> Self {
+        Self {
+            value: to_json(value),
+            as_of,
+            empty: false,
+        }
+    }
+
+    /// Marks the part as legitimately empty.
+    pub fn empty(mut self, empty: bool) -> Self {
+        self.empty = empty;
+        self
+    }
+}
+
+/// A value as JSON for an envelope (`null` if it cannot be written, which
+/// the value types here never do).
+pub fn to_json<T: Serialize + ?Sized>(value: &T) -> serde_json::Value {
+    serde_json::to_value(value).unwrap_or(serde_json::Value::Null)
+}
+
 /// The per-source JSON envelope of ARCHITECTURE-D0 § 4.3, without the
 /// `source` attribution and `text` (the API layer adds those).
 #[derive(Debug, Clone, Serialize)]
@@ -86,6 +230,22 @@ pub struct Envelope {
     pub error: Option<&'static str>,
     #[serde(serialize_with = "shared_json")]
     pub value: Option<Arc<serde_json::Value>>,
+}
+
+impl Envelope {
+    /// A source that is not in the config: `empty`, nothing else.
+    pub fn absent() -> Self {
+        Self {
+            state: State::Empty,
+            as_of: None,
+            age_s: None,
+            checked_at: None,
+            stale_after_s: None,
+            expire_after_s: None,
+            error: None,
+            value: None,
+        }
+    }
 }
 
 fn shared_json<S: Serializer>(v: &Option<Arc<serde_json::Value>>, s: S) -> Result<S::Ok, S::Error> {
@@ -148,17 +308,7 @@ impl<V: Serialize> Slot<V> {
 
     /// The API envelope at `now`.
     pub fn envelope(&self, now: Timestamp) -> Envelope {
-        let s = self.snapshot(now);
-        Envelope {
-            state: s.state,
-            as_of: s.as_of.map(rfc3339),
-            age_s: s.age_s,
-            checked_at: s.checked_at.map(rfc3339),
-            stale_after_s: s.policy.stale_after.map(|d| d.as_secs()),
-            expire_after_s: s.policy.expire_after.map(|d| d.as_secs()),
-            error: s.error.map(ErrorKind::key),
-            value: s.value.map(|v| Arc::new(v.json.clone())),
-        }
+        self.snapshot(now).envelope()
     }
 
     fn etag(&self) -> Option<String> {
@@ -259,6 +409,11 @@ impl<V: Serialize> SlotHandle<V> {
         self.slot.snapshot(self.clock.now())
     }
 
+    /// The snapshot at a given instant (one render uses one `now`).
+    pub fn snapshot_at(&self, now: Timestamp) -> Snapshot<V> {
+        self.slot.snapshot(now)
+    }
+
     pub fn envelope(&self) -> Envelope {
         self.slot.envelope(self.clock.now())
     }
@@ -281,6 +436,8 @@ impl<V: Serialize + Send + Sync + 'static> AnySlot for Slot<V> {
 
 struct Job {
     fingerprint: String,
+    /// Unique per start; see [`Hub::generation`].
+    generation: u64,
     task: JoinHandle<()>,
     slot: Arc<dyn AnySlot>,
 }
@@ -292,6 +449,7 @@ struct Inner {
     store: Arc<Store>,
     jobs: Mutex<BTreeMap<&'static str, Job>>,
     tasks: Mutex<BTreeMap<&'static str, JoinHandle<()>>>,
+    started: AtomicU64,
 }
 
 impl Drop for Inner {
@@ -322,6 +480,7 @@ impl Hub {
                 store: Arc::new(store),
                 jobs: Mutex::new(BTreeMap::new()),
                 tasks: Mutex::new(BTreeMap::new()),
+                started: AtomicU64::new(0),
             }),
         }
     }
@@ -350,7 +509,27 @@ impl Hub {
         source: S,
         fingerprint: impl Into<String>,
     ) -> SlotHandle<S::Value> {
-        let fingerprint = fingerprint.into();
+        self.start(source, fingerprint.into(), true)
+    }
+
+    /// Like [`Hub::run`], but the source is never fetched: the slot holds
+    /// its disk copy (or nothing, `pending`) and ages by the clock. For an
+    /// adapter not built yet, and for the `never` test hook. Holding and
+    /// running are different jobs: switching between them restarts.
+    pub fn hold<S: Source>(
+        &self,
+        source: S,
+        fingerprint: impl Into<String>,
+    ) -> SlotHandle<S::Value> {
+        self.start(source, format!("hold {}", fingerprint.into()), false)
+    }
+
+    fn start<S: Source>(
+        &self,
+        source: S,
+        fingerprint: String,
+        fetch: bool,
+    ) -> SlotHandle<S::Value> {
         let id = source.id();
         let policy = source.policy();
         let mut jobs = lock(&self.inner.jobs);
@@ -383,18 +562,24 @@ impl Hub {
             }
             None => Arc::new(Slot::new(id, policy, self.load(&source))),
         };
-        let task = tokio::spawn(run_job(
-            Arc::new(source),
-            slot.clone(),
-            self.inner.clock.clone(),
-            self.inner.http.clone(),
-            self.inner.zone,
-            self.inner.store.clone(),
-        ));
+        let task = if fetch {
+            tokio::spawn(run_job(
+                Arc::new(source),
+                slot.clone(),
+                self.inner.clock.clone(),
+                self.inner.http.clone(),
+                self.inner.zone,
+                self.inner.store.clone(),
+            ))
+        } else {
+            tokio::spawn(std::future::pending::<()>())
+        };
+        let generation = self.inner.started.fetch_add(1, Ordering::Relaxed) + 1;
         jobs.insert(
             id,
             Job {
                 fingerprint,
+                generation,
                 task,
                 slot: slot.clone(),
             },
@@ -443,6 +628,13 @@ impl Hub {
     /// Ids of the running sources, sorted.
     pub fn ids(&self) -> Vec<&'static str> {
         lock(&self.inner.jobs).keys().copied().collect()
+    }
+
+    /// A number that names the current job of `id`; it changes each time
+    /// the job is (re)started, so a reload test can tell kept jobs from
+    /// restarted ones.
+    pub fn generation(&self, id: &str) -> Option<u64> {
+        lock(&self.inner.jobs).get(id).map(|j| j.generation)
     }
 
     /// The envelope of a source, now.

@@ -2,7 +2,8 @@
     Short name only (owner, 18/12/2026); the subtitle and description go to
     the about popover (A16, works by tap and keyboard) and the tooltip. The
     status mark has a fixed box at the icon's corner, so it never meets the
-    name (03 § Lesson 6); its words are in the link's accessible name. -#}
+    name (03 § Lesson 6); its words are in the link's accessible name. The
+    Đu đỉnh tile's live content is components/dudinh.html (R1-12). -#}
 <li class="tile tile--{{ tile.kind }}"{% if let Some(st) = tile.status %} data-svc="{{ tile.id }}" data-state="{{ st.state }}"{% endif %}>
 <a class="tile__link press" href="{{ tile.href }}"{% if let Some(st) = tile.status %} title="{{ st.title }}"{% else %} title="{{ tile.tooltip }}"{% endif %}>
 <span class="tile__icon">
@@ -10,6 +11,7 @@
 {%- if tile.status.is_some() %}<span class="mark" aria-hidden="true"></span>{% endif -%}
 </span>
 <span class="tile__txt"><span class="tile__name">{{ tile.name }}</span>{% if let Some(note) = tile.note %}<span class="tile__sub">{{ note }}</span>{% endif %}</span>
+{%- if let Some(dd) = tile.dudinh %}{% include "components/dudinh.html" %}{% endif %}
 {%- if let Some(st) = tile.status %}<span class="sr" data-qd-text="state">{{ st.label }}</span>{% endif -%}
 </a>
 <button class="tile__about about" type="button" popovertarget="about-{{ tile.id }}" aria-label="{{ tile.about_label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>

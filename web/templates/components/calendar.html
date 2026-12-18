@@ -1,0 +1,6 @@
+{#- The calendar card (B1a, B1b; owner task R1-10): month grid with lunar
+    days, navigation, day details. Until then the R1 placeholder.
+    View: views/calendar.rs. -#}
+{%- if let Some(soon) = calendar.soon %}
+{% include "components/soon.html" %}
+{%- endif %}

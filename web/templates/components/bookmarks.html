@@ -1,0 +1,6 @@
+{#- Bookmarks (owner task R1-16): the config's categories with
+    section = "bookmarks" as compact link rows; category chips come with
+    R1-16. View: views/bookmarks.rs. -#}
+{%- for links in bookmarks.links %}
+{% include "components/link-row.html" %}
+{%- endfor %}

@@ -8,12 +8,31 @@ use qdash_config::Config;
 use qdash_data::clock::SharedClock;
 use qdash_data::health::{self, Health};
 use qdash_data::hub::Hub;
+use qdash_data::sources::{self as data_sources, Overrides, Slots};
 use qplat_web::assets::Assets;
 use qplat_web::i18n::I18n;
 use qplat_web::security::{Policy, PolicyHandle, Sources};
 
-/// The Fluent files, embedded (ARCHITECTURE-D0 § 6).
-pub const LOCALES: [(&str, &str); 2] = [
+/// Names of the Fluent files of each language, one per card slice
+/// (R1-PLAN § 1): `locales/<lang>/<name>.ftl`. A test checks that every
+/// file on disk is embedded.
+pub const LOCALE_FILES: [&str; 11] = [
+    "main",
+    "chrome",
+    "today",
+    "door",
+    "markets",
+    "calendar",
+    "rain",
+    "news",
+    "bookmarks",
+    "footer",
+    "states",
+];
+
+/// The Fluent files, embedded (ARCHITECTURE-D0 § 6), in [`LOCALE_FILES`]
+/// order, Vietnamese first.
+pub const LOCALES: [(&str, &str); 22] = [
     (
         "vi",
         include_str!(concat!(
@@ -22,10 +41,150 @@ pub const LOCALES: [(&str, &str); 2] = [
         )),
     ),
     (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/chrome.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/today.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/door.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/markets.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/calendar.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/rain.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/news.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/bookmarks.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/footer.ftl"
+        )),
+    ),
+    (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/states.ftl"
+        )),
+    ),
+    (
         "en",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../locales/en/main.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/chrome.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/today.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/door.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/markets.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/calendar.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/rain.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/news.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/bookmarks.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/footer.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/states.ftl"
         )),
     ),
 ];
@@ -72,10 +231,23 @@ pub struct Hooks {
     pub checks: Vec<(String, String)>,
     /// Apps that are never checked (they stay `unknown`).
     pub never: Vec<String>,
+    /// Data directory replacing the config's `data_dir` (a seeded one).
+    pub data_dir: Option<std::path::PathBuf>,
+    /// Source URL overrides and never-fetched sources.
+    pub sources: Overrides,
+}
+
+impl Hooks {
+    /// Plain `http://` to loopback is needed by a check or source override.
+    pub fn loopback(&self) -> bool {
+        !self.checks.is_empty() || !self.sources.urls.is_empty()
+    }
 }
 
 pub struct Shared {
     config: RwLock<Arc<Config>>,
+    /// The typed slot of every configured source, swapped on reload.
+    sources: RwLock<Slots>,
     pub i18n: I18n,
     pub assets: Assets,
     pub hub: Hub,
@@ -100,20 +272,26 @@ impl std::ops::Deref for AppState {
 
 impl AppState {
     /// Builds the state. Must run inside a Tokio runtime (the hub owns tasks);
-    /// with `check` the health scheduler starts at once.
+    /// with `check` the health scheduler starts at once and the sources
+    /// fetch. Without it (tests) nothing ever reaches the network: every
+    /// app stays `unknown` and every source holds its disk copy.
     pub fn new(
         config: Arc<Config>,
         assets: Assets,
         hub: Hub,
-        hooks: Hooks,
+        mut hooks: Hooks,
         check: bool,
     ) -> Result<Self, String> {
+        if !check {
+            hooks.sources.never = vec!["*".to_owned()];
+        }
         let i18n = i18n()?;
         let policy = PolicyHandle::new(policy(&assets, &config)?);
         let clock = hub.clock().clone();
         let health = Health::new(clock.clone(), hub.http().clone());
         let state = Self(Arc::new(Shared {
             config: RwLock::new(config.clone()),
+            sources: RwLock::new(Slots::default()),
             i18n,
             assets,
             hub,
@@ -124,6 +302,7 @@ impl AppState {
             not_found: Default::default(),
         }));
         state.apply_health(&config, check);
+        state.apply_sources(&config);
         Ok(state)
     }
 
@@ -136,15 +315,30 @@ impl AppState {
             .clone()
     }
 
-    /// Swaps in a reloaded config: new policy, new health targets (unchanged
-    /// services keep their state).
+    /// The slots of the configured sources (cheap to clone).
+    pub fn sources(&self) -> Slots {
+        self.0
+            .sources
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    /// Swaps in a reloaded config: new policy, new health targets and source
+    /// jobs (unchanged services and sources keep their state).
     pub fn apply(&self, config: Arc<Config>) -> Result<(), String> {
         let policy = policy(&self.assets, &config)?;
         log::info!("page CSP: {}", policy.page_csp());
         self.policy.replace(policy);
         *self.0.config.write().unwrap_or_else(|e| e.into_inner()) = config.clone();
         self.apply_health(&config, true);
+        self.apply_sources(&config);
         Ok(())
+    }
+
+    fn apply_sources(&self, config: &Config) {
+        let slots = data_sources::apply(&self.hub, config, &self.hooks.sources);
+        *self.0.sources.write().unwrap_or_else(|e| e.into_inner()) = slots;
     }
 
     fn apply_health(&self, config: &Config, check: bool) {
@@ -169,5 +363,30 @@ impl AppState {
     /// Wall clock now, Unix seconds.
     pub fn now(&self) -> i64 {
         self.clock.now().as_second()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_locale_file_is_embedded() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../locales");
+        for lang in ["vi", "en"] {
+            let mut on_disk: Vec<String> = std::fs::read_dir(root.join(lang))
+                .unwrap()
+                .filter_map(|e| {
+                    let p = e.unwrap().path();
+                    (p.extension()? == "ftl").then(|| p.file_stem()?.to_str().map(str::to_owned))?
+                })
+                .collect();
+            on_disk.sort();
+            let mut embedded: Vec<String> = LOCALE_FILES.iter().map(|f| (*f).to_owned()).collect();
+            embedded.sort();
+            assert_eq!(on_disk, embedded, "locales/{lang}/ against LOCALE_FILES");
+        }
+        assert_eq!(LOCALES.len(), 2 * LOCALE_FILES.len());
+        i18n().expect("every embedded file loads");
     }
 }

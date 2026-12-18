@@ -1,0 +1,66 @@
+{
+ "schema": 1,
+ "id": "almanac",
+ "as_of": "2026-12-17T03:11:00Z",
+ "expires_at": "2026-12-17T17:00:00Z",
+ "saved_at": "2026-12-17T03:11:30Z",
+ "value": {
+  "date": "2026-12-17",
+  "lunar": {
+   "day": 9,
+   "month": 11,
+   "leap": false,
+   "year": 2026
+  },
+  "can_chi": {
+   "day": "at-suu",
+   "month": "canh-ty",
+   "year": "binh-ngo"
+  },
+  "quality": "hoang-dao",
+  "god": "bao-quang",
+  "truc": {
+   "key": "tru",
+   "good": true
+  },
+  "nap_am": "hai-trung-kim",
+  "element": "kim",
+  "good_for": [
+   {
+    "key": "cung-te",
+    "vi": "Cúng tế"
+   },
+   {
+    "key": "xuat-hanh",
+    "vi": "Xuất hành"
+   },
+   {
+    "key": "nhap-hoc",
+    "vi": "Nhập học"
+   }
+  ],
+  "avoid": [
+   {
+    "key": "dong-tho",
+    "vi": "Động thổ"
+   },
+   {
+    "key": "an-tang",
+    "vi": "An táng"
+   }
+  ],
+  "directions": {
+   "joy": "dong-bac",
+   "wealth": "dong-nam",
+   "fortune": "tay-bac"
+  },
+  "folk": [],
+  "alt": null,
+  "tomorrow": {
+   "date": "2026-12-18",
+   "god": "thien-hinh",
+   "quality": "hac-dao"
+  },
+  "note": "Ghi chú nguồn mẫu cho kiểm thử."
+ }
+}

@@ -1,6 +1,7 @@
-// Starts every feature of registry.js at its time. Each init runs in its own
-// try: one broken feature cannot stop the others (03 Lesson 3); its id is
-// added to <html data-qd-failed>; a started one to <html data-qd-ready>. A feature finds its markup by
+// Starts every feature of registry.js at its time; an entry marked stub
+// never starts. Each init runs in its own try: one broken feature cannot
+// stop the others (03 Lesson 3); its id is added to <html data-qd-failed>;
+// a started one to <html data-qd-ready>. A feature finds its markup by
 // data-qd="<id>", never by class name, and may return a dispose function.
 
 import { features } from "./registry.js";
@@ -17,9 +18,10 @@ function fail(id, error) {
 
 async function start(entry) {
   try {
-    const mod = await entry.load();
+    // Markup first: a feature without any on this page is never fetched.
     const nodes = Array.from(document.querySelectorAll(`[data-qd="${entry.id}"]`));
     if (!entry.headless && nodes.length === 0) return;
+    const mod = await entry.load();
     await mod.init({ id: entry.id, nodes });
     ready.add(entry.id);
     root.dataset.qdReady = Array.from(ready).join(" ");
@@ -58,6 +60,7 @@ function onInteraction(entry) {
 
 root.dataset.qdFailed = "";
 for (const entry of features) {
+  if (entry.stub) continue;
   if (entry.when === "boot") start(entry);
   else if (entry.when === "idle") whenIdle(() => start(entry));
   else if (entry.when === "visible") whenVisible(entry);

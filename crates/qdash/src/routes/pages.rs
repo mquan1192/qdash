@@ -52,11 +52,13 @@ pub async fn en_slash() -> Response {
 fn home(state: &AppState, lang: Lang, headers: &HeaderMap) -> Response {
     let config = state.config();
     let status = state.health.status();
+    let sources = state.sources();
     let inputs = Inputs {
         config: &config,
         i18n: &state.i18n,
         assets: &state.assets,
         status: &status,
+        sources: &sources,
         now: state.now(),
     };
     match views::index(&inputs, lang).render() {
@@ -108,11 +110,13 @@ pub async fn not_found(State(state): State<AppState>, request: Request) -> Respo
         return hit;
     }
     let status = state.health.status();
+    let sources = state.sources();
     let inputs = Inputs {
         config: &config,
         i18n: &state.i18n,
         assets: &state.assets,
         status: &status,
+        sources: &sources,
         now,
     };
     match views::not_found(&inputs, lang).render() {

@@ -1,13 +1,13 @@
 {#- Footer (A9): brand, maintainer, "Mã nguồn qdash" with the version (owner's
-    H1 v2 point 7). The donate popover comes with R1. -#}
+    H1 v2 point 7). The donate popover comes with R1-17. View: views/footer.rs. -#}
 <footer class="foot">
 <div class="foot__in wrap">
 <img class="foot__mark on-light" src="{{ page.brand_light }}" width="28" height="28" alt="" loading="lazy"><img class="foot__mark on-dark" src="{{ page.brand_dark }}" width="28" height="28" alt="" loading="lazy">
 <span class="foot__brand">{{ i18n.t(lang, "site-title") }}</span>
-{%- if let Some(by) = page.maintained %}<span>{{ by }}</span>{% endif %}
+{%- if let Some(by) = page.footer.maintained %}<span>{{ by }}</span>{% endif %}
 <nav class="foot__nav" aria-label="qdash">
-{%- if let Some(repo) = page.repo %}<a class="lnk" href="{{ repo }}"><svg class="ico" aria-hidden="true"><use href="#g-code"/></svg>{{ i18n.t(lang, "footer-source") }}</a>{% endif %}
-<span class="foot__ver tnum" title="{{ page.version_label }}">v{{ page.version }}</span>
+{%- if let Some(repo) = page.footer.repo %}<a class="lnk" href="{{ repo }}"><svg class="ico" aria-hidden="true"><use href="#g-code"/></svg>{{ i18n.t(lang, "footer-source") }}</a>{% endif %}
+<span class="foot__ver tnum" title="{{ page.footer.version_label }}">v{{ page.footer.version }}</span>
 </nav>
 </div>
 </footer>

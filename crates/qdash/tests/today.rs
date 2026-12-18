@@ -43,10 +43,11 @@ fn card(at: &str, lang: Lang) -> [String; 6] {
         i18n: &i18n,
         assets: &assets,
         status: &status,
+        sources: &Default::default(),
         now,
     };
     let moment = Moment::new(&config, now);
-    let t = views::today(&inp, lang, &moment);
+    let t = views::today::build(&inp, lang, &moment);
     [
         t.greeting,
         t.lunar,

@@ -1,0 +1,5 @@
+{#- The news lists (D1, D2; owner task R1-13): domestic and world headlines.
+    Until then the R1 placeholder. View: views/news.rs. -#}
+{%- if let Some(soon) = news.soon %}
+{% include "components/soon.html" %}
+{%- endif %}

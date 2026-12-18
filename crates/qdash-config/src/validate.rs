@@ -197,6 +197,7 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
             );
         }
         check_https(r, &format!("{what}: `url`"), &source.url);
+        check_credits(r, id, &what, source);
         if let Some(refresh) = &source.refresh_s {
             check_positive(r, &format!("{what}: `refresh_s`"), refresh);
         }
@@ -282,6 +283,44 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
     for occasion in &cfg.occasions {
         ids.claim(r, &occasion.id);
         check_occasion(r, occasion);
+    }
+}
+
+/// Credits of one source: `https://` links, known parts, one entry per part.
+fn check_credits(r: &mut Report<'_>, id: &str, what: &str, source: &crate::model::Source) {
+    let parts = crate::model::Sources::parts(id);
+    let mut seen: Vec<Option<&str>> = Vec::new();
+    for credit in &source.credit {
+        let part = credit.part.as_ref().map(|p| p.get_ref().as_str());
+        let label = match part {
+            Some(p) => format!("{what}: credit `{p}`"),
+            None => format!("{what}: credit"),
+        };
+        check_text(r, &format!("{label}: `name`"), &credit.name);
+        check_https(r, &format!("{label}: `href`"), &credit.href);
+        if let Some(p) = &credit.part
+            && !parts.contains(&p.get_ref().as_str())
+        {
+            let help = if parts.is_empty() {
+                "this source has no parts; leave `part` out".to_owned()
+            } else {
+                format!("known parts: {}", parts.join(", "))
+            };
+            r.push(
+                Severity::Error,
+                Some(p.span()),
+                format!("{label}: unknown part"),
+                Some(help),
+            );
+        }
+        if seen.contains(&part) {
+            let span = credit
+                .part
+                .as_ref()
+                .map_or_else(|| credit.name.span(), |p| p.span());
+            r.error(span, format!("{label}: given twice"), None);
+        }
+        seen.push(part);
     }
 }
 

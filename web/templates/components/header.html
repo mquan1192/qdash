@@ -1,36 +1,29 @@
 {#- Top bar (A2, A4, A5, A8, A10, A14): the sky on a phone, a sticky glass bar
     from 760 px. The section links become the phone's bottom glass bar.
-    Search and the command palette (A3, A12) come with R1. -#}
+    Search (A3, A12) comes with R1-15 (components/search.html), the complete
+    control sheet too (components/controls.html). View: views/chrome.rs. -#}
 <header class="hdr" id="top">
 <span class="lg__lens" aria-hidden="true"></span>
 <div class="hdr__in wrap">
 <a class="brand" href="{{ page.home }}"><img class="brand__mark on-light" src="{{ page.brand_light }}" width="34" height="34" alt=""><img class="brand__mark on-dark" src="{{ page.brand_dark }}" width="34" height="34" alt="" loading="lazy"><span>{{ i18n.t(lang, "site-title") }}</span></a>
 <nav class="jump lg" aria-label="{{ i18n.t(lang, "nav-label") }}">
 <span class="lg__lens" aria-hidden="true"></span>
-{%- for item in page.nav %}
+{%- for item in page.chrome.nav %}
 <a href="{{ item.href }}"{% if loop.first %} aria-current="true"{% endif %}><svg class="ico" aria-hidden="true"><use href="#g-{{ item.glyph }}"/></svg><span>{{ item.label }}</span></a>
 {%- endfor %}
 </nav>
 <div class="hdr__end">
-<a class="chip chip--svc" href="{{ page.apps_href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chip.state }}" aria-label="{{ page.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chip.short }}</span></a>
-<a class="chip chip--lang" href="{{ page.other_lang_href }}" hreflang="{{ page.other_lang }}" lang="{{ page.other_lang }}" data-qd="lang" data-lang="{{ page.other_lang }}" aria-label="{{ i18n.t(lang, "lang-switch-short") }}, {{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
+{%- include "components/search.html" %}
+<a class="chip chip--svc" href="{{ page.chrome.apps_href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chrome.chip.state }}" aria-label="{{ page.chrome.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chrome.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chrome.chip.short }}</span></a>
+<a class="chip chip--lang" href="{{ page.chrome.other_lang_href }}" hreflang="{{ page.chrome.other_lang }}" lang="{{ page.chrome.other_lang }}" data-qd="lang" data-lang="{{ page.chrome.other_lang }}" aria-label="{{ i18n.t(lang, "lang-switch-short") }}, {{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
 <button class="chip chip--icon chip--theme" type="button" popovertarget="qd-theme" aria-label="{{ i18n.attr(lang, "theme-menu", "aria-label") }}"><svg class="ico ico--light" aria-hidden="true"><use href="#g-sun"/></svg><svg class="ico ico--dark" aria-hidden="true"><use href="#g-moon"/></svg></button>
 <button class="chip chip--icon" type="button" popovertarget="qd-controls" aria-label="{{ i18n.attr(lang, "controls", "aria-label") }}"><svg class="ico" aria-hidden="true"><use href="#g-sliders"/></svg></button>
 </div>
 </div>
 </header>
 <div class="pop menu" id="qd-theme" popover data-qd="theme" role="menu" aria-label="{{ i18n.t(lang, "theme-menu") }}">
-{%- for opt in page.themes %}
+{%- for opt in page.chrome.themes %}
 <button type="button" role="menuitemradio" aria-checked="false" data-theme-set="{{ opt.key }}"><svg class="ico" aria-hidden="true"><use href="#g-{{ opt.glyph }}"/></svg><span class="menu__t">{{ opt.label }}{% if let Some(note) = opt.note %}<small>{{ note }}</small>{% endif %}</span><svg class="ico ck" aria-hidden="true"><use href="#g-check"/></svg></button>
 {%- endfor %}
 </div>
-<div class="pop sheet" id="qd-controls" popover role="dialog" aria-labelledby="qd-controls-h">
-<div class="sheet__head"><h2 class="sheet__h" id="qd-controls-h">{{ i18n.t(lang, "controls") }}</h2><button class="sheet__x" type="button" popovertarget="qd-controls" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
-<p class="sheet__lbl" id="qd-theme-l">{{ i18n.t(lang, "theme-menu") }}</p>
-<div class="seg" role="group" aria-labelledby="qd-theme-l" data-qd="theme">
-{%- for opt in page.themes %}
-<button class="seg__b" type="button" aria-pressed="false" data-theme-set="{{ opt.key }}"><svg class="ico" aria-hidden="true"><use href="#g-{{ opt.glyph }}"/></svg>{{ opt.label }}</button>
-{%- endfor %}
-</div>
-<button class="row" type="button" aria-pressed="true" data-qd="effects"><svg class="ico" aria-hidden="true"><use href="#g-spark"/></svg><span class="row__t">{{ i18n.t(lang, "effects") }}<small>{{ i18n.t(lang, "effects-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
-</div>
+{% include "components/controls.html" %}
