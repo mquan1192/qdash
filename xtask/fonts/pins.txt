@@ -1,0 +1,11 @@
+# Pinned inputs and output of the font build (RQ-13, ARCHITECTURE-D0 § 6).
+# Read by `cargo xtask fonts`; one `key = value` per line.
+family = Be Vietnam Pro
+source_repo = https://github.com/bettergui/BeVietnamPro
+source_commit = 804e62d
+source_path = fonts/variable/BeVietnamPro[wght].ttf
+source_sha256 = 2e7f074803b2252224a55ebc3112d19e2e844b5edee4dcf1e91e254f78e69f4c
+licence_sha256 = 0bd4db1cda123af9d91794b0f98324b7d7d81aef0fcaf78c433160153f2c6f25
+font_file = be-vietnam-pro-qdash-var.woff2
+font_bytes = 26608
+font_sha256 = 830f6e95fdaac538f2801569c42581df1f9de35454b2c17f95ad9f47b16faa38
