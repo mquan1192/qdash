@@ -430,6 +430,10 @@
 .aqi .live__age {
   display: none;
 }
+/* weather and air stale with the same age: the weather's badge says it */
+.aqi[data-same-age][data-state] .live__badge {
+  display: none;
+}
 .aqi__dot {
   flex: none;
   width: 11px;
@@ -688,6 +692,13 @@
   .wxmore__src {
     grid-area: 2 / 2;
     align-items: flex-end;
+  }
+  /* the AQI's badge on its own line under the value, clear of the credit */
+  .aqi {
+    grid-template-columns: auto;
+  }
+  .aqi .tb__foot {
+    grid-area: 2 / 1;
   }
   .tb__msg .btn {
     min-height: 32px;

@@ -87,6 +87,9 @@ today-aqi-level = { $name ->
    *[other] Nguy hại
 }
 today-air-missing = Chưa có AQI
+# The AQI's stale badge when its age differs from the weather's (one badge
+# for both otherwise). $time: one of age-minutes, age-hours, age-days.
+today-air-stale = AQI cũ · { $time }
 # $label: "7"; $first: PM2.5, $second: PM10 (µg/m³).
 today-uv = Chỉ số UV { $label }
 today-pm = Bụi mịn PM2.5 { $first } · PM10 { $second } µg/m³
