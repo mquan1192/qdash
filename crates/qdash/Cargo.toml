@@ -13,6 +13,18 @@ publish.workspace = true
 # Cargo warns about unused dependencies, so each task adds the lines it needs.
 [dependencies]
 qdash-config.workspace = true
+# R0-07: assets (embedded table or disk mode).
+qplat-web.workspace = true
+
+[build-dependencies]
+# R0-07: build.rs reads dist/manifest.json.
+serde_json.workspace = true
+
+[dev-dependencies]
+# R0-07: tests/assets.rs checks the embedded table.
+brotli.workspace = true
+flate2.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true

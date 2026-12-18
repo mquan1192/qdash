@@ -23,6 +23,9 @@ tower.workspace = true
 fluent-bundle.workspace = true
 fluent-syntax.workspace = true
 unic-langid.workspace = true
+# R0-07: asset serving, per-request compression.
+brotli.workspace = true
+flate2.workspace = true
 
 [dev-dependencies]
 tokio.workspace = true
