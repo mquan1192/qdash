@@ -49,7 +49,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-is_num "$keep" && [ "$keep" -ge 1 ] || usage_error "--keep must be a number, at least 1"
+if ! { is_num "$keep" && [ "$keep" -ge 1 ]; }; then usage_error "--keep must be a number, at least 1"; fi
 is_num "$max_delete" || usage_error "--max-delete must be a number"
 [ -z "$uploaded" ] || is_semver "$uploaded" || usage_error "--uploaded must look like 1.2.3"
 [ "$chan_prev" != null ] || chan_prev=""
@@ -90,7 +90,7 @@ if [ "$plan" -eq 1 ]; then
   exit "$rc"
 fi
 
-[ -z "$chan" ] && [ -z "$chan_prev" ] || usage_error "--channel-version and --channel-previous go with --plan"
+if [ -n "$chan" ] || [ -n "$chan_prev" ]; then usage_error "--channel-version and --channel-previous go with --plan"; fi
 [ -f "$pubkey" ] || usage_error "--pubkey FILE is required (release/minisign.pub)"
 dry_run && apply=0
 store_init

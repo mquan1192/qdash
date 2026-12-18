@@ -73,7 +73,7 @@ fi
 
 # 4. Optional: the channel file is signed, names this version and this archive.
 if [ -n "$channel" ]; then
-  [ -f "$channel" ] && [ -f "$channel.minisig" ] || die "need $channel and $channel.minisig"
+  if [ ! -f "$channel" ] || [ ! -f "$channel.minisig" ]; then die "need $channel and $channel.minisig"; fi
   ctc=$("$minisign" -Q -V -H "$@" -x "$channel.minisig" -m "$channel" 2>/dev/null) ||
     bad "${channel##*/}: the signature does not verify with this key"
   [ "$ctc" = "qdash channel=stable version=$version" ] || bad "${channel##*/}: signed for something else: $ctc"

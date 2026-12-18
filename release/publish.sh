@@ -145,7 +145,7 @@ cmd_upload_channel() {
   [ $# -eq 3 ] || usage_error "usage: publish.sh upload-channel DIST VERSION PUBKEY"
   need_version "$2"
   if [ -f "$1/channel.skip" ]; then say "channel not moved: $(cat "$1/channel.skip")"; return 0; fi
-  [ -f "$1/qdash.json" ] && [ -f "$1/qdash.json.minisig" ] || fail "missing $1/qdash.json or its signature"
+  if [ ! -f "$1/qdash.json" ] || [ ! -f "$1/qdash.json.minisig" ]; then fail "missing $1/qdash.json or its signature"; fi
   _c=$(channel_check "$1/qdash.json" "$1/qdash.json.minisig" "$3") || fail "the new channel file does not verify"
   [ "${_c%% *}" = "$2" ] || fail "the new channel file names v${_c%% *}, not v$2"
   store_init
