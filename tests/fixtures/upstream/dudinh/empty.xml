@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCqdashFixtureChannel000"/>
+ <id>yt:channel:UCqdashFixtureChannel000</id>
+ <yt:channelId>UCqdashFixtureChannel000</yt:channelId>
+ <title>Kênh mẫu qdash</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCqdashFixtureChannel000"/>
+ <author>
+  <name>Kênh mẫu qdash</name>
+  <uri>https://www.youtube.com/channel/UCqdashFixtureChannel000</uri>
+ </author>
+ <published>2020-03-01T00:00:00+00:00</published>
+</feed>

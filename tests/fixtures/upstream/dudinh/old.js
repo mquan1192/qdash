@@ -1,0 +1,1 @@
+globalThis.__QHOME_DU_DINH__={"title":"Video mẫu cũ: tiêu đề bịa cho kiểm thử tuổi video","link":"https://www.youtube.com/watch?v=qdTestVid00","published":"2026-12-12T12:00:00+00:00","alertHours":12,"hotHours":24,"freshHours":48,"recentHours":72};
