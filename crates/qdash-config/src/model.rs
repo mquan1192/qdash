@@ -63,6 +63,18 @@ pub struct Config {
     /// Days the page decorates and counts down to; the owner adds family days here.
     #[serde(default)]
     pub occasions: Vec<Occasion>,
+    /// The drawn sky of the hero: landmarks, occasional animations, rain (R2-PLAN § 2.1, § 2.3).
+    #[serde(default)]
+    pub scene: Scene,
+    /// The zodiac mascot on the Today card (A13, R2-PLAN § 2.4).
+    #[serde(default)]
+    pub mascot: Mascot,
+    /// Idle mode (R2-PLAN § 2.8).
+    #[serde(default)]
+    pub idle: Idle,
+    /// The installable app and its service worker (R2-PLAN § 2.6).
+    #[serde(default)]
+    pub pwa: Pwa,
 }
 
 fn default_listen() -> Spanned<String> {
@@ -475,6 +487,161 @@ pub struct Embed {
     pub about: Option<Spanned<Text>>,
 }
 
+/// `[scene]`: what the drawn sky shows and how often it comes alive.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scene {
+    /// Landmarks of the day scene, left to right; unknown ids are errors.
+    #[serde(default = "default_landmarks")]
+    pub landmarks: Vec<Spanned<Landmark>>,
+    /// Occasional short animations (a plane, a boat, a fish jump, …).
+    #[serde(default = "yes")]
+    pub life: bool,
+    /// Seconds between two of them: the shortest and the longest gap (two
+    /// numbers; read it through [`Scene::life_gap`]).
+    #[serde(default = "default_life_gap_s")]
+    pub life_gap_s: Spanned<Vec<u32>>,
+    /// Light rain layer and the mascot's nón lá while the weather source
+    /// reports rain (May to November, no dated occasion active).
+    #[serde(default = "yes")]
+    pub rain: bool,
+}
+
+impl Default for Scene {
+    fn default() -> Self {
+        Self {
+            landmarks: default_landmarks(),
+            life: true,
+            life_gap_s: default_life_gap_s(),
+            rain: true,
+        }
+    }
+}
+
+fn default_landmarks() -> Vec<Spanned<Landmark>> {
+    Landmark::ALL
+        .iter()
+        .map(|l| Spanned::new(0..0, *l))
+        .collect()
+}
+
+fn default_life_gap_s() -> Spanned<Vec<u32>> {
+    Spanned::new(0..0, vec![60, 180])
+}
+
+impl Scene {
+    /// The shortest and the longest gap between two animations, seconds (validated).
+    pub fn life_gap(&self) -> (u32, u32) {
+        match self.life_gap_s.get_ref().as_slice() {
+            [low, high] => (*low, *high),
+            _ => panic!("validated: life_gap_s has two numbers"),
+        }
+    }
+}
+
+/// A landmark the day scene can draw (R2-PLAN § 2.1, owner question Q1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+pub enum Landmark {
+    #[serde(rename = "golden-gate")]
+    GoldenGate,
+    #[serde(rename = "big-ben")]
+    BigBen,
+    #[serde(rename = "eiffel")]
+    Eiffel,
+    #[serde(rename = "landmark-81")]
+    Landmark81,
+    #[serde(rename = "cau-rong")]
+    CauRong,
+    #[serde(rename = "tokyo-tower")]
+    TokyoTower,
+    #[serde(rename = "sydney-opera")]
+    SydneyOpera,
+}
+
+impl Landmark {
+    /// Every landmark, in the default order (left to right).
+    pub const ALL: [Landmark; 7] = [
+        Landmark::GoldenGate,
+        Landmark::BigBen,
+        Landmark::Eiffel,
+        Landmark::Landmark81,
+        Landmark::CauRong,
+        Landmark::TokyoTower,
+        Landmark::SydneyOpera,
+    ];
+
+    /// The id as written in the file.
+    pub fn id(self) -> &'static str {
+        match self {
+            Landmark::GoldenGate => "golden-gate",
+            Landmark::BigBen => "big-ben",
+            Landmark::Eiffel => "eiffel",
+            Landmark::Landmark81 => "landmark-81",
+            Landmark::CauRong => "cau-rong",
+            Landmark::TokyoTower => "tokyo-tower",
+            Landmark::SydneyOpera => "sydney-opera",
+        }
+    }
+}
+
+/// `[mascot]`: the zodiac mascot of the Today card.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mascot {
+    /// Default of the mascot switch (A13); the browser's stored choice wins.
+    #[serde(default = "yes")]
+    pub show: bool,
+    /// The first-visit hint and the occasion greeting.
+    #[serde(default = "yes")]
+    pub hints: bool,
+}
+
+impl Default for Mascot {
+    fn default() -> Self {
+        Self {
+            show: true,
+            hints: true,
+        }
+    }
+}
+
+/// `[idle]`: when the page rests (motion off, polling paused, dimmed).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Idle {
+    /// Minutes without input; `0` never rests.
+    #[serde(default = "default_idle_after_min")]
+    pub after_min: Spanned<u32>,
+}
+
+impl Default for Idle {
+    fn default() -> Self {
+        Self {
+            after_min: default_idle_after_min(),
+        }
+    }
+}
+
+fn default_idle_after_min() -> Spanned<u32> {
+    Spanned::new(0..0, 5)
+}
+
+/// `[pwa]`: the installable app.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pwa {
+    /// `false`: the page stops registering and `/sw.js` answers a worker
+    /// that deletes its caches and unregisters itself.
+    #[serde(default = "yes")]
+    pub enabled: bool,
+}
+
+impl Default for Pwa {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
+}
+
 /// A day the page marks: a countdown and, in its window, decorations.
 ///
 /// Dates are `MM-DD` in the calendar named by the key: `solar = "12-25"` or
@@ -499,6 +666,15 @@ pub struct Occasion {
     /// Shown in the "coming days" countdown.
     #[serde(default = "yes")]
     pub countdown: bool,
+    /// Built-in accessory the mascot wears in the window; none when absent.
+    #[serde(default)]
+    pub outfit: Option<Outfit>,
+    /// Built-in corner or strip piece over the scene; none when absent.
+    #[serde(default)]
+    pub decoration: Option<Decoration>,
+    /// The mascot's line in the window, at most 60 characters per language.
+    #[serde(default)]
+    pub greeting: Option<Spanned<Text>>,
 }
 
 fn yes() -> bool {
@@ -515,6 +691,74 @@ pub enum Effect {
     Petal,
     Lantern,
     Snow,
+}
+
+/// Built-in accessories of the mascot (R2-PLAN § 2.4; drawn in `web/art/`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Outfit {
+    Tet,
+    TetDuongLich,
+    GioTo,
+    KhanDo,
+    VuLan,
+    TrungThu,
+    Hoa,
+    Sach,
+    Noel,
+    NonLa,
+}
+
+impl Outfit {
+    /// The id as written in the file.
+    pub fn id(self) -> &'static str {
+        match self {
+            Outfit::Tet => "tet",
+            Outfit::TetDuongLich => "tet-duong-lich",
+            Outfit::GioTo => "gio-to",
+            Outfit::KhanDo => "khan-do",
+            Outfit::VuLan => "vu-lan",
+            Outfit::TrungThu => "trung-thu",
+            Outfit::Hoa => "hoa",
+            Outfit::Sach => "sach",
+            Outfit::Noel => "noel",
+            Outfit::NonLa => "non-la",
+        }
+    }
+}
+
+/// Built-in decorations over the scene (R2-PLAN § 2.4; drawn in `web/art/`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Decoration {
+    Tet,
+    TrungThu,
+    Noel,
+}
+
+impl Decoration {
+    /// The id as written in the file.
+    pub fn id(self) -> &'static str {
+        match self {
+            Decoration::Tet => "tet",
+            Decoration::TrungThu => "trung-thu",
+            Decoration::Noel => "noel",
+        }
+    }
+}
+
+impl Effect {
+    /// The id as written in the file (`data-fx` on the page).
+    pub fn id(self) -> &'static str {
+        match self {
+            Effect::Mai => "mai",
+            Effect::Spark => "spark",
+            Effect::Star => "star",
+            Effect::Petal => "petal",
+            Effect::Lantern => "lantern",
+            Effect::Snow => "snow",
+        }
+    }
 }
 
 /// A month and day, as checked by validation.
