@@ -1297,7 +1297,7 @@
     {
      "sel": "li.tile[data-svc=\"passwords\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"passwords\"]",
@@ -1348,7 +1348,7 @@
     {
      "sel": "li.tile[data-svc=\"files\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"files\"]",
@@ -1399,7 +1399,7 @@
     {
      "sel": "li.tile[data-svc=\"photos\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"photos\"]",
@@ -1450,7 +1450,7 @@
     {
      "sel": "li.tile[data-svc=\"music\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"music\"]",
@@ -1501,7 +1501,7 @@
     {
      "sel": "li.tile[data-svc=\"films\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"films\"]",
@@ -1552,7 +1552,7 @@
     {
      "sel": "li.tile[data-svc=\"plans\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"plans\"]",
@@ -1603,7 +1603,7 @@
     {
      "sel": "li.tile[data-svc=\"astrology\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"astrology\"]",
@@ -1654,7 +1654,7 @@
     {
      "sel": "li.tile[data-svc=\"stocks\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"stocks\"]",
@@ -1705,7 +1705,7 @@
     {
      "sel": "li.tile[data-svc=\"law\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"law\"]",
