@@ -5,7 +5,8 @@ Phase: D0-B (D0-A done)
 Next: **owner approves mockup H1 v2** (docs/reports/D0.md § Cập nhật 18/12) → R0. R0 does not start before the owner approves (owner, 18/12/2026).
 
 ## Owner decisions needed
-- **(blocking R0/R1) Approve mockup H1 v2** after its review.
+- **(blocking R0) Close D0 with H1 v2 and start the real build**, or one more mockup round. Owner likes H1 v2 (18/12/2026); feedback logged in 04 § Owner feedback on mockup H1 v2. Recommendation: start R0, put the feedback into R1/R2, send a live preview at each milestone.
+- (non-blocking) Group names: "QHome" / "Tiện ích" proposed in place of "Nhà làm" / "Selfhost".
 - (non-blocking) H3's 30-check service history kept in memory (lost on restart): build it or not.
 - (inferred from the owner's day/night scenes, 18/12/2026: A, by the sun; owner may still say otherwise) Theme "Auto": the brief says "follows system", the live page says "Tự động, theo mặt trời" (sunrise/sunset in Ho Chi Minh City). Options: A) by the sun, falling back to the system setting when sun data is missing (recommended: what users know today); B) by the system setting only. Assumption until answered: A.
 - (non-blocking, wording) Service status words: the glossary says "Đang hoạt động / Chậm / Ngừng"; the mockups use the warmer "Nhanh / Hơi chậm / Đang ngừng / Chưa rõ" on cards (glossary terms in tooltips). Recommendation: keep the warm words on cards, glossary terms in details; owner confirms.

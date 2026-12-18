@@ -34,6 +34,19 @@ The owner leans to H1 (over H2) and asked for these changes before R1. They over
 7. **Liquid glass on desktop too** (Today card, top bar, palette; at most 3 per view), and a "Mã nguồn qdash" link to `https://github.com/mquan1192/qdash` with the version, in the footer and the about popover.
 8. **Real icons** for QMystic and QLaw come from the owner's repositories (see `docs/mockups/shared/icons/SOURCES.md`).
 
+### Owner feedback on mockup H1 v2 (18/12/2026)
+
+The owner likes H1 v2. To build in R1 (layout, data) and R2 (scenes, effects), not as another mockup unless the owner asks:
+
+1. Day background: sparse silhouettes of buildings, bridges and landmarks from around the world (with Vietnamese ones), and now and then a short fun animation (one-shot, a few seconds, effects on only).
+2. Countryside: add rice fields and a fish pond (and small life: a fish jump, ducks), not just one house.
+3. Night: cards stand out more; more stars; occasional shooting stars.
+4. Keep the Windy rain map (B3) and the prices (B8, B4); a compact price line may also sit on the first screen.
+5. App tiles show short names only, in the form "Tử Vi, Tra Luật, Chứng Khoán, Kế Hoạch"; descriptions go to the about button and tooltip.
+6. Better group names than "Nhà làm" / "Selfhost" (proposal: "QHome" / "Tiện ích"; owner to confirm). More bookmarks exist: show them compact, grouped by category. Keep the Đu đỉnh item as it is (it carries warnings).
+7. One page; cards reveal once on scroll (opacity and a small rise, staggered), none with reduced motion.
+8. Short wording everywhere.
+
 ## QHome identity (all directions)
 
 - **Brand**: the QN mark in gold and silver metal; gold is the brand accent. Each QHome app keeps its own colour, consistent with its icon (QMystic gold/silver yin-yang, QLaw vermilion with a gold magnifier, QTask, stocks).
