@@ -154,7 +154,8 @@ fn example_loads_without_any_warning() {
     );
 
     // R2-PLAN § 2.4: effect, outfit and decoration of each built-in occasion.
-    let looks: Vec<(&str, Option<Effect>, Option<Outfit>, Option<Decoration>)> = cfg
+    type Look<'a> = (&'a str, Option<Effect>, Option<Outfit>, Option<Decoration>);
+    let looks: Vec<Look<'_>> = cfg
         .occasions
         .iter()
         .map(|o| (o.id.get_ref().as_str(), o.effect, o.outfit, o.decoration))
