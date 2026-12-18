@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-18 09:05 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Done: every card task R1-09..R1-16 (full suite 387 passed, 0 failed, on a clean tree at b5da78e). Running: R1-17 footer. Next: R1-18 contract/suite tests and R1-19 language pass, R1-20 integration and budgets, then R1-21 security and R1-22 gate reviews, R1-23 report. Fixed: keyboard.spec race with lazy features. Watch: kit.spec offline/live under load; theme-switch INP (view-transition fade). Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
+Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit, all six data adapters (R1-03..R1-08). Done: every card task R1-09..R1-16 (full suite 387 passed, 0 failed, on a clean tree at b5da78e). Running: R1-17 footer, R1-18 contract/suite tests. Next: R1-19 language pass, R1-20 integration and budgets, then R1-21 security and R1-22 gate reviews, R1-23 report. Fixed: keyboard.spec race with lazy features. Watch: kit.spec offline/live under load; theme-switch INP (view-transition fade). Next: R1-11 rain, R1-13 news, R1-14 front door v2, R1-15 header, R1-17 footer; then R1-18..R1-23.
 
 ## Owner decisions needed
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
@@ -126,6 +126,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit,
 | T-048 | R1-14 front door v2 (short names, small status dot + i, QHome / Tiện ích, logos) | T2 | Opus 5.5 | views/door.rs, door*, app-card, status.js | done: every app, AI link and Đu đỉnh tile on the first screen at 390 and 1440; 24 browser tests | #2 |
 | T-049 | R1-13 news group, /api/news | T2 | Opus 5.5 | views/news.rs, routes/api/news.rs, news* | done: 15 + 15 headlines, 5 shown with a fold; 34 browser runs | #2 |
 | T-050 | R1-17 footer, donate, head icons, 404 | T2 | Opus 5.5 | views/footer.rs, footer/404, web/static | running | #2 |
+| T-051 | R1-18 contract.json and suite tests, generated R1-contract.md | T3 high | Sonnet 5.5 | tests/contract.json, specs, docs/reports/R1-contract.md | running | #2 |
 
 ## Model log
 | Date | Task | Tier chosen | Why |
@@ -160,6 +161,7 @@ Phase: R1 (PR #2, draft). R0 merged (PR #1). Done: R1-00, R1-01, R1-02 card kit,
 | 2026-12-18 | T-046, T-047 R1-11, R1-15 | T2 | Same: card slices with design judgement (plan rows say T2) |
 | 2026-12-18 | T-048, T-049 R1-14, R1-13 | T2 | Plan rows say T2; door carries most owner decisions |
 | 2026-12-18 | T-050 R1-17 | T2 | Plan row says T2 (icon export is a scripted one-off) |
+| 2026-12-18 | T-051 R1-18 | T3 high | Plan row: well-specified test work; started beside R1-17 (disjoint files) |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
