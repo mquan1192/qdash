@@ -85,7 +85,7 @@ Near-black sky (top `#070A09`, never `#000`), ivory full moon with a gradient ha
 | id | What | Animation hook |
 |---|---|---|
 | `sky` | full rect, gradient | none |
-| `moon` | halo r 96, disc r 25 at (878, 86), three soft maria | rise once; a phase path can replace the disc. The page (D0-5) adds one shadow path for the phase and moves the group only to clear-sky slots: x 330, 720 (above the roof), 920 (right of the palm), 1120, with the skyline top under each at y 242, 231, 247, 245 |
+| `moon` | halo r 96, disc r 25 at (878, 86), three soft maria | rise once; a phase path can replace the disc. The page (D0-5) adds one shadow path for the phase and moves the group only to clear-sky slots: x 330, 720 (above the roof), 920 (right of the palm), 1120, with the skyline top under each at y 242, 231, 247, 245. D0-6: under 1100 px the moon has one fixed spot at the left of the strip above the Today card (x 330 to 460, over open fields, far hills at y 242), and the hint starts right of it; on a desktop window too short for the band under the cards, it moves (scaled to about 42 px, Trung thu ring included) into the strip between the top bar and the cards, above "Cửa chính"; on the 404 page it sits beside the card when there is room, else it is hidden |
 | `stars` | two paths (bright, dim) of round-capped dots | fade in once |
 | `far` | hills, tree line, far palms | none |
 | `near` | field, rows, dikes, reflection, bamboo, palm, house; contains `window` and `fireflies` | none |

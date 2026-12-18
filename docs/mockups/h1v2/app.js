@@ -58,7 +58,7 @@
       cal: "Lịch & mưa", good: "Hợp", bad: "Kỵ", truc: "Trực", dirs: "Hướng tốt", elem: "Ngũ hành", tomorrow: "Ngày mai",
       legendGood: "Ngày hoàng đạo", legendEv: "Ngày lễ", mockMonth: "Bản mẫu có lịch âm từ tháng 1/2026 đến tháng 12/2027",
       month: (m, y) => `Tháng ${m}, ${y}`, latestVideo: "Mới nhất · {n} ngày trước", ddShort: "{n} ngày", ddAgo: "{n} ngày trước",
-      vsAdjust: "so với kỳ trước", freshRule: "Số liệu quá 30 phút được đánh dấu “Cũ”.", lastCheck: "Kiểm tra lần cuối",
+      vsAdjust: "so với kỳ trước", vsStart: "từ đầu ngày", freshRule: "Số liệu quá 30 phút được đánh dấu “Cũ”.", lastCheck: "Kiểm tra lần cuối",
       tooOld: "quá cũ, chưa rõ trạng thái", product: "Phần mềm", kind: "Loại",
       offlineRetry: "Thử kết nối lại", offChecking: "Đang kiểm tra kết nối…", offStill: "Kiểm tra lúc {t}: vẫn chưa có mạng",
       lost: "Có thể anh tìm:", release: "Ghi chú phát hành",
@@ -125,7 +125,7 @@
       cal: "Calendar & rain", good: "Good for", bad: "Avoid", truc: "Day officer", dirs: "Good directions", elem: "Element", tomorrow: "Tomorrow",
       legendGood: "Auspicious day", legendEv: "Holiday", mockMonth: "The mockup has lunar data from January 2026 to December 2027",
       month: (m, y) => new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }), latestVideo: "Latest · {n} days ago", ddShort: "{n} days", ddAgo: "{n} days ago",
-      vsAdjust: "since the last adjustment", freshRule: "Figures older than 30 minutes are marked “Stale”.", lastCheck: "Last check",
+      vsAdjust: "since last change", vsStart: "since morning", freshRule: "Figures older than 30 minutes are marked “Stale”.", lastCheck: "Last check",
       tooOld: "too old to tell", product: "Software", kind: "Kind",
       offlineRetry: "Reconnect", offChecking: "Checking the connection…", offStill: "Checked at {t}: still offline",
       lost: "Maybe you were looking for:", release: "Release notes",
@@ -449,7 +449,9 @@
     if (moon) {
       let mm = m - MOONRISE; if (mm < 0) mm += 1440;
       const fMoon = mm / 720, spot = slot === "rain" ? null : moonSpot(svg, fMoon > 0 && fMoon < 1 ? fMoon : 0.62);
-      if (spot) moon.setAttribute("transform", `translate(${(spot[0] - 878).toFixed(1)} ${(spot[1] - 86).toFixed(1)})`);
+      if (spot) moon.setAttribute("transform", spot[2] === 1 ? `translate(${(spot[0] - 878).toFixed(1)} ${(spot[1] - 86).toFixed(1)})`
+        : `translate(${spot[0].toFixed(1)} ${spot[1].toFixed(1)}) scale(${spot[2].toFixed(3)}) translate(-878 -86)`);
+      svg.style.overflow = spot && spot[1] < 0 ? "visible" : ""; // the strip above the cards lies above the art box
       moon.style.display = spot ? "" : "none";
       moonPhase(moon);
     }
@@ -459,19 +461,48 @@
   // in the band between what covers the sky (the header on narrow screens, the cards side by side) and the skyline.
   const MOON_SLOTS = [[330, 242], [720, 231], [920, 247], [1120, 245]], MOON_R = 25;
   function moonSpot(svg, f) {
-    const ctm = svg.getScreenCTM(); if (!ctm) return null;
-    const k = ctm.a, vbY = (y) => (y - ctm.f) / k, scrX = (x) => ctm.e + x * k;
-    const hero = $(".hero").getBoundingClientRect(), wide = innerWidth >= 1100, ring = wide && currentOccasion() && currentOccasion().id === "trungthu" ? 50 : MOON_R;
-    const top = wide ? Math.max($("#today").getBoundingClientRect().bottom, $("#apps").getBoundingClientRect().bottom) : hero.top + $("#hdr").offsetHeight;
+    const ctm = svg.getScreenCTM(), heroEl = $(".hero"), hdrEl = $("#hdr"), todayEl = $("#today"), appsEl = $("#apps");
+    if (!ctm) return null;
+    const nf = $("#nf");
+    if (nf && !todayEl) { // 404 page (D0-6 N1): the moon only where there is open sky beside the card, never behind it
+      const r = nf.getBoundingClientRect(), room = innerWidth - r.right;
+      if (innerWidth < 1100 || room < 160) return null;
+      const sc = Math.min(1, 48 / (2 * MOON_R * ctm.a));
+      return [(r.right + room / 2 - ctm.e) / ctm.a, (Math.max(110, r.top + 40) - ctm.f) / ctm.a, sc];
+    }
+    if (!heroEl || !hdrEl || !todayEl || !appsEl) return null;
+    const k = ctm.a, vbY = (y) => (y - ctm.f) / k, scrX = (x) => ctm.e + x * k, scrY = (y) => ctm.f + y * k;
+    const hero = heroEl.getBoundingClientRect(), wide = innerWidth >= 1100, tt = currentOccasion() && currentOccasion().id === "trungthu", ring = wide && tt ? 50 : MOON_R;
+    const top = wide ? Math.max(todayEl.getBoundingClientRect().bottom, appsEl.getBoundingClientRect().bottom) : hero.top + hdrEl.offsetHeight;
     const mb = !wide && $(".mascot__btn") ? $(".mascot__btn").getBoundingClientRect() : null;
     const fit = (rr) => MOON_SLOTS.map(([x, sky]) => {
       const sx = scrX(x), sr = MOON_R * k, lo = vbY(top) + rr + 4, hi = sky - MOON_R - 3;
       if (sx - sr < 8 || sx + sr > innerWidth - 8 || lo > hi) return null;
       if (mb && sx + sr > mb.left - 4 && sx - sr < mb.right + 4) return null;
-      return [x, wide ? lo + (hi - lo) * 0.25 : (lo + hi) / 2];
+      const y = wide ? lo + (hi - lo) * 0.25 : (lo + hi) / 2;
+      if (wide && scrY(y) + sr > innerHeight - 6) return null; // side by side the band under the cards must be on the first screen
+      return [x, y, 1];
     }).filter(Boolean);
+    if (!wide) {
+      // Narrow screens (D0-6 N3): one fixed spot at the left of the strip, over open fields (view-box x 300 to 470, far
+      // hills no higher than y 242), so the hint bubble can start right of it and never covers it (fitScene).
+      const x = Math.min(460, Math.max(330, (20 + MOON_R * k - ctm.e) / k)), lo = vbY(top) + MOON_R + 4, hi = 242 - MOON_R - 3;
+      return lo <= hi && scrX(x) - MOON_R * k >= 6 ? [x, (lo + hi) / 2, 1] : null;
+    }
     let ok = fit(ring); if (!ok.length && ring > MOON_R) ok = fit(MOON_R); // Trung thu: the ring may tuck under a card, the moon never
-    return ok.length ? ok[Math.min(ok.length - 1, Math.floor(f * ok.length))] : null;
+    if (ok.length) return ok[Math.min(ok.length - 1, Math.floor(f * ok.length))];
+    if (!wide) return null;
+    // Short desktop windows (D0-6 M1): the band under the cards is below the fold, so the moon goes into the free strip
+    // between the top bar and the cards, over the "Cửa chính" card, clear of the mascot, its hint and a corner decoration.
+    // Layout values only (padding, offsets): the cards may still be in their entrance transform.
+    const y0 = hero.top + hdrEl.offsetHeight, y1 = hero.top + parseFloat(getComputedStyle(heroEl).paddingTop);
+    const d = tt ? 100 : 2 * MOON_R, sc = Math.min(1, (y1 - y0 - 10) / (d * k), tt ? 1 : 42 / (d * k));
+    if (sc * 2 * MOON_R * k < 22) return null;
+    const rS = (d / 2) * sc * k, wrap = $(".today-wrap"), mEl = $(".mascot"), ar = appsEl.getBoundingClientRect();
+    const mRight = wrap && mEl ? wrap.getBoundingClientRect().left + mEl.offsetLeft + mEl.offsetWidth : 0;
+    const xa = Math.max(mRight + 24, ar.left + 40) + rS, xb = Math.min(ar.right - 40, innerWidth - 216) - rS;
+    if (xb < xa) return null;
+    return [(xa + (xb - xa) * f - ctm.e) / k, vbY((y0 + y1) / 2), sc];
   }
   // Phase from the lunar day (day 1 = new moon, rằm = full); waxing is lit on the right. One shadow path, no mask.
   function moonPhase(moon) {
@@ -493,6 +524,8 @@
     const colLeft = innerWidth >= 1100 ? wl : 14;
     if (mb && hint) hint.style.maxWidth = innerWidth >= 760 ? Math.max(220, Math.min(560, Math.floor(wl + (mEl ? mEl.offsetLeft : 0) - 2 - colLeft))) + "px" : "";
     const sc = $("#scene"), door = $("#apps"), hero = $(".hero"), box = $("#scene-art"), card = $("#today");
+    // Tết (D0-6 N7): while the hint is open, the left corner decoration slides left so its lanterns hang clear of it
+    if (hint && mEl && wrap) html.style.setProperty("--tl-dx", Math.min(0, Math.round(wl + mEl.offsetLeft - 2 - hint.offsetWidth - 8 - 192)) + "px");
     if (!sc || !door || !hero) return;
     if (innerWidth >= 1100) { sc.style.height = ""; if (box) box.style.cssText = ""; placeSky(); return; }
     const hr = hero.getBoundingClientRect(), top = door.getBoundingClientRect().top - hr.top;
@@ -501,10 +534,16 @@
     // roof and the lit window, with the moon above them; the art is scaled so that the strip holds both.
     if (box && card) {
       const k = Math.max(innerWidth / 1440, innerWidth < 360 ? 0.4 : 0.46), strip = card.getBoundingClientRect().top - hr.top - $("#hdr").offsetHeight;
-      const anchor = Math.min(288, 247 + strip / k - 2 * MOON_R - 10);
+      const anchor = Math.min(288, 242 + strip / k - 2 * MOON_R - 10); // 242: the far hills under the moon spot (moonSpot)
       box.style.cssText = `top:${Math.round(card.getBoundingClientRect().top - hr.top - anchor * k)}px;bottom:auto;height:${Math.round(360 * k)}px`;
     }
     placeSky();
+    // the hint starts right of the moon, so the moon stays in view on a first visit too (D0-6 N3)
+    const disc = $("#scene-art #moon circle:nth-of-type(2)");
+    if (mb && hint && mEl && disc && $("#scene-art #moon").style.display !== "none") {
+      const mLeft = wl + mEl.offsetLeft, from = disc.getBoundingClientRect().right + 10;
+      hint.style.maxWidth = Math.max(180, Math.floor(mLeft - 2 - from)) + "px";
+    }
   }
 
   /* ---------- service status (svc=mixed: Ảnh slow 820 ms, Phim down, Nhạc unknown) ---------- */
@@ -736,8 +775,8 @@
         ${change}
       </div>`;
     };
-    return kpi("usd", "$", pr.usd, pr.usdNote, C.links.usdSrc, fmt(c.usd.buy), fmt(S.usdSell), chg(S.usdChange, 0, pr.vsStart, "usd-chg"), 'data-demo="number" id="usd-sell"') +
-      kpi("sjc", "SJC", pr.sjc, pr.sjcNote, C.links.sjcSrc, fmt(c.sjc.buy, 1), fmt(c.sjc.sell, 1), chg(c.sjc.change, 1, pr.vsStart)) +
+    return kpi("usd", "$", pr.usd, pr.usdNote, C.links.usdSrc, fmt(c.usd.buy), fmt(S.usdSell), chg(S.usdChange, 0, L2.vsStart, "usd-chg"), 'data-demo="number" id="usd-sell"') +
+      kpi("sjc", "SJC", pr.sjc, pr.sjcNote, C.links.sjcSrc, fmt(c.sjc.buy, 1), fmt(c.sjc.sell, 1), chg(c.sjc.change, 1, L2.vsStart)) +
       kpi("petrol", "E10", pr.petrol, tt(pr.petrolNote, { d: c.petrol.since }), C.links.petrolSrc, null, fmt(c.petrol.sell), chg(c.petrol.change, 0, L2.vsAdjust));
   }
 
@@ -1450,7 +1489,7 @@
   setInterval(tickClock, 1000);
   setInterval(placeSky, 5 * 60000); // sun and moon move a little every five minutes
   poke();
-  const sceneReady = loadScene().then(renderDeco);
+  const sceneReady = loadScene().then(() => { fitScene(); return renderDeco(); }); // fitScene again: the hint makes room for the moon
   if (S.entrance) entrance(); else html.classList.remove("pre-entrance");
   Promise.all([sceneReady, mascotReady]).then(() => { blink(); playOccasion(); });
   scheduleStar(true);

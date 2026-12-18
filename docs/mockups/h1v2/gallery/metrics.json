@@ -1,6 +1,6 @@
 {
   "dir": "h1v2",
-  "generated": "2026-12-18T03:43:18.771Z",
+  "generated": "2026-12-18T04:29:47.971Z",
   "note": "entrance=0, lang=vi; transferred = compressed bytes on the wire (brotli)",
   "results": {
     "390-light": {
@@ -49,27 +49,27 @@
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 17204,
-        "js": 43881,
+        "css": 17566,
+        "js": 44994,
         "font": 26785,
         "image": 35726,
         "other": 12830,
-        "total": 138064,
+        "total": 139539,
         "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 76669,
-        "js": 134679,
+        "css": 78002,
+        "js": 138103,
         "font": 26608,
         "image": 76056,
         "other": 47982,
-        "total": 365588
+        "total": 370345
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 502
+          "ms": 498
         },
         {
           "call": "press()",
@@ -77,7 +77,7 @@
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 929
+          "ms": 928
         },
         {
           "call": "setTheme(\"light\")",
@@ -89,7 +89,7 @@
         },
         {
           "call": "tick()",
-          "ms": 1015
+          "ms": 1032
         },
         {
           "call": "palette(true)",
@@ -171,27 +171,27 @@
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 17204,
-        "js": 43881,
+        "css": 17566,
+        "js": 44994,
         "font": 26785,
         "image": 35730,
         "other": 12830,
-        "total": 138068,
+        "total": 139543,
         "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 76669,
-        "js": 134679,
+        "css": 78002,
+        "js": 138103,
         "font": 26608,
         "image": 76056,
         "other": 47982,
-        "total": 365588
+        "total": 370345
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 508
+          "ms": 500
         },
         {
           "call": "press()",
@@ -199,11 +199,11 @@
         },
         {
           "call": "setTheme(\"light\")",
-          "ms": 813
+          "ms": 828
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 932
+          "ms": 931
         },
         {
           "call": "tick()",
@@ -211,15 +211,15 @@
         },
         {
           "call": "tick()",
-          "ms": 1031
+          "ms": 1032
         },
         {
           "call": "palette(true)",
-          "ms": 209
+          "ms": 208
         },
         {
           "call": "palette(false)",
-          "ms": 21
+          "ms": 22
         },
         {
           "call": "setState(\"loading\")",
@@ -227,7 +227,7 @@
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 32
+          "ms": 31
         },
         {
           "call": "effects(false)",
@@ -239,7 +239,7 @@
         },
         {
           "call": "idle(true)",
-          "ms": 656
+          "ms": 657
         },
         {
           "call": "idle(false)",
@@ -309,27 +309,27 @@
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 17204,
-        "js": 43881,
+        "css": 17566,
+        "js": 44994,
         "font": 26785,
         "image": 35726,
         "other": 12830,
-        "total": 138064,
+        "total": 139539,
         "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 76669,
-        "js": 134679,
+        "css": 78002,
+        "js": 138103,
         "font": 26608,
         "image": 76056,
         "other": 47982,
-        "total": 365588
+        "total": 370345
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 521
+          "ms": 535
         },
         {
           "call": "press()",
@@ -337,11 +337,11 @@
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 996
+          "ms": 990
         },
         {
           "call": "setTheme(\"light\")",
-          "ms": 912
+          "ms": 914
         },
         {
           "call": "tick()",
@@ -349,23 +349,23 @@
         },
         {
           "call": "tick()",
-          "ms": 1015
+          "ms": 1031
         },
         {
           "call": "palette(true)",
-          "ms": 209
+          "ms": 211
         },
         {
           "call": "palette(false)",
-          "ms": 28
+          "ms": 49
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 25
+          "ms": 22
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 32
+          "ms": 33
         },
         {
           "call": "effects(false)",
@@ -373,11 +373,11 @@
         },
         {
           "call": "effects(true)",
-          "ms": 27
+          "ms": 45
         },
         {
           "call": "idle(true)",
-          "ms": 657
+          "ms": 661
         },
         {
           "call": "idle(false)",
@@ -447,27 +447,27 @@
       },
       "transferredBytes": {
         "html": 1638,
-        "css": 17204,
-        "js": 43881,
+        "css": 17566,
+        "js": 44994,
         "font": 26785,
         "image": 35730,
         "other": 12830,
-        "total": 138068,
+        "total": 139543,
         "requests": 29
       },
       "decodedBytes": {
         "html": 3594,
-        "css": 76669,
-        "js": 134679,
+        "css": 78002,
+        "js": 138103,
         "font": 26608,
         "image": 76056,
         "other": 47982,
-        "total": 365588
+        "total": 370345
       },
       "demoCalls": [
         {
           "call": "entrance()",
-          "ms": 549
+          "ms": 530
         },
         {
           "call": "press()",
@@ -475,19 +475,19 @@
         },
         {
           "call": "setTheme(\"light\")",
-          "ms": 915
+          "ms": 895
         },
         {
           "call": "setTheme(\"dark\")",
-          "ms": 1015
-        },
-        {
-          "call": "tick()",
-          "ms": 1028
-        },
-        {
-          "call": "tick()",
           "ms": 1031
+        },
+        {
+          "call": "tick()",
+          "ms": 1032
+        },
+        {
+          "call": "tick()",
+          "ms": 1032
         },
         {
           "call": "palette(true)",
@@ -495,27 +495,27 @@
         },
         {
           "call": "palette(false)",
-          "ms": 45
+          "ms": 20
         },
         {
           "call": "setState(\"loading\")",
-          "ms": 23
+          "ms": 47
         },
         {
           "call": "setState(\"ok\")",
-          "ms": 35
+          "ms": 36
         },
         {
           "call": "effects(false)",
-          "ms": 28
-        },
-        {
-          "call": "effects(true)",
           "ms": 41
         },
         {
+          "call": "effects(true)",
+          "ms": 27
+        },
+        {
           "call": "idle(true)",
-          "ms": 658
+          "ms": 657
         },
         {
           "call": "idle(false)",

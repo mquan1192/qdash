@@ -14,20 +14,20 @@ Measured from real pixels: the text of each sampled element is made transparent,
 |---|---:|---:|---:|---:|---:|
 | 390-light | 142 | 142 | 0 | 5.35 | 0 |
 | 390-dark | 142 | 142 | 0 | 7.28 | 0 |
-| 1440-light | 204 | 204 | 0 | 5.61 | 0 |
-| 1440-dark | 204 | 204 | 0 | 5.95 | 0 |
-| sky-dawn-light | 204 | 204 | 0 | 5.61 | 0 |
-| sky-dawn-dark | 204 | 204 | 0 | 5.95 | 0 |
-| sky-day-light | 204 | 204 | 0 | 5.61 | 0 |
-| sky-day-dark | 204 | 204 | 0 | 5.95 | 0 |
-| sky-golden-light | 204 | 204 | 0 | 5.61 | 0 |
-| sky-golden-dark | 204 | 204 | 0 | 5.95 | 0 |
-| sky-dusk-light | 204 | 204 | 0 | 5.61 | 0 |
-| sky-dusk-dark | 204 | 204 | 0 | 5.95 | 0 |
-| sky-night-light | 204 | 204 | 0 | 5.26 | 0 |
-| sky-night-dark | 204 | 204 | 0 | 5.95 | 0 |
-| sky-rain-light | 204 | 204 | 0 | 5.61 | 0 |
-| sky-rain-dark | 204 | 204 | 0 | 5.95 | 0 |
+| 1440-light | 203 | 203 | 0 | 5.61 | 0 |
+| 1440-dark | 203 | 203 | 0 | 5.95 | 0 |
+| sky-dawn-light | 203 | 203 | 0 | 5.61 | 0 |
+| sky-dawn-dark | 203 | 203 | 0 | 5.95 | 0 |
+| sky-day-light | 203 | 203 | 0 | 5.61 | 0 |
+| sky-day-dark | 203 | 203 | 0 | 5.95 | 0 |
+| sky-golden-light | 203 | 203 | 0 | 5.61 | 0 |
+| sky-golden-dark | 203 | 203 | 0 | 5.95 | 0 |
+| sky-dusk-light | 203 | 203 | 0 | 5.61 | 0 |
+| sky-dusk-dark | 203 | 203 | 0 | 5.95 | 0 |
+| sky-night-light | 203 | 203 | 0 | 5.26 | 0 |
+| sky-night-dark | 203 | 203 | 0 | 5.95 | 0 |
+| sky-rain-light | 203 | 203 | 0 | 5.61 | 0 |
+| sky-rain-dark | 203 | 203 | 0 | 5.95 | 0 |
 
 ## Failures (median below threshold)
 
@@ -41,17 +41,17 @@ None.
 
 - 390-light: 135 hidden, 90 clipped, 0 transparent or gradient text
 - 390-dark: 135 hidden, 90 clipped, 0 transparent or gradient text
-- 1440-light: 120 hidden, 43 clipped, 0 transparent or gradient text
-- 1440-dark: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-dawn-light: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-dawn-dark: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-day-light: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-day-dark: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-golden-light: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-golden-dark: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-dusk-light: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-dusk-dark: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-night-light: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-night-dark: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-rain-light: 120 hidden, 43 clipped, 0 transparent or gradient text
-- sky-rain-dark: 120 hidden, 43 clipped, 0 transparent or gradient text
+- 1440-light: 120 hidden, 44 clipped, 0 transparent or gradient text
+- 1440-dark: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-dawn-light: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-dawn-dark: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-day-light: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-day-dark: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-golden-light: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-golden-dark: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-dusk-light: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-dusk-dark: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-night-light: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-night-dark: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-rain-light: 120 hidden, 44 clipped, 0 transparent or gradient text
+- sky-rain-dark: 120 hidden, 44 clipped, 0 transparent or gradient text

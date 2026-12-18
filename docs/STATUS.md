@@ -2,7 +2,7 @@
 Updated: 2026-12-17 20:00 UTC by Opus 5.5, coordinator
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-17 20:00 UTC)
 Phase: D0-B (D0-A done)
-Next: build mockup H1 v2 (owner changes in 04-DESIGN-DIRECTIONS § Owner choice) → fresh T1 review → owner looks at H1 v2 → R0. R0 does not start before the owner approves (owner, 18/12/2026).
+Next: **owner approves mockup H1 v2** (docs/reports/D0.md § Cập nhật 18/12) → R0. R0 does not start before the owner approves (owner, 18/12/2026).
 
 ## Owner decisions needed
 - **(blocking R0/R1) Approve mockup H1 v2** after its review.
@@ -36,9 +36,9 @@ Next: build mockup H1 v2 (owner changes in 04-DESIGN-DIRECTIONS § Owner choice)
 | T-013s | Shared fix S1: one variable WOFF2 (26.6 KB, tnum) for all mockups; `svc=mixed` demo state | T2 | Opus 5.5 | docs/mockups/shared/, README | done | — |
 | T-015 | Fresh polish re-review after fixes | T1 | Fable 5.2 high | docs/reviews/D0-2.md (done: H1 7.8, H2 8.0, H3 7.6), D0-3.md | done: D0-3 H1 8.3, H2 8.2, H3 8.0, 0 blocking | — |
 | T-014 | D0 gate report (Vietnamese) | T2 | Opus 5.5 | docs/reports/D0.md, mockups gallery/ | done | — |
-| T-016 | H1 v2 art: day city (mint), night countryside (OLED), zodiac mascots (horse, goat), accessories, occasion decorations | T2 | Opus 5.5 | docs/mockups/h1v2/art/ | in progress: subagent | — |
-| T-017 | H1 v2 page: front-door launcher, own/selfhost groups, palettes, occasions, desktop glass, repo link, D0-3 fixes | T2 | Opus 5.5 | docs/mockups/h1v2/ | in progress: subagent | T-016 for final art |
-| T-018 | Fresh review of H1 v2 | T1 | Fable 5.2 high | docs/reviews/D0-4.md | waiting | T-016, T-017 |
+| T-016 | H1 v2 art: day city (mint), night countryside (OLED), zodiac mascots (horse, goat), accessories, occasion decorations | T2 | Opus 5.5 | docs/mockups/h1v2/art/ | done | — |
+| T-017 | H1 v2 page: front-door launcher, own/selfhost groups, palettes, occasions, desktop glass, repo link, D0-3 fixes | T2 | Opus 5.5 | docs/mockups/h1v2/ | done (3 fix passes) | — |
+| T-018 | Fresh reviews of H1 v2 | T1 | Fable 5.2 high | docs/reviews/D0-4.md (8.2), D0-5.md (8.6), D0-6.md (8.8, last major fixed after it) | done | — |
 
 ## Decisions and assumptions
 | Date | Decision / Assumption | Why | How to undo |
