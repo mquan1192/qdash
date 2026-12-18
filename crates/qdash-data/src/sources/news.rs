@@ -186,25 +186,48 @@ fn hidden(c: char) -> bool {
         | '\u{2066}'..='\u{2069}' | '\u{feff}')
 }
 
-/// An absolute `http` or `https` URL with a host, no spaces or control
-/// characters, within [`MAX_URL`].
-fn web_url(u: &str) -> bool {
-    if u.len() > MAX_URL || u.chars().any(|c| c.is_control() || c.is_whitespace()) {
+/// An absolute `http` or `https` link that a browser opens on the host it
+/// shows (R1-21 m2): within [`MAX_URL`]; no space, control character or
+/// backslash (a browser reads `\` as `/` in an http URL, so
+/// `https://evil.example\@vnexpress.net/` opens `evil.example`); parsed by
+/// `http::Uri` as [`super::dudinh`]'s links are; no user info
+/// (`https://vnexpress.net@evil.example/` opens `evil.example`); a host of
+/// letters, digits, `.` and `-` (any case), or a bracketed IPv6 address.
+/// `http://` stays accepted (RQ-03: publishers' own links).
+pub fn web_url(u: &str) -> bool {
+    if u.len() > MAX_URL
+        || u.chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+    {
         return false;
     }
-    let Some((scheme, rest)) = u.split_once("://") else {
+    let Ok(uri) = u.parse::<http::Uri>() else {
         return false;
     };
-    if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) {
+    let web = uri
+        .scheme_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("http") || s.eq_ignore_ascii_case("https"));
+    let Some(auth) = uri.authority() else {
+        return false;
+    };
+    if !web || auth.as_str().contains('@') {
         return false;
     }
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let host = authority.rsplit('@').next().unwrap_or("");
-    let host = match host.rsplit_once(':') {
-        Some((h, port)) if port.bytes().all(|b| b.is_ascii_digit()) => h,
-        _ => host,
-    };
-    !host.is_empty() && host != "[]"
+    let host = auth.host();
+    match host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        Some(ip6) => {
+            ip6.contains(':')
+                && ip6
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() || b == b':' || b == b'.')
+        }
+        None => {
+            host.bytes().any(|b| b.is_ascii_alphanumeric())
+                && host
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        }
+    }
 }
 
 /// Logs an unknown category the first time it is seen (bounded memory:

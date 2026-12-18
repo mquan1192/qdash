@@ -185,6 +185,8 @@ fn only_http_and_https_links_with_a_host_stay() {
         "https://a.example:8443/x?q=1#f",
         "https://a.example",
         "https://a.example?x=1",
+        "https://[2001:db8::1]:8443/x",
+        "https://news.google.com/rss/articles/CBMi?oc=5",
     ];
     let no = [
         "javascript:alert(1)",
@@ -199,6 +201,14 @@ fn only_http_and_https_links_with_a_host_stay() {
         "https:///x",
         "https://:80/x",
         "https://u@/x",
+        // R1-21 m2: forms whose real host is not the one shown.
+        "https://vnexpress.net@evil.example/a",
+        "https://user:pass@vnexpress.net/a",
+        "https://evil.example\\@vnexpress.net/a",
+        "https://vnexpress.net\\a",
+        "https://vnéxpress.net/a",
+        "https://vnexpress.net%2eevil.example/a",
+        "https://[]/a",
         "https://a.example/a b",
         "https://a.example/\n",
         "",

@@ -201,17 +201,10 @@ pub fn usable(items: &[Item]) -> Vec<&Item> {
         .collect()
 }
 
-/// `http://` or `https://` (any case) followed by a host.
+/// The adapter's link rule ([`data::web_url`]), checked again here: a disk
+/// copy written by an older version did not pass the current one.
 pub fn web_url(url: &str) -> bool {
-    let lower = url.get(..8).unwrap_or(url).to_ascii_lowercase();
-    let rest = if lower.starts_with("https://") {
-        &url[8..]
-    } else if lower.starts_with("http://") {
-        &url[7..]
-    } else {
-        return false;
-    };
-    !rest.is_empty() && !rest.starts_with('/') && !url.chars().any(char::is_whitespace)
+    data::web_url(url)
 }
 
 /// [`list_text`] with "Cập nhật lúc HH:MM" of the feed's time (`as_of`).
@@ -358,6 +351,8 @@ mod tests {
             "//x.example/",
             "https://a b",
             "data:text/html,x",
+            "https://vnexpress.net@evil.example/a",
+            "https://evil.example\\@vnexpress.net/a",
             "",
         ] {
             assert!(!web_url(bad), "{bad}");
