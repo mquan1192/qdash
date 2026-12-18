@@ -12,7 +12,7 @@ import { expect, test } from "@playwright/test";
 
 import { measureView, ratio, describe as say } from "../lib/contrast.mjs";
 import { BUDGETS, NOW, PAGES, THEMES } from "../lib/fixture.mjs";
-import { baseUrl, guard, island, nextFrames, open, openPopover, settle, shot } from "../lib/page.mjs";
+import { baseUrl, guard, island, nextFrames, open, openPopover, popoverIds, settle, shot } from "../lib/page.mjs";
 import { assetUrl, startQdash } from "../lib/seed.mjs";
 import { CASES, STATE_TABLE, box, boxDiff, envelope, fill, guardOrigin } from "../lib/states.mjs";
 
@@ -291,6 +291,71 @@ test("about popover of a card opens by click, tap and keyboard (A16)", async ({ 
   if (testInfo.project.use.hasTouch) {
     await button.tap();
     await expect(pop).toBeVisible();
+  }
+});
+
+// R1-1 M1: wherever its button is, a popover opens inside the window (next
+// to the button when a side has room, else centred, never taller than the
+// window). Every popover of the page, its button scrolled to the top, the
+// middle and the bottom of a 1440 × 760 and a 390 × 844 window. The seeded
+// data fill the day details, the tallest popover.
+test.describe("popovers stay inside the window", () => {
+  let seeded;
+  test.beforeAll(async () => {
+    seeded = await startQdash({ seed: "fresh" });
+  });
+  test.afterAll(async () => {
+    await seeded?.stop();
+  });
+  for (const p of PAGES) {
+    test(`every popover, its button at the top, middle and bottom ${p.path}`, async ({ page }, testInfo) => {
+      if (testInfo.project.name === "1440") await page.setViewportSize({ width: 1440, height: 760 });
+      await guardOrigin(page, new URL(seeded.base).origin);
+      await open(page, new URL(p.path, seeded.base).href, { theme: "light" });
+      await settle(page);
+      const out = [];
+      let opened = 0;
+      for (const id of await popoverIds(page)) {
+        for (const at of [0.15, 0.5, 0.85]) {
+          const r = await page.evaluate(
+            async ({ id, at }) => {
+              const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+              const pop = document.getElementById(id);
+              const button = [...document.querySelectorAll(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`)].find((b) =>
+                b.checkVisibility({ visibilityProperty: true }),
+              );
+              if (!button) return null;
+              // the button's centre at `at` of the window's height, as near as the page scrolls
+              const b = button.getBoundingClientRect();
+              window.scrollBy({ top: b.top + b.height / 2 - innerHeight * at, behavior: "instant" });
+              await frames();
+              button.click();
+              await frames();
+              await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
+              const box = pop.getBoundingClientRect();
+              const y = button.getBoundingClientRect();
+              const open = pop.matches(":popover-open");
+              pop.hidePopover();
+              await frames();
+              return {
+                open,
+                button: Math.round(y.top + y.height / 2),
+                box: [box.left, box.top, box.right, box.bottom].map(Math.round),
+                inside: box.left >= -0.5 && box.top >= -0.5 && box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5,
+                size: [innerWidth, innerHeight],
+              };
+            },
+            { id, at },
+          );
+          if (!r) continue;
+          opened += 1;
+          if (!r.open) out.push(`#${id} (button at y ${r.button}) did not open`);
+          else if (!r.inside) out.push(`#${id} (button at y ${r.button}): box ${r.box.join(", ")} outside ${r.size.join(" × ")}`);
+        }
+      }
+      expect(opened, "popovers opened").toBeGreaterThan(30);
+      expect(out).toEqual([]);
+    });
   }
 });
 
