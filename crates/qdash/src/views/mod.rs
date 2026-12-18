@@ -98,7 +98,6 @@ pub struct Page {
     pub css: String,
     pub main_js: String,
     pub modules: Vec<String>,
-    pub font: String,
     pub icon_light: String,
     pub icon_dark: String,
     pub brand_light: String,
@@ -184,9 +183,6 @@ pub const BOOT_MODULES: [&str; 11] = [
     "js/features/clock.js",
     "js/features/status.js",
 ];
-
-/// The font file, preloaded (RQ-13).
-pub const FONT: &str = "fonts/be-vietnam-pro-qdash-var.woff2";
 
 /// Fluent arguments from literal pairs.
 pub(crate) fn args(pairs: &[(&'static str, ArgValue<'_>)]) -> FluentArgs<'static> {
@@ -298,7 +294,6 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         css: a.url(qplat_web::assets::STYLESHEET),
         main_js: a.url("js/main.js"),
         modules: BOOT_MODULES.iter().skip(1).map(|m| a.url(m)).collect(),
-        font: a.url(FONT),
         icon_light: a.url(icons::BRAND_ON_LIGHT),
         icon_dark: a.url(icons::BRAND_ON_DARK),
         brand_light: a.url(icons::BRAND_ON_LIGHT),

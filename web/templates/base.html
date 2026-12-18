@@ -22,7 +22,10 @@
 <link rel="alternate" hreflang="vi" href="{{ page.alt_vi }}">
 <link rel="alternate" hreflang="en" href="{{ page.alt_en }}">
 <link rel="alternate" hreflang="x-default" href="{{ page.alt_vi }}">
-<link rel="preload" href="{{ page.font }}" as="font" type="font/woff2" crossorigin>
+{#- No font preload (R2-01): a preloaded font holds back the first paint
+    until it arrives (about 90 ms on the vitals phone). The fallback faces of
+    css/fonts.css lay text out where Be Vietnam Pro will, so the swap moves
+    nothing. #}
 <link rel="stylesheet" href="{{ page.css }}">
 {%- for href in page.modules %}
 <link rel="modulepreload" href="{{ href }}">

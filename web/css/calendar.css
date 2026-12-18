@@ -120,6 +120,7 @@
 .cal__s,
 .cal__l {
   display: block;
+  font-family: var(--font-tnum);
   font-variant-numeric: tabular-nums;
 }
 .cal__s {
