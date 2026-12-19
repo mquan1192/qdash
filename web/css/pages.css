@@ -38,14 +38,14 @@ html {
   scroll-snap-stop: always;
 }
 .pg:not(.pg--home) {
-  padding-block: 12px calc(var(--bar-h) + var(--safe-b) + 16px);
+  padding-block: 8px calc(var(--bar-h) + var(--safe-b) + 16px);
   /* skipped until near the screen; the browser keeps the last real size */
   content-visibility: auto;
   contain-intrinsic-size: auto 1300px;
 }
 @media (min-width: 760px) {
   .pg:not(.pg--home) {
-    padding-top: 20px;
+    padding-top: 14px;
     contain-intrinsic-size: auto 840px;
   }
 }
@@ -173,9 +173,10 @@ html {
    column (the DOM order). 760 px: the same column. From 1000 px two
    columns: Today (45 %) with the price strip under it on the left; the
    apps card, Shortcut and the small Đu đỉnh card stacked on the right.
-   The apps card takes the right column's spare height (Tiện ích grows
-   with the config), Today the left's; Đu đỉnh spans the strip's row, so
-   the feet line up. The page is up to 1600 px wide. */
+   The right column's spare height is shared by its three cards: the apps
+   card and Shortcut grow equally and space their groups evenly (Tiện ích
+   grows with the config), Đu đỉnh spans the strip's row, so the feet line
+   up and every gap is the same. The page is up to 1600 px wide. */
 .hero__body {
   position: relative;
   z-index: 2;
@@ -198,7 +199,13 @@ html {
   .hero__body {
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-    grid-template-rows: 1fr auto auto auto;
+    /* the page's spare height goes equally to the apps card and Shortcut
+       (the two auto rows). Đu đỉnh spans the last two rows and keeps its
+       own height, so those rows are sized to it, not stretched: the strip's
+       row to the strip's content, the row above it to the rest of the
+       card (the card's 117 px less the gap and the strip's 52 px: 47 px).
+       The three cards then keep one gap and the feet line up. */
+    grid-template-rows: auto auto 47px max-content;
     grid-template-areas:
       "today door"
       "today sc"
@@ -226,14 +233,14 @@ html {
   }
   /* without the Đu đỉnh card, Shortcut closes the column */
   .hero__body:not(:has(> .ddc--zone)) {
-    grid-template-rows: 1fr auto auto;
+    grid-template-rows: auto auto max-content;
     grid-template-areas:
       "today door"
       "today sc"
       "strip sc";
   }
   .hero__body:not(:has(> .ddc--zone)) > .sc {
-    align-self: end;
+    align-self: stretch;
   }
   /* without the price strip, Today spans the column */
   .hero__body:not(:has(> .pstrip)) > .today-wrap {
