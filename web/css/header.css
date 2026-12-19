@@ -157,9 +157,11 @@
   transition: opacity 0.16s;
 }
 /* a bottom sheet (about box, controls) covers the bar's place: the bar steps
-   aside while one is open; the search dialog opens at the top and keeps it */
+   aside while one is open (features/jump.js marks it); the search dialog
+   opens at the top and keeps it. Not body:has(): with it every node added
+   anywhere restyled the whole page and re-rastered the sky (R2-01b). */
 @media (max-width: 759.98px) {
-  body:has(.pop:not(.srch):popover-open) .jump {
+  .jump[data-covered] {
     visibility: hidden;
   }
 }
