@@ -1,2 +1,48 @@
-/* Night scene v2 (R2-PLAN § 2.1, task R2-04): the countryside's colours,
-   the night actors' tracks. Empty until R2-04. */
+/* Night scene v2 (R2-PLAN § 2.1, task R2-04). Three layers (.sn--sky,
+   .sn--far, .sn--near) share the art box; the far and near layers carry
+   the other pages' parts to the right of the viewBox, so they paint their
+   overflow (.scene clips). A page change moves each layer with a transform
+   only (tools/art/NOTES.md, night). Colours: --sn-* with fallbacks. */
+.sn {
+  overflow: visible;
+}
+/* Night actors: one small box each, placed in art units of the near layer
+   at (--x, --y), the box's bottom-left corner, --w × --h big. --u is one
+   art unit (life.css, R2-10); until then the art's height decides it. */
+.na {
+  position: absolute;
+  left: calc(50% + (var(--x) - 720) * var(--u, calc(var(--art-h) / 360)));
+  bottom: calc((360 - var(--y)) * var(--u, calc(var(--art-h) / 360)));
+  width: calc(var(--w) * var(--u, calc(var(--art-h) / 360)));
+  height: calc(var(--h) * var(--u, calc(var(--art-h) / 360)));
+}
+.na--fish {
+  --x: 872;
+  --y: 330;
+  --w: 16;
+  --h: 10;
+}
+.na--ripple {
+  --x: 866;
+  --y: 335;
+  --w: 30;
+  --h: 6;
+}
+.na--duck {
+  --x: 872;
+  --y: 338;
+  --w: 22;
+  --h: 14;
+}
+.na--star {
+  --x: 400;
+  --y: 70;
+  --w: 100;
+  --h: 34;
+}
+.na--flies {
+  --x: 432;
+  --y: 274;
+  --w: 60;
+  --h: 30;
+}
