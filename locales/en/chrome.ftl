@@ -34,6 +34,15 @@ search-hint = Results open in a new tab.
 search-submit = Search
 search-group-apps = Apps
 search-group-links = Shortcuts
+search-group-sections = Sections
+search-group-days = Dates
+search-group-commands = Commands
+search-group-web = Web
+search-count = { $n ->
+    [one] { $n } result
+   *[other] { $n } results
+}
+search-day = Show on the calendar
 
 mascot = Mascot
 mascot-note = The animal of the year
