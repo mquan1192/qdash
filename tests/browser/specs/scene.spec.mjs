@@ -26,6 +26,9 @@ async function withLife(page, spec, { effects = "on", hidden = false, shell = ""
       window.__most = 0;
       window.__hidden = hidden;
       if (effects === "off") localStorage.setItem("qdash:effects", "off");
+      // the mascot's first-visit hello covers a corner of the phone sky
+      // (an actor then skips it, R2-11); these runs are past it
+      localStorage.setItem("qdash:hint", "seen");
       Object.defineProperty(document, "visibilityState", { get: () => (window.__hidden ? "hidden" : "visible") });
       document.addEventListener("qd:life", (e) => window.__life.push(e.detail));
       document.addEventListener("readystatechange", () => {
