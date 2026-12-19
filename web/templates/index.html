@@ -26,15 +26,14 @@
 {#- The sky, last in the hero (R2-PLAN § 2.2): it is placed absolutely
     behind the body, so the Today card and the door arrive first in the
     stream. Both drawings (the theme is chosen in the browser), the
-    occasion's decoration, then the layers that hold moving things: actors
-    (.scene__life, features/scene.js) and effect particles (.scene__fx,
-    features/occasion.js), empty until a module clones into them. #}
+    occasion's decoration, then the layer that holds the actors
+    (.scene__life, features/scene.js), empty until the module clones into
+    it. #}
 <div class="scene" data-qd="scene" aria-hidden="true">
 {% include "components/scene-day.html" %}
 {% include "components/scene-night.html" %}
 {%- include "components/deco.html" %}
 <div class="scene__life"></div>
-<div class="scene__fx"></div>
 </div>
 </section>
 {%- let group = markets.group %}
@@ -77,4 +76,10 @@
 <template id="qd-actors-day">{% include "components/actors-day.html" %}</template>
 <template id="qd-actors-night">{% include "components/actors-night.html" %}</template>
 <template id="qd-fx">{% include "components/fx.html" %}</template>
+{#- The occasion effect's layer (features/occasion.js, R2-11), only on a day
+    whose occasion has an effect: over the page, empty until the module
+    clones the particles into it. #}
+{%- if let Some(o) = page.occasion %}{% if o.fx.is_some() %}
+<div class="scene__fx" data-qd="occasion" aria-hidden="true"></div>
+{%- endif %}{% endif %}
 {%- endblock %}

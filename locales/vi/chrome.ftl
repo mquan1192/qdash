@@ -48,6 +48,14 @@ search-day = Xem trên lịch
 # Control sheet (A12, A13).
 mascot = Linh vật
 mascot-note = Con giáp của năm
+# The mascot's hint bubble (R2-11): hello, a search tip by input kind, close.
+mascot-hi-ngo = Chào cả nhà! Em là bé Ngọ.
+mascot-hi-mui = Chào cả nhà! Em là bé Mùi.
+mascot-tip-key = Bấm Ctrl K để tìm nhanh mọi thứ.
+mascot-tip-touch = Chạm kính lúp để tìm nhanh mọi thứ.
+mascot-hint-close = Đóng lời chào
+# Replays the occasion effect of the day (R2-11; also a palette command).
+fx-replay = Xem lại hiệu ứng
 refresh = Làm mới dữ liệu
 refresh-done = Đã làm mới dữ liệu.
 to-top = Lên đầu trang
