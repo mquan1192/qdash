@@ -15,7 +15,6 @@ export const features = [
   { id: "lang", when: "boot", load: () => import("./features/lang.js") },
   { id: "clock", when: "boot", load: () => import("./features/clock.js") },
   { id: "status", when: "boot", load: () => import("./features/status.js") },
-  { id: "entrance", when: "boot", headless: true, stub: true, load: () => import("./features/entrance.js") },
   { id: "idle", when: "idle", headless: true, load: () => import("./features/idle.js") },
   { id: "today", when: "visible", load: () => import("./features/today.js") },
   { id: "prices", when: "visible", load: () => import("./features/prices.js") },
