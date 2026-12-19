@@ -63,8 +63,10 @@
   transform: translateY(22px);
 }
 /* the hover glow (features/cardfx.js): a soft light under the content that
-   follows a fine pointer; the layer is clipped to the card, never moves
-   layout and fades away when the pointer leaves */
+   follows a fine pointer; the layer is clipped to the card, composited only
+   while it shows or fades, never moves layout and fades away when the
+   pointer leaves. No blur in it (a radial gradient); its size is the area
+   each move redraws */
 .today,
 .door,
 .sc,
@@ -79,8 +81,8 @@
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.35s linear;
-  --glow-d: 380px;
+  transition: opacity 0.22s linear;
+  --glow-d: 300px;
   --glow-c: rgb(64 168 128 / 0.13);
 }
 .today > .glow {
@@ -105,7 +107,7 @@
 [data-motion="full"] [data-glow] > .glow {
   opacity: 1;
 }
-[data-glow] > .glow > span {
+.glow[data-live] > span {
   will-change: transform;
 }
 /* theme change: a short cross-fade through a View Transition (theme.js asks
