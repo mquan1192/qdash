@@ -34,5 +34,5 @@ export const features = [
   { id: "scene", when: "idle", stub: true, load: () => import("./features/scene.js") },
   { id: "occasion", when: "idle", stub: true, load: () => import("./features/occasion.js") },
   { id: "palette", when: "interaction", stub: true, load: () => import("./features/palette.js") },
-  { id: "pwa", when: "idle", headless: true, stub: true, load: () => import("./features/pwa.js") },
+  { id: "pwa", when: "idle", headless: true, load: () => import("./features/pwa.js") },
 ];
