@@ -14,7 +14,7 @@
 }
 
 .news {
-  --nrow: 66px;
+  --nrow: 60px;
   --nlead: 90px;
   --nmore: 44px;
   --live-h: calc(var(--nlead) + var(--nrow) * 4 + var(--nmore));
