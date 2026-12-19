@@ -562,6 +562,9 @@ test.describe("pager (one notch, one page)", () => {
 // comes back. Reduced motion: only fades. None with effects off or
 // without script.
 test.describe("overview entrance", () => {
+  // The entrance's own blocks (css/motion.css); a wordmark's fade when its
+  // sprite arrives (css/door.css) is not the entrance.
+  const ENTRANCE = ".hero__body > *, .lz__grid > li, .lz";
   /** Records every animation of the first second: its name, target, end and whether it fades. */
   const recordEntrance = (page) =>
     page.addInitScript(() => {
@@ -586,13 +589,13 @@ test.describe("overview entrance", () => {
       requestAnimationFrame(grab);
     });
   const entranceOf = (page) =>
-    page.evaluate(() => {
+    page.evaluate((ENTRANCE) => {
       const hero = document.querySelector(".hero__body");
       const lcp = window.__qdLcp;
       return [...window.__qdEnt.values()]
-        .filter((a) => hero.contains(a.target) && ["qd-lift", "qd-fade"].includes(a.name))
+        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-lift", "qd-fade"].includes(a.name))
         .map((a) => ({ name: a.name, end: a.end, fades: a.fades, holdsLcp: Boolean(lcp && a.target.contains(lcp)) }));
-    });
+    }, ENTRANCE);
 
   test("first load of the day: < 600 ms, done, LCP painted at once, nothing left, no replay", async ({ page }) => {
     await recordEntrance(page);
@@ -606,7 +609,16 @@ test.describe("overview entrance", () => {
     expect(anims.filter((a) => a.holdsLcp && a.fades), "the LCP element never fades in").toEqual([]);
     expect(anims.some((a) => a.holdsLcp), "the LCP element lifts with its block").toBe(true);
     await settle(page);
-    expect(await page.evaluate(animationsNow), "nothing left after the entrance").toEqual([]);
+    // (the Đu đỉnh pulse, loaded at idle, may still run: its own spec)
+    const left = await page.evaluate(
+      (sel) =>
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.target?.matches?.(sel))
+          .map((a) => `${a.animationName || a.constructor.name} on ${a.effect.target.className}: ${a.playState}`),
+      ENTRANCE,
+    );
+    expect(left, "nothing of the entrance left").toEqual([]);
     // effects off, then on again (as waking from idle): nothing plays again
     await page.evaluate(() => {
       localStorage.setItem("qdash:effects", "off");
@@ -620,8 +632,10 @@ test.describe("overview entrance", () => {
     await expect(page.locator("html")).toHaveAttribute("data-motion", "full");
     await nextFrames(page);
     // (the Đu đỉnh pulse of a first visit may still be in its 2.4 s: its own spec)
-    const again = await page.evaluate(() =>
-      document.getAnimations().filter((a) => ["qd-lift", "qd-fade"].includes(a.animationName) && document.querySelector(".hero__body").contains(a.effect.target)).length,
+    const again = await page.evaluate(
+      (sel) =>
+        document.getAnimations().filter((a) => ["qd-lift", "qd-fade"].includes(a.animationName) && a.effect.target.matches(sel)).length,
+      ENTRANCE,
     );
     expect(again, "no replay when motion comes back").toBe(0);
     // the same day again: no entrance at all
