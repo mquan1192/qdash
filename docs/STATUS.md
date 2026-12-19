@@ -164,6 +164,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-083 | R2-M2 markets page: left Đu đỉnh + 3 domestic prices, right TradingView vertical tickers (XAUUSD, oil, DXY, BTC) | T3 high | Sonnet 5.5 (effort high) | markets template/css, markets specs | done 19/12: 2 columns from 900 px, ticker frame 352 px (live widget height UNKNOWN, check on the real site), ready frame keeps a 44 px link strip (fixes see-through placeholder text) | #4 |
 | T-084 | R2-G2 see-through liquid glass cards (rim light, sheen; real blur desktop only if GPU gates pass) | T2 high | Opus 5.5 (effort high) | glass tokens/css, contrast receipts, gpu.spec | running | #4 |
 | T-085 | R2-S3 scene reveal: open-sky Today, free scene band, scenery mode (owner choice A+B) | T2 high | Opus 5.5 (effort high) | overview/scene css, scenery.js, specs | queued after T-081, T-084 | #4 |
+| T-086 | R2-01c phone LCP back under the 850 ms reserve (912–924 ms after R2-M2): measure A/B, defer below-fold CSS or trim critical CSS; no tripwire change | T2 high | Opus 5.5 (effort high) | assets.rs, order.txt, base.html, css | running | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
@@ -233,6 +234,7 @@ Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Ha
 | 2026-12-18 | T-058 R2 plan | T1 | Architecture and planning of the art, motion, PWA phase (10-TEAM § 3) |
 | 2026-12-18 | T-057 R1-23 security fixes | T2 | Rust parser hardening and panic isolation; default tier, findings already precise |
 | 2026-12-19 | T-083 R2-M2 markets layout | T3, effort high | Layout of existing cards, fully specified; owner lets the coordinator pick model and effort |
+| 2026-12-19 | T-086 R2-01c phone LCP | T2, effort high | Performance cause unknown; needs measurement under CSP and request limits |
 | 2026-12-19 | T-084 R2-G2 glass cards | T2, effort high | Visual craft with GPU and contrast budgets at stake |
 
 ## Gate results
