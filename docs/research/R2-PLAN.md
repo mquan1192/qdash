@@ -238,7 +238,7 @@ The owner's feedback on the R1 preview (04-DESIGN-DIRECTIONS § layout v3) was b
 - R2-02 stubs `scene`, `occasion`, `entrance`, `palette`, `pwa` only (no `reveal`, `glow`), and keeps `tips` and `cardfx` in the registry as they are.
 - R2-03 and R2-04 add a per-page scene position: each page shows its own part of the scene (overview: city or village; markets: river; calendar: fields; news: sky), moved by a light parallax on page change. The parallax is transform-only, off under `reduced` and `off`, and costs no layout. Owned by R2-10 (scene.js), art slots by R2-03 and R2-04.
 - R2-15 drops the brokers card (moved to the overview Shortcut zone); R2-17 drops bookmark polish and the "i" targets (no per-tile "i" any more; tooltips come from `hint`). The 40 px target rule applies to the Shortcut tool icons and the tooltip trigger.
-- Broker logos: no official file reachable from the container (web/icons/SOURCES.md). Letter badges stay until the owner supplies logo files or names a source.
+- Broker logos: no official file reachable from the container (web/icons/SOURCES.md). Letter badges stay until the owner supplies logo files or names a source. Update 19/12: the owner named vnlogos; R2-L3 uses its VPBS, VCBS and VPS logos (identification use, modest size, recorded in SOURCES.md).
 
 ## 4. Budgets and measurement plan
 

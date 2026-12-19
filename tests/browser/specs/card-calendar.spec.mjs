@@ -8,7 +8,7 @@
 // grid and of the day details. A five-week month hides the sixth row and
 // the other rows share its height: another month never changes the box,
 // and the rows change with the click or key, never later (CLS 0). The
-// day's mark has the overview seal's colours. Words come from the island and the page,
+// day's mark has the overview day pill's colours. Words come from the island and the page,
 // never from this file.
 
 import { createRequire } from "node:module";
@@ -121,7 +121,7 @@ test.describe("first HTML", () => {
         // day details: the summary from the almanac, the "Mở lịch" link
         await expect(day(page)).toHaveAttribute("data-state", "fresh");
         await expect(day(page).locator(".cal__tone--good")).toBeVisible();
-        // the mark wears the overview seal's ink (gold leaf for hoàng đạo)
+        // the mark wears the overview day pill's ink (gold tint for hoàng đạo)
         const inks = await page.evaluate(() =>
           [".alm .seal", ".cal__tone--good"].map((q) => getComputedStyle(document.querySelector(q)).color),
         );

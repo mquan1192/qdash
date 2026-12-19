@@ -41,7 +41,7 @@ Placement (`views/sky.rs` `place`, the same rule in `day.py`): in the configured
 | sky | `.scene__sky` | gradient, sun, clouds | all pages (the shared back layer) |
 | city | `.scene__reg[data-reg="overview"]` | haze, towers, houses, landmarks, river band | Tổng quan |
 | riverside | `.scene__reg[data-reg="markets"]` | far bank, wide river, landing, two moored boats (one rower in a nón lá), water hyacinth, palms and reeds on the near bank | Thị trường |
-| fields | `.scene__reg[data-reg="calendar"]` | faint skyline at the city's edge, tree line, paddy rows, raised path, two houses in bamboo, haystacks, a grazing water buffalo | Lịch & Trời |
+| fields | `.scene__reg[data-reg="calendar"]` | faint skyline at the city's edge, tree line, paddy rows, raised path, two houses in bamboo, haystacks, a grazing water buffalo | Lịch & Thời tiết |
 | open sky | `.scene__reg[data-reg="news"]` | high clouds, two paper kites (diều) on long strings | Tin tức |
 
 - `data-reg` is the id of the page's `<section class="pg">`.
