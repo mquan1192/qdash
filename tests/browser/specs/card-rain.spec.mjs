@@ -201,8 +201,15 @@ test.describe("layout", () => {
   test("beside the calendar from 1000 px, under it on phones", async ({ page }, testInfo) => {
     await openCase(page, "fresh");
     await card(page).scrollIntoViewIfNeeded();
-    const cal = await page.locator(".cal").boundingBox();
-    const rain = await card(page).boundingBox();
+    // the page's cards wait for it with a rise offset (cardfx.js) until it
+    // is on screen: measure once they have settled, both in one frame
+    await expect(page.locator("#calendar [data-rv]")).toHaveCount(0);
+    const [cal, rain] = await page.evaluate(() =>
+      [".cal", '[data-qd="rain"]'].map((q) => {
+        const r = document.querySelector(q).getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }),
+    );
     if (width(testInfo) === "1440") {
       expect(Math.abs(rain.y - cal.y), "same row").toBeLessThanOrEqual(1);
       expect(rain.x).toBeGreaterThan(cal.x + cal.width);
