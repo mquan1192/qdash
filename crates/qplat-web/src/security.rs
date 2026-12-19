@@ -48,6 +48,9 @@ pub const REPORT_PATH: &str = "/api/csp-report";
 /// Largest report body accepted (RQ-06 D7).
 pub const REPORT_BODY_LIMIT: usize = 16 * 1024;
 /// The service worker script, which takes its policy from its own response.
+/// The worker policy applies to a JavaScript answer at this path only
+/// (R0-sec n3): an HTML answer there (a 404 page) gets the page set, any
+/// other answer the set of everything else.
 pub const SERVICE_WORKER_PATH: &str = "/sw.js";
 
 const SW_CSP: &str = "default-src 'none'; connect-src 'self'; frame-ancestors 'none'";
@@ -212,13 +215,18 @@ impl Policy {
         &self.page
     }
 
-    fn apply(&self, service_worker: bool, response: &mut Response) {
+    fn apply(&self, service_worker_path: bool, response: &mut Response) {
         let headers = response.headers_mut();
-        let is_html = headers
+        let media = headers
             .get(CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .is_some_and(|v| v.trim_start().to_ascii_lowercase().starts_with("text/html"));
-        if is_html && !service_worker {
+            .map(|v| v.trim_start().to_ascii_lowercase())
+            .unwrap_or_default();
+        let is_html = media.starts_with("text/html");
+        let service_worker = service_worker_path
+            && (media.starts_with("text/javascript")
+                || media.starts_with("application/javascript"));
+        if is_html {
             for (name, value) in &self.page {
                 headers.insert(name.clone(), value.clone());
             }
@@ -910,6 +918,50 @@ mod tests {
                 ("x-content-type-options", "nosniff"),
             ])
         );
+    }
+
+    /// R0-sec n3: the worker policy needs the path and a script answer.
+    #[tokio::test]
+    async fn worker_policy_needs_the_path_and_a_script() {
+        let handle = PolicyHandle::new(Policy::new(BOOT, &example_sources()).unwrap());
+        let other = owned(&[
+            (
+                "content-security-policy",
+                "default-src 'none'; frame-ancestors 'none'",
+            ),
+            ("x-content-type-options", "nosniff"),
+        ]);
+        // The designed 404 page at /sw.js is a page.
+        let html = Router::new()
+            .fallback(|| async { (StatusCode::NOT_FOUND, Html("<!doctype html><p>404</p>")) })
+            .layer(layer(handle.clone()));
+        let page: Vec<(String, String)> = golden_page_headers()
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v))
+            .collect();
+        assert_eq!(headers_of(html, "/sw.js").await, page);
+        // A plain-text answer there is not a worker.
+        let plain = Router::new()
+            .route(
+                "/sw.js",
+                get(|| async {
+                    (
+                        StatusCode::NOT_FOUND,
+                        [(CONTENT_TYPE, "text/plain; charset=utf-8")],
+                        "not found",
+                    )
+                }),
+            )
+            .layer(layer(handle.clone()));
+        assert_eq!(headers_of(plain, "/sw.js").await, other);
+        // A script elsewhere is not the worker either.
+        let script = Router::new()
+            .route(
+                "/other.js",
+                get(|| async { ([(CONTENT_TYPE, "text/javascript; charset=utf-8")], "1") }),
+            )
+            .layer(layer(handle));
+        assert_eq!(headers_of(script, "/other.js").await, other);
     }
 
     #[tokio::test]

@@ -7,7 +7,9 @@
 //! `web/` from the source tree, so CSS and JS edits need no rebuild.
 //!
 //! Output: `$OUT_DIR/assets.rs`, included by `src/assets.rs`, defining
-//! `EMBEDDED: bool` and `load() -> std::io::Result<Assets>`.
+//! `EMBEDDED: bool`, `load() -> std::io::Result<Assets>` and `worker()`, the
+//! service worker script: `dist/sw.js` compiled in, or `web/sw.js` read on
+//! each call in disk mode (the template; `routes/sw.rs` fills it).
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -57,8 +59,13 @@ fn disk(web: &Path) -> String {
          /// Serves `web/` from the source tree.\n\
          pub fn load() -> std::io::Result<qplat_web::assets::Assets> {{\n    \
              qplat_web::assets::Assets::disk({:?})\n\
+         }}\n\n\
+         /// The service worker template, read from `web/` on each call.\n\
+         pub fn worker() -> Option<std::borrow::Cow<'static, str>> {{\n    \
+             std::fs::read_to_string({:?}).ok().map(std::borrow::Cow::Owned)\n\
          }}\n",
-        web.display().to_string()
+        web.display().to_string(),
+        web.join("sw.js").display().to_string()
     )
 }
 
@@ -125,6 +132,21 @@ fn embedded(dist: &Path) -> String {
          pub fn load() -> std::io::Result<qplat_web::assets::Assets> {\n    \
              Ok(qplat_web::assets::Assets::embedded(&TABLE))\n\
          }\n",
+    );
+    let worker = &manifest["worker"];
+    let body = if worker.is_null() {
+        "None".to_owned()
+    } else {
+        format!(
+            "Some(std::borrow::Cow::Borrowed(include_str!({})))",
+            file_path(&text_field(worker, "file"))
+        )
+    };
+    let _ = write!(
+        code,
+        "\n/// The service worker `cargo xtask assets` wrote (`None`: the web tree had\n\
+         /// no `sw.js`).\n\
+         pub fn worker() -> Option<std::borrow::Cow<'static, str>> {{\n    {body}\n}}\n"
     );
     code
 }

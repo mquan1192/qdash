@@ -21,9 +21,12 @@
 //!   `boot.js`; `templates/`, hidden files, `*.md` and `*.txt` are skipped.
 //! - Text files get `.br` (quality 11) and `.gz` (level 9, no time stamp)
 //!   copies when they are smaller. Output is byte-reproducible.
+//! - `sw.js` (the service worker, R2-PLAN § 2.6) is a template, written
+//!   last as `sw.js` (served at `/sw.js`, never hashed): the release
+//!   version and the precache list replace its two markers ([`worker`]).
 //! - `manifest.json` lists every file (logical name, URL, file, hash, sizes
-//!   raw / br / gzip) and the bootstrap's SHA-256; `crates/qdash/build.rs`
-//!   reads it.
+//!   raw / br / gzip), the bootstrap's SHA-256 and the worker (file,
+//!   version, precache list, sizes); `crates/qdash/build.rs` reads it.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -34,14 +37,33 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 /// Kept in step with `qplat_web::assets::FIXED_NAMES` (the closed route list).
-const FIXED_NAMES: [&str; 4] = [
+const FIXED_NAMES: [&str; 7] = [
     "favicon.ico",
     "apple-touch-icon.png",
     "manifest.webmanifest",
     "og.png",
+    // the web app icons of manifest.webmanifest (R2-06)
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
 ];
 const STYLESHEET: &str = "css/app.css";
 const BOOT_SCRIPT: &str = "js/boot.js";
+/// The service worker template, relative to `web/`.
+const WORKER: &str = "sw.js";
+/// Its markers: a JS string and a JS array of one string.
+const WORKER_VERSION: &str = "\"__QD_VERSION__\"";
+const WORKER_PRECACHE: &str = "[\"__QD_PRECACHE__\"]";
+/// The module that lists the features (`when: "boot"` ones are first-load).
+const REGISTRY: &str = "js/registry.js";
+const MAIN_SCRIPT: &str = "js/main.js";
+/// First-screen pictures the worker stores at install: the tile sprite and
+/// the header's QN marks (`crates/qdash/src/views/icons.rs`).
+const PRECACHE_ICONS: [&str; 3] = [
+    crate::sprite::SPRITE,
+    "icons/qn-mark-light.svg",
+    "icons/qn-mark-dark.svg",
+];
 const COMPRESSIBLE: [&str; 9] = [
     "css",
     "js",
@@ -113,7 +135,7 @@ struct Ref {
 /// Builds `out` from `web`. `out` is replaced only when it is empty or an
 /// earlier output (holds `manifest.json`).
 pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
-    let (mut sources, fixed, boot) = collect(web)?;
+    let (mut sources, fixed, boot, template) = collect(web)?;
 
     // Leaf-first: each file's references are final before its hash.
     let mut done: BTreeMap<String, (String, Vec<u8>)> = BTreeMap::new();
@@ -142,6 +164,23 @@ pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
     }
     entries.sort_by(|a, b| a["logical"].as_str().cmp(&b["logical"].as_str()));
     write(&out.join("boot.js"), boot.as_bytes())?;
+    let worker_entry = match template {
+        Some(template) => {
+            let w = worker(&template, &sources, &done, &fixed)?;
+            let mut entry = write_file(
+                out,
+                WORKER,
+                "/sw.js",
+                WORKER,
+                w.script.as_bytes(),
+                &mut summary,
+            )?;
+            entry["version"] = json!(w.version);
+            entry["precache"] = json!(w.precache);
+            entry
+        }
+        None => Value::Null,
+    };
     let manifest = json!({
         "version": 1,
         "boot": {
@@ -150,6 +189,7 @@ pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
             "raw": boot.len(),
         },
         "files": entries,
+        "worker": worker_entry,
     });
     let mut text = serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?;
     text.push('\n');
@@ -157,9 +197,15 @@ pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
     Ok(summary)
 }
 
-type Collected = (BTreeMap<String, Source>, BTreeMap<String, Vec<u8>>, String);
+type Collected = (
+    BTreeMap<String, Source>,
+    BTreeMap<String, Vec<u8>>,
+    String,
+    Option<String>,
+);
 
-/// Sorts `web/` into hashed sources, fixed-name files and the bootstrap.
+/// Sorts `web/` into hashed sources, fixed-name files, the bootstrap and
+/// the worker template.
 fn collect(web: &Path) -> Result<Collected, String> {
     if !web.is_dir() {
         return Err(format!("{}: not a folder", web.display()));
@@ -170,6 +216,7 @@ fn collect(web: &Path) -> Result<Collected, String> {
     let mut fixed = BTreeMap::new();
     let mut css_files = Vec::new();
     let mut boot = None;
+    let mut template = None;
     for rel in files {
         let read = || std::fs::read(web.join(&rel)).map_err(|e| format!("{rel}: {e}"));
         let ext = rel.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
@@ -186,6 +233,8 @@ fn collect(web: &Path) -> Result<Collected, String> {
             fixed.insert(name.to_owned(), read()?);
         } else if rel == BOOT_SCRIPT {
             boot = Some(String::from_utf8(read()?).map_err(|_| format!("{rel}: not UTF-8"))?);
+        } else if rel == WORKER {
+            template = Some(String::from_utf8(read()?).map_err(|_| format!("{rel}: not UTF-8"))?);
         } else if rel.starts_with("css/") && ext == "css" {
             if rel == STYLESHEET || rel["css/".len()..].contains('/') {
                 return Err(format!(
@@ -227,7 +276,112 @@ fn collect(web: &Path) -> Result<Collected, String> {
             },
         );
     }
-    Ok((sources, fixed, boot))
+    Ok((sources, fixed, boot, template))
+}
+
+/// The filled service worker.
+struct Worker {
+    script: String,
+    version: String,
+    precache: Vec<String>,
+}
+
+/// Fills the worker template. Precache list (URLs, sorted): the
+/// stylesheet and the fonts it names, `main.js` and the features the
+/// registry starts at `boot` with their static imports (the page's
+/// `modulepreload` set), and [`PRECACHE_ICONS`]; lazy modules are stored by
+/// the worker on first use. Version: the first 16 hex digits of the SHA-256
+/// of the template and of every output file's name and hash, so any change
+/// in a release gives a new worker (and new caches).
+fn worker(
+    template: &str,
+    sources: &BTreeMap<String, Source>,
+    done: &BTreeMap<String, (String, Vec<u8>)>,
+    fixed: &BTreeMap<String, Vec<u8>>,
+) -> Result<Worker, String> {
+    for marker in [WORKER_VERSION, WORKER_PRECACHE] {
+        if template.matches(marker).count() != 1 {
+            return Err(format!("{WORKER}: needs {marker} exactly once"));
+        }
+    }
+    let mut logical: Vec<String> = Vec::new();
+    if let Some(css) = sources.get(STYLESHEET) {
+        logical.push(STYLESHEET.to_owned());
+        for r in css_refs(STYLESHEET, &css.bytes)? {
+            if r.target.starts_with("fonts/") {
+                logical.push(r.target);
+            }
+        }
+    }
+    let mut roots = vec![MAIN_SCRIPT.to_owned()];
+    if let Some(registry) = sources.get(REGISTRY) {
+        let text =
+            std::str::from_utf8(&registry.bytes).map_err(|_| format!("{REGISTRY}: not UTF-8"))?;
+        let refs = js_refs(REGISTRY, &registry.bytes)?;
+        // One entry per line (the registry's own rule, `cargo xtask lint`).
+        let mut end = 0;
+        for line in text.split_inclusive('\n') {
+            let start = end;
+            end += line.len();
+            if line.contains("when: \"boot\"") && !line.contains("stub: true") {
+                roots.extend(
+                    refs.iter()
+                        .filter(|r| r.start >= start && r.end <= end)
+                        .map(|r| r.target.clone()),
+                );
+            }
+        }
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(name) = roots.pop() {
+        let Some(source) = sources.get(&name) else {
+            continue;
+        };
+        if !seen.insert(name.clone()) {
+            continue;
+        }
+        for r in js_refs(&name, &source.bytes)? {
+            let before = source.bytes[..r.start - 1].trim_ascii_end();
+            if !before.ends_with(b"import(") {
+                roots.push(r.target);
+            }
+        }
+    }
+    logical.extend(seen);
+    logical.extend(PRECACHE_ICONS.iter().map(|s| (*s).to_owned()));
+    let mut precache: Vec<String> = logical
+        .iter()
+        .filter_map(|name| {
+            done.get(name)
+                .map(|(hashed, _)| format!("/assets/{hashed}"))
+        })
+        .collect();
+    precache.sort();
+    precache.dedup();
+
+    let mut h = Sha256::new();
+    h.update(template.as_bytes());
+    for (name, (hashed, _)) in done {
+        h.update(name.as_bytes());
+        h.update([0]);
+        h.update(hashed.as_bytes());
+        h.update([0]);
+    }
+    for (name, bytes) in fixed {
+        h.update(name.as_bytes());
+        h.update([0]);
+        h.update(Sha256::digest(bytes));
+    }
+    let version = hex(&h.finalize())[..16].to_owned();
+    let list = serde_json::to_string(&precache).map_err(|e| e.to_string())?;
+    let script = template
+        .replacen(WORKER_VERSION, &format!("\"{version}\""), 1)
+        .replacen(WORKER_PRECACHE, &list, 1);
+    Ok(Worker {
+        script,
+        version,
+        precache,
+    })
 }
 
 /// Every file under `dir` as a `/`-separated path, hidden entries skipped.
@@ -1010,6 +1164,85 @@ mod tests {
             let err = t.build().unwrap_err();
             assert!(err.contains(expected), "{name}: {err}");
         }
+    }
+
+    /// R2-06: the worker template gets the version and the first-load set.
+    #[test]
+    fn worker_gets_version_and_first_load_precache() {
+        let template =
+            "const VERSION = \"__QD_VERSION__\";\nconst PRECACHE = [\"__QD_PRECACHE__\"];\n";
+        let mut files = site();
+        files.retain(|(name, _)| *name != "js/registry.js");
+        files.extend([
+            ("sw.js", template),
+            (
+                "js/registry.js",
+                "export const list = [\n  { id: \"theme\", when: \"boot\", load: () => import(\"./features/theme.js\") },\n  { id: \"late\", when: \"idle\", load: () => import(\"./features/late.js\") },\n  { id: \"stub\", when: \"boot\", stub: true, load: () => import(\"./features/stub.js\") },\n];\n",
+            ),
+            ("js/features/late.js", "export function init() {}\n"),
+            ("js/features/stub.js", "export function init() {}\n"),
+        ]);
+        let t = Temp::new("worker", &files);
+        t.build().unwrap();
+        let u = urls(&t.out());
+        assert!(
+            !u.contains_key("sw.js") || u["sw.js"] == "/sw.js",
+            "never hashed"
+        );
+        let text = std::fs::read_to_string(t.out().join("manifest.json")).unwrap();
+        let manifest: Value = serde_json::from_str(&text).unwrap();
+        let worker = &manifest["worker"];
+        assert_eq!(worker["file"], "sw.js");
+        assert_eq!(worker["url"], "/sw.js");
+        let version = worker["version"].as_str().unwrap();
+        assert_eq!(version.len(), 16);
+        let precache: Vec<&str> = worker["precache"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let mut want: Vec<&str> = [
+            "css/app.css",
+            "fonts/f.woff2",
+            "js/main.js",
+            "js/registry.js",
+            "js/core/dom.js",
+            "js/features/theme.js",
+        ]
+        .iter()
+        .map(|n| u[*n].as_str())
+        .collect();
+        want.sort_unstable();
+        assert_eq!(
+            precache, want,
+            "lazy, stub and non-font CSS pictures stay out"
+        );
+        let script = std::fs::read_to_string(t.out().join("sw.js")).unwrap();
+        assert!(script.starts_with(&format!(
+            "const VERSION = \"{version}\";\nconst PRECACHE = [\""
+        )));
+        assert!(!script.contains("__QD_"));
+        assert!(t.out().join("sw.js.gz").is_file());
+
+        // Same input, same worker; any asset change, a new version.
+        t.build().unwrap();
+        assert_eq!(
+            std::fs::read_to_string(t.out().join("sw.js")).unwrap(),
+            script
+        );
+        write(
+            &t.web().join("js/features/late.js"),
+            b"export function init() { return 1; }\n",
+        )
+        .unwrap();
+        t.build().unwrap();
+        let again = std::fs::read_to_string(t.out().join("sw.js")).unwrap();
+        assert_ne!(again, script, "a lazy module's change gives a new version");
+
+        // A template without its markers is refused.
+        write(&t.web().join("sw.js"), b"const VERSION = 1;\n").unwrap();
+        assert!(t.build().unwrap_err().contains("__QD_VERSION__"));
     }
 
     #[test]
