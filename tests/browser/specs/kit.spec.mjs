@@ -437,6 +437,9 @@ test.describe("group header (A15)", () => {
     await page.goto(new URL("/", baseUrl()).href);
     const fold = page.locator("#markets > .group > details.group__fold");
     await expect(fold).toHaveAttribute("open", "");
+    // the page's top under the header, where a reader lands (the phone's
+    // bottom bar would cover a header scrolled only just into view)
+    await page.locator("#markets").evaluate((el) => el.scrollIntoView({ block: "start" }));
     const others = page.locator("#markets > .group > :not(.group__fold)");
     await expect(others.first()).toBeVisible();
     await fold.locator("summary").click();

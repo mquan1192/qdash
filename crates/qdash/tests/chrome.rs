@@ -122,6 +122,7 @@ async fn no_engine_no_search() {
 async fn header_jump_bar_theme_label_and_sheet() {
     let (html, _) = get(config(false), "/").await;
     // jump bar (layout v3, owner 18/12/2026): the four pages, in order
+    // (owner 19/12/2026: the calendar before the markets)
     let nav = &html[html.find("data-qd=\"jump\"").unwrap()..];
     let nav = &nav[..nav.find("</nav>").unwrap()];
     let links: Vec<&str> = nav
@@ -129,17 +130,20 @@ async fn header_jump_bar_theme_label_and_sheet() {
         .skip(1)
         .map(|s| &s[..s.find('"').unwrap()])
         .collect();
-    assert_eq!(links, ["/#overview", "/#markets", "/#calendar", "/#news"]);
+    assert_eq!(links, ["/#overview", "/#calendar", "/#markets", "/#news"]);
     assert_eq!(html.matches("<section class=\"pg").count(), 4, "four pages");
-    for id in ["overview", "markets", "calendar", "news"] {
+    let mut last = 0;
+    for id in ["overview", "calendar", "markets", "news"] {
         let at = html.find(&format!(" id=\"{id}\"")).expect(id);
         let open = html[..at].rfind('<').unwrap();
         assert!(
             html[open..at].starts_with("<section class=\"pg"),
             "page {id}"
         );
+        assert!(at > last, "page {id} in page order");
+        last = at;
     }
-    for word in ["Tổng quan", "Thị trường", "Lịch &#38; Trời", "Tin tức"] {
+    for word in ["Tổng quan", "Lịch &#38; Thời tiết", "Thị trường", "Tin tức"] {
         assert!(nav.contains(&format!("<span>{word}</span>")), "{word}");
     }
     assert!(nav.contains("aria-label=\"Mở tìm kiếm\""));

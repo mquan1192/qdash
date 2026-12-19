@@ -305,8 +305,8 @@ const CUSTOM = {
     const out = [];
     const current = () =>
       page.evaluate(() => [...document.querySelectorAll(".jump a")].findIndex((a) => a.getAttribute("aria-current") === "true"));
-    // the four pages of layout v3 (owner 18/12/2026)
-    for (const [id, index] of [["news", 3], ["calendar", 2], ["markets", 1], ["overview", 0]]) {
+    // the four pages of layout v3 (owner 18/12/2026), in the order of 19/12/2026
+    for (const [id, index] of [["news", 3], ["markets", 2], ["calendar", 1], ["overview", 0]]) {
       await page.evaluate((id) => document.getElementById(id).scrollIntoView({ block: "start", behavior: "instant" }), id);
       const ok = await page
         .waitForFunction(

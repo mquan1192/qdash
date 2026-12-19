@@ -183,6 +183,10 @@ for (const [name, lang, theme] of [
       await page.goto(new URL(lang === "vi" ? "/" : "/en/", q.base).href, { waitUntil: "load" });
       await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("status"), null, { polling: 100 });
       const embed = page.locator('.ticker [data-qd="embed"]');
+      // to the markets page first, as a reader goes (page 3 since 19/12/2026):
+      // a jump straight into a page that has not been drawn yet
+      // (content-visibility) is snapped back to the page's top once it is
+      await page.locator("#markets").evaluate((el) => el.scrollIntoView({ block: "start" }));
       await embed.scrollIntoViewIfNeeded();
       const ref = await box(embed);
       // the frame is added when the placeholder nears the viewport; its timer starts then

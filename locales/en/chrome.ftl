@@ -6,7 +6,7 @@
 nav-label = Sections
 nav-overview = Overview
 nav-markets = Markets
-nav-calendar = Calendar
+nav-calendar = Calendar & Weather
 nav-news = News
 
 lang-switch = Tiếng Việt

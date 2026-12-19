@@ -72,7 +72,8 @@ fn short_commit(commit: &str) -> &str {
     if ok { &commit[..7] } else { "dev" }
 }
 
-/// One link per page of the home page (layout v3), in page order; news
+/// One link per page of the home page (layout v3), in page order (owner,
+/// 19/12/2026: the calendar before the markets); news
 /// only when the config reads news.
 fn sections(inp: &Inputs<'_>, lang: Lang) -> Vec<SectionLink> {
     let l = tag(lang);
@@ -81,8 +82,8 @@ fn sections(inp: &Inputs<'_>, lang: Lang) -> Vec<SectionLink> {
     let news = inp.sources.news.is_some();
     [
         ("overview", i18n.t(l, "nav-overview"), "home"),
-        ("markets", i18n.t(l, "nav-markets"), "chart"),
         ("calendar", i18n.t(l, "nav-calendar"), "calendar"),
+        ("markets", i18n.t(l, "nav-markets"), "chart"),
         ("news", i18n.t(l, "nav-news"), "news"),
     ]
     .into_iter()

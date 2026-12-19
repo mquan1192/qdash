@@ -6,7 +6,7 @@
 nav-label = Các mục
 nav-overview = Tổng quan
 nav-markets = Thị trường
-nav-calendar = Lịch & Trời
+nav-calendar = Lịch & Thời tiết
 nav-news = Tin tức
 
 lang-switch = English

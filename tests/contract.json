@@ -492,7 +492,7 @@
   },
   {
    "id": "A14",
-   "title": "Jump bar: Tổng quan, Thị trường, Lịch & Trời, Tin tức; current item follows the scroll, marked without a width change",
+   "title": "Jump bar: Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức; current item follows the scroll, marked without a width change",
    "ships": "R1-15",
    "by": "B",
    "also": "C card-chrome",
@@ -502,14 +502,14 @@
      "texts": {
       "vi": [
        "Tổng quan",
+       "Lịch & Thời tiết",
        "Thị trường",
-       "Lịch & Trời",
        "Tin tức"
       ],
       "en": [
        "Overview",
+       "Calendar & Weather",
        "Markets",
-       "Calendar",
        "News"
       ]
      }
@@ -520,14 +520,14 @@
      "list": {
       "vi": [
        "/#overview",
-       "/#markets",
        "/#calendar",
+       "/#markets",
        "/#news"
       ],
       "en": [
        "/en/#overview",
-       "/en/#markets",
        "/en/#calendar",
+       "/en/#markets",
        "/en/#news"
       ]
      }
@@ -545,7 +545,7 @@
      "custom": "jump-follows"
     }
    ],
-   "note": "owner change 18/12/2026 (layout v3): the four full-viewport pages"
+   "note": "owner change 18/12/2026 (layout v3): the four full-viewport pages; owner change 19/12/2026: Lịch & Thời tiết before Thị trường"
   },
   {
    "id": "A15",
@@ -557,7 +557,7 @@
     {
      "sel": ".group__toggle",
      "count": 3,
-     "note": "owner change 18/12/2026 (layout v3): Thị trường, Lịch & Trời, Tin tức"
+     "note": "owner change 18/12/2026 (layout v3), order 19/12/2026: Lịch & Thời tiết, Thị trường, Tin tức"
     },
     {
      "sel": ".group__toggle",
