@@ -78,7 +78,7 @@ async fn hero_ends_with_the_sky_and_its_slots() {
         let (status, _, body) = get(&app, path).await;
         assert_eq!(status, StatusCode::OK);
         let hero = at(&body, "<section class=\"pg pg--home hero\"");
-        let today = at(&body, "<section class=\"today lg\"");
+        let today = at(&body, "<section class=\"today\"");
         let scene = at(
             &body,
             "<div class=\"scene\" data-qd=\"scene\" aria-hidden=\"true\">",

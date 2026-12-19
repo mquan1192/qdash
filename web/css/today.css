@@ -1,38 +1,104 @@
-/* The Today card (glass; R1-09). A phone gets the compact card: the head,
+/* The Today block (R1-09). A phone gets the compact block: the head,
    then clock and weather now, then one line of dates and day quality; the
    chevron (features/today.js) opens the rest. Without script (no
-   data-motion from the bootstrap) the whole card shows. From 760 px the
-   card is whole; its place on the overview is in pages.css. Each source
+   data-motion from the bootstrap) the whole block shows. From 760 px the
+   block is whole; its place on the overview is in pages.css. Each source
    block (.tb, data-qd-src) keeps its box in every state: value,
    placeholder and message share one cell. Overview redesign (owner,
-   19/12/2026): from 1000 px the card is the overview's left column (45 %)
+   19/12/2026): from 1000 px the block is the overview's left column (45 %)
    with the time large, the lunar date, the weather with today's high and
    low, AQI and UV, the rain strip of the next six hours, the sun and the
-   moon, and the countdown; the spare height spreads between the rows. */
+   moon, and the countdown; the spare height spreads between the rows.
+   Open sky (owner choice A, 19/12/2026): no card, no glass. The words sit
+   on the sky in its own inks (--sky-*: dark on the day's mint, light on
+   the night sky of either theme) over a soft scrim, a radial shade under
+   the lower rows only, so the sun or the moon beside the clock
+   (css/scene.css) keeps its light. Contrast receipts over the real scenes:
+   tests/browser/tools/contrast-r2.mjs (roles skyLo, skyHi). */
 .today-wrap {
   position: relative;
   min-width: 0;
 }
 .today {
-  --today-red: #a3241b;
+  --today-red: #8f1f17;
   --aqi-good: #2f9a55;
   --aqi-moderate: #c99a06;
   --aqi-sensitive: #e07b22;
   --aqi-unhealthy: #d6352a;
   --aqi-very: #8f3f97;
   --aqi-hazard: #7e0023;
+  --sky-text: #0e1d17;
+  --sky-muted: #33463e;
+  /* the day-quality ink of the calendar's day mark too (calendar.css) */
+  --sky-gold: var(--glass-gold);
+  --sky-link: #0a5444;
+  --sky-press: rgb(255 255 255 / 0.36);
+  --sky-scrim: rgb(240 248 244 / 0.55);
+  --sky-solid: #eef6f2;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100%;
-  border-radius: 24px;
-  padding: 8px 10px 12px 18px;
+  padding: 0 4px 6px 6px;
+  color: var(--sky-text);
   font-size: 14px;
   line-height: 1.45;
 }
-[data-theme="dark"] .today {
-  --today-red: #f0a093;
+/* the scrim: densest under the lower rows, gone at the top right where the
+   sun or the moon stands; static paint, no filter */
+.today::before {
+  content: "";
+  position: absolute;
+  /* inside the page's side margin: it never widens the page */
+  inset: -12px -10px -10px -10px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(farthest-side at 38% 62%, var(--sky-scrim) 45%, transparent 88%);
+}
+:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .today {
+  --today-red: #f3a497;
   --aqi-hazard: #c75a7a;
   --aqi-very: #b77cc0;
+  --sky-text: #efe9da;
+  --sky-muted: #c3c9bd;
+  --sky-gold: var(--glass-gold);
+  --sky-link: #e3c682;
+  --sky-press: rgb(236 230 214 / 0.09);
+  --sky-scrim: rgb(4 8 7 / 0.5);
+  --sky-solid: #18211e;
+  --skel: rgb(236 230 214 / 0.13);
+}
+/* the light theme after sunset: the sky is navy, not near-black */
+:root[data-theme="light"][data-sky="night"] .today {
+  --today-red: #f9bcb1;
+  --sky-text: #f6f3ea;
+  --sky-muted: #cfd8d1;
+  --sky-gold: #eed497;
+  --sky-link: #eed497;
+  --sky-scrim: rgb(12 26 32 / 0.55);
+  --sky-solid: #142229;
+}
+/* a reader who asks for less transparency or more contrast gets the words
+   on a solid plate in the sky's own tone; forced colours use the system
+   canvas */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .today::before {
+    inset: -8px -8px -6px -10px;
+    border-radius: 14px;
+    background: var(--sky-solid);
+  }
+}
+@media (forced-colors: active) {
+  .today::before {
+    background: Canvas;
+  }
+}
+.today :is(.about, .lnk):not(.pop *) {
+  color: var(--sky-link);
+}
+.today .about:not(.pop *) {
+  color: var(--sky-muted);
 }
 .today p,
 .today ul,
@@ -54,13 +120,13 @@
   line-height: 1.4;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .today__greet {
   min-width: 0;
   font-size: 14px;
   line-height: 1.4;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -89,7 +155,7 @@
   font-size: 0.42em;
   font-weight: 500;
   letter-spacing: 0;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .date {
   display: none;
@@ -103,8 +169,8 @@
   height: 44px;
   margin-left: auto;
   border-radius: 14px;
-  background: var(--glass-press);
-  color: var(--glass-text);
+  background: var(--sky-press);
+  color: var(--sky-text);
 }
 .today__more .ico {
   width: 22px;
@@ -136,7 +202,7 @@
   flex: none;
 }
 .today__line .dot {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .today__full {
   display: flex;
@@ -188,7 +254,7 @@
   visibility: visible;
 }
 .tb__msg {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
   font-weight: 600;
 }
 .tb__foot {
@@ -238,14 +304,14 @@
   min-height: 1.15em;
   overflow: hidden;
   font-size: 12.5px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .tb__dash {
   font-size: 24px;
   font-weight: 600;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .wxnow .tb__skel i:first-child {
   width: 44px;
@@ -265,10 +331,10 @@
   gap: 6px;
 }
 .tbq b {
-  color: var(--glass-gold);
+  color: var(--sky-gold);
 }
 .tbq[data-q="hac-dao"] b {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 
 /* the almanac row: lunar date, can chi, Trực and god, and the day's mark */
@@ -278,7 +344,7 @@
   column-gap: 10px;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
 }
 .alm > .tb__foot {
   grid-area: 4 / 1 / 5 / 3;
@@ -326,7 +392,7 @@
   background: var(--skel);
 }
 .alm:is([data-state="fresh"], [data-state="stale"]) .seal {
-  color: var(--glass-gold);
+  color: var(--sky-gold);
   background: color-mix(in srgb, #e6ad2e 16%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #c98a12 30%, transparent);
 }
@@ -338,15 +404,15 @@
   background: color-mix(in srgb, #6a58b8 12%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a58b8 28%, transparent);
 }
-[data-theme="dark"] .seal__star {
+:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .seal__star {
   fill: #f0c868;
   stroke: none;
 }
-[data-theme="dark"] .alm[data-q="hac-dao"] .seal__moon {
+:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .alm[data-q="hac-dao"] .seal__moon {
   fill: #b3a6f2;
 }
 /* :where keeps the old-shell placeholder (cards.css) stronger */
-:where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
+:where([data-theme="dark"], [data-theme="light"][data-sky="night"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
   color: #d3cbf7;
   background: color-mix(in srgb, #8f80e0 16%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #b3a6f2 26%, transparent);
@@ -376,16 +442,16 @@
 .lunar__d {
   font-size: 15px;
   font-weight: 600;
-  color: var(--glass-gold);
+  color: var(--sky-gold);
 }
 .lunar__c,
 .alm__god {
   font-size: 13px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .alm__god {
   font-weight: 500;
-  color: var(--glass-text);
+  color: var(--sky-text);
 }
 .alm .tb__msg {
   display: flex;
@@ -458,7 +524,7 @@
 .wxmore .ico {
   width: 18px;
   height: 18px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .wxmore .tb__skel {
   grid-auto-flow: column;
@@ -478,7 +544,7 @@
   flex-direction: column;
   align-items: flex-start;
   font-size: 12.5px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .wxmore__src .lnk {
   min-height: 24px;
@@ -525,7 +591,7 @@
   height: 11px;
   border-radius: 50%;
   background: var(--aqi-moderate);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--glass-text) 18%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sky-text) 18%, transparent);
 }
 .aqi[data-aqi="good"] .aqi__dot {
   background: var(--aqi-good);
@@ -560,7 +626,7 @@
 .aqi__uv .ico {
   width: 17px;
   height: 17px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 
 /* the rain strip: the next six hours, a bar and the chance under each hour
@@ -570,7 +636,7 @@
   gap: 6px 10px;
   --rain: #3d7fa3;
 }
-[data-theme="dark"] .hours {
+:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .hours {
   --rain: #8cc3e0;
 }
 /* the caption, and today's high and low on its right */
@@ -591,7 +657,7 @@
   grid-area: 1 / 1;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .hours__hl {
   grid-area: 1 / 2;
@@ -605,7 +671,7 @@
 .hours__hl .ico {
   width: 16px;
   height: 16px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .hours__hl:has(> span:empty) {
   visibility: hidden;
@@ -651,12 +717,12 @@
 .hours__h {
   max-width: 100%;
   overflow: hidden;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .hours__l li:first-child .hours__h {
-  color: var(--glass-text);
+  color: var(--sky-text);
   font-weight: 600;
 }
 .hours__p {
@@ -668,7 +734,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--glass-text) 10%, transparent);
+  background: color-mix(in srgb, var(--sky-text) 10%, transparent);
 }
 .hours__bar::after {
   content: "";
@@ -715,9 +781,7 @@
   grid-template-columns: 118px minmax(0, 1fr);
   align-items: center;
   column-gap: 14px;
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: var(--glass-press);
+  padding: 4px 0;
 }
 .arc {
   width: 118px;
@@ -731,14 +795,14 @@
   stroke-linecap: round;
 }
 .arc__bg {
-  stroke: color-mix(in srgb, var(--glass-text) 16%, transparent);
+  stroke: color-mix(in srgb, var(--sky-text) 16%, transparent);
   stroke-dasharray: 2 5;
 }
 .arc__fg {
   stroke: var(--gold);
 }
 .arc__hz {
-  stroke: color-mix(in srgb, var(--glass-text) 22%, transparent);
+  stroke: color-mix(in srgb, var(--sky-text) 22%, transparent);
   stroke-width: 1.5;
 }
 .arc__sun {
@@ -769,7 +833,7 @@
 }
 .sky__times,
 .sky__season {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .moon {
   display: flex;
@@ -782,7 +846,7 @@
   height: 15px;
 }
 .moon__dark {
-  fill: color-mix(in srgb, var(--glass-text) 16%, transparent);
+  fill: color-mix(in srgb, var(--sky-text) 16%, transparent);
 }
 .moon__lit {
   fill: #e9d9a6;
@@ -800,7 +864,7 @@
   gap: 10px;
   padding: 10px 0 0;
   list-style: none;
-  border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
 }
 .count__l li {
   display: grid;
@@ -821,10 +885,10 @@
   overflow-wrap: anywhere;
 }
 .count__l span {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .count__l .count__left {
-  color: var(--glass-text);
+  color: var(--sky-text);
   font-weight: 600;
 }
 .count__tet .count__left {
@@ -881,8 +945,11 @@
 }
 @media (min-width: 760px) {
   .today {
-    padding: 12px 14px 16px 22px;
-    border-radius: 26px;
+    /* the info button's hit area stays clear of the mascot's hello */
+    padding: 6px 4px 4px;
+  }
+  .today::before {
+    inset: -20px -20px -16px -28px;
   }
   .today__top {
     justify-content: space-between;
@@ -946,7 +1013,7 @@
   .sky {
     grid-template-columns: 118px minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
-    padding: 10px 14px;
+    padding: 6px 0;
   }
   .arc {
     align-self: center;
@@ -960,7 +1027,7 @@
     align-content: start;
     min-width: 0;
     padding-left: 14px;
-    border-left: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+    border-left: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
     font-size: 13px;
     line-height: 1.5;
   }
@@ -998,12 +1065,6 @@
     height: 64px;
   }
 }
-@media (min-width: 1100px) {
-  .today {
-    padding: 14px 16px 18px 24px;
-    border-radius: 28px;
-  }
-}
 /* the overview's left column (pages.css): the time large, the weather now
    beside it */
 @media (min-width: 1000px) {
@@ -1029,7 +1090,80 @@
     font-size: 13px;
   }
   .sky {
-    padding-block: 8px;
+    padding-block: 4px;
+  }
+  /* open sky: one grid of rows; the clock has the sky beside it, where
+     the scene's sun or moon stands (css/scene.css aims the disc at this
+     row), and the weather now opens the weather line */
+  .today {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "head head" "time time" "wx wxd" "alm alm" "hours hours" "sky sky" "count count";
+    /* the weather row keeps its height in every state (placeholder,
+       message, value) */
+    grid-template-rows: auto auto minmax(96px, auto);
+    align-content: space-between;
+    column-gap: 24px;
+  }
+  .today__top,
+  .today__full {
+    display: contents;
+  }
+  .today__head {
+    grid-area: head;
+  }
+  .today__time {
+    grid-area: time;
+  }
+  .wxnow {
+    grid-area: wx;
+  }
+  .wxrow {
+    grid-area: wxd;
+    align-content: center;
+    /* the details over the AQI, the age and the source beside them */
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto auto;
+  }
+  .wxmore > :is(.wxmore__l, .tb__skel, .tb__msg) {
+    grid-area: 1 / 1;
+  }
+  .wxmore__src {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+  /* the AQI, the UV and the AQI's own badge on one line, across the row */
+  .aqi {
+    grid-area: 2 / 1 / 3 / 3;
+    grid-template-columns: auto auto auto;
+  }
+  .aqi > :is(.tb__v, .tb__skel, .tb__msg) {
+    grid-area: 1 / 1;
+  }
+  .aqi__uv {
+    grid-area: 1 / 2;
+  }
+  .aqi .tb__foot {
+    grid-area: 1 / 3;
+  }
+  .alm {
+    grid-area: alm;
+  }
+  .hours {
+    grid-area: hours;
+  }
+  .sky {
+    grid-area: sky;
+  }
+  .count {
+    grid-area: count;
+  }
+}
+/* a narrow column: the weather details under the weather now, whole */
+@media (min-width: 1000px) and (max-width: 1279.98px) {
+  .today {
+    grid-template-areas: "head head" "time time" "wx wx" "wxd wxd" "alm alm" "hours hours" "sky sky" "count count";
+    grid-template-rows: auto auto minmax(96px, auto);
   }
 }
 /* a 1360 × 820 screen: the column keeps every row, a little tighter */

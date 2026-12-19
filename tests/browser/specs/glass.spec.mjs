@@ -125,14 +125,15 @@ for (const p of PAGES) {
 
 // ------------------------------------------------------------------ R2-13
 
-/** Runs in the page: the glass surfaces of this width and how each is painted. */
+/** Runs in the page: the glass surfaces of this width and how each is painted.
+ * The Today block is open sky since R2-S3 (no surface), so it is not one. */
 function surfaces() {
   const alpha = (c) => {
     const m = (c.match(/[\d.]+/g) || []).map(Number);
     return m.length > 3 ? m[3] : m.length === 3 ? 1 : 0;
   };
   const out = [];
-  for (const sel of [innerWidth >= 760 ? ".hdr" : ".jump", ".today", "#qd-search"]) {
+  for (const sel of [innerWidth >= 760 ? ".hdr" : ".jump", "#qd-search"]) {
     const el = document.querySelector(sel);
     if (!el || !el.checkVisibility()) continue;
     const lens = el.querySelector(":scope > .lg__lens");
@@ -330,9 +331,14 @@ test.describe("R2-13 glass", () => {
           await nextFrames(page);
           expect(await page.evaluate(glassInView), `drawn glass, ${where}`).toEqual([]);
           const list = await page.evaluate(surfaces);
-          expect(list.length, `glass surfaces found, ${where}`).toBeGreaterThanOrEqual(where === "palette open" ? 3 : 2);
+          expect(list.length, `glass surfaces found, ${where}`).toBeGreaterThanOrEqual(where === "palette open" ? 2 : 1);
           for (const s of list) expect(s.opaque, `${s.sel} opaque, ${where}: ${s.paint}`).toBe(true);
         };
+        // the open-sky Today block (R2-S3): a solid plate under a preference
+        if (fb.media) {
+          const plate = await page.evaluate(() => getComputedStyle(document.querySelector(".today"), "::before").backgroundColor);
+          expect(plate, `the Today plate is solid under ${fb.name}`).toMatch(/^rgb\(/);
+        }
         // the cards: opaque under a preference, their clear look without backdrop-filter
         for (const c of await everyCard(page)) {
           if (fb.css) expect(c.alpha, `${c.sel} stays clear glass without backdrop-filter: ${c.bg}`).toBeLessThan(1);

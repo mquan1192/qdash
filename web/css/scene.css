@@ -8,9 +8,15 @@
    hero's sky was as tall as the overview). The sky's colour is one
    gradient on .scene; the drawings hold the shapes. Two frames, both --art-h high: the ground (regions, night
    fields, actors on land or water) stands on the screen's foot, above the
-   phone's section bar; the sky frame (sun or moon, stars, clouds) is the
-   same box on a wide screen, and on a phone it hangs from the top, so the
-   sun or the moon shows between the header and the Today card. */
+   phone's section bar; the sky frame (sun or moon, stars, clouds) is
+   placed by where its sun or moon must stand: --disc-x and --disc-y, the
+   disc's centre on the screen. On a phone it hangs from the top, so the
+   disc shows between the header and the Today block; from 760 px on the
+   overview it stands in the open sky beside the clock (owner choice A,
+   19/12/2026), where the pages under the overview cover it whole (never a
+   cut stub; specs/scene.spec.mjs checks every page at 390, 1440 and
+   1920). The day's sun (872, 96) and the night's moon (860, 82) are
+   aimed at the same point. */
 @property --u {
   syntax: "<length>";
   inherits: true;
@@ -60,9 +66,13 @@
   --g-mid: var(--sn-sky-mid, #0a110f);
   --g-low: var(--sn-sky-bot, #122019);
 }
-/* one art unit in px: the slice scale of the 1440 × 360 drawing */
+/* one art unit in px: the slice scale of the 1440 × 360 drawing; and the
+   disc's centre: by default the sun's place in a frame at --sky-top moved
+   --sky-dx art units sideways */
 .scene > * {
   --u: max(var(--art-h) / 360, 100cqw / 1440);
+  --disc-x: calc(50cqw + (152 + var(--sky-dx)) * var(--u));
+  --disc-y: calc(var(--sky-top) + var(--art-h) - 264 * var(--u));
 }
 .scene__art {
   position: absolute;
@@ -72,10 +82,10 @@
   width: 100%;
   height: var(--art-h);
 }
-/* the sky frame: its gradient is .scene's, so the frame can move */
+/* the sky frame: its gradient is .scene's, so the frame can move; its
+   top and sideways place put the disc on (--disc-x, --disc-y) */
 .scene__sky,
 .sn--sky {
-  top: var(--sky-top);
   bottom: auto;
   overflow: visible;
 }
@@ -83,13 +93,14 @@
 .sn--sky > rect[fill*="#qdn-sky)"] {
   display: none;
 }
-/* the sky frame's sideways place; the night drawing's ground layers stay
-   at their first screen */
+/* the night drawing's ground layers stay at their first screen */
 .scene__sky {
-  transform: translateX(calc(var(--sky-dx) * var(--u)));
+  top: calc(var(--disc-y) - var(--art-h) + 264 * var(--u));
+  transform: translateX(calc(var(--disc-x) - 50cqw - 152 * var(--u)));
 }
 .sn--sky {
-  transform: translateX(calc(var(--sky-dx) * var(--u)));
+  top: calc(var(--disc-y) - var(--art-h) + 278 * var(--u));
+  transform: translateX(calc(var(--disc-x) - 50cqw - 140 * var(--u)));
 }
 [data-theme="dark"] .scene__art--day,
 :root:not([data-theme="dark"]) .scene__art--night {
@@ -171,11 +182,58 @@
   .scene {
     --art-h: clamp(240px, 26vw, 400px);
   }
+  /* the overview: the disc beside the clock, a little under its middle
+     (the cards of the other pages start higher, so they cover it whole).
+     --hero-pt and --clock-fs follow .hero and css/today.css; keep them in
+     step. One column (760 to 999 px): between the clock and the weather
+     now, the middle of the screen. */
+  .pg--home > .scene > * {
+    --hero-pt: 40px;
+    --clock-fs: 60px;
+    --disc-x: 50cqw;
+    --disc-y: calc(var(--hdr-h) + var(--hero-pt) + 0.525 * var(--clock-fs) + 66px);
+  }
+}
+/* two columns (pages.css): the Today column's right edge less 200 px,
+   never closer than 64 px to the end of the seconds */
+@media (min-width: 1000px) {
+  .pg--home > .scene > * {
+    --clock-fs: 72px;
+    --col-gap: 22px;
+    --wrap-w: min(1600px, 100cqw - 64px);
+    --col-l: calc((100cqw - var(--wrap-w)) / 2);
+    --col-r: calc(var(--col-l) + (var(--wrap-w) - var(--col-gap)) * 0.45);
+    --disc-x: max(var(--col-r) - 200px, var(--col-l) + 3.6 * var(--clock-fs) + 64px);
+    --disc-y: calc(var(--hdr-h) + var(--hero-pt) + 0.525 * var(--clock-fs) + 61px);
+  }
+}
+@media (min-width: 1000px) and (max-height: 899px) {
+  .pg--home > .scene > * {
+    --clock-fs: 60px;
+  }
+}
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .pg--home > .scene > * {
+    --clock-fs: 84px;
+  }
 }
 @media (min-width: 1100px) {
   .hero {
     padding-top: calc(var(--hdr-h) + 28px);
     padding-bottom: 28px;
+  }
+  .pg--home > .scene > * {
+    --hero-pt: 28px;
+  }
+}
+@media (min-width: 1360px) {
+  .pg--home > .scene > * {
+    --col-gap: 24px;
+  }
+}
+@media (min-width: 1700px) {
+  .pg--home > .scene > * {
+    --col-gap: 28px;
   }
 }
 @media (max-width: 759.98px) {

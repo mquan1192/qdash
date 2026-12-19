@@ -410,6 +410,20 @@
     height: calc(100% + 8px);
   }
 }
+/* a pager screen under 900 px high keeps the scene band under the cards
+   (tokens.css --foot-band): lower rows, the same days */
+@media (min-width: 1360px) and (min-height: 820px) and (max-height: 899px) {
+  .cal > .cal__grid {
+    --row: 42px;
+  }
+  /* the rain card beside it: a lower chart and map (pages.css) */
+  .pg__grid--calendar .rain__bars ol {
+    height: 72px;
+  }
+  .pg__grid--calendar .rain > .embed {
+    --embed-h: 168px;
+  }
+}
 /* a wide page: the month across the card; under it the selected day's
    line, the legend and "Mở lịch" on the left, today's details on the
    right, both under one rule */

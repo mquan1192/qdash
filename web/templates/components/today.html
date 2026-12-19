@@ -1,4 +1,4 @@
-{#- Today card (A1, A2, B1, B2, B2a; views/today.rs), glass. Always shown,
+{#- Today block (A1, A2, B1, B2, B2a; views/today.rs). Always shown,
     whatever the sources: clock, dates, lunar date and can chi, the sun
     arc and times, moon, solar term and season (computed). Each source is a
     sub-block with its own state (data-qd-src, core/live.js): the day's
@@ -9,11 +9,13 @@
     with the time large and room for the day's sky. On a phone the card is
     two lines (clock and weather; dates and day quality) and the chevron
     opens the rest (features/today.js); without script the whole card
-    shows. The mascot sits on the card's edge (components/mascot.html). -#}
+    shows. The mascot sits on the card's edge (components/mascot.html).
+    Open sky (owner choice A, 19/12/2026): the block has no card surface,
+    no glass; its words sit on the sky over a soft scrim (css/today.css),
+    and the sun or the moon of the scene stands beside the clock. -#}
 <div class="today-wrap">
 {%- include "components/mascot.html" %}
-<section class="today lg" data-qd="today" aria-labelledby="today-h">
-<span class="lg__lens" aria-hidden="true"></span>
+<section class="today" data-qd="today" aria-labelledby="today-h">
 {% include "components/today-glyphs.html" %}
 <div class="today__head"><h2 class="eyebrow" id="today-h">{{ i18n.t(lang, "today-label") }}</h2><span class="today__greet">{{ today.greeting }}</span>
 {%- let about = today.about %}{% include "components/today-about.html" %}</div>
