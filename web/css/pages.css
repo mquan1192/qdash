@@ -67,6 +67,15 @@ html {
   min-height: 0;
   content-visibility: visible;
 }
+/* the first frame draws the overview alone: on a phone the overview is
+   about one screen tall, so `auto` would lay out the next page in that
+   frame too (it sits within the browser's margin around the screen), a
+   second style and layout pass before the first paint. The bootstrap
+   (boot.js) sets the mark and drops it once the first frame is out; without
+   script it is never set. */
+[data-first-frame] .pg:not(.pg--home) {
+  content-visibility: hidden;
+}
 .foot {
   scroll-snap-align: end;
 }
