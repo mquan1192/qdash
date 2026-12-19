@@ -99,3 +99,10 @@ Owner follow-up (18/12/2026, 23:41 VN): the old "Lối tắt" links go into Shor
 "Much better." Two asks:
 - Thị trường page: left column = the Đu đỉnh channel card, then the three domestic prices (gold, USD, fuel); right column = the TradingView information as on the current site (vertical tickers: XAUUSD, oil, DXY, BTC, about 352 px tall on the old dashboard).
 - Cards more "liquid glass". Coordinator plan told to the owner: every card translucent with a rim light and top sheen so the still scene shows through; real backdrop blur on desktop only if the GPU gates pass, a cheap glass look (no blur) on phones.
+
+### Owner choice on revealing the scene (19/12/2026, 23:13 VN)
+
+The cards covered about 90 % of the scene at 1440 px and hid the moon at night. Owner chose A + B:
+- A, open sky: the Today block on the overview has no card frame. Clock, date and weather sit on the sky with a soft local scrim for contrast (receipts must pass over the scene); the sun or moon sits beside the clock; the mascot may stand in front of the clock digits for depth. A band of about 120 px at the bottom of every page stays free of cards so the city or the village shows. Other pages keep the top of the sky free.
+- B, scenery mode: after about one minute without input, or on a small button, the cards fade out and the whole scene shows; any pointer, key or touch brings them back at once. Off under reduced motion (cards stay), never while a field has focus or a popover is open.
+- C (scene in side gutters, wide screens only) was not chosen.

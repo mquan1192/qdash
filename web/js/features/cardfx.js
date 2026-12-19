@@ -1,14 +1,22 @@
-// Card effects of layout v3 (owner 18/12/2026), one module so that both
-// cost the page one request. Both are decorative: they run only under
-// data-motion="full", move only transform and opacity (CLS 0), and the
-// content is whole without script.
+// Card effects of layout v3 (owner 18/12/2026), one module so that all
+// cost the page one request (R2-PLAN § 3.1: no reveal.js, glow.js or
+// entrance.js). All are decorative: they run only under data-motion="full"
+// (the overview's entrance also fades under "reduced"), move only
+// transform and opacity (CLS 0), and the content is whole without script.
 //
-// Entrance: the cards of a page under the overview rise into place once,
-// staggered, when the page first appears (the overview has the daily
-// entrance of css/motion.css). A page already on screen when this runs is
-// left as it is. The rise follows the user's own scrolling (wheel, touch,
-// keys, a press on the jump bar); a page brought into view by script, or
-// by dragging the scroll bar, shows its cards at once. CSS hides a card
+// Overview entrance (R2-12): css/motion.css plays it on the first load of
+// the day (boot.js sets <html data-entrance="">); this module waits for
+// its animations to end and sets data-entrance="done", at once when none
+// runs (motion off, or this module came late), so the CSS no longer
+// matches and a later change of motion never plays it again. The scene's
+// actors and the occasion effect wait for "done".
+//
+// Entrance of the other pages: the cards of a page under the overview
+// rise into place once, staggered, when the page first appears. A page
+// already on screen when this runs is left as it is. The rise follows
+// the user's own scrolling (wheel, touch, keys, a press on the jump bar);
+// a page brought into view by script, or by dragging the scroll bar,
+// shows its cards at once. CSS hides a card
 // only while it carries data-rv="wait"; after its rise the attribute and
 // the index go, so nothing is left running.
 //
@@ -96,7 +104,6 @@ function reveal() {
     for (const page of waiting) for (const el of cards(page)) settle(el);
   };
 }
-
 
 const CARDS = ".today, .door, .sc, .card";
 // Over glass a frame of the glow is a frame of the lens's blur (the
@@ -212,8 +219,34 @@ function glow() {
   };
 }
 
+const ENTRANCE = new Set(["qd-lift", "qd-fade"]);
+const ENTRANCE_MAX_MS = 1500;
+
+function entrance() {
+  const root = document.documentElement;
+  if (root.dataset.entrance !== "") return undefined;
+  const hero = document.querySelector(".hero__body");
+  const anims = hero
+    ? document.getAnimations().filter((a) => ENTRANCE.has(a.animationName) && hero.contains(a.effect?.target ?? null))
+    : [];
+  let timer = 0;
+  const done = () => {
+    clearTimeout(timer);
+    if (root.dataset.entrance === "") root.dataset.entrance = "done";
+  };
+  if (!anims.length) {
+    done();
+    return undefined;
+  }
+  // a cancelled animation (motion went off) ends it too; the timer is a
+  // safety net
+  Promise.allSettled(anims.map((a) => a.finished)).then(done);
+  timer = setTimeout(done, ENTRANCE_MAX_MS);
+  return () => clearTimeout(timer);
+}
+
 export function init() {
-  const stops = [reveal(), glow()].filter(Boolean);
+  const stops = [entrance(), reveal(), glow()].filter(Boolean);
   return () => {
     for (const stop of stops) stop();
   };

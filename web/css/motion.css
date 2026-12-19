@@ -17,25 +17,58 @@
 [data-motion="reduced"] .pop:popover-open {
   animation: qd-fade 0.16s linear;
 }
-/* the entrance plays once a day (boot.js sets data-entrance). The Today card
-   and the door's incident line hold the largest text (the LCP element: the
-   clock, or on a phone a long incident line): they move but never start
-   transparent, so they are painted in the first frame (RQ-07 finding 7; an
-   element that fades in from 0 counts only when its fade ends). Under
-   "reduced" only the tiles fade. */
-[data-motion="full"][data-entrance] .today-wrap {
-  animation: qd-lift 0.56s var(--ease-out) backwards;
+/* the overview's entrance, once a day: boot.js sets data-entrance="" on
+   the first load of the day, features/cardfx.js sets "done" when the last
+   of these has ended (at once without them), so a later change of motion
+   (waking from idle, effects back on) never plays it again. The blocks of
+   the first screen lift into place in reading order, then the tiles of
+   the apps card fade in, 20 ms apart; all has ended by 560 ms. The sky
+   stays still (owner 19/12/2026). A block only moves: it never starts
+   transparent, so the largest text (the clock, the LCP element) is
+   painted in the first frame (RQ-07 finding 7: an element that fades in
+   from 0 counts only when its fade ends); fill "backwards" only, nothing
+   left on an element after its end. Under "reduced" only the tile groups
+   fade; nothing without script, under "off" or in print. */
+[data-motion="full"][data-entrance=""] .hero__body > * {
+  animation: qd-lift 0.42s var(--ease-out) backwards;
 }
-[data-motion="full"][data-entrance] .door {
-  animation: qd-lift 0.56s var(--ease-out) 0.08s backwards;
+[data-motion="full"][data-entrance=""] .hero__body > :nth-child(2) {
+  animation-delay: 0.04s;
 }
-[data-motion="full"][data-entrance] .hero__body > :is(.pstrip, .sc) {
-  animation: qd-lift 0.56s var(--ease-out) 0.14s backwards;
+[data-motion="full"][data-entrance=""] .hero__body > :nth-child(3) {
+  animation-delay: 0.07s;
 }
-[data-motion="full"][data-entrance] .hero__body > .ddc--zone {
-  animation: qd-lift 0.56s var(--ease-out) 0.2s backwards;
+[data-motion="full"][data-entrance=""] .hero__body > :nth-child(4) {
+  animation-delay: 0.1s;
 }
-[data-motion="reduced"][data-entrance] :is(.door, .sc) .lz {
+[data-motion="full"][data-entrance=""] .hero__body > :nth-child(n + 5) {
+  animation-delay: 0.12s;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li {
+  animation: qd-fade 0.24s linear 0.3s backwards;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(1) {
+  animation-delay: 0.16s;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(2) {
+  animation-delay: 0.18s;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(3) {
+  animation-delay: 0.2s;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(4) {
+  animation-delay: 0.22s;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(5) {
+  animation-delay: 0.24s;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(6) {
+  animation-delay: 0.26s;
+}
+[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(7) {
+  animation-delay: 0.28s;
+}
+[data-motion="reduced"][data-entrance=""] :is(.door, .sc) .lz {
   animation: qd-fade 0.3s linear backwards;
 }
 /* a tooltip on hover fades in after a moment; on focus or long press at

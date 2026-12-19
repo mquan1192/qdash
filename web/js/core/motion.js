@@ -8,6 +8,11 @@
 // before the modules load); after that only this module writes it. CSS
 // allows decorative animation only under [data-motion="full"], fades under
 // "reduced", nothing under "off". Modules ask allows() and subscribe().
+// Entering "off" (effects switch or idle) ends every animation at once:
+// CSS ones by the rule of css/motion.css, script ones (scene actors,
+// occasion particles, the mascot, a number roll) by their own modules,
+// which also remove their boxes, and then by this module for anything
+// left (R2-PLAN § 2.8).
 
 import { root } from "./dom.js";
 import { get, set } from "./store.js";
@@ -40,6 +45,15 @@ function apply() {
         // One listener cannot stop the others.
       }
     }
+    if (next === "off") stopScripted();
+  }
+}
+
+/** Cancels every running Web Animations API animation (not CSS ones). */
+function stopScripted() {
+  if (!document.getAnimations) return;
+  for (const a of document.getAnimations()) {
+    if (a.constructor === Animation) a.cancel();
   }
 }
 

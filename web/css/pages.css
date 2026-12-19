@@ -38,14 +38,14 @@ html {
   scroll-snap-stop: always;
 }
 .pg:not(.pg--home) {
-  padding-block: 12px calc(var(--bar-h) + var(--safe-b) + 16px);
+  padding-block: 8px calc(var(--bar-h) + var(--safe-b) + 16px);
   /* skipped until near the screen; the browser keeps the last real size */
   content-visibility: auto;
   contain-intrinsic-size: auto 1300px;
 }
 @media (min-width: 760px) {
   .pg:not(.pg--home) {
-    padding-top: 20px;
+    padding-top: 14px;
     contain-intrinsic-size: auto 840px;
   }
 }
@@ -82,18 +82,59 @@ html {
     gap: 18px;
   }
 }
-/* Thị trường: prices and Đu đỉnh side by side, the world ticker under them */
+/* Thị trường (owner, 19/12/2026): the left column is the Đu đỉnh card and
+   under it the three domestic prices; the right column is the TradingView
+   ticker, as on the old site. Under 900 px one column in the DOM order
+   (Đu đỉnh, prices, ticker). The ticker keeps the height its widget needs
+   (four rows, markets.css) and sits at the top of its column, so the scene
+   shows under it. A page without one of the cards closes the gap. */
 @media (min-width: 900px) {
   .pg__grid--markets {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+    grid-template-areas:
+      "dd tick"
+      "prices tick";
     align-items: stretch;
   }
-  .pg__grid--markets > :not(.ddc, .prices) {
-    grid-column: 1 / -1;
+  .pg__grid--markets > .ddc {
+    grid-area: dd;
   }
-  .pg__grid--markets > .ddc:only-of-type:not(:has(~ .prices)),
-  .pg__grid--markets > .prices:not(.ddc ~ .prices) {
-    grid-column: 1 / -1;
+  .pg__grid--markets > .prices {
+    grid-area: prices;
+  }
+  .pg__grid--markets > .ticker {
+    grid-area: tick;
+    align-self: start;
+  }
+  .pg__grid--markets:not(:has(> .ticker)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "dd prices";
+  }
+  .pg__grid--markets:not(:has(> .ddc)) {
+    grid-template-areas: "prices tick";
+  }
+  .pg__grid--markets:not(:has(> .prices)) {
+    grid-template-areas: "dd tick";
+  }
+  .pg__grid--markets:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+  .pg__grid--markets > :only-child {
+    grid-area: auto;
+  }
+}
+/* the pager (1360 × 820 and up): the grid takes the snapport's height under
+   the group head (92 px = the page's top padding, the head and a 16 px
+   foot), at most 740 px, so the page fills its snapport and never passes it;
+   Đu đỉnh takes the height the prices leave */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg__grid--markets:has(> .ddc):has(> .prices) {
+    height: min(calc(100svh - var(--hdr-h) - 92px), 740px);
+    grid-template-rows: minmax(min-content, 1fr) auto;
+  }
+  .pg__grid--markets:has(> .ticker) {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
   }
 }
 /* Lịch & Thời tiết: the month and the rain, 7 : 5 */
@@ -132,9 +173,10 @@ html {
    column (the DOM order). 760 px: the same column. From 1000 px two
    columns: Today (45 %) with the price strip under it on the left; the
    apps card, Shortcut and the small Đu đỉnh card stacked on the right.
-   The apps card takes the right column's spare height (Tiện ích grows
-   with the config), Today the left's; Đu đỉnh spans the strip's row, so
-   the feet line up. The page is up to 1600 px wide. */
+   The right column's spare height is shared by its three cards: the apps
+   card and Shortcut grow equally and space their groups evenly (Tiện ích
+   grows with the config), Đu đỉnh spans the strip's row, so the feet line
+   up and every gap is the same. The page is up to 1600 px wide. */
 .hero__body {
   position: relative;
   z-index: 2;
@@ -157,7 +199,13 @@ html {
   .hero__body {
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-    grid-template-rows: 1fr auto auto auto;
+    /* the page's spare height goes equally to the apps card and Shortcut
+       (the two auto rows). Đu đỉnh spans the last two rows and keeps its
+       own height, so those rows are sized to it, not stretched: the strip's
+       row to the strip's content, the row above it to the rest of the
+       card (the card's 117 px less the gap and the strip's 52 px: 47 px).
+       The three cards then keep one gap and the feet line up. */
+    grid-template-rows: auto auto 47px max-content;
     grid-template-areas:
       "today door"
       "today sc"
@@ -185,14 +233,14 @@ html {
   }
   /* without the Đu đỉnh card, Shortcut closes the column */
   .hero__body:not(:has(> .ddc--zone)) {
-    grid-template-rows: 1fr auto auto;
+    grid-template-rows: auto auto max-content;
     grid-template-areas:
       "today door"
       "today sc"
       "strip sc";
   }
   .hero__body:not(:has(> .ddc--zone)) > .sc {
-    align-self: end;
+    align-self: stretch;
   }
   /* without the price strip, Today spans the column */
   .hero__body:not(:has(> .pstrip)) > .today-wrap {

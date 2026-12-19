@@ -69,11 +69,15 @@
   color: var(--muted);
   cursor: pointer;
 }
-/* a hit area of 40 px around the small glyph */
+/* a hit area of 40 px around the small glyph: above the bubble's tail, and
+   only 6 px up so it stays under the header's foot */
+.mhint__x {
+  z-index: 1;
+}
 .mhint__x::before {
   content: "";
   position: absolute;
-  inset: -9px;
+  inset: -6px -9px -12px;
 }
 .mhint__x .ico {
   width: 14px;
