@@ -89,14 +89,14 @@ for (const theme of ["light", "dark"]) {
     await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
     const still = await sky(page);
     expect(still.length).toBeGreaterThan(0);
-    // one region of the day drawing: the overview's
+    // the day drawing is the sky and the city, nothing else
     if (theme === "light") {
       const shown = await page.evaluate(() =>
-        Array.from(document.querySelectorAll(".scene__reg"))
+        Array.from(document.querySelectorAll(".scene__art--day"))
           .filter((el) => getComputedStyle(el).display !== "none")
-          .map((el) => el.dataset.reg),
+          .map((el) => el.getAttribute("class").split(" ").pop()),
       );
-      expect(shown).toEqual(["overview"]);
+      expect(shown).toEqual(["scene__sky", "scene__city"]);
     }
     const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
     for (const id of [...ids.slice(1), "overview"]) {
