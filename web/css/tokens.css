@@ -49,9 +49,9 @@
   --glass-gold: #6e4204;
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(15 60 45 / 0.07);
   --glass-edge: 0 1px 0 var(--chip-line), 0 10px 24px -18px rgb(0 0 0 / 0.35);
-  --glass-shadow: 0 1px 2px rgb(20 60 45 / 0.08), 0 24px 48px -26px rgb(20 70 55 / 0.42);
+  --glass-shadow: 0 1px 2px rgb(20 60 45 / 0.08), 0 8px 10px -6px rgb(20 70 55 / 0.42);
   --glass-press: rgb(15 40 30 / 0.07);
-  --card-shadow: 0 1px 2px rgb(20 60 45 / 0.06), 0 10px 28px -18px rgb(20 70 55 / 0.32);
+  --card-shadow: 0 1px 2px rgb(20 60 45 / 0.06), 0 6px 8px -6px rgb(20 70 55 / 0.32);
   --card-rim: inset 0 1px 0 rgb(255 255 255 / 0.85);
   /* the cards' clear glass (glass.css): a see-through fill, a sheen along
      the top and a light edge; no blur, so the fill alone carries the text
@@ -112,9 +112,9 @@
   --glass-gold: #e0c27e;
   --glass-rim: inset 0 1px 0 rgb(236 230 214 / 0.22), inset 0 0 0 1px rgb(236 230 214 / 0.08);
   --glass-edge: 0 1px 0 rgb(236 230 214 / 0.1), 0 10px 24px -18px rgb(0 0 0 / 0.6);
-  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 28px 56px -24px rgb(0 0 0 / 0.85);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.85);
   --glass-press: rgb(236 230 214 / 0.08);
-  --card-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 14px 32px -18px rgb(0 0 0 / 0.9);
+  --card-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 6px 8px -6px rgb(0 0 0 / 0.9);
   /* rim light: a lit top edge and a faint edge all round */
   --card-rim: inset 0 1px 0 rgb(236 230 214 / 0.16), inset 0 0 0 1px rgb(236 230 214 / 0.05);
   /* over the canvas the fill sits a little above --surface, over the

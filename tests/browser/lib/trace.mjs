@@ -164,6 +164,30 @@ export function toPixels(events, pid, names) {
 }
 
 /**
+ * Wall time from each mark to the first frame drawn with the new theme: the
+ * page writes `<name>-applied` when <html data-theme> changes; the frame is
+ * the first main-thread frame that begins after that write, counted when its
+ * layer tree is activated and drawn. With a view transition, the frames
+ * between the mark and this one show the old page (the capture of the old
+ * state), so toPixels() alone would count the capture.
+ */
+export function toNewTheme(events, pid, names) {
+  const line = events.filter((e) => e.pid === pid).sort((a, b) => a.ts - b.ts);
+  return names.map((name) => {
+    const at = line.findIndex((e) => e.name === "TimeStamp" && e.args?.data?.message === name);
+    const applied = line.findIndex((e) => e.name === "TimeStamp" && e.args?.data?.message === `${name}-applied`);
+    if (at < 0 || applied < 0) return null;
+    const begin = line.find((e, i) => i > applied && e.name === "BeginMainThreadFrame");
+    if (!begin) return null;
+    const frameId = begin.args?.data?.frameId;
+    const activated = line.findIndex((e) => e.ts > begin.ts && e.name === "ActivateLayerTree" && e.args?.frameId >= frameId);
+    if (activated < 0) return null;
+    const drawn = line.find((e, i) => i > activated && e.name === "DrawFrame");
+    return drawn ? round((drawn.ts - line[at].ts) / 1000, 1) : null;
+  });
+}
+
+/**
  * Layer census from the compositor's own snapshots (active tree): drawing
  * layers (`draws_content`) before the window ("rest"), the most inside it
  * ("peak") and in the last snapshot of the trace ("after"), plus cc's

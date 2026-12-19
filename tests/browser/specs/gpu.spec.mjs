@@ -32,7 +32,7 @@ import { NIGHT, NOW } from "../lib/fixture.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 import { baseUrl } from "../lib/page.mjs";
 import { startQdash } from "../lib/seed.mjs";
-import { CENSUS_CATEGORIES, GPU_CATEGORIES, TIMING_CATEGORIES, layerCensus, marks, pssMb, round, startTrace, summarize, toPixels } from "../lib/trace.mjs";
+import { CENSUS_CATEGORIES, GPU_CATEGORIES, TIMING_CATEGORIES, layerCensus, marks, pssMb, round, startTrace, summarize, toNewTheme, toPixels } from "../lib/trace.mjs";
 import { SCENARIOS, evaluateGates, finish, loadRows, saveEnvironment, saveRow } from "../lib/gpu-report.mjs";
 
 test.describe.configure({ mode: "serial", retries: 0 });
@@ -275,10 +275,21 @@ const DEFS = {
     run: async (c) => {
       const other = c.theme === "light" ? "dark" : "light";
       const click = (value) => c.page.evaluate((v) => document.querySelector(`[data-theme-set="${v}"]`).click(), value);
+      // marks the moment <html data-theme> changes (toNewTheme)
+      const watch = (name) =>
+        c.page.evaluate((n) => {
+          const o = new MutationObserver(() => {
+            o.disconnect();
+            console.timeStamp(`${n}-applied`);
+          });
+          o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        }, name);
       await c.hold(1000);
+      await watch("gpu-theme-1");
       await c.mark("gpu-theme-1");
       await click(other);
       await c.hold(3500);
+      await watch("gpu-theme-2");
       await c.mark("gpu-theme-2");
       await click(c.theme);
       await c.hold(4500);
@@ -487,6 +498,7 @@ async function pass(kind, ctx, meta, def, theme) {
     } else {
       out.timing = summarize(events, window);
       if (def.themeMarks) out.themeToPixelsMs = toPixels(events, pid, def.themeMarks);
+      if (def.themeMarks) out.themeToNewThemeMs = toNewTheme(events, pid, def.themeMarks);
       const gpuPid = processInfo.find((p) => p.type === "GPU")?.id;
       out.memory = { rendererPssMb: await pssMb(pid, fs), gpuPssMb: gpuPid ? await pssMb(gpuPid, fs) : null };
     }
@@ -505,8 +517,11 @@ function merge(timings) {
     ? timings[0].themeToPixelsMs.map((_, i) => median(timings.map((t) => t.themeToPixelsMs[i])))
     : undefined;
   const pxRuns = timings[0].themeToPixelsMs ? timings.map((t) => t.themeToPixelsMs) : undefined;
+  const nt = timings[0].themeToNewThemeMs
+    ? timings[0].themeToNewThemeMs.map((_, i) => median(timings.map((t) => t.themeToNewThemeMs[i])))
+    : undefined;
   const worst = timings.reduce((a, b) => (b.animations.length > a.animations.length ? b : a));
-  return { timing, runs, themeToPixelsMs: px, themeToPixelsRuns: pxRuns, animations: worst.animations, memory: timings[timings.length - 1].memory, windowMs: timings[0].windowMs };
+  return { timing, runs, themeToPixelsMs: px, themeToPixelsRuns: pxRuns, themeToNewThemeMs: nt, animations: worst.animations, memory: timings[timings.length - 1].memory, windowMs: timings[0].windowMs };
 }
 
 async function measure(ctx, meta, theme) {
@@ -533,6 +548,7 @@ async function measure(ctx, meta, theme) {
       runs: m.runs,
       themeToPixelsMs: m.themeToPixelsMs,
       themeToPixelsRuns: m.themeToPixelsRuns,
+      themeToNewThemeMs: m.themeToNewThemeMs,
       layers: cen.layers,
       memory: m.memory,
       animationsEnd: m.animations,
