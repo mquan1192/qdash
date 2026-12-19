@@ -12,7 +12,11 @@
 // numbers large over a small source line; the strip's symbols and the
 // card's share one look; the drawn Đu đỉnh panel fills the card (no empty
 // band); the ticker box a dark panel in both themes; the page inside its
-// snapport from 1360 × 820 to 2560 × 1440. Private servers with seeded data and a moved
+// snapport from 1360 × 820 to 2560 × 1440. R2-M2 (owner 19/12/2026): the
+// left column is the Đu đỉnh card over the prices, the right column the
+// ticker, one column in that order below 900 px; the ticker frame is at
+// least the old dashboard's 352 px and a ready frame leaves the "Mở
+// TradingView" link in a strip under it. Private servers with seeded data and a moved
 // clock; words come from the island and the rendered page, not from here.
 
 import { createRequire } from "node:module";
@@ -568,8 +572,8 @@ test.describe("the markets page (R2-15)", () => {
       expect(lum(base[1]), "dark panel").toBeLessThan(0.05);
     }
     if (wide) {
-      // no empty band: the panel takes the card's spare height, the title
-      // and the warning follow it, the foot closes the card
+      // no empty band: the panel takes the body's height, the title sits
+      // beside it from the same top, the warning and the foot close the card
       const band = await ddCard(page).evaluate((card) => {
         const r = (s) => card.querySelector(s).getBoundingClientRect();
         const body = r(".ddc__body");
@@ -579,15 +583,17 @@ test.describe("the markets page (R2-15)", () => {
           play: play.height,
           share: play.height / card.getBoundingClientRect().height,
           top: play.top - body.top,
-          under: body.bottom - value.bottom,
-          title: value.top - play.bottom,
+          tall: body.height - play.height,
+          title: value.left - play.right,
+          lift: value.top - play.top,
         };
       });
       expect(band.play, "panel height").toBeGreaterThanOrEqual(120);
       expect(band.share, "panel share of the card").toBeGreaterThanOrEqual(0.3);
       expect(Math.abs(band.top), "panel at the top of the body").toBeLessThanOrEqual(1);
-      expect(band.title, "title under the panel").toBeLessThanOrEqual(14);
-      expect(band.under, "nothing empty under the title").toBeLessThanOrEqual(1);
+      expect(Math.abs(band.tall), "panel as tall as the body").toBeLessThanOrEqual(1);
+      expect(band.title, "title beside the panel").toBeGreaterThanOrEqual(8);
+      expect(Math.abs(band.lift), "title level with the panel's top").toBeLessThanOrEqual(2);
     }
     // the warning in full: one box, nothing clipped
     const warn = ddCard(page).locator(".ddc__warn");
@@ -633,6 +639,88 @@ test.describe("the markets page (R2-15)", () => {
       }
       await page.close();
     }
+  });
+});
+
+test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
+  /** The three cards' boxes in page coordinates, and the frame's. */
+  const layout = (page) =>
+    page.evaluate(() => {
+      const r = (el) => {
+        const b = el.getBoundingClientRect();
+        return { x: b.x, y: b.y + scrollY, w: b.width, h: b.height, right: b.right, bottom: b.bottom + scrollY };
+      };
+      const q = (s) => document.querySelector(s);
+      return {
+        dd: r(q(".ddc:not(.ddc--zone)")),
+        prices: r(q(".prices")),
+        ticker: r(q(".ticker")),
+        embed: r(q(".ticker .embed")),
+        frame: q(".ticker .embed__frame") ? r(q(".ticker .embed__frame")) : null,
+        grid: r(q(".pg__grid--markets")),
+      };
+    });
+
+  test("left column Đu đỉnh over the prices, right column the ticker; one column below 900 px", async ({ browser }, testInfo) => {
+    const phone = testInfo.project.name !== "1440";
+    const sizes = phone ? [[390, 844]] : [[1024, 768], [1360, 820], [1440, 900], [1920, 1080]];
+    for (const path of ["/", "/en/"]) {
+      const page = await browser.newPage({ viewport: testInfo.project.use.viewport });
+      await openCase(page, "fresh", path);
+      await settle(page);
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        const embed = page.locator('.ticker [data-qd="embed"]');
+        await embed.scrollIntoViewIfNeeded();
+        await expect(embed).toHaveAttribute("data-state", "ready");
+        await nextFrames(page);
+        const l = await layout(page);
+        const at = `${path} ${width}×${height}`;
+        if (width < 900) {
+          // phone order: Đu đỉnh, prices, ticker, one column
+          expect(Math.abs(l.prices.x - l.dd.x), `${at}: same column`).toBeLessThanOrEqual(1);
+          expect(Math.abs(l.ticker.x - l.dd.x), `${at}: same column`).toBeLessThanOrEqual(1);
+          expect(l.prices.y, `${at}: prices under Đu đỉnh`).toBeGreaterThanOrEqual(l.dd.bottom);
+          expect(l.ticker.y, `${at}: ticker under the prices`).toBeGreaterThanOrEqual(l.prices.bottom);
+        } else {
+          expect(Math.abs(l.prices.x - l.dd.x), `${at}: left column`).toBeLessThanOrEqual(1);
+          expect(Math.abs(l.prices.w - l.dd.w), `${at}: left column width`).toBeLessThanOrEqual(1);
+          expect(l.prices.y, `${at}: prices under Đu đỉnh`).toBeGreaterThanOrEqual(l.dd.bottom + 8);
+          expect(l.prices.y - l.dd.bottom, `${at}: gap`).toBeLessThanOrEqual(24);
+          expect(l.ticker.x, `${at}: ticker right of both`).toBeGreaterThanOrEqual(l.dd.right + 12);
+          expect(Math.abs(l.ticker.y - l.dd.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
+          expect(l.ticker.w, `${at}: a narrow column`).toBeLessThanOrEqual(445);
+          expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
+          expect(l.ticker.right, `${at}: ticker inside the page`).toBeLessThanOrEqual(width - 12);
+          expect(l.ticker.bottom, `${at}: ticker no lower than the left column`).toBeLessThanOrEqual(l.prices.bottom + 1);
+        }
+        // the four symbols fit: the frame is at least the old dashboard's 352 px
+        expect(l.frame.h, `${at}: frame height`).toBeGreaterThanOrEqual(352);
+        expect(l.frame.bottom, `${at}: frame inside the panel`).toBeLessThanOrEqual(l.embed.bottom);
+      }
+      await page.close();
+    }
+  });
+
+  test("a ready frame hides the loading words; the TradingView link sits under it", async ({ page }, testInfo) => {
+    await openCase(page, "fresh");
+    await settle(page);
+    const embed = page.locator('.ticker [data-qd="embed"]');
+    await embed.scrollIntoViewIfNeeded();
+    await expect(embed).toHaveAttribute("data-state", "ready");
+    await nextFrames(page);
+    await expect(embed.locator(".embed__msg")).toBeHidden();
+    const link = embed.getByRole("link");
+    await expect(link).toBeVisible();
+    const b = await embed.evaluate((el) => ({
+      frame: el.querySelector(".embed__frame").getBoundingClientRect().bottom,
+      link: el.querySelector(".embed__ph .lnk").getBoundingClientRect(),
+      box: el.getBoundingClientRect(),
+    }));
+    expect(b.link.top, "link under the frame").toBeGreaterThanOrEqual(b.frame - 1);
+    expect(b.link.bottom, "link inside the panel").toBeLessThanOrEqual(b.box.bottom);
+    expect(b.link.height, "target height").toBeGreaterThanOrEqual(24);
+    await shot(page, `markets-ticker-ready-${testInfo.project.name}`, { locator: page.locator(".ticker") });
   });
 });
 
