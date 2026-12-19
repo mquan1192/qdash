@@ -11,33 +11,64 @@
 //! (`url(#x)`, `href="#x"`) becomes `<stem>-x`; one that nothing references
 //! is dropped, so ids stay unique in the sprite. Prologs and comments go.
 //!
+//! `icons/logos.svg` is built the same way from `web/icons/logos.txt`: the
+//! brokers' wordmarks, a third of the tile pictures' bytes, kept out of the
+//! tile sprite so they cost nothing before the first paint (R2-L4: the page
+//! asks for them after load).
+//!
 //! The icons stay in `dist/` as files too: disk mode serves those, and
-//! `crates/qdash` reads the same list to know which icons the sprite holds.
+//! `crates/qdash` reads the same lists to know which icons a sprite holds.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::Path;
 
-/// Logical name of the sprite.
+/// Logical name of the tile sprite.
 pub(crate) const SPRITE: &str = "icons/sprite.svg";
-/// The list: one file name per line, relative to `icons/`, `#` comments.
-const LIST: &str = "icons/sprite.txt";
+/// Logical name of the brokers' logos sprite.
+pub(crate) const LOGOS: &str = "icons/logos.svg";
+/// Each sprite and its list: one file name per line, relative to `icons/`,
+/// `#` comments. An icon belongs to one list only.
+pub(crate) const SHEETS: [(&str, &str); 2] = [
+    (SPRITE, "icons/sprite.txt"),
+    (LOGOS, "icons/logos.txt"),
+];
 /// Root attributes not carried to the icon's cell (an outermost `<svg>`
 /// ignores `x` and `y`; the cell has its own).
 const DROPPED: [&str; 8] = [
     "xmlns", "width", "height", "id", "version", "role", "x", "y",
 ];
 
-/// The sprite's bytes, or `None` when `web/` has no `icons/sprite.txt`.
-pub(crate) fn build(web: &Path) -> Result<Option<Vec<u8>>, String> {
-    let list_path = web.join(LIST);
+/// Every sprite of [`SHEETS`] whose list `web/` has: (logical name, bytes).
+/// An icon listed in two lists is an error.
+pub(crate) fn build_all(web: &Path) -> Result<Vec<(&'static str, Vec<u8>)>, String> {
+    let mut out = Vec::new();
+    let mut owner: std::collections::BTreeMap<String, &str> = Default::default();
+    for (sprite, list) in SHEETS {
+        if let Some((bytes, names)) = build(web, list, sprite)? {
+            for name in names {
+                if let Some(first) = owner.insert(name.clone(), list) {
+                    return Err(format!("{list}: {name} is in {first} too"));
+                }
+            }
+            out.push((sprite, bytes));
+        }
+    }
+    Ok(out)
+}
+
+/// The sprite's bytes and the listed file names, or `None` when `web/` has
+/// no such list.
+fn build(web: &Path, list_name: &str, sprite: &str) -> Result<Option<(Vec<u8>, Vec<String>)>, String> {
+    let list_path = web.join(list_name);
     if !list_path.exists() {
         return Ok(None);
     }
-    if web.join(SPRITE).exists() {
-        return Err(format!("{SPRITE}: built from {LIST}; remove the file"));
+    if web.join(sprite).exists() {
+        return Err(format!("{sprite}: built from {list_name}; remove the file"));
     }
-    let list = std::fs::read_to_string(&list_path).map_err(|e| format!("{LIST}: {e}"))?;
+    let list = std::fs::read_to_string(&list_path).map_err(|e| format!("{list_name}: {e}"))?;
+    let mut names: Vec<String> = Vec::new();
     let mut stems: Vec<String> = Vec::new();
     let mut body = String::new();
     for (n, line) in list.lines().enumerate() {
@@ -45,7 +76,7 @@ pub(crate) fn build(web: &Path) -> Result<Option<Vec<u8>>, String> {
         if name.is_empty() || name.starts_with('#') {
             continue;
         }
-        let at = format!("{LIST}:{}: {name}", n + 1);
+        let at = format!("{list_name}:{}: {name}", n + 1);
         if !name.ends_with(".svg") || name.starts_with('/') || name.split('/').any(|p| p == "..") {
             return Err(format!("{at}: not an .svg file under icons/"));
         }
@@ -68,14 +99,15 @@ pub(crate) fn build(web: &Path) -> Result<Option<Vec<u8>>, String> {
              <svg y=\"{y}\" width=\"100\" height=\"100\"{attrs}>{inner}</svg>"
         );
         stems.push(stem.to_owned());
+        names.push(name.to_owned());
     }
     if stems.is_empty() {
-        return Err(format!("{LIST}: lists no icon"));
+        return Err(format!("{list_name}: lists no icon"));
     }
     let mut seen = BTreeSet::new();
     for id in ids(&body) {
         if !seen.insert(id.clone()) {
-            return Err(format!("{SPRITE}: id {id} would appear twice"));
+            return Err(format!("{sprite}: id {id} would appear twice"));
         }
     }
     let xlink = if body.contains("xlink:") {
@@ -84,12 +116,13 @@ pub(crate) fn build(web: &Path) -> Result<Option<Vec<u8>>, String> {
         ""
     };
     let height = 100 * stems.len();
-    Ok(Some(
+    Ok(Some((
         format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\"{xlink} viewBox=\"0 0 100 {height}\">\n{body}</svg>\n"
         )
         .into_bytes(),
-    ))
+        names,
+    )))
 }
 
 /// The root's kept attributes (each with its leading space) and the
@@ -329,7 +362,11 @@ mod tests {
 
     fn sprite(name: &str, files: &[(&str, &str)]) -> Result<Option<String>, String> {
         let t = Temp::new(name, files);
-        build(&t.0).map(|b| b.map(|b| String::from_utf8(b).unwrap()))
+        build_all(&t.0).map(|all| {
+            all.into_iter()
+                .find(|(s, _)| *s == SPRITE)
+                .map(|(_, b)| String::from_utf8(b).unwrap())
+        })
     }
 
     #[test]
@@ -445,6 +482,15 @@ mod tests {
                 ],
                 "id a-b-c would appear twice",
             ),
+            (
+                "two-lists",
+                &[
+                    ("icons/sprite.txt", "a.svg\n"),
+                    ("icons/logos.txt", "a.svg\n"),
+                    ("icons/a.svg", ok),
+                ],
+                "icons/logos.txt: a.svg is in icons/sprite.txt too",
+            ),
         ];
         for (name, files, expected) in cases {
             let err = sprite(name, files).unwrap_err();
@@ -455,8 +501,16 @@ mod tests {
     #[test]
     fn the_repository_sprite_builds() {
         let web = Path::new(env!("CARGO_MANIFEST_DIR")).join("../web");
-        let out = String::from_utf8(build(&web).unwrap().expect("icons/sprite.txt")).unwrap();
+        let all = build_all(&web).unwrap();
+        let names: Vec<&str> = all.iter().map(|(s, _)| *s).collect();
+        assert_eq!(names, [SPRITE, LOGOS]);
+        let out = String::from_utf8(all[0].1.clone()).unwrap();
         assert!(out.contains("<view id=\"openai\" "), "{out}");
         assert!(out.contains("<view id=\"perplexity\" "), "{out}");
+        assert!(!out.contains("<view id=\"vps\" "), "the logos have their own sprite");
+        let logos = String::from_utf8(all[1].1.clone()).unwrap();
+        for id in ["vcbs", "vpbs", "vps"] {
+            assert!(logos.contains(&format!("<view id=\"{id}\" ")), "{id}");
+        }
     }
 }
