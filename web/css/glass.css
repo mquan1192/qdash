@@ -6,9 +6,9 @@
    the search palette; the 404 card on its own page. The lens is a child of
    its own (.lg__lens); the sheen and the rim are static paint. Any frame
    that changes a pixel over a lens filters the whole lens again (measured in
-   R2-13), so nothing over glass moves for long. Every glass rule sits
-   before the fallback blocks and is never more specific than they are
-   (RQ-05 finding 7). */
+   R2-13), so nothing over glass moves for long; the blur radius does not
+   change that cost. Every glass rule sits before the fallback blocks and is
+   never more specific than they are (RQ-05 finding 7). */
 .lg {
   position: relative;
   isolation: isolate;
@@ -43,12 +43,10 @@
   .lg > .lg__lens {
     box-shadow: var(--glass-rim);
   }
-  /* The palette is modal: under its dimmed backdrop the other glass keeps
-     its tint and drops its blur. Any frame filters every lens it touches
-     again, so a typed letter then filters one lens, not three (R2-07). */
-  :root:has(#qd-search:popover-open) :is(.hdr, .lg:not(.srch)) > .lg__lens {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* the palette grows and shrinks with its results: a flat tint resizes
+     without raster, a gradient rasters again at every letter (R2-13) */
+  .srch > .lg__lens {
+    background: var(--glass-tint);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
