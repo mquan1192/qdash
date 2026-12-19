@@ -51,7 +51,18 @@ function preference() {
   return p === "light" || p === "dark" ? p : "auto";
 }
 
+// The first HTML draws the sky of the server's theme only (data-theme-auto);
+// the other drawing waits in <template id="qd-scene-alt"> (components/
+// scene.html; boot.js already took it when the first theme needed it). It
+// joins the sky in the same task as the theme that needs it, so no frame
+// shows an empty sky, and stays for later switches.
+function drawing(theme) {
+  const alt = document.getElementById("qd-scene-alt");
+  if (alt && theme !== root.dataset.themeAuto) alt.replaceWith(alt.content);
+}
+
 function paint(theme) {
+  drawing(theme);
   root.dataset.theme = theme;
   root.dataset.themePref = preference();
   const meta = document.querySelector("meta[data-qd-theme-color]");
