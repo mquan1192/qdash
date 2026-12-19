@@ -14,11 +14,23 @@
 .deco > svg {
   display: block;
 }
+/* the sky is a backdrop fixed to the screen (css/scene.css): on a phone
+   the garland hangs at the left of the strip, the sun or the moon in its
+   middle, the mascot at its right; it belongs to the overview */
 .deco > :first-child {
-  top: 54px;
-  left: calc(50% - 138px);
-  width: 192px;
-  height: 58px;
+  top: 58px;
+  left: 12px;
+  width: 156px;
+  height: 47px;
+}
+:root[data-page]:not([data-page="overview"]) .deco > :first-child {
+  visibility: hidden;
+}
+.deco-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 .deco > :nth-child(n + 2) {
   display: none;
@@ -66,4 +78,8 @@
   .deco > :nth-child(n + 2) {
     display: block;
   }
+}
+/* the page a worker kept from another day: no ring on the moon either */
+[data-shell="old"] .sn-ring {
+  display: none;
 }
