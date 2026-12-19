@@ -160,7 +160,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-079 | R2-12 rest (overview load entrance, number roll, popover entrance) + R2-14 (idle, effects switch) + motion.spec trackpad flake | T2+ | Opus 5.5 | cardfx.js, entrance.js, core/roll, idle.js, effects.js, motion.css, motion.spec | running (wt26) | #4 |
 | T-080 | R2-11b occasion effect GPU gates: particles as few layers (raster ≤ 2 ms, ≤ +2 layers) | T2 | Opus 5.5 | occasion.js, occasion.css, fx.html, gpu.spec occasion row | running (wt27) | #4 |
 | T-081 | R2-17 lower sections C, ≥ 40 px targets, overview right-column balance | T3 high | Sonnet 5.5 (effort high) | sections/news/door css, group-head/news templates, targets spec | running (wt28) | #4 |
-| T-082 | R2-09 independent art and visual review (read-only) | T1 | Fable 5.2 | docs/reviews/R2-art.md | running | #4 |
+| T-082 | R2-09 independent art and visual review (read-only) | T1 | Fable 5.2 | docs/reviews/R2-art.md | done 19/12: 0 blocking, 3 major, 7 minor, 4 nit (docs/reviews/R2-art.md); M1 fixed, M2/M3/m1/m4 in T-085, m2/m3/m5/m6/m7 to R2-20 | #4 |
 | T-083 | R2-M2 markets page: left Đu đỉnh + 3 domestic prices, right TradingView vertical tickers (XAUUSD, oil, DXY, BTC) | T3 high | Sonnet 5.5 (effort high) | markets template/css, markets specs | running | #4 |
 | T-084 | R2-G2 see-through liquid glass cards (rim light, sheen; real blur desktop only if GPU gates pass) | T2 high | Opus 5.5 (effort high) | glass tokens/css, contrast receipts, gpu.spec | running | #4 |
 | T-085 | R2-S3 scene reveal: open-sky Today, free scene band, scenery mode (owner choice A+B) | T2 high | Opus 5.5 (effort high) | overview/scene css, scenery.js, specs | queued after T-081, T-084 | #4 |
