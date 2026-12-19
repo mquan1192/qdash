@@ -110,7 +110,7 @@ pub fn step(pct: u8) -> u8 {
     (p + 2) / 5 * 5
 }
 
-fn hour_label(cx: &Cx<'_>, t: Timestamp) -> String {
+pub(crate) fn hour_label(cx: &Cx<'_>, t: Timestamp) -> String {
     let offset_s = cx.config.utc_offset_minutes() * 60;
     let local = qfmt::DateTime::from_unix(t.as_second(), offset_s);
     cx.i18n.t_args(
