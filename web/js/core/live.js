@@ -13,6 +13,15 @@ import { poll, readNow } from "./api.js";
 import { fill, island, root, text } from "./dom.js";
 
 const TICK_MS = 15_000;
+// A page the service worker stored and showed later: boot.js set
+// <html data-shell="old"> (more than 120 s past data-rendered, R2-PLAN
+// § 2.6) and the CSS shows every block as loading. Its ages are as old as
+// the page, so each block adds the page's age at navigation start (the
+// one place the browser clock meets a server time), gets its state from
+// the rule, is marked data-qd-aged (the CSS then shows that state) and is
+// read again at once.
+const OLD = root.dataset.shell === "old";
+export const SHELL_S = OLD ? Math.max(0, (Date.now() - performance.now()) / 1000 - Number(root.dataset.rendered || 0)) : 0;
 /** node → { env, at (performance.now() of the answer), url } */
 const cards = new Map();
 let ticker = 0;
@@ -83,9 +92,10 @@ function own(node, selector) {
 function fromMarkup(node) {
   const foot = own(node, "[data-qd-age]");
   const num = (v) => (v === undefined || v === "" ? null : Number(v));
+  const age = num(foot?.dataset.ageS);
   return {
     state: node.dataset.state || "pending",
-    age_s: num(foot?.dataset.ageS),
+    age_s: age === null ? null : age + SHELL_S,
     stale_after_s: num(foot?.dataset.staleS),
     expire_after_s: num(foot?.dataset.expireS),
   };
@@ -139,6 +149,7 @@ function track(node, env, at, url) {
   const rec = { env, at, url: url ?? cards.get(node)?.url ?? null };
   cards.set(node, rec);
   render(node, rec);
+  if (OLD) node.dataset.qdAged = "";
   if (!ticker) ticker = setInterval(tick, TICK_MS);
 }
 
@@ -183,8 +194,8 @@ export function watch(url, everySeconds, parts, scope = document) {
       for (const n of nodes()) apply(n, pick(body, parts[n.dataset.qdSrc]), url);
     },
     null,
-    false,
-    true,
+    OLD,
+    !OLD,
   );
   return () => {
     stop();
