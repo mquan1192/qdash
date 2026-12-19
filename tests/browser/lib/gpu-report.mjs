@@ -202,7 +202,10 @@ function rowCells(row) {
   const l = row.layers;
   // A window that opens with the page has no "before": rest is the last layer count.
   const loadWindow = SCENARIOS.find((s) => s.id === row.scenario)?.loadWindow;
-  const px = row.themeToPixelsMs ? row.themeToPixelsMs.map((v) => (v === null ? "none" : f1(v))).join(" / ") : "";
+  const ms = (list) => list.map((v) => (v === null ? "none" : f1(v))).join(" / ");
+  const px = row.themeToPixelsMs
+    ? `${ms(row.themeToPixelsMs)}${row.themeToNewThemeMs ? `; new theme ${ms(row.themeToNewThemeMs)}` : ""}`
+    : "";
   return [
     t.frames,
     l ? `${loadWindow ? "n/a" : l.rest} / ${l.peak} / ${l.after}` : "n/a",
@@ -302,7 +305,7 @@ export function renderReport(soft, real) {
     "| Main busy ms | ms of thread time | everything on the renderer main thread (script, style, layout, paint, GC); not nested events counted twice |",
     "| Tile MiB | MiB | cc's own account of tile memory of all layers at the peak (an estimate of GPU memory; not a GPU counter) |",
     "| Anim. at end | count | `document.getAnimations()` at the end of the window; must be 0 |",
-    "| Theme to pixels | ms, wall | from the theme click to the first frame drawn after the first layer-tree activation (the definition of RQ-04). The page uses a view transition, so this is when the change starts to show, not when the cross-fade ends |",
+    "| Theme to pixels | ms, wall | from the theme click to the first frame drawn after the first layer-tree activation (the definition of RQ-04; the gate). With a view transition that frame is the capture of the old page, not yet the new theme. *New theme*: from the click to the first frame drawn from a main-thread frame that began after `<html data-theme>` changed, when the new theme starts to show (R2-01d) |",
     "",
   );
   parts.push("## Limits of this run", "");
