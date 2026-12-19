@@ -172,21 +172,139 @@ async fn test_life_sequence_reaches_the_home_page_only_when_set() {
     }
 }
 
+/// `get` with extra request headers, the body as bytes.
+async fn get_with(
+    app: &Router,
+    path: &str,
+    headers: &[(&str, &str)],
+) -> (StatusCode, Vec<(String, String)>, Vec<u8>) {
+    let mut request = Request::get(path);
+    for (k, v) in headers {
+        request = request.header(*k, *v);
+    }
+    let response = app
+        .clone()
+        .oneshot(request.body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let headers = response
+        .headers()
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_str().unwrap_or("").to_owned()))
+        .collect();
+    let body = to_bytes(response.into_body(), 1 << 22).await.unwrap();
+    (status, headers, body.to_vec())
+}
+
+fn header<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
+    headers
+        .iter()
+        .find(|(k, _)| k == name)
+        .map(|(_, v)| v.as_str())
+}
+
+/// R2-06: `/sw.js` is the filled worker, a script under the worker's own
+/// policy, revalidated on every update check, never widening its scope.
 #[tokio::test]
-async fn service_worker_path_is_its_own_route() {
-    let (status, headers, body) = get(&app("", Hooks::default()), "/sw.js").await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    let header = |name: &str| {
-        headers
-            .iter()
-            .find(|(k, _)| k == name)
-            .map(|(_, v)| v.as_str())
-    };
-    assert_eq!(header("content-type"), Some("text/plain; charset=utf-8"));
-    assert_eq!(header("cache-control"), Some("no-store"));
+async fn service_worker_is_served_with_its_own_policy() {
+    let app = app("", Hooks::default());
+    let (status, headers, body) = get(&app, "/sw.js").await;
+    assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        header("content-security-policy"),
+        header(&headers, "content-type"),
+        Some("text/javascript; charset=utf-8")
+    );
+    assert_eq!(header(&headers, "cache-control"), Some("no-cache"));
+    assert_eq!(
+        header(&headers, "content-security-policy"),
         Some("default-src 'none'; connect-src 'self'; frame-ancestors 'none'")
     );
-    assert_eq!(body, "not found");
+    assert_eq!(header(&headers, "x-content-type-options"), Some("nosniff"));
+    assert_eq!(header(&headers, "service-worker-allowed"), None);
+    assert!(body.contains("const HOME = [\"/\", \"/en/\"];"), "{body}");
+    assert!(!body.contains("__QD_"), "markers left in the worker");
+    let version = body
+        .lines()
+        .find_map(|l| l.strip_prefix("const VERSION = \""))
+        .and_then(|l| l.strip_suffix("\";"))
+        .expect("a version line");
+    assert!(
+        version == "dev" || (version.len() == 16 && version.bytes().all(|b| b.is_ascii_hexdigit())),
+        "{version}"
+    );
+
+    // Revalidation: the same bytes answer 304.
+    let etag = header(&headers, "etag").expect("an ETag").to_owned();
+    assert!(etag.starts_with("W/\""), "{etag}");
+    let (status, headers, body) = get_with(&app, "/sw.js", &[("if-none-match", &etag)]).await;
+    assert_eq!(status, StatusCode::NOT_MODIFIED);
+    assert!(body.is_empty());
+    assert_eq!(header(&headers, "cache-control"), Some("no-cache"));
+
+    // Compressed per request.
+    let (_, headers, _) = get_with(&app, "/sw.js", &[("accept-encoding", "gzip")]).await;
+    assert_eq!(header(&headers, "content-encoding"), Some("gzip"));
+}
+
+/// R2-06 kill switch: `[pwa] enabled = false` answers the worker that
+/// deletes our caches and unregisters, and the page stops registering.
+#[tokio::test]
+async fn kill_switch_serves_the_worker_that_removes_itself() {
+    let app = app("[pwa]\nenabled = false\n", Hooks::default());
+    let (status, headers, body) = get(&app, "/sw.js").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, qdash::routes::sw::KILL);
+    assert_eq!(
+        header(&headers, "content-security-policy"),
+        Some("default-src 'none'; connect-src 'self'; frame-ancestors 'none'")
+    );
+    let (_, _, page) = get(&app, "/").await;
+    assert!(!html_tag(&page).contains("data-pwa"));
+}
+
+/// R2-06 installability: the manifest's fields and every icon it names,
+/// served at its fixed name with the size it claims.
+#[tokio::test]
+async fn manifest_is_installable_and_its_icons_are_served() {
+    let app = app("", Hooks::default());
+    let (status, headers, body) = get(&app, "/manifest.webmanifest").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        header(&headers, "content-type"),
+        Some("application/manifest+json")
+    );
+    let m: serde_json::Value = serde_json::from_str(&body).expect("manifest is JSON");
+    assert_eq!(m["start_url"], "/");
+    assert_eq!(m["scope"], "/");
+    assert_eq!(m["id"], "/");
+    assert_eq!(m["display"], "standalone");
+    assert!(!m["name"].as_str().unwrap_or("").is_empty());
+    assert!(!m["short_name"].as_str().unwrap_or("").is_empty());
+    // The page's own light colour (views/sky.rs); dark comes from the
+    // page's <meta name="theme-color"> (features/theme.js).
+    assert_eq!(m["theme_color"], "#eef6f2");
+    assert_eq!(m["background_color"], "#eef6f2");
+    let icons = m["icons"].as_array().expect("icons");
+    let mut found = Vec::new();
+    for icon in icons {
+        let src = icon["src"].as_str().unwrap();
+        let (status, headers, bytes) = get_with(&app, src, &[]).await;
+        assert_eq!(status, StatusCode::OK, "{src}");
+        if icon["type"] != "image/png" {
+            continue;
+        }
+        assert_eq!(header(&headers, "content-type"), Some("image/png"), "{src}");
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n", "{src}");
+        let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
+        let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
+        assert_eq!(icon["sizes"], format!("{w}x{h}"), "{src}");
+        found.push((w, icon["purpose"].as_str().unwrap_or("any").to_owned()));
+    }
+    for want in [(192, "any"), (512, "any"), (512, "maskable")] {
+        assert!(
+            found.iter().any(|(w, p)| *w == want.0 && p == want.1),
+            "{want:?} in {found:?}"
+        );
+    }
 }
