@@ -1,7 +1,14 @@
-/* Glass (liquid-glass path A): a solid base, upgraded to a blurred lens where
-   backdrop-filter exists, solid again for reduced transparency, more contrast
-   and forced colours. At most three glass surfaces per view: the Today card,
-   the header from 760 px or the phone section bar, the 404 card. */
+/* Glass (liquid-glass path A, RQ-05: frosted with a rim light, no
+   refraction). A surface is solid first and becomes a blurred lens where
+   backdrop-filter exists; it is solid again under reduced transparency,
+   more contrast and forced colours. At most three glass surfaces per view:
+   the header from 760 px (the phone section bar below it), the Today card,
+   the search palette; the 404 card on its own page. The lens is a child of
+   its own (.lg__lens); the sheen and the rim are static paint. Any frame
+   that changes a pixel over a lens filters the whole lens again (measured in
+   R2-13), so nothing over glass moves for long. Every glass rule sits
+   before the fallback blocks and is never more specific than they are
+   (RQ-05 finding 7). */
 .lg {
   position: relative;
   isolation: isolate;
@@ -17,16 +24,31 @@
   border-radius: inherit;
   pointer-events: none;
 }
+/* the header's bar (header.css shows it from 760 px): solid until the lens */
+.hdr > .lg__lens {
+  background: var(--glass-solid);
+  box-shadow: var(--glass-edge);
+}
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lg:has(> .lg__lens) {
     background: transparent;
     border-color: transparent;
   }
+  .lg > .lg__lens,
+  .hdr > .lg__lens {
+    background: var(--glass-sheen), var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
   .lg > .lg__lens {
-    background: var(--glass-tint);
     box-shadow: var(--glass-rim);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  /* The palette is modal: under its dimmed backdrop the other glass keeps
+     its tint and drops its blur. Any frame filters every lens it touches
+     again, so a typed letter then filters one lens, not three (R2-07). */
+  :root:has(#qd-search:popover-open) :is(.hdr, .lg:not(.srch)) > .lg__lens {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -38,6 +60,11 @@
   .lg > .lg__lens {
     display: none;
   }
+  .hdr > .lg__lens {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 @media (prefers-contrast: more) {
   .lg,
@@ -47,6 +74,12 @@
   }
   .lg > .lg__lens {
     display: none;
+  }
+  .hdr > .lg__lens {
+    background: var(--glass-solid);
+    box-shadow: 0 2px 0 currentColor;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 @media (forced-colors: active) {
@@ -58,5 +91,11 @@
   }
   .lg > .lg__lens {
     display: none;
+  }
+  .hdr > .lg__lens {
+    background: Canvas;
+    border-bottom: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
