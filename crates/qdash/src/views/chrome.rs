@@ -1,7 +1,7 @@
 //! Header and global controls (A2–A6, A8, A10, A12–A14; owner task R1-15):
 //! brand, jump bar, service chip, language switch, theme menu, search dialog
 //! and control sheet. Templates: `components/{header,search,controls}.html`;
-//! strings: `chrome.ftl`; scripts: `features/{search,controls,jump,mascot,idle}.js`.
+//! strings: `chrome.ftl`; scripts: `features/{search,palette,controls,jump,mascot,idle}.js`.
 //!
 //! Search is Google only (owner, 18/12/2026): the page prints one form, to the
 //! first engine of `[site] search`, and the CSP `form-action` lists that
@@ -10,7 +10,7 @@
 use qdash_config::Lang;
 use serde_json::json;
 
-use super::{Inputs, Num, Text, args, home, tag, worst};
+use super::{Inputs, Num, Text, args, home, placeholders, tag, worst};
 
 /// Everything the header, the theme menu, the search dialog and the control
 /// sheet print.
@@ -141,14 +141,24 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
     }
 }
 
-/// Script strings of the header: the search filter's group words and the
-/// refresh message.
+/// Script strings of the header: the command palette's group words, its
+/// result count (`{n}` filled by `features/palette.js`; `one` is the
+/// singular, for languages that have one), the line of a typed date, the
+/// language command and the refresh message.
 pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
     let l = tag(lang);
     let i18n = inp.i18n;
     Some(json!({
         "apps": i18n.t(l, "search-group-apps"),
         "links": i18n.t(l, "search-group-links"),
+        "sections": i18n.t(l, "search-group-sections"),
+        "days": i18n.t(l, "search-group-days"),
+        "commands": i18n.t(l, "search-group-commands"),
+        "web": i18n.t(l, "search-group-web"),
+        "count": i18n.t_args(l, "search-count", &placeholders(&[("n", "{n}")])),
+        "one": i18n.t_args(l, "search-count", &args(&[("n", Num(1.0))])),
+        "day": i18n.t(l, "search-day"),
+        "lang": i18n.attr(l, "lang-switch", "aria-label"),
         "refreshed": i18n.t(l, "refresh-done"),
     }))
 }

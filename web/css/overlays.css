@@ -490,39 +490,6 @@
   line-height: 1.45;
   color: var(--glass-muted);
 }
-.srch__hits {
-  display: grid;
-  gap: 2px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--chip-line);
-}
-.srch__hits[hidden] {
-  display: none;
-}
-.srch__hit {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  line-height: 1.35;
-}
-.srch__hit b {
-  font-weight: 600;
-}
-.srch__hit small {
-  flex: none;
-  font-size: 12.5px;
-  color: var(--glass-muted);
-}
-@media (hover: hover) {
-  .srch__hit:hover {
-    background: var(--glass-press);
-  }
-}
 @media (min-width: 760px) {
   .pop.srch {
     inset: calc(var(--hdr-h) + 10px) 0 auto 0;

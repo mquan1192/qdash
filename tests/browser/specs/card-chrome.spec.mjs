@@ -1,8 +1,9 @@
 // Header and controls (R1-15; contract A3–A6, A8, A12–A14). Search is Google
 // only (owner, 18/12/2026): the A3 row's "picker when ≥ 2 engines" is
 // superseded, so this checks one plain GET form in a new tab, with and
-// without script, Ctrl K, focus back to the opener and the filter over the
-// page's apps and shortcuts. Then the control sheet (theme label, mascot
+// without script, Ctrl K, focus back to the opener and the command
+// palette's rows for the page's apps (R2-07; its own spec is
+// card-palette.spec). Then the control sheet (theme label, mascot
 // switch remembered, "Làm mới dữ liệu" re-reading /api/* only, "Lên đầu
 // trang"), the jump bar (the four pages of layout v3, owner 18/12/2026;
 // current item follows the scroll, smooth
@@ -196,14 +197,15 @@ for (const p of PAGES) {
       await page.keyboard.press("Meta+k");
       await expect(dialog).toBeVisible();
 
-      // the filter lists the page's apps; ↓ moves into the list
+      // the command palette lists the page's apps; ↓ moves the chosen row,
+      // focus stays in the field (the full path: card-palette.spec)
       await page.keyboard.type(w.find);
-      const hit = dialog.locator(".srch__hit", { hasText: w.found });
+      const hit = dialog.locator('[role="option"]', { hasText: w.found });
       await expect(hit).toBeVisible();
       await page.keyboard.press("ArrowDown");
-      await expect(dialog.locator(".srch__hit").first()).toBeFocused();
       await page.keyboard.press("ArrowUp");
       await expect(dialog.locator("input")).toBeFocused();
+      await expect(dialog.locator("input")).toHaveAttribute("aria-activedescendant", (await hit.getAttribute("id")) || "");
 
       // Enter searches Google in a new tab; this page stays
       const here = page.url();

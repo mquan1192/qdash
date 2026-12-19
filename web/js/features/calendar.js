@@ -326,10 +326,21 @@ function setup(card) {
   }
   armMidnight();
 
+  // A day asked for by the command palette (features/palette.js): kept in
+  // data-cal-goto until this module runs, then shown and focused.
+  function goto() {
+    const d = card.dataset.calGoto || "";
+    delete card.dataset.calGoto;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) go(monthOf(d), d, true);
+  }
+  goto();
+
+  card.addEventListener("qd:cal-goto", goto);
   card.addEventListener("click", onClick);
   grid.addEventListener("keydown", onKey);
   grid.addEventListener("focusin", onFocus);
   return () => {
+    card.removeEventListener("qd:cal-goto", goto);
     clearTimeout(midnight);
     stopLoad?.();
     card.removeEventListener("click", onClick);

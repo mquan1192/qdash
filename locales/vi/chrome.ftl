@@ -36,6 +36,14 @@ search-hint = Kết quả mở ở tab mới.
 search-submit = Tìm
 search-group-apps = Ứng dụng
 search-group-links = Lối tắt
+# Command palette (R2-07): its other groups, the result count read out after
+# a pause, and the line of a typed date.
+search-group-sections = Mục
+search-group-days = Ngày
+search-group-commands = Lệnh
+search-group-web = Web
+search-count = { $n } kết quả
+search-day = Xem trên lịch
 
 # Control sheet (A12, A13).
 mascot = Linh vật
