@@ -158,6 +158,8 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-078 | R2-11 occasion effects and mascot behaviour (§ 2.4) | T2+ | Opus 5.5 | features/{occasion,mascot}.js, occasion/mascot css, occasion.spec | done: six WAAPI particle effects (mai, spark, star, petal, lantern, snow) ≤ 2.9 s leaving 0 nodes/animations, rain clears the sun/moon, once a day per occasion (qdash:fx) with a replay row in controls/palette, shared free() check in core/stage.js so effects and scene actors never overlap, none under off/reduced/idle/hidden/overlay/old shell; mascot hop/tilt/blink, first-visit hint remembered (qdash:hint); occasion.js 3.9 KB gz only on effect days, budgets 6/6. Open: GPU gates fail during an effect (phone raster 19.4 ms, +16 layers; desktop 3.55 ms) → R2-11b after R2-01b finds the phone raster cause; long greeting can wrap toward the moon on phones; hint not reopenable by keyboard; data-mascot-default ignored (pre-existing) | #4 |
 | T-079 | R2-12 rest (overview load entrance, number roll, popover entrance) + R2-14 (idle, effects switch) + motion.spec trackpad flake | T2+ | Opus 5.5 | cardfx.js, entrance.js, core/roll, idle.js, effects.js, motion.css, motion.spec | running (wt26) | #4 |
 | T-080 | R2-11b occasion effect GPU gates: particles as few layers (raster ≤ 2 ms, ≤ +2 layers) | T2 | Opus 5.5 | occasion.js, occasion.css, fx.html, gpu.spec occasion row | running (wt27) | #4 |
+| T-081 | R2-17 lower sections C, ≥ 40 px targets, overview right-column balance | T3 high | Sonnet 5.5 (effort high) | sections/news/door css, group-head/news templates, targets spec | running (wt28) | #4 |
+| T-082 | R2-09 independent art and visual review (read-only) | T1 | Fable 5.2 | docs/reviews/R2-art.md | running | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
@@ -214,6 +216,8 @@ Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Ha
 | 2026-12-19 | T-077 R2-L4 | T2+ | Owner-approved layout redesign of the first screen with data, budgets and LCP at stake |
 | 2026-12-19 | T-079 R2-12+14 | T2+ | Motion with CLS/LCP gates; R2-14 (T3 in plan) folded in because it is serial on the same files and spec |
 | 2026-12-19 | T-080 R2-11b | T2 | Bounded perf fix in one feature with a measured gate |
+| 2026-12-19 | T-081 R2-17 | T3 high | CSS polish with clear specs; owner (19/12) lets the coordinator pick model and effort per task |
+| 2026-12-19 | T-082 R2-09 | T1 | Fresh-context design review of owner-visible art (10-TEAM § 3: reviews on T1) |
 | 2026-12-19 | T-070 R2-07 | T2 | Specified by § 2.7 and RQ-14; accessibility-heavy |
 | 2026-12-19 | T-071 R2-08 | T3 high | Specified measurement harness, no product code |
 | 2026-12-19 | T-073 R2-13 | T2+ | Owner-visible glass and night contrast with GPU/INP measurements |
