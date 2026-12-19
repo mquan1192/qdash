@@ -12,6 +12,11 @@
 // contrast, forced colours) draws no lens, keeps each glass surface opaque
 // and is screenshotted (shots/glass-fallback-*); a keyboard focus ring on
 // each glass surface is drawn and not clipped (shots/glass-focus-*).
+// R2-G2 adds the cards' clear glass: every card in view on every page is
+// see-through (a fill with alpha below 1) and never blurred, so the glass
+// count stays three; under reduced transparency, more contrast and forced
+// colours, and in print, every card is opaque again; without
+// backdrop-filter the cards keep their clear look (they never needed it).
 
 import { expect, test } from "@playwright/test";
 
@@ -138,6 +143,38 @@ function surfaces() {
   return out;
 }
 
+const CARDS = ".card, .door, .sc, .pstrip";
+
+/** Runs in the page: each card in view, its fill's alpha and its backdrop filter. */
+function cardsInView(selector) {
+  const alpha = (c) => {
+    const m = (c.match(/[\d.]+/g) || []).map(Number);
+    return m.length > 3 ? m[3] : m.length === 3 ? 1 : 0;
+  };
+  const out = [];
+  for (const el of document.querySelectorAll(selector)) {
+    if (!el.checkVisibility()) continue;
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= 0 || r.top >= innerHeight || r.width < 40) continue;
+    const cs = getComputedStyle(el);
+    out.push({ sel: `.${[...el.classList].join(".")}`, alpha: alpha(cs.backgroundColor), blur: cs.backdropFilter, bg: cs.backgroundColor });
+  }
+  return out;
+}
+
+/** Every card of every page, one page after the other. */
+async function everyCard(page) {
+  const n = await page.evaluate(() => document.querySelectorAll("main > .pg").length);
+  const all = [];
+  for (let i = 0; i < n; i++) {
+    await page.evaluate((i) => document.querySelectorAll("main > .pg")[i].scrollIntoView({ block: "start" }), i);
+    await nextFrames(page);
+    all.push(...(await page.evaluate(cardsInView, CARDS)));
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  return all;
+}
+
 // An engine without backdrop-filter: the stylesheet is served with its
 // @supports test rewritten to one that fails (Chromium cannot switch the
 // property off). Returns how many tests were rewritten.
@@ -240,6 +277,31 @@ test.describe("R2-13 glass", () => {
     });
   }
 
+  for (const theme of THEMES) {
+    test(`every card is clear glass: see-through, never blurred, ${theme}`, async ({ page }) => {
+      await guard(page);
+      await open(page, "/", { theme });
+      await settle(page);
+      const cards = await everyCard(page);
+      expect(cards.length, "cards found on the four pages").toBeGreaterThanOrEqual(6);
+      for (const c of cards) {
+        expect(c.alpha, `${c.sel} see-through: ${c.bg}`).toBeLessThan(1);
+        expect(c.alpha, `${c.sel} still carries its text: ${c.bg}`).toBeGreaterThanOrEqual(0.7);
+        expect(c.blur, `${c.sel} not blurred`).toBe("none");
+      }
+    });
+  }
+
+  test("print: every card is opaque", async ({ page }) => {
+    await guard(page);
+    await open(page, "/", { theme: "dark" });
+    await settle(page);
+    await page.emulateMedia({ media: "print" });
+    const cards = await everyCard(page);
+    expect(cards.length).toBeGreaterThanOrEqual(6);
+    for (const c of cards) expect(c.alpha, `${c.sel} opaque in print: ${c.bg}`).toBe(1);
+  });
+
   const FALLBACKS = [
     { name: "no-backdrop-filter", css: true },
     { name: "reduced-transparency", media: [{ name: "prefers-reduced-transparency", value: "reduce" }] },
@@ -266,6 +328,11 @@ test.describe("R2-13 glass", () => {
           expect(list.length, `glass surfaces found, ${where}`).toBeGreaterThanOrEqual(where === "palette open" ? 3 : 2);
           for (const s of list) expect(s.opaque, `${s.sel} opaque, ${where}: ${s.paint}`).toBe(true);
         };
+        // the cards: opaque under a preference, their clear look without backdrop-filter
+        for (const c of await everyCard(page)) {
+          if (fb.css) expect(c.alpha, `${c.sel} stays clear glass without backdrop-filter: ${c.bg}`).toBeLessThan(1);
+          else expect(c.alpha, `${c.sel} opaque under ${fb.name}: ${c.bg}`).toBe(1);
+        }
         await check("top");
         await shot(page, `glass-fallback-${fb.name}-${width}-${theme}`);
         expect(await openPopover(page, "qd-search")).toBe(true);
