@@ -6,6 +6,10 @@
 // - Escape hides it until the pointer or focus leaves (WCAG 1.4.13);
 // - the tooltip is moved sideways so it stays inside the viewport.
 // Layout is read once when a tooltip shows, never in a move handler.
+// It also lets the brokers' wordmarks in (R2-L4): their sprite is asked for
+// only once the page has loaded and its fonts are in, so the first paint
+// and its font never share the line with it (door.css hides them until
+// <html data-logos>).
 
 const HOLD_MS = 450;
 const KEEP_MS = 1600;
@@ -105,7 +109,22 @@ function wire(zone) {
   });
 }
 
+function logosAfterLoad() {
+  const root = document.documentElement;
+  if ("logos" in root.dataset) return;
+  const show = () => {
+    root.dataset.logos = "";
+  };
+  const go = () => {
+    const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+    fonts.then(() => requestAnimationFrame(show), show);
+  };
+  if (document.readyState === "complete") go();
+  else window.addEventListener("load", go, { once: true });
+}
+
 export function init({ nodes }) {
+  logosAfterLoad();
   for (const zone of nodes) wire(zone);
   // Escape: hide whatever tooltip shows, without closing anything else
   const onKey = (e) => {

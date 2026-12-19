@@ -843,67 +843,160 @@
   }
 }
 
-/* ---- the Đu đỉnh zone of the overview: the same parts in a narrower
-   box, the video panel beside the title from 760 px ---- */
+/* ---- the small Đu đỉnh card of the overview (owner, 19/12/2026: under
+   Shortcut, about three or four app tiles, modest): the drawn panel on the
+   left, the name, the "Mới" mark and the age on the first line, the title
+   (two lines kept in every state) under them, one warning line across the
+   card. The title's hit area covers the panel; the name is the channel's
+   own link, above it. ---- */
 .ddc--zone {
-  row-gap: 10px;
-  align-content: start;
-  grid-template-rows: auto auto auto 1fr;
-  border-radius: 24px;
-}
-.ddc--zone .ddc__icon {
-  width: 32px;
-  height: 32px;
+  display: grid;
+  grid-template-rows: auto auto;
+  row-gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 20px;
 }
 .ddc--zone .ddc__body {
-  min-height: 64px;
+  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-rows: auto minmax(2.7em, auto);
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: start;
+  min-height: 0;
+  font-size: 14px;
+}
+.ddc--zone .ddc__play {
+  grid-area: 1 / 1 / 3 / 2;
+  width: 104px;
+  border-radius: 10px;
+}
+.ddc--zone .ddc__play::before {
+  width: 30px;
+  height: 21px;
+  border-radius: 6px;
+}
+.ddc--zone .ddc__play::after {
+  border-width: 5px 0 5px 8px;
+}
+.ddz__head {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 22px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+/* one line in every state: the name and the age give way (ellipsis), the
+   "Mới" mark and the stale badge keep their width */
+.ddz__head h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ddz__head > :is(.ddz__new, .ddc__age) {
+  flex: none;
+  white-space: nowrap;
+}
+/* the channel link sits above the title's hit area */
+.ddz__name {
+  position: relative;
+  z-index: 1;
+  color: var(--text);
+  text-decoration: none;
+}
+/* inside the clipped heading: the focus ring is drawn inward */
+.ddz__name:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ddz__name:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* "Mới" while the video is younger than 24 hours (data-age h12, h24) */
+.ddz__new {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ddc--zone:is([data-state="fresh"], [data-state="stale"]):is([data-age="h12"], [data-age="h24"]) .ddz__new {
+  display: inline-flex;
+}
+.ddz__new .dd__dot {
+  width: 8px;
+  height: 8px;
+}
+.ddz__ago {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
+  visibility: hidden;
+}
+.ddc--zone .ddc__age {
+  margin-left: auto;
+}
+.ddc--zone .live__age {
+  display: none;
+}
+.ddc--zone :is(.ddc__value, .ddc__skel, .ddc__empty) {
+  grid-area: 2 / 2;
 }
 .ddc--zone .ddc__video {
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ddc--zone .ddc__skel {
+  gap: 6px;
+  padding-top: 2px;
+}
+.ddc--zone .ddc__skel i {
+  height: 12px;
+}
+.ddc--zone .ddc__skel i:first-child {
+  width: 90%;
+  height: 12px;
+}
+.ddc--zone .ddc__empty {
+  align-self: start;
+  font-size: 13px;
 }
 .ddc--zone .ddc__warn {
-  font-size: 12.5px;
-  padding: 7px 10px;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
 }
-.ddc--zone .ddc__foot {
-  align-self: end;
+.ddc--zone .ddc__warn-i {
+  width: 13px;
+  height: 13px;
+  margin-top: 1.5px;
+}
+/* the nudge: the dot pulses three times, once per new video, under full
+   motion only (owner: none under reduced motion or effects off) */
+[data-motion="full"] .ddc--zone.dd--pulse .dd__dot::after {
+  animation: qd-dd-pulse 0.74s var(--ease-out) 3;
 }
 @media (min-width: 760px) {
-  .ddc--zone .ddc__play {
-    width: 112px;
-  }
-  .ddc--zone .ddc__video {
-    font-size: 15.5px;
-  }
-}
-/* from 1360 px the zone is the overview's right column, as tall as Today:
-   a video poster on top that takes the spare height, the title under it */
-@media (min-width: 1360px) {
   .ddc--zone {
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-  }
-  .ddc--zone .ddc__body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(120px, 1fr) auto;
-    row-gap: 12px;
-  }
-  .ddc--zone :is(.ddc__value, .ddc__skel, .ddc__empty) {
-    grid-area: 2 / 1;
-  }
-  .ddc--zone .ddc__play {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-  }
-  .ddc--zone .ddc__play::before {
-    width: 58px;
-    height: 40px;
-    border-radius: 11px;
-  }
-  .ddc--zone .ddc__play::after {
-    border-width: 9px 0 9px 15px;
-  }
-  .ddc--zone .ddc__video {
-    font-size: 16.5px;
+    padding: 10px 14px 10px 10px;
   }
 }

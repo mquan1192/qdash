@@ -4,8 +4,9 @@
 # crates/qdash reads this list too: a listed icon is served as
 # sprite.<hash>.svg#<stem>. A <style> in an icon applies to the whole
 # sprite, so its class names must not be used by another icon.
-# Not listed: the QN marks (header, drawn before the tiles) and beer.svg
-# (a fallback picture); sftpgo.png is not SVG.
+# Not listed: the QN marks (header, drawn before the tiles), beer.svg
+# (a fallback picture) and the brokers' wordmarks (logos.txt); sftpgo.png
+# is not SVG.
 chung-khoan.svg
 claude-ai.svg
 google-gemini.svg
@@ -20,9 +21,6 @@ qmystic.svg
 qtask.svg
 qtask-dark.svg
 vaultwarden.svg
-vcbs.svg
-vpbs.svg
-vps.svg
 youtube.svg
 bookmarks/github.svg
 bookmarks/gmail.svg

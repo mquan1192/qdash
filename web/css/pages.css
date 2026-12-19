@@ -117,22 +117,24 @@ html {
 }
 /* Tin tức: the lists side by side (news.css) */
 
-/* on a phone the Đu đỉnh zone is below the first screen: it is laid out
+/* on a phone the Đu đỉnh card is below the first screen: it is laid out
    when it comes near (the first paint is CPU-bound there, RQ-07) */
 @media (max-width: 759.98px) {
   .hero__body > .ddc--zone {
     content-visibility: auto;
-    contain-intrinsic-size: auto 280px;
+    contain-intrinsic-size: auto 132px;
   }
 }
 
-/* ---- the overview ----
+/* ---- the overview (owner, 19/12/2026: "Làm, nhưng Đu đỉnh nằm dưới
+   Shortcut") ----
    phone: Today, the price strip, the apps card, Shortcut, Đu đỉnh, one
-   column. 760 px: the same column, Shortcut and Đu đỉnh side by side. From
-   1100 px: Today and its strip on the left; the apps card, Shortcut and Đu
-   đỉnh stacked on the right. From 1360 px three columns: Today and its
-   strip, the apps card over Shortcut, Đu đỉnh as tall as Today; the feet
-   line up. The page is up to 1600 px wide. */
+   column (the DOM order). 760 px: the same column. From 1000 px two
+   columns: Today (45 %) with the price strip under it on the left; the
+   apps card, Shortcut and the small Đu đỉnh card stacked on the right.
+   The apps card takes the right column's spare height (Tiện ích grows
+   with the config), Today the left's; Đu đỉnh spans the strip's row, so
+   the feet line up. The page is up to 1600 px wide. */
 .hero__body {
   position: relative;
   z-index: 2;
@@ -142,20 +144,34 @@ html {
 }
 @media (min-width: 760px) {
   .hero__body {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "today today"
-      "strip strip"
-      "door door"
-      "sc dd";
     gap: 16px;
     align-items: start;
+  }
+}
+@media (min-width: 1000px) {
+  /* the body fills the page (a flex column): the rows share its height */
+  .pg--home {
+    display: flex;
+    flex-direction: column;
+  }
+  .hero__body {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    grid-template-rows: 1fr auto auto auto;
+    grid-template-areas:
+      "today door"
+      "today sc"
+      "today dd"
+      "strip dd";
+    gap: 18px 22px;
+    align-items: stretch;
   }
   .hero__body > .today-wrap {
     grid-area: today;
   }
   .hero__body > .pstrip {
     grid-area: strip;
+    align-self: end;
   }
   .hero__body > .door {
     grid-area: door;
@@ -165,74 +181,39 @@ html {
   }
   .hero__body > .ddc--zone {
     grid-area: dd;
+    align-self: end;
   }
-  .hero__body:not(:has(> .ddc--zone)) > .sc {
-    grid-column: 1 / -1;
-  }
+  /* without the Đu đỉnh card, Shortcut closes the column */
   .hero__body:not(:has(> .ddc--zone)) {
-    grid-template-areas:
-      "today today"
-      "strip strip"
-      "door door"
-      "sc sc";
-  }
-  .hero__body > :is(.sc, .ddc--zone) {
-    align-self: stretch;
-  }
-}
-/* Today keeps its R1 width (432 px): its weather row then keeps one box in
-   every state of its sources */
-@media (min-width: 1100px) {
-  .hero__body {
-    grid-template-columns: minmax(0, 432px) minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
+    grid-template-rows: 1fr auto auto;
     grid-template-areas:
       "today door"
       "today sc"
-      "strip dd";
-    gap: 18px 20px;
+      "strip sc";
   }
-  .hero__body > .pstrip {
-    align-self: start;
+  .hero__body:not(:has(> .ddc--zone)) > .sc {
+    align-self: end;
   }
-  .hero__body > .today-wrap {
-    align-self: stretch;
-  }
+  /* without the price strip, Today spans the column */
   .hero__body:not(:has(> .pstrip)) > .today-wrap {
     grid-row: 1 / -1;
   }
-  /* Today is as tall as the cards beside it, so the feet line up; the room
-     over its content goes to the sky box (arc, sun, moon and season stay
-     in its middle), and the countdown closes the card: no empty band */
-  .hero__body .sky {
-    flex: 1 1 auto;
+}
+/* a tall screen: the body stops at 820 px (the rows' spare height stays
+   modest) and the city shows under it; content taller than that still
+   grows the page */
+@media (min-width: 1100px) {
+  .pg--home {
+    padding-bottom: max(28px, 100svh - var(--hdr-h) - 848px);
   }
 }
 @media (min-width: 1360px) {
   .hero__body {
-    grid-template-columns: minmax(0, 432px) minmax(0, 1fr) minmax(0, 360px);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "today door dd"
-      "today sc dd"
-      "strip sc dd";
     column-gap: 24px;
-  }
-  .hero__body > .pstrip {
-    align-self: end;
-  }
-  /* Đu đỉnh takes the height Today and the apps set, never its own: a
-     state change of its feed moves nothing else on the page */
-  .hero__body > .ddc--zone {
-    contain: size;
-  }
-  .hero__body:not(:has(> .ddc--zone)) > :is(.door, .sc) {
-    grid-column: 2 / -1;
   }
 }
 @media (min-width: 1700px) {
   .hero__body {
-    grid-template-columns: minmax(0, 448px) minmax(0, 1fr) minmax(0, 400px);
     column-gap: 28px;
     row-gap: 22px;
   }

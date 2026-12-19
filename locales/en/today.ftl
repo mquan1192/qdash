@@ -52,6 +52,10 @@ today-sky = { $name ->
 today-feels = Feels like { $label }
 today-humidity = Humidity { $label }
 today-wind = Wind { $label }
+# Today's high and low from the forecast; $first: high, $second: low.
+today-hi-lo = High { $first }° · low { $second }°
+# The rain strip: the next six hours, chance of rain per hour.
+today-hours = Chance of rain, next 6 hours
 today-weather-missing = No weather data yet
 today-weather-source = Weather data: { $name }
 today-aqi = AQI { $n } · { $label }
@@ -65,6 +69,9 @@ today-aqi-level = { $name ->
 }
 today-air-missing = No AQI yet
 today-air-stale = AQI stale · { $time }
+# UV index now, rounded ($first) and today's peak ($second).
+today-uv-now = UV { $first }
+today-uv-max = UV { $first } · max { $second }
 today-uv = UV index { $label }
 today-pm = PM2.5 { $first } · PM10 { $second } µg/m³
 
