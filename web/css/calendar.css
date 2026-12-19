@@ -300,7 +300,8 @@
 .cal__tone--bad {
   background: linear-gradient(160deg, #594aa6, #2f2468);
   color: #f1ecff;
-  box-shadow: inset 0 0 0 1px #120b2c;
+  /* the seal's pale rim: the mark keeps its edge on a dark card */
+  box-shadow: inset 0 0 0 1px rgb(201 194 236 / 0.5);
 }
 .cal__truc {
   color: var(--muted);
