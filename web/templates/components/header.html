@@ -13,7 +13,7 @@
 <header class="hdr" id="top">
 <span class="lg__lens" aria-hidden="true"></span>
 <div class="hdr__in wrap">
-<a class="brand" href="{{ page.home }}"><img class="brand__mark on-light" src="{{ page.brand_light }}" width="34" height="34" alt=""><img class="brand__mark on-dark" src="{{ page.brand_dark }}" width="34" height="34" alt="" loading="lazy"><span>{{ i18n.t(lang, "site-title") }}</span></a>
+<a class="brand" href="{{ page.home }}"><img class="brand__mark on-light" src="{{ page.brand_light }}" width="34" height="34" alt=""{% if page.theme_auto == "dark" %} loading="lazy"{% endif %}><img class="brand__mark on-dark" src="{{ page.brand_dark }}" width="34" height="34" alt=""{% if page.theme_auto != "dark" %} loading="lazy"{% endif %}><span>{{ i18n.t(lang, "site-title") }}</span></a>
 <nav class="jump lg" aria-label="{{ i18n.t(lang, "nav-label") }}" data-qd="jump">
 <span class="lg__lens" aria-hidden="true"></span>
 {%- for item in page.chrome.nav %}
