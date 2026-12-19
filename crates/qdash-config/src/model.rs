@@ -734,6 +734,8 @@ pub enum Decoration {
     Tet,
     TrungThu,
     Noel,
+    /// Small red flags with the yellow star (30/4, 2/9).
+    CoDo,
 }
 
 impl Decoration {
@@ -743,6 +745,7 @@ impl Decoration {
             Decoration::Tet => "tet",
             Decoration::TrungThu => "trung-thu",
             Decoration::Noel => "noel",
+            Decoration::CoDo => "co-do",
         }
     }
 }

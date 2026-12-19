@@ -13,14 +13,23 @@
 //!   `to` on or after it, in the occasion's own calendar, so it may cross the
 //!   year end (`from = "12-23"` for lunar `01-01`). No `from` / `to`: the day
 //!   itself.
+//!
+//! The look of a day (R2-PLAN § 2.4, [`current`]): at most one occasion
+//! dresses the page (effect, outfit, decoration, greeting). Among the dressed
+//! occasions whose window holds the day, the one whose day is nearest wins
+//! (the day itself first), ties by config order. An occasion with none of
+//! the four only counts down, so a family day never takes the Tết look
+//! away. With no dressed occasion, the built-in rain look applies while the
+//! weather reports rain from May to November (`[scene] rain`).
 
 use jiff::civil::Date;
 use qdash_config::Config;
-use qdash_config::model::{Calendar, Effect, MonthDay, Occasion};
+use qdash_config::model::{Calendar, Decoration, Effect, MonthDay, Occasion, Outfit, Text};
 use qplat_astro::{LunarDate, SolarDate};
 use serde::Serialize;
 
 use super::holidays::Name;
+use super::weather::Sky;
 
 /// One occasion placed on the solar calendar.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -66,6 +75,102 @@ pub fn active(config: &Config, today: Date, offset_min: i32) -> Vec<OccasionDay>
     out.sort_by(|a, b| a.date.cmp(&b.date).then_with(|| a.id.cmp(&b.id)));
     out.dedup_by(|a, b| a.id == b.id && a.date == b.date);
     out
+}
+
+/// The `data-occasion` id of the built-in rain look.
+pub const RAIN: &str = "rain";
+
+/// What dresses the page on one day.
+#[derive(Debug, Clone)]
+pub enum Current<'a> {
+    /// A config occasion whose window holds the day.
+    Occasion {
+        config: &'a Occasion,
+        /// Its day and window, as [`active`] places them.
+        day: OccasionDay,
+    },
+    /// The built-in rain look: the nón lá and a light rain layer, no effect.
+    Rain,
+}
+
+impl Current<'_> {
+    /// The config id, or [`RAIN`].
+    pub fn id(&self) -> &str {
+        match self {
+            Current::Occasion { day, .. } => &day.id,
+            Current::Rain => RAIN,
+        }
+    }
+
+    /// The one-shot effect.
+    pub fn effect(&self) -> Option<Effect> {
+        match self {
+            Current::Occasion { config, .. } => config.effect,
+            Current::Rain => None,
+        }
+    }
+
+    /// The mascot's accessory.
+    pub fn outfit(&self) -> Option<Outfit> {
+        match self {
+            Current::Occasion { config, .. } => config.outfit,
+            Current::Rain => Some(Outfit::NonLa),
+        }
+    }
+
+    /// The piece over the sky (the rain layer is not a config decoration).
+    pub fn decoration(&self) -> Option<Decoration> {
+        match self {
+            Current::Occasion { config, .. } => config.decoration,
+            Current::Rain => None,
+        }
+    }
+
+    /// The mascot's line.
+    pub fn greeting(&self) -> Option<&Text> {
+        match self {
+            Current::Occasion { config, .. } => config.greeting.as_ref().map(|g| g.get_ref()),
+            Current::Rain => None,
+        }
+    }
+}
+
+/// Whether an occasion changes the page beyond its countdown.
+fn dresses(o: &Occasion) -> bool {
+    o.effect.is_some() || o.outfit.is_some() || o.decoration.is_some() || o.greeting.is_some()
+}
+
+/// Rain for the rain look: drizzle, rain, showers or thunder.
+pub fn is_rain(sky: Sky) -> bool {
+    matches!(sky, Sky::Drizzle | Sky::Rain | Sky::Showers | Sky::Thunder)
+}
+
+/// The look of `today` (see the module notes). `raining`: the weather value
+/// is fresh and its code is rain ([`is_rain`]); the caller decides both.
+pub fn current(
+    config: &Config,
+    today: Date,
+    offset_min: i32,
+    raining: bool,
+) -> Option<Current<'_>> {
+    let dated = active(config, today, offset_min)
+        .into_iter()
+        .filter_map(|day| {
+            let (index, o) = config
+                .occasions
+                .iter()
+                .enumerate()
+                .find(|(_, o)| *o.id.get_ref() == day.id)?;
+            dresses(o).then(|| {
+                let distance = jdn(day.date).abs_diff(jdn(today));
+                ((distance, index), Current::Occasion { config: o, day })
+            })
+        })
+        .min_by_key(|(key, _)| *key)
+        .map(|(_, current)| current);
+    dated.or_else(|| {
+        (raining && config.scene.rain && (5..=11).contains(&today.month())).then_some(Current::Rain)
+    })
 }
 
 /// The days of `o` in Gregorian `year`, with their windows.

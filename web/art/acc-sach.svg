@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-sach" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-book, #3E7FB0)" d="M42 86q9-4 18 1q9-5 18-1v17q-9-4-18 1q-9-5-18-1z"/>
+<path fill="var(--acc-white, #FBF7F0)" stroke-width="1.2" d="M45 87q7-2 15 2v13q-8-4-15-2zM75 87q-7-2-15 2v13q8-4 15-2z"/>
+<path fill="none" stroke="var(--acc-line, #B9A98F)" stroke-width="1" d="M48 92q5-1 9 1M48 96q5-1 9 1M63 93q4-2 9-1M63 97q4-2 9-1"/>
+</g>
+</svg>

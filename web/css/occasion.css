@@ -1,2 +1,69 @@
-/* Occasions (R2-PLAN § 2.4, tasks R2-05 and R2-11): the decoration over
-   the sky, .scene__fx and its particles. Empty until then. */
+/* Occasions (R2-PLAN § 2.4): the decoration over the sky (components/deco.html,
+   task R2-05); .scene__fx and its particles come with R2-11. Under 1100 px
+   the garland hangs in the strip between the header and the Today card,
+   clear of the mascot; from 1100 px the corner pieces stand in the band under
+   the cards, the second one mirrored. Nothing here moves. */
+.deco,
+.deco > svg {
+  position: absolute;
+  pointer-events: none;
+}
+.deco {
+  inset: 0;
+}
+.deco > svg {
+  display: block;
+}
+.deco > :first-child {
+  top: 54px;
+  left: calc(50% - 138px);
+  width: 192px;
+  height: 58px;
+}
+.deco > :nth-child(n + 2) {
+  display: none;
+  bottom: 0;
+  width: 280px;
+  height: 112px;
+}
+.deco > :nth-child(2) {
+  left: 0;
+}
+.deco > .deco__mirror {
+  right: 0;
+  transform: scaleX(-1);
+}
+/* the rain starts under the header row on phones: no stroke behind the
+   brand's name */
+.deco.deco--rain > svg {
+  display: block;
+  inset: 54px 0 0;
+  width: 100%;
+  height: calc(100% - 54px);
+}
+/* night: the snow and candle light stay below the moon and the window */
+[data-theme="dark"] .deco {
+  --deco-snow: #c4ccc8;
+  --deco-candle: #e6cf8f;
+  --deco-rain: #5f7f76;
+}
+@media (min-width: 760px) {
+  .deco.deco--rain > svg {
+    inset: 0;
+    height: 100%;
+  }
+  .deco > :first-child {
+    top: 62px;
+    left: calc(50% - 100px);
+    width: 140px;
+    height: 42px;
+  }
+}
+@media (min-width: 1100px) {
+  .deco > :first-child {
+    display: none;
+  }
+  .deco > :nth-child(n + 2) {
+    display: block;
+  }
+}

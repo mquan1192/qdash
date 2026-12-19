@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-noel" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-red, #D8433A)" d="M40 28C40 12 56 2 72 5c10 2 18 9 22 19l-7 3c-2-6-6-9-9-9c1 3 2 6 2 8z"/>
+<path fill="var(--acc-white, #FBF7F0)" d="M36 30q24-10 48-6l1 8q-25-4-48 6z"/>
+<circle fill="var(--acc-white, #FBF7F0)" cx="92" cy="28" r="6"/>
+</g>
+</svg>
