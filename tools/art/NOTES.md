@@ -46,20 +46,29 @@ Placement (`views/sky.rs` `place`, the same rule in `day.py`): in the configured
 
 - `data-reg` is the id of the page's `<section class="pg">`.
 - css/scene-day.css shows one region: the overview when `<html>` has no `data-page`, else the region whose `data-reg` equals `<html data-page>`. A region at rest has no transform; every other one has `transform: translateY(100%)`, which puts it under the art box, where `.scene` (`overflow: hidden`, `contain: strict`) clips it.
-- R2-10 owns the motion: it sets `data-page` from the page in view and may animate `transform` (and only `transform`) of `.scene__sky` and `.scene__reg` between those two states, for example the outgoing region down and the incoming one up, the sky a few pixels for parallax. Under `reduced` and `off` the change is instant. Today `.scene` lies inside the overview section; to show a region on pages 2 to 4, R2-10 must also keep the scene in view (for example `position: fixed` behind the pages), which is a change to css/scene.css.
+- Owner 19/12/2026: the background stays still; on a scroll only the cards change. R2-10 therefore shows the overview region on every page (css/scene-day.css: the other regions are `display: none`) and moves nothing on a page change. The markets, calendar and news regions stay in the drawing; dropping them from `day.py` would save HTML bytes (open point for the art task). R2-10 made `.scene` a fixed backdrop behind the pages (see *Backdrop and frames* below).
 - The night scene (R2-04) is free to follow the same `data-reg` names so one `data-page` drives both themes.
+
+### Backdrop and frames (R2-10, both scenes)
+
+`.scene` is `position: fixed` under the pages (`z-index: -1`; the overview section is no stacking context), one screen large, so the pages slide over it and a scroll repaints nothing of it. The sky's colour is one gradient on `.scene` (zenith, `--scene-sky-top`, mid, low), and the gradient rect of each sky drawing (`#qd-dsky`, `#qdn-sky`) is hidden, so the sky frame can move. `--u` (registered `<length>`, on every child of `.scene`) is one art unit: `max(art height / 360, width / 1440)`. Two frames, both `--art-h` high:
+
+- **ground** (day regions, night far and near layers, ground actors): stands on `--foot`, the screen's foot on a wide screen, 8 px over the section bar on a phone (`bar + safe area + 8 px`);
+- **sky** (`.scene__sky`, `.sn--sky`, the plane, the birds, the shooting star): on a wide screen 0.18 art heights lower than the ground frame (the moon at about y 680 at 1440 × 900, clear of the cards of pages 2 to 4, whose free band starts near y 500 to 625); on a phone it hangs from `--sky-top: 42px` and moves 93 units left (`--sky-dx`), so the sun or the moon stands at about (220, 85), between the header and the Today card, left of the mascot; on the 404 page it hangs under the header (`hdr + 8 px`) above the card.
+
+On a phone the moon is then off its drawn reflections; they lie behind the cards there. The scene is still: no region change, no pan, no transition on a page change; the night drawing shows its first screen (page offset 0) on every page. `<html data-page>` (features/scene.js) still names the page in view, for the decoration only. The occasion decoration (`.deco`, css/occasion.css) is part of the backdrop: the phone garland at the left of the strip (hidden off the overview), the corners on the screen's foot from 1100 px; the Trung thu ring symbol is printed by `components/deco.html` on Trung thu.
 
 ### Actors (template `qd-actors-day`)
 
-Each actor is its own small `<svg class="act act--NAME" data-actor="NAME">` (R2-PLAN § 2.1 rule 2). css/scene-day.css places its start box in art units, `--u` being one unit in px (the art height / 360, set on `.scene__life` by R2-10): `left: calc(50% + (x − 720) · u)`, `bottom: calc((360 − y_bottom) · u)`, `width: w · u`. The travel is in attributes, art units and milliseconds; R2-10 multiplies by `--u` and moves the box with `transform` (and `opacity` to fade in and out).
+Each actor is its own small `<svg class="act act--NAME" data-actor="NAME">` (R2-PLAN § 2.1 rule 2). css/scene-day.css gives its start box in art units (`--x`, `--y` = left and bottom edge, `--w`); css/life.css turns them into px with `--u` and puts the box in its frame: `left: calc(50% + (x − 720) · u)`, `bottom: calc(frame foot + (360 − y_bottom) · u)`, `width: w · u`. The travel is in attributes, art units and milliseconds; R2-10 multiplies by `--u` and moves the box with `transform` (and `opacity` to fade in and out).
 
 | Actor | Box (viewBox, width in units) | Start: left x, bottom y | `data-dx`, `data-dy` | `data-ms` | Note |
 |---|---|---|---|---|---|
-| plane | `0 0 58 20`, 58 | x −80, y 210 | 1600, 40 | 5000 | crosses the whole sky left to right, descending as planes do over the city towards the airport |
+| plane | `0 0 58 20`, 58 | x −80, y 120 (phone 56) | 1600, 40 | 5000 | crosses the whole sky left to right, descending as planes do over the city towards the airport |
 | boat | `0 0 46 26`, 46 | x 1000, y 342 | −300, 0 | 6000 | a small boat with a rower in a nón lá gliding left on the river band; fade in and out |
-| birds | `0 0 60 22`, 60 | x 390, y 250 | 520, −36 | 4000 | five birds rising to the right |
+| birds | `0 0 60 22`, 60 | x 390, y 200 (phone 150) | 520, −36 | 4000 | five birds rising to the right |
 
-At 1440 × 900 the overview's cards cover the art above y ≈ 254; the plane's track is partly behind them (R2-10 may lower it, or let the glass check skip it).
+The plane and the birds belong to the sky frame, the boat to the ground frame. Where the cards cover a track (the overview at 1440, most of a phone) the scheduler skips the actor (R2-10).
 
 ### Colours
 
@@ -97,7 +106,7 @@ Nothing inside a layer is animated. Moving a layer is a transform on its `<svg>`
 
 ### Page regions (slot contract for R2-10)
 
-The viewBox (x 0 to 1440) is the overview. Page `k` (0 overview, 1 markets, 2 calendar, 3 news) is shown by moving each layer left by `f × 600 × k` art units:
+Unused since 19/12/2026 (owner: the background stays still, R2-10 shows page 0 on every page); kept as the drawing's layout. The viewBox (x 0 to 1440) is the overview. Page `k` (0 overview, 1 markets, 2 calendar, 3 news) is shown by moving each layer left by `f × 600 × k` art units:
 
 | Layer | f | Page 1 | Page 2 | Page 3 |
 |---|---:|---:|---:|---:|
@@ -133,7 +142,7 @@ The Rust test `views::sky::tests::the_moon_is_drawn_at_its_real_phase` checks ne
 
 ### Actors (`actors-night.html`)
 
-Each a small `<svg class="na na--NAME">`, `aria-hidden`, inside `<template id="qd-actors-night">`. `css/scene-night.css` places the box: bottom-left corner at art point (`--x`, `--y`) of the near layer, `--w` × `--h` art units, with `--u` (life.css) or `var(--art-h) / 360`. Actors live in `.scene__life`; give it the near layer's transform so these coordinates follow the page.
+Each a small `<svg class="na na--NAME">`, `aria-hidden`, inside `<template id="qd-actors-night">`. `css/scene-night.css` places the box: bottom-left corner at art point (`--x`, `--y`) of the near layer, `--w` × `--h` art units, turned into px by css/life.css with `--u`. Actors live in `.scene__life`, which does not move, at their default place on every page (the scene is still, so the *Other places* column is unused). The star is placed in the sky frame.
 
 | Class | Box | Default place | Motion (R2-10) | Other places |
 |---|---|---|---|---|

@@ -1,2 +1,44 @@
-/* Scene life (R2-PLAN § 2.1 rule 3, § 2.3, task R2-10): .scene__life has
-   the art's box, actors are placed in art units. Empty until R2-10. */
+/* Scene life (R2-PLAN § 2.1 rule 3, § 2.3, task R2-10). .scene__life
+   covers the sky backdrop; features/scene.js clones one actor at a time
+   into it and moves the box with the Web Animations API. A box is placed in
+   art units (--u, css/scene.css) from its --x, --y, --w and --h
+   (css/scene-day.css, css/scene-night.css): on the ground frame, or on the
+   sky frame for the plane, the birds and the shooting star. The scene is
+   the same on every page, so is each actor's place. */
+.scene__life {
+  position: absolute;
+  inset: 0;
+}
+.scene__life > * {
+  position: absolute;
+  left: calc(50% + (var(--x) - 720) * var(--u));
+  bottom: calc(var(--base, var(--foot)) + (360 - var(--y)) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+.scene__life > :is(.act--plane, .act--birds, .na--star) {
+  --base: calc(100% - var(--sky-top) - var(--art-h));
+}
+/* during a flight only: the actors' own layer, so the drawing under them is
+   not rastered again; gone with the last actor */
+.scene__life.is-live {
+  will-change: transform;
+}
+/* the scheduler measures a box before it moves it */
+.scene__life > .is-probe {
+  visibility: hidden;
+}
+/* a phone's sky frame shows only between the header and the Today card:
+   the plane flies low over it, the birds rise in it, the star falls left
+   of the moon */
+@media (max-width: 759.98px) {
+  .act--plane {
+    --y: 56;
+  }
+  .act--birds {
+    --y: 150;
+  }
+  .na--star {
+    --x: 500;
+  }
+}

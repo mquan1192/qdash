@@ -738,11 +738,14 @@
     min-height: 32px;
     padding: 0 14px;
   }
+  /* the card's top is only 28 to 40 px below the header's foot: the
+     mascot sits deeper on the edge, clear of the header glass (owner
+     19/12/2026: it was half hidden) and left of the info button */
   .mascot {
-    right: 28px;
-    bottom: calc(100% - 14px);
-    width: 68px;
-    height: 68px;
+    right: 72px;
+    bottom: calc(100% - 40px);
+    width: 64px;
+    height: 64px;
   }
 }
 @media (min-width: 1100px) {
