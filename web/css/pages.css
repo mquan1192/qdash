@@ -38,7 +38,7 @@ html {
   scroll-snap-stop: always;
 }
 .pg:not(.pg--home) {
-  padding-block: 12px calc(var(--bar-h) + var(--safe-b) + 16px);
+  padding-block: 8px calc(var(--bar-h) + var(--safe-b) + 16px);
   /* skipped until near the screen; the browser keeps the last real size */
   content-visibility: auto;
   contain-intrinsic-size: auto 1300px;
