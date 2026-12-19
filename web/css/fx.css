@@ -1,2 +1,74 @@
-/* Motion details (R2-PLAN § 2.5, task R2-12): entrance, number roll,
-   popover entrance. Empty until R2-12. */
+/* Motion details (R2-PLAN § 2.5, task R2-12): the number roll and the
+   popover entrance. The overview's entrance and the cards' rise are in
+   motion.css. */
+
+/* number roll (core/roll.js): while the digits roll, the value's own text
+   (exact for screen readers) is painted transparent and an aria-hidden
+   layer, out of flow, draws the same characters where the browser put
+   them; each changed digit is a column of two lines moved by one line.
+   No box changes size or place. */
+.is-roll {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+.roll {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-text-fill-color: currentColor;
+}
+.roll__c {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  line-height: var(--h);
+  white-space: pre;
+}
+.roll__c[data-b]::after {
+  content: attr(data-b);
+}
+.roll__s,
+.roll__s::before,
+.roll__s::after {
+  display: block;
+}
+.roll__s::before,
+.roll__s::after {
+  height: var(--h);
+  content: attr(data-a);
+}
+.roll__s::after {
+  content: attr(data-b);
+}
+
+/* popovers open from their opener (motion.css: a 4 px rise and a fade
+   under "full", a fade under "reduced", nothing under "off"): an about
+   box or a menu under its button, the palette under the header, a phone's
+   bottom sheet from the bottom edge; their backdrop fades with them */
+.pop {
+  transform-origin: top right;
+}
+.srch {
+  transform-origin: top center;
+}
+:is([data-motion="full"], [data-motion="reduced"]) .pop:popover-open::backdrop {
+  animation: qd-fade 0.16s linear;
+}
+@media (max-width: 759.98px) {
+  .pop:not(.menu, .srch) {
+    transform-origin: bottom center;
+  }
+  [data-motion="full"] .pop:not(.menu, .srch):popover-open {
+    animation-name: qd-sheet;
+    animation-duration: 0.2s;
+  }
+}
+@keyframes qd-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
