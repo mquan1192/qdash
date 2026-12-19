@@ -14,9 +14,9 @@
 }
 
 .news {
-  --nrow: 60px;
-  --nlead: 90px;
-  --nmore: 44px;
+  --nrow: 64px;
+  --nlead: 84px;
+  --nmore: 40px;
   --live-h: calc(var(--nlead) + var(--nrow) * 4 + var(--nmore));
 }
 .news > .live__value {
@@ -157,6 +157,9 @@
   font-size: 14px;
 }
 @media (pointer: coarse), (max-width: 759.98px) {
+  .news {
+    --nmore: 44px;
+  }
   .news__more {
     min-height: 44px;
   }
