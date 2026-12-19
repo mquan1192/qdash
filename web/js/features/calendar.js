@@ -2,7 +2,10 @@
 // line and the day change at local midnight. The server renders the current
 // month into a 6 × 7 table (role="grid"); other months come from
 // /api/calendar/{yyyy-mm} (through core/api.js) and are written into the
-// same cells as text, so the card's box never changes. While a month loads
+// same cells as text, so the card's box never changes. A week without a day
+// of the month is hidden and the other rows share its height (calendar.css);
+// the rows of the month asked for are set at once, in the click or key
+// press, so the grid's shape never changes later on its own (CLS 0). While a month loads
 // the cells show still placeholders; a failed month shows "Thử lại" and the
 // month on screen stays as it was. Words come from the island's `calendar`
 // key (Fluent); dates are computed in UTC from the server's local date, never
@@ -35,6 +38,13 @@ function addMonths(date, n) {
   const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
   t.setUTCDate(Math.min(day, last));
   return iso(t);
+}
+
+/** Weeks a month spans in a Sunday-first grid (4 to 6). */
+function weeksOf(month) {
+  const first = parse(month);
+  const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return Math.ceil((first.getUTCDay() + days) / 7);
 }
 
 /** 42 cell models of a month from its /api/calendar answer; null if malformed. */
@@ -91,7 +101,8 @@ function setup(card) {
   const words = island().calendar;
   const grid = card.querySelector("[data-cal-grid]");
   if (!words || !grid?.tBodies[0]) return () => {};
-  const tds = [...grid.tBodies[0].rows].flatMap((r) => [...r.cells]);
+  const rows = [...grid.tBodies[0].rows];
+  const tds = rows.flatMap((r) => [...r.cells]);
   if (tds.length !== 42) return () => {};
   const title = card.querySelector("[data-cal-title]");
   const sel = card.querySelector("[data-cal-sel]");
@@ -117,6 +128,13 @@ function setup(card) {
   }
 
   const cellOf = (date) => tds.find((td) => td.dataset.date === date) || null;
+  /** Shows the weeks of `month`, hides the rest. */
+  const shape = (month) => {
+    const n = weeksOf(month);
+    rows.forEach((r, i) => {
+      if (r.hidden !== i >= n) r.hidden = i >= n;
+    });
+  };
 
   function showSelection() {
     const td = cellOf(selected);
@@ -153,6 +171,7 @@ function setup(card) {
       if (c.date === today) td.setAttribute("aria-current", "date");
       [c.s, c.mid, c.l, c.tail].forEach((v, k) => text(slots[k], v));
     }
+    shape(month);
     shown = month;
     card.dataset.month = month;
     const [y, m] = month.split("-");
@@ -180,8 +199,11 @@ function setup(card) {
     stopLoad = null;
     failed(false);
     if (months.has(month)) {
+      // a month still on its way is no longer wanted
+      token++;
       settle(false);
       if (month !== shown) draw(month);
+      else shape(month);
       selected = date;
       showSelection();
       if (focus) cellOf(date)?.focus();
@@ -189,6 +211,7 @@ function setup(card) {
     }
     const mine = ++token;
     want = { month, date, focus };
+    shape(month);
     settle(true);
     text(sel, loadingText);
     const done = (cells) => {
@@ -201,6 +224,7 @@ function setup(card) {
       settle(false);
       if (!cells) {
         // the month on screen stays; its selection line comes back under the message
+        shape(shown);
         failed(true);
         showSelection();
         return;
