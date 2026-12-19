@@ -25,13 +25,13 @@
 </div>
 {#- The sky, last in the hero (R2-PLAN § 2.2): it is placed absolutely
     behind the body, so the Today card and the door arrive first in the
-    stream. Both drawings (the theme is chosen in the browser), the
-    occasion's decoration, then the layers that hold moving things: actors
-    (.scene__life, features/scene.js) and effect particles (.scene__fx,
-    features/occasion.js), empty until a module clones into them. #}
+    stream. The drawing of the server's theme and the other one inert
+    (components/scene.html), the occasion's decoration, then the layers
+    that hold moving things: actors (.scene__life, features/scene.js) and
+    effect particles (.scene__fx, features/occasion.js), empty until a
+    module clones into them. #}
 <div class="scene" data-qd="scene" aria-hidden="true">
-{% include "components/scene-day.html" %}
-{% include "components/scene-night.html" %}
+{%- include "components/scene.html" %}
 {%- include "components/deco.html" %}
 <div class="scene__life"></div>
 <div class="scene__fx"></div>
