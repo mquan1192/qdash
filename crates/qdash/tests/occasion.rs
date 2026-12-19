@@ -3,6 +3,8 @@
 //! `<html data-occasion data-fx>`, the decoration inside `.scene`, the
 //! outfit merged into the mascot's `#acc`, and the animal of the year, which
 //! turns from the horse to the goat exactly at local midnight of Tết 2027.
+//! R2-11: the effect's particle, its layer and its replay row only on a day
+//! with an effect; the mascot's hint bubble with the year's hello.
 
 use askama::Template;
 use qdash::views::{self, Inputs, Moment};
@@ -109,7 +111,7 @@ fn the_year_turns_at_tet_2027_local_midnight() {
     // The page draws the goat, the Tết accessory inside #acc, one <svg> root.
     let body = page("2027-02-05T17:00:00Z");
     let m = mascot_html(&body);
-    assert!(m.starts_with("<span class=\"mascot\" data-art=\"mascot-mui\" data-outfit=\"tet\" data-greeting=\"Chúc cả nhà năm mới an khang!\" aria-hidden=\"true\"><svg viewBox=\"0 0 120 120\" focusable=\"false\">"), "{m}");
+    assert!(m.starts_with("<span class=\"mascot\" data-qd=\"mascot\" data-art=\"mascot-mui\" data-outfit=\"tet\" data-greeting=\"Chúc cả nhà năm mới an khang!\" aria-hidden=\"true\"><svg viewBox=\"0 0 120 120\" focusable=\"false\">"), "{m}");
     let acc = m.find("<g id=\"acc\">").expect("#acc");
     assert!(
         m.find("<g id=\"eyes\">").unwrap() < acc,
@@ -117,6 +119,16 @@ fn the_year_turns_at_tet_2027_local_midnight() {
     );
     assert!(m[acc..].contains("<g id=\"acc-tet\""), "{m}");
     assert!(m.contains("var(--m-horn"), "the goat's horns");
+    // the hint bubble follows the mascot, hidden, with the goat's hello
+    let after = &body[body.find(m).unwrap() + m.len()..];
+    assert!(
+        after.starts_with("</svg></span>\n<div class=\"mhint\" role=\"status\" hidden>"),
+        "{}",
+        &after[..80]
+    );
+    assert!(after.contains("<span class=\"mhint__hi\">Chào cả nhà! Em là bé Mùi."));
+    let eve = page("2027-02-05T16:59:59Z");
+    assert!(eve.contains("<span class=\"mhint__hi\">Chào cả nhà! Em là bé Ngọ."));
 }
 
 #[test]
@@ -132,10 +144,15 @@ fn an_ordinary_day_adds_no_decoration_byte() {
     assert!(!body.contains("data-outfit") && !body.contains("data-greeting"));
     let m = mascot_html(&body);
     assert!(
-        m.starts_with("<span class=\"mascot\" data-art=\"mascot-ngo\" aria-hidden=\"true\">"),
+        m.starts_with(
+            "<span class=\"mascot\" data-qd=\"mascot\" data-art=\"mascot-ngo\" aria-hidden=\"true\">"
+        ),
         "{m}"
     );
     assert!(m.ends_with("<g id=\"acc\"></g>"), "empty #acc: {m}");
+    // no effect: an empty particle template, no layer, no replay row
+    assert!(body.contains("<template id=\"qd-fx\"></template>"));
+    assert!(!body.contains("scene__fx") && !body.contains("data-qd=\"occasion\""));
 }
 
 #[test]
@@ -214,6 +231,24 @@ fn each_decoration_and_outfit_reaches_the_page() {
             tag.contains(&format!(" data-occasion=\"{id}\" data-fx=\"{fx}\"")),
             "{at}: {tag}"
         );
+        // the effect's one particle, then its layer at the end of <body>,
+        // and the replay row of the control sheet
+        let template = body.find("<template id=\"qd-fx\">").expect("qd-fx");
+        assert!(
+            body[template..].starts_with(&format!(
+                "<template id=\"qd-fx\"><i class=\"fx fx--{fx}\"><svg "
+            )),
+            "{at}"
+        );
+        assert_eq!(body.matches("<i class=\"fx ").count(), 1, "{at}");
+        let layer = body
+            .find("<div class=\"scene__fx\" data-qd=\"occasion\" aria-hidden=\"true\"></div>")
+            .unwrap_or_else(|| panic!("{at}: the effect's layer"));
+        assert!(
+            template < layer && layer < body.find("</body>").unwrap(),
+            "{at}"
+        );
+        assert_eq!(body.matches("data-qd=\"occasion\"").count(), 2, "{at}");
         let m = mascot_html(&body);
         assert!(m.contains(&format!("<g id=\"{acc}\"")), "{at}: {m}");
         match deco {

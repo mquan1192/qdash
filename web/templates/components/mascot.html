@@ -4,9 +4,13 @@
     drawing prints nothing. One <svg>: the animal (#body, #eyes) and, in
     #acc, the occasion's accessory (web/art/acc-<outfit>.svg); every art file
     is a whole SVG of the same 120 x 120 box, nested here. data-outfit and
-    data-greeting are printed only on an occasion day. -#}
+    data-greeting are printed only on an occasion day. Beside it, hidden
+    until features/mascot.js shows it (R2-11): the hint bubble, the year's
+    hello with a search tip for a keyboard or a touch screen (css/mascot.css
+    keeps the one that fits), or the occasion's greeting; its close button
+    is remembered (qdash:hint). -#}
 {%- if let Some(art) = mascot.art %}
-<span class="mascot" data-art="{{ art }}"{% if let Some(outfit) = mascot.outfit %} data-outfit="{{ outfit }}"{% endif %}{% if let Some(line) = mascot.greeting %} data-greeting="{{ line }}"{% endif %} aria-hidden="true"><svg viewBox="0 0 120 120" focusable="false">
+<span class="mascot" data-qd="mascot" data-art="{{ art }}"{% if let Some(outfit) = mascot.outfit %} data-outfit="{{ outfit }}"{% endif %}{% if let Some(line) = mascot.greeting %} data-greeting="{{ line }}"{% endif %} aria-hidden="true"><svg viewBox="0 0 120 120" focusable="false">
 {%- if *art == "mascot-ngo" %}{% include "art/mascot-ngo.svg" %}{% else if *art == "mascot-mui" %}{% include "art/mascot-mui.svg" %}{% endif -%}
 <g id="acc">
 {%- if let Some(outfit) = mascot.outfit %}
@@ -23,4 +27,5 @@
 {%- endif %}
 {%- endif -%}
 </g></svg></span>
+<div class="mhint" role="status" hidden><p class="mhint__t"><span class="mhint__hi">{% if *art == "mascot-ngo" %}{{ i18n.t(lang, "mascot-hi-ngo") }}{% else if *art == "mascot-mui" %}{{ i18n.t(lang, "mascot-hi-mui") }}{% endif %}<span class="mhint__tip mhint__tip--key"> {{ i18n.t(lang, "mascot-tip-key") }}</span><span class="mhint__tip mhint__tip--touch"> {{ i18n.t(lang, "mascot-tip-touch") }}</span></span><span class="mhint__greet" hidden></span></p><button class="mhint__x" type="button" aria-label="{{ i18n.t(lang, "mascot-hint-close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
 {%- endif %}

@@ -14,10 +14,11 @@
 //
 // Hover glow: a soft light follows a fine pointer (mouse or pen) over the
 // glass Today card and the cards of the page. The light is a small layer
-// made on the card's first hover (css/motion.css .glow); the pointer moves
-// it through two custom properties set with setProperty on that layer
-// only, once per frame. The card's box is read on entry and after a
-// scroll, never in the move handler.
+// made on the card's first hover (css/motion.css .glow), composited only
+// while it shows or fades; the pointer moves it through two custom
+// properties set with setProperty on that layer only, once per frame (over
+// glass at most every GLASS_MS). The card's box is read on entry and after
+// a scroll, never in the move handler.
 
 import { allows } from "../core/motion.js";
 
@@ -98,31 +99,64 @@ function reveal() {
 
 
 const CARDS = ".today, .door, .sc, .card";
+// Over glass a frame of the glow is a frame of the lens's blur (the
+// compositor filters the whole lens again), so there the light moves at
+// most every GLASS_MS; a solid card follows every frame. A move smaller
+// than STEP px draws nothing.
+const GLASS_MS = 40;
+const STEP = 4;
+const FADE_MS = 260;
 
 function glow() {
   const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-  let card = null;
+  const fading = new WeakMap();
+  let wrap = null;
   let layer = null;
+  let card = null;
   let rect = null;
+  let glass = false;
   let x = 0;
   let y = 0;
+  let lx = 0;
+  let ly = 0;
+  let last = 0;
   let frame = 0;
+  let wait = 0;
 
-  const draw = () => {
+  const draw = (now) => {
     frame = 0;
-    if (!layer || !rect) return;
+    if (!card || !rect) return;
+    if (Math.abs(x - lx) < STEP && Math.abs(y - ly) < STEP) return;
+    if (glass && now - last < GLASS_MS) {
+      if (!wait) {
+        wait = setTimeout(() => {
+          wait = 0;
+          if (!frame) frame = requestAnimationFrame(draw);
+        }, GLASS_MS - (now - last));
+      }
+      return;
+    }
+    last = now;
+    lx = x;
+    ly = y;
     layer.style.setProperty("--gx", `${Math.round(x - rect.left)}px`);
     layer.style.setProperty("--gy", `${Math.round(y - rect.top)}px`);
   };
   const leave = () => {
-    if (card) card.removeAttribute("data-glow");
+    if (!card) return;
+    card.removeAttribute("data-glow");
+    // the light keeps its own layer only while it shows or fades
+    const w = wrap;
+    fading.set(w, setTimeout(() => w.removeAttribute("data-live"), FADE_MS));
     card = null;
-    layer = null;
+    wrap = null;
     rect = null;
   };
+  // Each card makes its light once, on its first hover, and keeps it: a
+  // light that moved between cards would repaint the card it enters.
   const enter = (el) => {
     leave();
-    let wrap = el.querySelector(":scope > .glow");
+    wrap = el.querySelector(":scope > .glow");
     if (!wrap) {
       wrap = document.createElement("span");
       wrap.className = "glow";
@@ -130,9 +164,14 @@ function glow() {
       wrap.append(document.createElement("span"));
       el.append(wrap);
     }
-    card = el;
+    clearTimeout(fading.get(wrap));
+    wrap.setAttribute("data-live", "");
     layer = wrap.firstElementChild;
+    card = el;
+    glass = el.classList.contains("lg");
     rect = el.getBoundingClientRect();
+    lx = ly = -1e5;
+    last = -1e5;
     el.setAttribute("data-glow", "");
   };
 
@@ -143,13 +182,13 @@ function glow() {
     enter(el);
     x = e.clientX;
     y = e.clientY;
-    draw();
+    draw(performance.now());
   };
   const onMove = (e) => {
     if (!card) return;
     x = e.clientX;
     y = e.clientY;
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (!frame && !wait) frame = requestAnimationFrame(draw);
   };
   const onOut = (e) => {
     if (card && !card.contains(e.relatedTarget)) leave();
@@ -164,6 +203,8 @@ function glow() {
   window.addEventListener("scroll", onScroll, { passive: true });
   return () => {
     leave();
+    cancelAnimationFrame(frame);
+    clearTimeout(wait);
     document.removeEventListener("pointerover", onOver);
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerout", onOut);

@@ -1,5 +1,5 @@
 /* Occasions (R2-PLAN § 2.4): the decoration over the sky (components/deco.html,
-   task R2-05); .scene__fx and its particles come with R2-11. Under 1100 px
+   task R2-05) and the effect's particles (.scene__fx, task R2-11). Under 1100 px
    the garland hangs in the strip between the header and the Today card,
    clear of the mascot; from 1100 px the corner pieces stand in the band under
    the cards, the second one mirrored. Nothing here moves. */
@@ -46,12 +46,29 @@
   transform: scaleX(-1);
 }
 /* the rain starts under the header row on phones: no stroke behind the
-   brand's name */
+   brand's name; it parts around the sun or the moon (an octagon of 68 art
+   units cut out of the layer, on the sky frame's place, css/scene.css) */
 .deco.deco--rain > svg {
+  --rt: 54px;
+  --ox: calc(50% + (152 + var(--sky-dx)) * var(--u));
+  --oy: calc(var(--sky-top) + var(--art-h) - 264 * var(--u) - var(--rt));
+  --o1: calc(34 * var(--u));
+  --o2: calc(14 * var(--u));
   display: block;
-  inset: 54px 0 0;
+  inset: var(--rt) 0 0;
   width: 100%;
-  height: calc(100% - 54px);
+  height: calc(100% - var(--rt));
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    calc(var(--ox) - var(--o2)) calc(var(--oy) - var(--o1)), calc(var(--ox) + var(--o2)) calc(var(--oy) - var(--o1)),
+    calc(var(--ox) + var(--o1)) calc(var(--oy) - var(--o2)), calc(var(--ox) + var(--o1)) calc(var(--oy) + var(--o2)),
+    calc(var(--ox) + var(--o2)) calc(var(--oy) + var(--o1)), calc(var(--ox) - var(--o2)) calc(var(--oy) + var(--o1)),
+    calc(var(--ox) - var(--o1)) calc(var(--oy) + var(--o2)), calc(var(--ox) - var(--o1)) calc(var(--oy) - var(--o2)),
+    calc(var(--ox) - var(--o2)) calc(var(--oy) - var(--o1)));
+}
+/* the moon's centre (860, 82) instead of the sun's (872, 96) */
+[data-theme="dark"] .deco.deco--rain > svg {
+  --ox: calc(50% + (140 + var(--sky-dx)) * var(--u));
+  --oy: calc(var(--sky-top) + var(--art-h) - 278 * var(--u) - var(--rt));
 }
 /* night: the snow and candle light stay below the moon and the window */
 [data-theme="dark"] .deco {
@@ -61,8 +78,7 @@
 }
 @media (min-width: 760px) {
   .deco.deco--rain > svg {
-    inset: 0;
-    height: 100%;
+    --rt: 0px;
   }
   .deco > :first-child {
     top: 62px;
@@ -82,4 +98,58 @@
 /* the page a worker kept from another day: no ring on the moon either */
 [data-shell="old"] .sn-ring {
   display: none;
+}
+/* The effect (features/occasion.js): a layer over the page that takes no
+   pointer and is not drawn while empty; each particle a small box moved
+   by the Web Animations API from the layer's top left, hidden outside its
+   animation. Over the cards rather than in the sky: the cards cover most
+   of it, and nothing moves behind the glass. */
+.scene__fx {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+.scene__fx:empty {
+  display: none;
+}
+.fx {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+}
+.fx > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fx--mai {
+  width: 22px;
+  height: 22px;
+}
+.fx--snow {
+  width: 16px;
+  height: 16px;
+}
+.fx--spark {
+  width: 7px;
+  height: 21px;
+}
+.fx--lantern {
+  width: 22px;
+  height: 29px;
+}
+.fx--spark:nth-child(3n + 2) {
+  --fx-c: #f28b74;
+}
+.fx--spark:nth-child(3n) {
+  --fx-c: #7fd1bd;
+}
+[data-theme="dark"] .fx--snow {
+  --fx-snow-edge: #5d7884;
 }
