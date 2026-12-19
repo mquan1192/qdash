@@ -87,7 +87,7 @@
   background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 16%, var(--surface)), color-mix(in oklab, var(--accent) 6%, var(--surface)));
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, transparent),
-    0 6px 14px -9px color-mix(in oklab, var(--accent) 70%, transparent);
+    0 4px 5px -4px color-mix(in oklab, var(--accent) 70%, transparent);
   transition: box-shadow 0.2s var(--ease-out);
 }
 .tile__icon img {
