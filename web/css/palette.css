@@ -1,6 +1,7 @@
 /* Command palette (R2-PLAN § 2.7, task R2-07): the list under the search
-   form, filled by features/palette.js; the dialog itself is the frosted
-   glass of overlays.css and glass.css (RQ-05: rim light, no refraction).
+   form, filled by features/palette.js; the dialog itself is a solid
+   tint with the rim light of overlays.css and glass.css (R2-G2: no
+   backdrop filter behind the input, for typing INP).
    Rows are 44 px at least; the chosen row (aria-selected) is a tint with an
    accent bar, never a layout change. */
 .pal {

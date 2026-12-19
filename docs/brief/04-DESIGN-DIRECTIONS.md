@@ -53,7 +53,7 @@ The owner likes H1 v2. To build in R1 (layout, data) and R2 (scenes, effects), n
 - **Vietnamese at heart**: the lunar calendar is central; countdown to Tết and family days; greeting by hour and season.
 - **Mascot** (was "bé Mây", a small cloud; from H1 v2 the mascot of the zodiac year, see above): first-visit hints, seasonal outfits, never in the way.
 - **Font**: Be Vietnam Pro (SIL OFL 1.1, full Vietnamese diacritics) for text; tabular numerals for prices and time. Check the licence file in the font's repository before bundling; self-host, subset, `font-display: swap`.
-- **Glass**: the Today card, the control dock, the phone section bar, the search / command palette. Data cards are solid. At most 3 glass surfaces per view. Use `q-design:liquid-glass` (path A, plain CSS) with all fallbacks.
+- **Glass**: the Today card, the control dock, the phone section bar, the search / command palette. Data cards are clear glass without blur (R2-G2, 19/12/2026: see-through fill, top sheen band, light edge; opaque under reduced transparency, more contrast, forced colours and print); the search palette is a solid tint (typing INP). At most 3 blurred glass surfaces per view. Use `q-design:liquid-glass` (path A, plain CSS) with all fallbacks.
 - **Dark theme**: separate surfaces clearly from the canvas (see 03 § Lessons 4).
 
 ## What every mockup must show
