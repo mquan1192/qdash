@@ -26,10 +26,10 @@ async function loadAll(page) {
   }
   await page.waitForFunction(() => {
     const ready = (document.documentElement.dataset.qdReady || "").split(" ");
-    // "controls" starts on the first interaction, not on view
+    // "controls" and "palette" start on the first interaction, not on view
     return [...document.querySelectorAll("[data-qd]")]
       .map((el) => el.dataset.qd)
-      .every((id) => id === "controls" || ready.includes(id));
+      .every((id) => id === "controls" || id === "palette" || ready.includes(id));
   });
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page);

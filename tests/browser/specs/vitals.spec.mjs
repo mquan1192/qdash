@@ -132,8 +132,8 @@ for (const profile of ["phone", "desktop"]) {
         const clsNodes = new Set();
         const after = [];
         const afterNodes = new Set();
-        const inp = { theme: [], press: [], search: [], jump: [], group: [], more: [], calendar: [] };
-        const procs = { theme: [], press: [], search: [], jump: [], group: [], more: [], calendar: [] };
+        const inp = { theme: [], press: [], search: [], typing: [], jump: [], group: [], more: [], calendar: [] };
+        const procs = { theme: [], press: [], search: [], typing: [], jump: [], group: [], more: [], calendar: [] };
         for (let run = 0; run <= RUNS; run++) {
           const { context, page, requests: count } = await fresh(browser, profile, theme);
           try {
@@ -193,6 +193,19 @@ for (const profile of ["phone", "desktop"]) {
             };
             await page.evaluate(() => window.scrollTo(0, 0));
             await record("search", page.locator(phone ? ".jump__search" : ".hdr__end .chip--search"));
+            // Typing in the command palette (R2-07): a key at a time, the slowest key counts.
+            const typed = { duration: 0, processing: 0 };
+            for (const key of "tet") {
+              const n = await page.evaluate(() => window.__qdVitals.events.length);
+              await page.keyboard.press(key);
+              await frames(page);
+              for (const e of await page.evaluate((n) => window.__qdVitals.events.slice(n), n)) {
+                typed.duration = Math.max(typed.duration, e.duration);
+                typed.processing = Math.max(typed.processing, e.processing);
+              }
+            }
+            inp.typing.push(typed.duration);
+            procs.typing.push(typed.processing);
             await page.keyboard.press("Escape");
             await frames(page);
             await record("jump", page.locator(".jump a").nth(2));
