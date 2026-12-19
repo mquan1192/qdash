@@ -12,6 +12,8 @@
 // contrast, forced colours) draws no lens, keeps each glass surface opaque
 // and is screenshotted (shots/glass-fallback-*); a keyboard focus ring on
 // each glass surface is drawn and not clipped (shots/glass-focus-*).
+// R2-G2 makes the palette solid (a backdrop filter on it made typing INP
+// 104 ms in CI): it keeps the rim light and a flat opaque tint, no filter.
 // R2-G2 adds the cards' clear glass: every card in view on every page is
 // see-through (a fill with alpha below 1) and never blurred, so the glass
 // count stays three; under reduced transparency, more contrast and forced
@@ -197,7 +199,7 @@ async function withoutBackdropFilter(page) {
 
 test.describe("R2-13 glass", () => {
   for (const theme of THEMES) {
-    test(`the palette is frosted with a flat tint, at most three surfaces, ${theme}`, async ({ page }) => {
+    test(`the palette is solid with a flat tint, no filter, at most three surfaces, ${theme}`, async ({ page }) => {
       await guard(page);
       await open(page, "/", { theme });
       await settle(page);
@@ -208,11 +210,14 @@ test.describe("R2-13 glass", () => {
       await nextFrames(page, 3);
       const found = await page.evaluate(glassInView);
       expect(found.length, `glass with the palette open: ${found.join(", ")}`).toBeLessThanOrEqual(BUDGETS.glass_per_view);
+      expect(found.filter((f) => f.includes("qd-search")), "the palette draws no backdrop filter").toEqual([]);
       const lens = await page.evaluate(() => {
         const cs = getComputedStyle(document.querySelector("#qd-search > .lg__lens"));
-        return { blur: cs.backdropFilter, image: cs.backgroundImage };
+        return { blur: cs.backdropFilter, image: cs.backgroundImage, color: cs.backgroundColor, rim: cs.boxShadow };
       });
-      expect(lens.blur, "the palette is frosted").not.toBe("none");
+      expect(lens.blur, "no backdrop filter behind the field (typing INP)").toBe("none");
+      expect(lens.color, "an opaque tint").toMatch(/^rgb\(/);
+      expect(lens.rim, "the rim light").not.toBe("none");
       // it resizes with its results: a gradient would raster again per letter
       expect(lens.image, "the palette lens has no gradient").toBe("none");
     });

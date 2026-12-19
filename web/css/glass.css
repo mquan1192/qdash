@@ -2,14 +2,16 @@
    refraction). A surface is solid first and becomes a blurred lens where
    backdrop-filter exists; it is solid again under reduced transparency,
    more contrast and forced colours. At most three glass surfaces per view:
-   the header from 760 px (the phone section bar below it), the Today card,
-   the search palette; the 404 card on its own page. The cards are clear
-   glass without a lens (below): they do not count. The lens is a child of
-   its own (.lg__lens); the sheen and the rim are static paint. Any frame
-   that changes a pixel over a lens filters the whole lens again (measured in
-   R2-13), so nothing over glass moves for long; the blur radius does not
-   change that cost. Every glass rule sits before the fallback blocks and is
-   never more specific than they are (RQ-05 finding 7). */
+   the header from 760 px (the phone section bar below it), the Today card;
+   the 404 card on its own page. The search palette keeps the rim light on
+   a solid tint, without a lens (R2-G2: typing INP), and the cards are
+   clear glass without a lens (below); neither counts. The lens is a child
+   of its own (.lg__lens); the sheen and the rim are static paint. Any
+   frame that changes a pixel over a lens filters the whole lens again
+   (measured in R2-13), so nothing over glass moves for long; the blur
+   radius does not change that cost. Every glass rule sits before the
+   fallback blocks and is never more specific than they are (RQ-05
+   finding 7). */
 .lg {
   position: relative;
   isolation: isolate;
@@ -44,10 +46,15 @@
   .lg > .lg__lens {
     box-shadow: var(--glass-rim);
   }
-  /* the palette grows and shrinks with its results: a flat tint resizes
-     without raster, a gradient rasters again at every letter (R2-13) */
+  /* the palette grows and shrinks with its results, and a backdrop filter
+     is computed again on each of those frames: typing INP reached 104 ms
+     in CI against 100 (R2-G2). It keeps the rim light on a solid flat
+     tint (a gradient would raster again at every letter, R2-13) and is
+     no longer a lens. */
   .srch > .lg__lens {
-    background: var(--glass-tint);
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 /* Clear glass on the cards (owner 19/12/2026, R2-G2): each card is a

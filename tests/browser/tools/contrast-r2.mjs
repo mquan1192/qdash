@@ -110,7 +110,8 @@ function boxes(selectors) {
     const el = document.querySelector(sel);
     if (!el || !el.checkVisibility()) continue;
     const lens = el.querySelector(":scope > .lg__lens");
-    const drawn = lens && getComputedStyle(lens).display !== "none" && getComputedStyle(lens).backdropFilter !== "none";
+    // the palette is solid since R2-G2 (no filter): still measured as drawn
+    const drawn = lens && getComputedStyle(lens).display !== "none" && (getComputedStyle(lens).backdropFilter !== "none" || sel === "#qd-search");
     if (!drawn) continue;
     const r = el.getBoundingClientRect();
     const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
