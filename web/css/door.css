@@ -88,7 +88,7 @@
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, transparent),
     0 6px 14px -9px color-mix(in oklab, var(--accent) 70%, transparent);
-  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  transition: box-shadow 0.2s var(--ease-out);
 }
 .tile__icon img {
   width: var(--tile-img);
@@ -303,8 +303,13 @@
   .sc__a:hover {
     box-shadow: inset 0 0 0 1px var(--line-2);
   }
+  /* a hover lights the icon's plate (paint only): a lift is a transform,
+     and a sweep over twenty tiles would give each its own layer (R2-13's
+     open item, GPU hover-sweep peak) */
   [data-motion="full"] .tile:hover .tile__icon {
-    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--accent) 38%, transparent),
+      0 10px 16px -9px color-mix(in oklab, var(--accent) 90%, transparent);
   }
 }
 @media (min-width: 760px) {
@@ -376,8 +381,9 @@
   }
 }
 /* the overview's right column (pages.css, from 1000 px): the apps card
-   takes the column's spare height, its groups spread over it; the tools'
-   heading sits on their line */
+   and Shortcut share the column's spare height (about 25 px more between
+   their rows, the same rhythm in both); the tools' heading sits on their
+   line */
 @media (min-width: 1000px) {
   .door {
     display: flex;
@@ -385,6 +391,9 @@
   }
   .door__groups {
     flex: 1 1 auto;
+    align-content: space-evenly;
+  }
+  .sc {
     align-content: space-evenly;
   }
   .sc__icons {
