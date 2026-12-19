@@ -12,7 +12,7 @@
 // screen-reader text and the tooltip's status line.
 
 import { poll, secondsSince } from "../core/api.js";
-import { all, fill, island, one, root, text } from "../core/dom.js";
+import { all, change, fill, island, one, root, text } from "../core/dom.js";
 
 const ORDER = ["down", "slow", "unknown", "up"];
 
@@ -56,8 +56,8 @@ export function init({ nodes }) {
     if (chip) {
       setState(chip, worst);
       const long = fill(s.chip, numbers);
-      text(one('[data-qd-text="chip"]', chip), long);
-      text(one('[data-qd-text="chip-short"]', chip), fill(s.chip_short, numbers));
+      change(one('[data-qd-text="chip"]', chip), long);
+      change(one('[data-qd-text="chip-short"]', chip), fill(s.chip_short, numbers));
       const label = chip.getAttribute("aria-label") || "";
       const rest = label.includes(". ") ? label.slice(label.indexOf(". ")) : "";
       chip.setAttribute("aria-label", long + rest);

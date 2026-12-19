@@ -1,7 +1,8 @@
 // Live cards (R1-PLAN § 1 convention 2; R1-02): the server renders each card
 // complete with data-qd-src="<source>", data-state and its facts; this
 // module polls /api/*?lang= through core/api.js, writes text.<key> into
-// [data-qd-text="<key>"], sets data-state, continues ages (A7) and wires
+// [data-qd-text="<key>"] (a number that changed on screen rolls into
+// place, core/roll.js), sets data-state, continues ages (A7) and wires
 // "Thử lại". The state rule is the server's (qdash_data::source::state_at):
 // both sides run the table of tests/browser/lib/states.mjs. Ages count from
 // the moment an answer arrived (the page itself is the first answer), never
@@ -10,7 +11,7 @@
 // as qplat_web::fmt::relative on the server.
 
 import { poll, readNow } from "./api.js";
-import { fill, island, root, text } from "./dom.js";
+import { change, fill, island, root, text } from "./dom.js";
 
 const TICK_MS = 15_000;
 // A page the service worker stored and showed later: boot.js set
@@ -160,7 +161,7 @@ export function apply(node, envelope, url) {
   for (const el of node.querySelectorAll("[data-qd-text]")) {
     if (el.closest("[data-qd-src]") !== node) continue;
     const key = el.dataset.qdText;
-    if (Object.hasOwn(words, key)) text(el, String(words[key]));
+    if (Object.hasOwn(words, key)) change(el, String(words[key]));
   }
   track(node, envelope, performance.now(), url);
 }
