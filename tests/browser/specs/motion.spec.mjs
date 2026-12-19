@@ -230,7 +230,14 @@ test.describe("card effects (layout v3)", () => {
     // done: no attribute, no index, nothing running, no shift
     for (let i = 0; i < n; i++) await expect(cards.nth(i)).not.toHaveAttribute("data-rv", /.*/, { timeout: 4000 });
     expect(await cards.first().evaluate((el) => el.style.getPropertyValue("--rv-i"))).toBe("");
-    expect(await page.evaluate(animationsNow), "animations after the entrance").toEqual([]);
+    // (on the cards' page: the Đu đỉnh pulse of the overview, loaded at idle, is its own spec's)
+    const left = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.target?.closest?.("#calendar"))
+        .map((a) => `${a.animationName || a.transitionProperty || a.constructor.name} on ${a.effect.target.className}`),
+    );
+    expect(left, "animations after the entrance").toEqual([]);
     expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the entrance").toBe(0);
   });
 
