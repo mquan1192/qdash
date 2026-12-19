@@ -1,10 +1,11 @@
-/* The sky (RQ-04, R2-10): one backdrop behind the four pages. .scene is
-   fixed to the screen under every page, so each page shows its own region
-   of the drawing (data-page, set by features/scene.js; tools/art/NOTES.md).
-   Fixed rather than sticky or one drawing per page: the compositor slides
-   the pages over it, so a scroll repaints and rasters nothing of the art,
-   and the layer is one screen large (the hero's sky was as tall as the
-   overview). The sky's colour is one gradient on .scene; the drawings hold
+/* The sky (RQ-04, R2-10): one still backdrop behind the four pages. .scene
+   is fixed to the screen under every page and does not change with the
+   page (owner 19/12/2026: on a scroll only the cards change); it shows the
+   overview region of the day drawing and the first screen of the night one
+   (tools/art/NOTES.md). Fixed rather than sticky or one drawing per page:
+   the compositor slides the pages over it, so a scroll repaints and
+   rasters nothing of the art, and the layer is one screen large (the
+   hero's sky was as tall as the overview). The sky's colour is one gradient on .scene; the drawings hold
    the shapes. Two frames, both --art-h high: the ground (regions, night
    fields, actors on land or water) stands on the screen's foot, above the
    phone's section bar; the sky frame (sun or moon, stars, clouds) is the
@@ -40,9 +41,8 @@
   --foot: 0px;
   --sky-top: calc(100% - var(--foot) - var(--art-h) * 0.82);
   /* the sky frame's sideways place in art units (a phone moves the sun and
-     the moon away from the mascot) and the page (0 to 3) */
+     the moon away from the mascot) */
   --sky-dx: 0;
-  --pk: 0;
   --g-top: calc(100% - var(--foot) - var(--art-h));
   --g-bot: calc(100% - var(--foot));
   background: linear-gradient(
@@ -59,15 +59,6 @@
 [data-theme="dark"] .scene {
   --g-mid: var(--sn-sky-mid, #0a110f);
   --g-low: var(--sn-sky-bot, #122019);
-}
-:root[data-page="markets"] .scene {
-  --pk: 1;
-}
-:root[data-page="calendar"] .scene {
-  --pk: 2;
-}
-:root[data-page="news"] .scene {
-  --pk: 3;
 }
 /* one art unit in px: the slice scale of the 1440 × 360 drawing */
 .scene > * {
@@ -92,36 +83,13 @@
 .sn--sky > rect[fill*="#qdn-sky)"] {
   display: none;
 }
-/* page change: the day sky drifts a little, the night layers pan by their
-   depth (NOTES.md, night); features/scene.js turns the glide on after the
-   first page is set, and only under full motion */
+/* the sky frame's sideways place; the night drawing's ground layers stay
+   at their first screen */
 .scene__sky {
-  transform: translateX(calc(var(--sky-dx) * var(--u) - var(--pk) * 16px));
-}
-.sn {
-  transform: translateX(calc((var(--sky-dx) * var(--sky) + var(--f) * var(--pk) * -600) * var(--u)));
-  --f: 1;
-  --sky: 0;
-}
-.sn--far {
-  --f: 0.5;
+  transform: translateX(calc(var(--sky-dx) * var(--u)));
 }
 .sn--sky {
-  --f: 0.15;
-  --sky: 1;
-}
-:root[data-motion="full"][data-scene="glide"] :is(.scene__sky, .scene__reg, .sn) {
-  transition: transform 0.45s cubic-bezier(0.3, 0, 0.6, 1);
-}
-:root[data-motion="full"][data-scene="glide"][data-page="overview"] .scene__reg[data-reg="overview"],
-:root[data-motion="full"][data-scene="glide"][data-page="markets"] .scene__reg[data-reg="markets"],
-:root[data-motion="full"][data-scene="glide"][data-page="calendar"] .scene__reg[data-reg="calendar"],
-:root[data-motion="full"][data-scene="glide"][data-page="news"] .scene__reg[data-reg="news"] {
-  transition-delay: 0.15s;
-}
-:root[data-motion="full"][data-scene="glide"] .sn {
-  transition-duration: 0.6s;
-  transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  transform: translateX(calc(var(--sky-dx) * var(--u)));
 }
 [data-theme="dark"] .scene__art--day,
 :root:not([data-theme="dark"]) .scene__art--night {

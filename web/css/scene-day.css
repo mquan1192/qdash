@@ -48,20 +48,11 @@
   --scene-kite-2: #b8a46c;
 }
 
-/* One region per page (data-reg = the page's section id). Without
-   data-page on <html> the overview shows; features/scene.js (R2-10) sets
-   data-page. A region at rest is untransformed; the others wait below the
-   art box, where .scene clips them. On a page change (css/scene.css) the
-   old region sinks and the new one rises a little later, 0.6 s in all. */
-.scene__reg {
-  transform: translateY(100%);
-}
-:root:not([data-page]) .scene__reg[data-reg="overview"],
-:root[data-page="overview"] .scene__reg[data-reg="overview"],
-:root[data-page="markets"] .scene__reg[data-reg="markets"],
-:root[data-page="calendar"] .scene__reg[data-reg="calendar"],
-:root[data-page="news"] .scene__reg[data-reg="news"] {
-  transform: none;
+/* One still scene (owner 19/12/2026): the overview region on every page.
+   The other regions (data-reg markets, calendar, news) stay in the
+   drawing for tools/art but are not drawn. */
+.scene__reg:not([data-reg="overview"]) {
+  display: none;
 }
 
 /* Day actors: the start box of each in art units of the drawing (css/

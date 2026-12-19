@@ -3,51 +3,21 @@
    into it and moves the box with the Web Animations API. A box is placed in
    art units (--u, css/scene.css) from its --x, --y, --w and --h
    (css/scene-day.css, css/scene-night.css): on the ground frame, or on the
-   sky frame for the plane, the birds and the shooting star. A night actor
-   on the ground follows the page's pan (600 units a page); the shooting
-   star keeps its place beside the moon. */
+   sky frame for the plane, the birds and the shooting star. The scene is
+   the same on every page, so is each actor's place. */
 .scene__life {
   position: absolute;
   inset: 0;
 }
 .scene__life > * {
   position: absolute;
-  left: calc(50% + (var(--x) - var(--pan, 0) - 720) * var(--u));
+  left: calc(50% + (var(--x) - 720) * var(--u));
   bottom: calc(var(--base, var(--foot)) + (360 - var(--y)) * var(--u));
   width: calc(var(--w) * var(--u));
   height: calc(var(--h) * var(--u));
 }
 .scene__life > :is(.act--plane, .act--birds, .na--star) {
   --base: calc(100% - var(--sky-top) - var(--art-h));
-}
-.scene__life > .na {
-  --pan: calc(600 * var(--pk));
-}
-/* the star moves with the moon (0.15 of the pan) and keeps away from it */
-.scene__life > .na--star {
-  --pan: calc(90 * var(--pk));
-}
-/* the other places of the night actors (NOTES.md): the river of Thị
-   trường, its bank, the banyan of Tin tức */
-.na--fish.at-river {
-  --x: 1420;
-  --y: 344;
-}
-.na--ripple.at-river {
-  --x: 1414;
-  --y: 349;
-}
-.na--duck.at-river {
-  --x: 1300;
-  --y: 352;
-}
-.na--flies.at-bank {
-  --x: 1500;
-  --y: 318;
-}
-.na--flies.at-banyan {
-  --x: 2800;
-  --y: 300;
 }
 /* during a flight only: the actors' own layer, so the drawing under them is
    not rastered again; gone with the last actor */

@@ -1,9 +1,9 @@
 // The sky backdrop and its life (R2-PLAN § 2.3, § 3.1, task R2-10).
 //
 // Page: <html data-page> follows the page in view, however it moved (a
-// scroll, the jump bar, a key); the glide between two regions is CSS
-// transitions of transform only, inside .scene, gone 0.6 s later; none at
-// all under reduced motion.
+// scroll, the jump bar, a key); the sky stays still (owner 19/12/2026):
+// nothing in .scene moves, is transformed differently or swaps its
+// drawing on a page change.
 // Life: the fixed sequence of data-test-life (set here before the modules
 // start, as the test-hook build prints it) plays each actor once, one at a
 // time, and leaves 0 nodes and 0 animations; nothing plays under effects
@@ -72,52 +72,54 @@ test("nothing runs 3 s after load, the scene module is on", async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.dataset.qdFailed)).toBe("");
 });
 
-test("data-page follows the page, the glide is transform only and ends", async ({ page }, testInfo) => {
-  await guard(page);
-  await open(page, "/", { theme: "dark" });
-  await settle(page);
-  await expect(page.locator("html")).toHaveAttribute("data-scene", "glide");
-  await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
-  const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
-  for (const id of [...ids.slice(1), "overview"]) {
-    await goTo(page, id);
-    const moving = await page.evaluate(() =>
-      document.getAnimations().map((a) => ({
-        kind: a.constructor.name,
-        property: a.transitionProperty || "",
-        inScene: Boolean(a.effect?.target?.closest(".scene")),
-      })),
-    );
-    expect(moving.length, `glide to ${id}`).toBeGreaterThan(0);
-    for (const m of moving) expect(m, `glide to ${id}`).toEqual({ kind: "CSSTransition", property: "transform", inScene: true });
-    await page.waitForTimeout(700);
-    expect(await rest(page), `after the glide to ${id}`).toEqual({ nodes: 0, animations: 0 });
-  }
-  // the page a key or the jump bar brings follows too
-  if (testInfo.project.name === "1440") {
-    await page.locator('.hdr a[href$="#calendar"]').first().click();
-    await expect(page.locator("html")).toHaveAttribute("data-page", "calendar");
-    await page.keyboard.press("Home");
-    await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
-  } else {
-    await page.locator('.jump a[href$="#markets"]').click();
-    await expect(page.locator("html")).toHaveAttribute("data-page", "markets");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
-  }
-});
+/** What the sky shows: the transform and the box of every drawing in it. */
+const sky = (page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll(".scene > :is(svg, .scene__art)"), (el) => {
+      const r = el.getBoundingClientRect();
+      return [el.getAttribute("class"), el.dataset.reg || "", getComputedStyle(el).display, getComputedStyle(el).transform, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(" ");
+    }),
+  );
 
-test.describe("reduced motion", () => {
-  test.use({ reducedMotion: "reduce" });
-  test("a page change is instant", async ({ page }) => {
+for (const theme of ["light", "dark"]) {
+  test(`data-page follows the page, the sky stays still (${theme})`, async ({ page }, testInfo) => {
     await guard(page);
-    await open(page, "/", { theme: "light" });
+    await open(page, "/", { theme });
     await settle(page);
-    await expect(page.locator("html")).toHaveAttribute("data-scene", "glide");
-    await goTo(page, "markets");
-    expect(await rest(page)).toEqual({ nodes: 0, animations: 0 });
+    await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
+    const still = await sky(page);
+    expect(still.length).toBeGreaterThan(0);
+    // one region of the day drawing: the overview's
+    if (theme === "light") {
+      const shown = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".scene__reg"))
+          .filter((el) => getComputedStyle(el).display !== "none")
+          .map((el) => el.dataset.reg),
+      );
+      expect(shown).toEqual(["overview"]);
+    }
+    const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
+    for (const id of [...ids.slice(1), "overview"]) {
+      await goTo(page, id);
+      // the cards may make their entrance; nothing in the sky moves
+      const inSky = await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.target?.closest(".scene")).length);
+      expect(inSky, `animations in the sky on ${id}`).toBe(0);
+      expect(await sky(page), `the sky on ${id}`).toEqual(still);
+    }
+    // the page a key or the jump bar brings follows too
+    if (testInfo.project.name === "1440") {
+      await page.locator('.hdr a[href$="#calendar"]').first().click();
+      await expect(page.locator("html")).toHaveAttribute("data-page", "calendar");
+      await page.keyboard.press("Home");
+      await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
+    } else {
+      await page.locator('.jump a[href$="#markets"]').click();
+      await expect(page.locator("html")).toHaveAttribute("data-page", "markets");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
+    }
   });
-});
+}
 
 for (const theme of ["light", "dark"]) {
   test(`the hook sequence plays each actor once, one at a time, and leaves nothing (${theme})`, async ({ page }, testInfo) => {

@@ -3,10 +3,9 @@
 //
 // Page: <html data-page> names the page whose box holds the middle of the
 // screen (the last one at the very bottom), whatever moved it: wheel and
-// pager, jump bar, keys, a phone's own scroll. css/scene.css shows that
-// page's region of both drawings and, once the first page is set
-// (data-scene="glide") and only under full motion, glides between them
-// (transform only, 0.6 s).
+// pager, jump bar, keys, a phone's own scroll. The sky itself stays still
+// on every page (owner 19/12/2026: only the cards change on a scroll);
+// data-page only lets a decoration step aside (css/occasion.css).
 //
 // Life: one scheduler. The first actor comes 25 to 35 s after load, then
 // one every gap of <html data-life> ("60 180": seconds, the shortest and
@@ -20,8 +19,8 @@
 // only where its whole track is open sky: every point it crosses is
 // sampled with elementFromPoint, and a card, a bar, text or anything but
 // the empty boxes of the layout hides it, so another actor is tried. A
-// change of motion, a hidden tab, a page change or an overlay ends the
-// flight at once. After 12 actors it waits for the next input.
+// change of motion, a hidden tab or an overlay ends the flight at once.
+// After 12 actors it waits for the next input.
 //
 // Test-hook build: <html data-test-life="star@2,fish@5"> plays these actors
 // at these seconds after the page started instead (still under the rules
@@ -38,8 +37,8 @@ const INPUTS = ["pointerdown", "keydown", "wheel", "touchstart"];
 // Layout boxes that paint nothing: a point over one of them shows the sky.
 const OPEN = "main, .pg, .wrap, .group, .pg__grid, .hero__body";
 
-// The actors: theme, the pages each may play on (0 overview … 3 news), the
-// place class per page, and the motion in art units and ms.
+// The actors: theme and the motion in art units and ms ("data": the day
+// template's data-dx, data-dy, data-ms).
 const fade = (a, b) => [
   { opacity: 0, offset: 0 },
   { opacity: 1, offset: a },
@@ -47,18 +46,15 @@ const fade = (a, b) => [
   { opacity: 0, offset: 1 },
 ];
 const ACTORS = {
-  plane: { night: false, pages: [0, 1, 2, 3], from: "data" },
-  boat: { night: false, pages: [0, 1], from: "data" },
-  birds: { night: false, pages: [0, 1, 2, 3], from: "data" },
+  plane: { night: false },
+  boat: { night: false },
+  birds: { night: false },
   star: {
     night: true,
-    pages: [0, 1, 2, 3],
     parts: [{ name: "star", dx: -94, dy: 30, ms: 900, easing: "cubic-bezier(.4,0,1,1)", opacity: fade(0.12, 0.55) }],
   },
   fish: {
     night: true,
-    pages: [0, 1],
-    places: ["", "at-river"],
     parts: [
       { name: "fish", path: [[0, 0, -25], [10, -24, 0], [20, 0, 30]], ms: 1200, easing: "ease-in-out", opacity: fade(0.1, 0.8) },
       // where the fish falls back, once it is gone: one moving box at a time
@@ -67,18 +63,13 @@ const ACTORS = {
   },
   duck: {
     night: true,
-    pages: [0, 1],
-    places: ["", "at-river"],
     parts: [{ name: "duck", dx: 90, dy: 0, ms: 4000, easing: "linear", opacity: fade(0.15, 0.85) }],
   },
   flies: {
     night: true,
-    pages: [0, 1, 3],
-    places: ["", "at-bank", "", "at-banyan"],
     parts: [{ name: "flies", dx: 0, dy: -6, ms: 3000, easing: "ease-in-out", opacity: fade(0.35, 0.65) }],
   },
 };
-const PAGE_IDS = ["overview", "markets", "calendar", "news"];
 
 function overlayOpen() {
   try {
@@ -101,29 +92,12 @@ function announce(actor, played, why) {
 /** Sets <html data-page> from the page under the middle of the screen. */
 function pages() {
   const list = Array.from(document.querySelectorAll("main > .pg[id]"));
-  if (!list.length || !("IntersectionObserver" in window)) return { onChange() {}, index: () => 0, stop() {} };
+  if (!list.length || !("IntersectionObserver" in window)) return () => {};
   const inside = new Set();
-  let listeners = [];
-  let frame = 0;
-  // the glide starts two frames after the first page is drawn, so a load
-  // on #news does not slide the art in
-  const glide = () => {
-    frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        root.dataset.scene = "glide";
-      });
-    });
-  };
   const pick = () => {
     const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    let page = atEnd ? list[list.length - 1] : list.filter((el) => inside.has(el)).pop();
-    if (!page) return;
-    if (root.dataset.page !== page.id) {
-      if (!root.dataset.page) glide();
-      root.dataset.page = page.id;
-      for (const fn of listeners) fn(page.id);
-    }
+    const page = atEnd ? list[list.length - 1] : list.filter((el) => inside.has(el)).pop();
+    if (page && root.dataset.page !== page.id) root.dataset.page = page.id;
   };
   // a band one pixel high in the middle of the screen
   const io = new IntersectionObserver(
@@ -137,22 +111,10 @@ function pages() {
     { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
   );
   list.forEach((el) => io.observe(el));
-  const onEnd = () => pick();
-  window.addEventListener("scrollend", onEnd, { passive: true });
-  return {
-    onChange(fn) {
-      listeners.push(fn);
-    },
-    index() {
-      return Math.max(0, PAGE_IDS.indexOf(root.dataset.page || "overview"));
-    },
-    stop() {
-      io.disconnect();
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scrollend", onEnd);
-      listeners = [];
-      delete root.dataset.scene;
-    },
+  window.addEventListener("scrollend", pick, { passive: true });
+  return () => {
+    io.disconnect();
+    window.removeEventListener("scrollend", pick);
   };
 }
 
@@ -223,7 +185,7 @@ function moves(part, u) {
   return [[part.dx * u, part.dy * u]];
 }
 
-function scheduler(life, page) {
+function scheduler(life) {
   const range = (root.dataset.life || "")
     .split(/\s+/)
     .map(Number)
@@ -257,11 +219,8 @@ function scheduler(life, page) {
   /** Clones and places the parts of an actor; null when its track is not open sky. */
   const stage = (name) => {
     const spec = ACTORS[name];
-    const k = page.index();
-    if (!spec.pages.includes(k)) return null;
     const tpl = document.getElementById(spec.night ? "qd-actors-night" : "qd-actors-day");
     if (!tpl) return null;
-    const place = spec.places ? spec.places[k] : "";
     const parts = spec.parts || [{ name, data: true }];
     const nodes = [];
     // the actors get a layer of their own for the flight, so the drawing
@@ -277,7 +236,6 @@ function scheduler(life, page) {
       }
       const el = src.cloneNode(true);
       el.classList.add("is-probe");
-      if (place) el.classList.add(place);
       life.append(el);
       nodes.push(el);
     }
@@ -424,7 +382,6 @@ function scheduler(life, page) {
   document.addEventListener("visibilitychange", onVisible);
   document.addEventListener("toggle", onToggle, true);
   for (const type of INPUTS) window.addEventListener(type, onInput, { capture: true, passive: true });
-  page.onChange(() => land());
   start();
 
   return () => {
@@ -441,11 +398,11 @@ function scheduler(life, page) {
 
 export function init({ nodes }) {
   const scene = nodes[0];
-  const page = pages();
+  const stopPages = pages();
   const life = scene && scene.querySelector(".scene__life");
-  const stopLife = life ? scheduler(life, page) : () => {};
+  const stopLife = life ? scheduler(life) : () => {};
   return () => {
     stopLife();
-    page.stop();
+    stopPages();
   };
 }
