@@ -647,11 +647,12 @@
      }
     },
     {
-     "sel": ".alm .seal [data-qd-text=\"quality\"]",
+     "sel": ".alm .seal [data-qd-text=\"quality_day\"]",
      "text": {
-      "vi": "Hoàng đạo",
-      "en": "Auspicious"
-     }
+      "vi": "Ngày hoàng đạo",
+      "en": "Auspicious day"
+     },
+     "note": "owner change 19/12/2026: a star or crescent mark with these words instead of the seal"
     },
     {
      "sel": ".count__l li",

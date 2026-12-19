@@ -255,93 +255,106 @@
   color: var(--glass-muted);
 }
 
-/* the almanac row: seal, lunar date, can chi, Trực and god */
+/* the almanac row: lunar date, can chi, Trực and god, and the day's mark */
 .alm {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
   align-items: center;
   padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
 }
-/* the day's seal (layout v3): a small stamp, tilted like a seal pressed on
-   paper, with a double rim and stars. Hoàng đạo: gold leaf, dark ink and
-   gold stars; hắc đạo: indigo-violet night, pale ink and silver stars.
-   The words are the seal's text (contrast: tests/browser receipts). */
+.alm > .tb__foot {
+  grid-area: 4 / 1 / 5 / 3;
+}
+/* the day's mark (owner, 19/12/2026: "a symbol, or a lighter frame"): a
+   light pill beside the lunar date, a gold star for hoàng đạo, an indigo
+   crescent for hắc đạo, sized to its words ("Ngày hoàng đạo", as on the
+   calendar page). The words are the accessible text; the glyph is
+   decoration (contrast: tests/browser receipts). */
 .seal {
-  position: relative;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1px;
-  width: 66px;
-  height: 62px;
-  padding: 0 4px;
-  border-radius: 16px;
-  border: 1.5px dashed color-mix(in srgb, var(--glass-text) 25%, transparent);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: 0.06em;
-  text-align: center;
-  text-transform: uppercase;
+  grid-area: 1 / 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 10px 2px 7px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
   visibility: visible;
 }
 .seal__orn {
-  width: 34px;
-  height: 7px;
-  fill: currentColor;
+  width: 14px;
+  height: 14px;
+  flex: none;
   opacity: 0;
 }
+.seal__star {
+  fill: #e6ad2e;
+  stroke: #7a4a06;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+.seal__moon,
+.alm[data-q="hac-dao"] .seal__star {
+  display: none;
+}
+.alm[data-q="hac-dao"] .seal__moon {
+  display: inline;
+  fill: #4a3d9e;
+}
 .alm[data-state="pending"] .seal {
-  border: 0;
   background: var(--skel);
 }
 .alm:is([data-state="fresh"], [data-state="stale"]) .seal {
-  --seal-ink: #3a2205;
-  --seal-star: #7a4a06;
-  --seal-rim: rgb(255 244 210 / 0.85);
-  border: 0;
-  color: var(--seal-ink);
-  background:
-    radial-gradient(120% 90% at 30% 18%, #fdf0c4 0, #f0c868 38%, #d9a234 70%, #b97f1c 100%);
-  rotate: -4deg;
-  box-shadow:
-    inset 0 0 0 2px #9a5f12,
-    inset 0 0 0 3.5px var(--seal-rim),
-    inset 0 0 0 4.5px #9a5f12,
-    0 6px 14px -8px rgb(122 71 6 / 0.65);
+  color: var(--glass-gold);
+  background: color-mix(in srgb, #e6ad2e 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c98a12 30%, transparent);
 }
 .alm:is([data-state="fresh"], [data-state="stale"]) .seal__orn {
   opacity: 1;
-  color: var(--seal-star);
 }
 .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
-  --seal-ink: #f1ecff;
-  --seal-star: #c9c2ec;
-  --seal-rim: rgb(201 194 236 / 0.7);
-  background:
-    radial-gradient(120% 90% at 30% 18%, #6a58b8 0, #45378f 40%, #2a1f5c 75%, #170f36 100%);
-  box-shadow:
-    inset 0 0 0 2px #120b2c,
-    inset 0 0 0 3.5px var(--seal-rim),
-    inset 0 0 0 4.5px #120b2c,
-    0 6px 14px -8px rgb(23 15 54 / 0.7);
+  color: #3d3190;
+  background: color-mix(in srgb, #6a58b8 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a58b8 28%, transparent);
 }
-:lang(en) .seal {
-  width: 96px;
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
+[data-theme="dark"] .seal__star {
+  fill: #f0c868;
+  stroke: none;
+}
+[data-theme="dark"] .alm[data-q="hac-dao"] .seal__moon {
+  fill: #b3a6f2;
+}
+/* :where keeps the old-shell placeholder (cards.css) stronger */
+:where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
+  color: #d3cbf7;
+  background: color-mix(in srgb, #8f80e0 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #b3a6f2 26%, transparent);
 }
 .alm:not([data-state="fresh"], [data-state="stale"]) .seal span {
   visibility: hidden;
 }
+.alm:is([data-state="expired"], [data-state="empty"]) .seal {
+  visibility: hidden;
+}
+/* the lines join the row's grid, so only the lunar date shares its line
+   with the mark; the lines below use the whole width */
 .alm__txt {
-  display: grid;
+  display: contents;
+}
+.lunar__d {
+  grid-area: 1 / 1;
   min-width: 0;
 }
+.lunar__c {
+  grid-area: 2 / 1 / 3 / 3;
+}
 .alm__txt > :is(.alm__god, .alm__skel, .tb__msg) {
-  grid-area: 3 / 1;
+  grid-area: 3 / 1 / 4 / 3;
   min-height: 20px;
 }
 .lunar__d {

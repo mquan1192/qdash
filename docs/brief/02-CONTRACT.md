@@ -34,7 +34,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 
 | ID | Item | Source (public) |
 |---|---|---|
-| B1 | "Lịch": lunar date, can chi, good/bad day, Vietnamese public holidays, upcoming events | `https://qhome.cloud/khk/api/lich-ngay` (QMystic), holiday ICS from the feed server |
+| B1 | "Lịch": lunar date, can chi, good/bad day, Vietnamese public holidays, upcoming events. Owner change 19/12/2026: on the Today card the good/bad day is a small mark beside the lunar date, a gold star "Ngày hoàng đạo" or an indigo crescent "Ngày hắc đạo", instead of the seal | `https://qhome.cloud/khk/api/lich-ngay` (QMystic), holiday ICS from the feed server |
 | B1a | Month grid: solar date with the lunar day under it ("1/11" on the first of a lunar month), previous / next month, "Hôm nay" button, today highlighted, "Mở lịch" link | calendar widget |
 | B1b | Day details (about popover today; may become a panel): lunar year, can chi of day / month / year (by solar term), hoàng đạo / hắc đạo, "Hợp" and "Kỵ" activities, meaning, "Trực" of the day, directions (Hỷ thần, Tài thần, Phúc thần), ngũ hành and nạp âm, tomorrow's good/bad day, and the source note ("Thông tin tổng hợp từ KHK … chỉ để tham khảo văn hóa") | QMystic API |
 | B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase, season | generated weather feed (see RQ-03); show the attribution link "Dữ liệu thời tiết: Open-Meteo.com" (CC BY 4.0 duty) |

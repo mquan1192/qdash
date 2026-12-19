@@ -147,7 +147,7 @@ test.describe("first HTML", () => {
       }
       // the block's words are the answer's words
       await expect(card(page).locator('.wxnow [data-qd-text="temp"]')).toHaveText(api.weather.text.temp);
-      await expect(card(page).locator('.alm [data-qd-text="quality"]')).toHaveText(api.almanac.text.quality);
+      await expect(card(page).locator('.alm [data-qd-text="quality_day"]')).toHaveText(api.almanac.text.quality_day);
       await expect(card(page).locator('.aqi [data-qd-text="aqi"]')).toHaveText(api.air.text.aqi);
       await expect(card(page).locator(".alm")).toHaveAttribute("data-q", api.almanac.text.q);
       await expect(card(page).locator(".aqi")).toHaveAttribute("data-aqi", api.air.text.aqi_key);
