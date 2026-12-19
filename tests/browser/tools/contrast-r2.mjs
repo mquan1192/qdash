@@ -3,7 +3,11 @@
 // focus ring, as colour roles for the q-design contrast gate. R2-G2 adds the
 // cards' clear glass (glass.css): every card in view is measured the same
 // way with its content hidden (roles cardLo and cardHi), and the card text
-// colours are checked on both.
+// colours are checked on both. R2-S3 opens the Today block to the sky (no
+// card, a soft scrim): the pixels under each line of its text and under the
+// page headings are measured with the text hidden (roles skyLo / skyHi and
+// headLo / headHi) at 390, 1440 and 1920, and the --sky-* inks (read from
+// the block) and --ink (the headings) are checked on both.
 //
 //   node tests/browser/tools/contrast-r2.mjs <qdash binary> [<name>.input.json]
 //   python3 <q-design>/skills/web/scripts/contrast_gate.py docs/design/contrast-r2.input.json \
@@ -52,11 +56,22 @@ const VIEWS = [
   { name: "1440", viewport: { width: 1440, height: 900 } },
   { name: "1920", viewport: { width: 1920, height: 1080 } },
 ];
-const SURFACES = [".hdr", ".jump", ".today", "#qd-search"];
+const SURFACES = [".hdr", ".jump", "#qd-search"];
 const CARDS = ".card, .door, .sc, .pstrip";
 // the pane alone: what the card's text sits on (its inner panels are opaque
 // and measured by the R1 receipt)
 const HIDE_CARD = `:is(${CARDS}) *, .mascot, .mhint { visibility: hidden !important; }`;
+// What the open sky's words sit on (R2-S3): the scrim and the scene, without
+// the mascot and the block's own drawings (sun and moon arcs, rain bars).
+const HIDE_SKY = ".mascot, .mhint, .today svg, .today .hours *, .today .seal { visibility: hidden !important; }";
+// The Today block's inks, read inside the block.
+const SKY_TOKENS = {
+  skyText: "--sky-text",
+  skyMuted: "--sky-muted",
+  skyGold: "--sky-gold",
+  skyLink: "--sky-link",
+  todayRed: "--today-red",
+};
 // Every role a check below names, read from the root's custom properties.
 const TOKENS = {
   canvas: "--canvas",
@@ -75,6 +90,7 @@ const TOKENS = {
   link: "--link",
   accentInk: "--accent-ink",
   goldInk: "--gold-ink",
+  ink: "--ink",
   up: "--up",
   slow: "--slow",
   down: "--down",
@@ -90,9 +106,9 @@ const lum = ([r, g, b]) => {
 };
 
 /** Runs in the page: the computed colour of a custom property as #rrggbb. */
-function readTokens(tokens) {
+function readTokens([tokens, inside]) {
   const probe = document.createElement("i");
-  document.body.append(probe);
+  document.querySelector(inside || "body").append(probe);
   const outMap = {};
   for (const [role, prop] of Object.entries(tokens)) {
     probe.style.color = `var(${prop})`;
@@ -150,6 +166,43 @@ function cardBoxes(selector) {
   return found;
 }
 
+/**
+ * Runs in the page: the line boxes of the words on the sky (R2-S3), each
+ * a sample box: the Today block's text (not in a popover, not on a chip of
+ * its own) and the page headings, less what the header and the section bar
+ * cover.
+ */
+function skyBoxes(selectors) {
+  const [sel] = selectors;
+  const bars = Array.from(document.querySelectorAll(".hdr, .jump")).filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
+  const top = bars.filter((r) => r.top < innerHeight / 2).reduce((y, r) => Math.max(y, r.bottom), 0);
+  const bottom = bars.filter((r) => r.top >= innerHeight / 2).reduce((y, r) => Math.min(y, r.top), innerHeight);
+  const own = (el, root) => {
+    for (let e = el; e && e !== root; e = e.parentElement) {
+      const a = (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      if (a.length === 3 || (a.length > 3 && a[3] >= 0.3)) return true;
+    }
+    return false;
+  };
+  const found = [];
+  for (const root of document.querySelectorAll(sel)) {
+    if (!root.checkVisibility()) continue;
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.textContent.trim()) continue;
+      const el = n.parentElement;
+      if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[popover], svg") || own(el, root)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) {
+        if (r.width < 2 || r.height < 6 || r.bottom <= top || r.top >= bottom || r.right <= 0 || r.left >= innerWidth) continue;
+        found.push({ sel, left: r.left, top: r.top, right: r.right, bottom: r.bottom, radius: 0, clipTop: top, clipBottom: bottom });
+      }
+    }
+  }
+  return found;
+}
+
 async function sample(page, where, acc, selectors = SURFACES, finder = boxes) {
   const found = await page.evaluate(finder, selectors);
   if (!found.length) return;
@@ -198,6 +251,8 @@ const samples = {};
 for (const mode of MODES) {
   const acc = [];
   const cards = [];
+  const sky = [];
+  const heads = [];
   let tokens = null;
   for (const view of VIEWS) {
     const context = await browser.newContext({
@@ -217,17 +272,24 @@ for (const mode of MODES) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(800);
     if (!tokens) {
-      tokens = await page.evaluate(readTokens, TOKENS);
-      // the outer ring of :focus-visible (base.css), as drawn on a control of the Today card
-      for (let i = 0; i < 60; i++) {
-        await page.keyboard.press("Tab");
-        if (await page.evaluate(() => Boolean(document.activeElement?.closest(".today")))) break;
+      tokens = { ...(await page.evaluate(readTokens, [TOKENS])), ...(await page.evaluate(readTokens, [SKY_TOKENS, ".today"])) };
+      // the outer ring of :focus-visible (base.css), as drawn on a control
+      // of the open-sky Today block (skyFocus) and of a card (focusRing:
+      // the cards and the glass share it)
+      const ring = () =>
+        page.evaluate(() => {
+          const m = getComputedStyle(document.activeElement).outlineColor.match(/[\d.]+/g).map(Number);
+          return `#${m.slice(0, 3).map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+        });
+      for (const [role, sel] of [["skyFocus", ".today"], ["focusRing", ".door, .sc, .card"]]) {
+        for (let i = 0; i < 80; i++) {
+          await page.keyboard.press("Tab");
+          if (await page.evaluate((sel) => Boolean(document.activeElement?.closest(sel) && !document.activeElement.closest("[popover]")), sel)) break;
+        }
+        tokens[role] = await ring();
       }
-      tokens.focusRing = await page.evaluate(() => {
-        const m = getComputedStyle(document.activeElement).outlineColor.match(/[\d.]+/g).map(Number);
-        return `#${m.slice(0, 3).map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-      });
       await page.evaluate(() => document.activeElement.blur());
+      await page.evaluate(() => window.scrollTo(0, 0));
     }
     const pages = await page.evaluate(() => document.querySelectorAll("main > .pg").length);
     // reveal every card first (the entrance of pages 2-4 runs once)
@@ -243,6 +305,10 @@ for (const mode of MODES) {
       const hide = await page.addStyleTag({ content: HIDE_CARD });
       await sample(page, `${view.name} page ${i + 1}`, cards, CARDS, cardBoxes);
       await hide.evaluate((el) => el.remove());
+      const hideSky = await page.addStyleTag({ content: HIDE_SKY });
+      await sample(page, `${view.name} page ${i + 1}`, sky, [".today"], skyBoxes);
+      await sample(page, `${view.name} page ${i + 1}`, heads, [".group__head h2"], skyBoxes);
+      await hideSky.evaluate((el) => el.remove());
     }
     if (view.name === "1920") {
       await context.close();
@@ -261,8 +327,24 @@ for (const mode of MODES) {
   const hi = acc.reduce((a, b) => (b.hiL > a.hiL ? b : a));
   const cLo = cards.reduce((a, b) => (b.loL < a.loL ? b : a));
   const cHi = cards.reduce((a, b) => (b.hiL > a.hiL ? b : a));
-  modes[mode.name] = { ...tokens, glassLo: lo.lo, glassHi: hi.hi, cardLo: cLo.lo, cardHi: cHi.hi };
-  samples[mode.name] = [...acc, ...cards].map(({ where, surface, lo: l, hi: h }) => `${where} ${surface}: ${l} .. ${h}`);
+  const sLo = sky.reduce((a, b) => (b.loL < a.loL ? b : a));
+  const sHi = sky.reduce((a, b) => (b.hiL > a.hiL ? b : a));
+  const hLo = heads.reduce((a, b) => (b.loL < a.loL ? b : a));
+  const hHi = heads.reduce((a, b) => (b.hiL > a.hiL ? b : a));
+  modes[mode.name] = { ...tokens, glassLo: lo.lo, glassHi: hi.hi, cardLo: cLo.lo, cardHi: cHi.hi, skyLo: sLo.lo, skyHi: sHi.hi, headLo: hLo.lo, headHi: hHi.hi };
+  // the sky's lines are many small boxes: keep the extremes of each view and page
+  const extremes = (list) => {
+    const by = new Map();
+    for (const s of list) {
+      const k = `${s.where} ${s.surface}`;
+      const o = by.get(k) || { ...s };
+      if (s.loL < o.loL) Object.assign(o, { lo: s.lo, loL: s.loL });
+      if (s.hiL > o.hiL) Object.assign(o, { hi: s.hi, hiL: s.hiL });
+      by.set(k, o);
+    }
+    return [...by.values()];
+  };
+  samples[mode.name] = [...acc, ...cards, ...extremes(sky), ...extremes(heads)].map(({ where, surface, lo: l, hi: h }) => `${where} ${surface}: ${l} .. ${h}`);
 }
 await browser.close();
 await teardown?.();
@@ -286,13 +368,25 @@ for (const fg of cardText) {
 for (const bg of ["cardLo", "cardHi"]) {
   glassChecks.push({ id: `focus ring (outline of :focus-visible) on a see-through card (${bg})`, foreground: "focusRing", background: bg, minimum: 3 });
 }
+const skyText = Object.keys(SKY_TOKENS);
+for (const fg of skyText) {
+  for (const bg of ["skyLo", "skyHi"]) {
+    glassChecks.push({ id: `${fg} on the open sky of the Today block (${bg})`, foreground: fg, background: bg, minimum: 4.5 });
+  }
+}
+for (const bg of ["skyLo", "skyHi"]) {
+  glassChecks.push({ id: `focus ring (outline of :focus-visible) on the open sky (${bg})`, foreground: "skyFocus", background: bg, minimum: 3 });
+}
+for (const bg of ["headLo", "headHi"]) {
+  glassChecks.push({ id: `page heading (ink) on its band over the sky (${bg})`, foreground: "ink", background: bg, minimum: 4.5 });
+}
 const tool = "tests/browser/tools/contrast-r2.mjs";
 const glass = {
-  name: "qdash R2 glass over the real scenes (R2-13, R2-G2)",
+  name: "qdash R2 glass and open sky over the real scenes (R2-13, R2-G2, R2-S3)",
   scope:
-    `Generated by ${tool}. cardLo and cardHi are the same percentiles inside every see-through card in view (.card, .door, .sc, .pstrip; R2-G2) with the card's content and the mascot hidden and the parts under the header or the section bar left out, on every page at 390 x 844, 1440 x 900 and 1920 x 1080; every card text colour is checked on both. glassLo and glassHi are the 1st and 99th percentile of the luminance of the pixels inside every drawn glass surface (header from 760 px, phone section bar, Today card, palette) with all text, icons and placeholders hidden, on every page from the overview to the news at 390 x 844 and 1440 x 900, and the palette alone when it is open (what lies under its dimmed backdrop is inert): what the glass text sits on as rendered, blur, tint, sheen and scene included. Modes: light by day (10:12), light at night (22:40), dark. Measured over the scene as the fixed page backdrop (R2-10). focusRing is the outline colour of :focus-visible on a control of the Today card.`,
+    `Generated by ${tool}. cardLo and cardHi are the same percentiles inside every see-through card in view (.card, .door, .sc, .pstrip; R2-G2) with the card's content and the mascot hidden and the parts under the header or the section bar left out, on every page at 390 x 844, 1440 x 900 and 1920 x 1080; every card text colour is checked on both. glassLo and glassHi are the 1st and 99th percentile of the luminance of the pixels inside every drawn glass surface (header from 760 px, phone section bar, palette) with all text, icons and placeholders hidden, on every page from the overview to the news at 390 x 844 and 1440 x 900, and the palette alone when it is open (what lies under its dimmed backdrop is inert): what the glass text sits on as rendered, blur, tint, sheen and scene included. Modes: light by day (10:12), light at night (22:40), dark. Measured over the scene as the fixed page backdrop (R2-10). skyLo and skyHi (R2-S3, the open-sky Today block) are the same percentiles under each line of the Today block's text with the text, the mascot, the block's drawings and its chips hidden (scrim and scene kept), on every page at 390 x 844, 1440 x 900 and 1920 x 1080, the extremes over all lines; headLo and headHi the same under the page headings (h2 of .group__head, on their tinted band). The --sky-* inks and --today-red are read inside the Today block. focusRing is the outline colour of :focus-visible on a control of a card (the glass and the cards share it), skyFocus on a control of the Today block.`,
   source: { tool, samples },
-  requiredRoles: ["glassLo", "glassHi", ...glassText, "focusRing", "cardLo", "cardHi", ...cardText],
+  requiredRoles: ["glassLo", "glassHi", ...glassText, "focusRing", "cardLo", "cardHi", ...cardText, "skyLo", "skyHi", ...skyText, "skyFocus", "ink", "headLo", "headHi"],
   modes,
   checks: glassChecks,
 };

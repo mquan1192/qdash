@@ -48,7 +48,7 @@
       "id": "night see-through card, darkest pixel, vs canvas",
       "foreground": "cardLo",
       "background": "canvas",
-      "ratio": 1.398586,
+      "ratio": 1.511737,
       "minimum": 1.35,
       "pass": true
     },
@@ -71,6 +71,6 @@
       "pass": true
     }
   ],
-  "inputSha256": "4fd368160d96ebabd58c0d98629c3a8e1e025b8f9a68d37b46f0adc9c959219f",
-  "calculatedAtUTC": "2026-12-19T20:57:23.762516+00:00"
+  "inputSha256": "347c2269d23d50b79819f5f35c75d7aca3fe40cd24b33e338960ca2ed021e068",
+  "calculatedAtUTC": "2026-12-19T22:58:39.778843+00:00"
 }
