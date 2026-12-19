@@ -70,7 +70,10 @@ pub fn file_url(assets: &Assets, file: &str) -> String {
             .find(|(_, list)| list.lines().map(str::trim).any(|line| line == name))
             .map(|(sprite, _)| *sprite)
     });
-    match (sheet, file.rsplit('/').next().and_then(|f| f.strip_suffix(".svg"))) {
+    match (
+        sheet,
+        file.rsplit('/').next().and_then(|f| f.strip_suffix(".svg")),
+    ) {
         (Some(sprite), Some(stem)) if assets.is_embedded() => {
             format!("{}#{stem}", assets.url(sprite))
         }

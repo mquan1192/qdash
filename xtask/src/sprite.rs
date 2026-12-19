@@ -29,10 +29,8 @@ pub(crate) const SPRITE: &str = "icons/sprite.svg";
 pub(crate) const LOGOS: &str = "icons/logos.svg";
 /// Each sprite and its list: one file name per line, relative to `icons/`,
 /// `#` comments. An icon belongs to one list only.
-pub(crate) const SHEETS: [(&str, &str); 2] = [
-    (SPRITE, "icons/sprite.txt"),
-    (LOGOS, "icons/logos.txt"),
-];
+pub(crate) const SHEETS: [(&str, &str); 2] =
+    [(SPRITE, "icons/sprite.txt"), (LOGOS, "icons/logos.txt")];
 /// Root attributes not carried to the icon's cell (an outermost `<svg>`
 /// ignores `x` and `y`; the cell has its own).
 const DROPPED: [&str; 8] = [
@@ -59,7 +57,11 @@ pub(crate) fn build_all(web: &Path) -> Result<Vec<(&'static str, Vec<u8>)>, Stri
 
 /// The sprite's bytes and the listed file names, or `None` when `web/` has
 /// no such list.
-fn build(web: &Path, list_name: &str, sprite: &str) -> Result<Option<(Vec<u8>, Vec<String>)>, String> {
+fn build(
+    web: &Path,
+    list_name: &str,
+    sprite: &str,
+) -> Result<Option<(Vec<u8>, Vec<String>)>, String> {
     let list_path = web.join(list_name);
     if !list_path.exists() {
         return Ok(None);
@@ -507,7 +509,10 @@ mod tests {
         let out = String::from_utf8(all[0].1.clone()).unwrap();
         assert!(out.contains("<view id=\"openai\" "), "{out}");
         assert!(out.contains("<view id=\"perplexity\" "), "{out}");
-        assert!(!out.contains("<view id=\"vps\" "), "the logos have their own sprite");
+        assert!(
+            !out.contains("<view id=\"vps\" "),
+            "the logos have their own sprite"
+        );
         let logos = String::from_utf8(all[1].1.clone()).unwrap();
         for id in ["vcbs", "vpbs", "vps"] {
             assert!(logos.contains(&format!("<view id=\"{id}\" ")), "{id}");

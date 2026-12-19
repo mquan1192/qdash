@@ -596,7 +596,12 @@ pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
     let today = Timestamp::from_second(cx.now)
         .map(|t| qdash_data::clock::Zone::from_minutes(cx.config.utc_offset_minutes()).date(t))
         .unwrap_or_default();
-    if let Some(d) = w.days.as_deref().and_then(|d| d.first()).filter(|d| d.date == today) {
+    if let Some(d) = w
+        .days
+        .as_deref()
+        .and_then(|d| d.first())
+        .filter(|d| d.date == today)
+    {
         m.insert(
             "hi_lo",
             i18n.t_args(
@@ -1164,7 +1169,10 @@ mod tests {
         };
         // fresh (10:12): the six rows as they are
         let at = |hm: f64| (hm * 3600.0) as i64;
-        assert_eq!(hours(Some(&chart), at(10.2)), (10..16).map(|i| (i, 0)).collect::<Vec<_>>());
+        assert_eq!(
+            hours(Some(&chart), at(10.2)),
+            (10..16).map(|i| (i, 0)).collect::<Vec<_>>()
+        );
         // two hours old (12:20): from 12h, the chart carries on after 15h
         assert_eq!(
             hours(Some(&chart), at(12.33)),
