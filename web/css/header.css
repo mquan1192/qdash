@@ -1,4 +1,5 @@
-/* Header: over the sky on a phone (no glass), a sticky glass bar from 760 px.
+/* Header: over the sky on a phone (no glass), a sticky glass bar from 760 px
+   (its lens in glass.css).
    The section links are the phone's bottom glass bar, with "Mở tìm kiếm" as
    its last button; from 760 px search is a header chip (Ctrl K). */
 .hdr {
@@ -179,20 +180,9 @@
     height: var(--hdr-h);
     color: var(--glass-text);
   }
+  /* the bar's lens: painted by glass.css (frosted, solid in the fallbacks) */
   .hdr > .lg__lens {
     display: block;
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--glass-solid);
-    box-shadow: 0 1px 0 var(--chip-line), 0 10px 24px -18px rgb(0 0 0 / 0.35);
-  }
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .hdr > .lg__lens {
-      background: var(--glass-tint);
-      -webkit-backdrop-filter: blur(18px) saturate(1.4);
-      backdrop-filter: blur(18px) saturate(1.4);
-    }
   }
   .brand {
     color: var(--glass-text);

@@ -6,6 +6,12 @@
 // to bottom, the same page with seeded data (more cards, more rounds of
 // scrolling), the search dialog, the controls sheet, the donate box and an
 // about box open at the middle and bottom positions, and the 404 page.
+// R2-13 adds: the palette is frosted with a flat tint (no gradient to
+// raster again as it resizes) and the glass stays at three; every fallback
+// of RQ-05 Decision 4 (no backdrop-filter, reduced transparency, more
+// contrast, forced colours) draws no lens, keeps each glass surface opaque
+// and is screenshotted (shots/glass-fallback-*); a keyboard focus ring on
+// each glass surface is drawn and not clipped (shots/glass-focus-*).
 
 import { expect, test } from "@playwright/test";
 
@@ -13,7 +19,7 @@ import { BUDGETS, NOW, PAGES, THEMES } from "../lib/fixture.mjs";
 import { glassInView, scrollStops, visitAll } from "../lib/measure.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
-import { closePopovers, guard, label, nextFrames, open, openPopover, popoverIds, settle } from "../lib/page.mjs";
+import { closePopovers, guard, label, nextFrames, open, openPopover, popoverIds, settle, shot } from "../lib/page.mjs";
 
 async function count(page, where) {
   await nextFrames(page);
@@ -109,3 +115,164 @@ for (const p of PAGES) {
     await count(page, "404 top");
   });
 }
+
+// ------------------------------------------------------------------ R2-13
+
+/** Runs in the page: the glass surfaces of this width and how each is painted. */
+function surfaces() {
+  const alpha = (c) => {
+    const m = (c.match(/[\d.]+/g) || []).map(Number);
+    return m.length > 3 ? m[3] : m.length === 3 ? 1 : 0;
+  };
+  const out = [];
+  for (const sel of [innerWidth >= 760 ? ".hdr" : ".jump", ".today", "#qd-search"]) {
+    const el = document.querySelector(sel);
+    if (!el || !el.checkVisibility()) continue;
+    const lens = el.querySelector(":scope > .lg__lens");
+    const shown = lens && getComputedStyle(lens).display !== "none";
+    const own = getComputedStyle(el).backgroundColor;
+    const under = shown ? getComputedStyle(lens).backgroundColor : "none";
+    const blur = shown ? getComputedStyle(lens).backdropFilter : "none";
+    out.push({ sel, blur, opaque: alpha(own) === 1 || (shown && alpha(under) === 1), paint: `${own} / lens ${under}` });
+  }
+  return out;
+}
+
+// An engine without backdrop-filter: the stylesheet is served with its
+// @supports test rewritten to one that fails (Chromium cannot switch the
+// property off). Returns how many tests were rewritten.
+async function withoutBackdropFilter(page) {
+  const seen = { n: 0 };
+  await page.route(/\/assets\/css\/[^/]+\.css$/, async (route) => {
+    const response = await route.fetch();
+    const re = /\(\s*backdrop-filter\s*:\s*blur\(1px\)\s*\)\s*or\s*\(\s*-webkit-backdrop-filter\s*:\s*blur\(1px\)\s*\)/g;
+    const body = (await response.text()).replace(re, () => {
+      seen.n++;
+      return "(qd-no-such-property: 1)";
+    });
+    const headers = { ...response.headers() };
+    delete headers["content-encoding"];
+    delete headers["content-length"];
+    await route.fulfill({ response, body, headers });
+  });
+  return seen;
+}
+
+test.describe("R2-13 glass", () => {
+  for (const theme of THEMES) {
+    test(`the palette is frosted with a flat tint, at most three surfaces, ${theme}`, async ({ page }) => {
+      await guard(page);
+      await open(page, "/", { theme });
+      await settle(page);
+      const before = await page.evaluate(surfaces);
+      for (const s of before) expect(s.blur, `${s.sel} is frosted`).not.toBe("none");
+      expect(await openPopover(page, "qd-search")).toBe(true);
+      await page.keyboard.type("t");
+      await nextFrames(page, 3);
+      const found = await page.evaluate(glassInView);
+      expect(found.length, `glass with the palette open: ${found.join(", ")}`).toBeLessThanOrEqual(BUDGETS.glass_per_view);
+      const lens = await page.evaluate(() => {
+        const cs = getComputedStyle(document.querySelector("#qd-search > .lg__lens"));
+        return { blur: cs.backdropFilter, image: cs.backgroundImage };
+      });
+      expect(lens.blur, "the palette is frosted").not.toBe("none");
+      // it resizes with its results: a gradient would raster again per letter
+      expect(lens.image, "the palette lens has no gradient").toBe("none");
+    });
+
+    test(`a focus ring on each glass surface is drawn and not clipped, ${theme}`, async ({ page }) => {
+      await guard(page);
+      await open(page, "/", { theme });
+      await settle(page);
+      const wide = page.viewportSize().width >= 760;
+      const targets = [
+        [wide ? ".hdr" : ".jump", wide ? ".hdr .chip--search" : ".jump a"],
+        [".today", ".today .about"],
+      ];
+      for (const [surface, control] of targets) {
+        // keyboard focus, so :focus-visible applies
+        await page.locator(control).first().evaluate((el) => {
+          el.blur();
+        });
+        let inside = false;
+        for (let i = 0; i < 80 && !inside; i++) {
+          await page.keyboard.press("Tab");
+          inside = await page.evaluate((sel) => Boolean(document.activeElement?.closest(sel)), surface);
+        }
+        expect(inside, `Tab reaches a control in ${surface}`).toBe(true);
+        const ring = await page.evaluate((sel) => {
+          const el = document.activeElement;
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          const width = parseFloat(cs.outlineWidth) + Math.max(0, parseFloat(cs.outlineOffset));
+          // nothing between the control and the surface clips the ring
+          let clipped = null;
+          for (let e = el.parentElement; e && e !== document.querySelector(sel).parentElement; e = e.parentElement) {
+            const o = getComputedStyle(e);
+            if (o.overflowX !== "visible" || o.overflowY !== "visible") {
+              const c = e.getBoundingClientRect();
+              if (r.left - width < c.left || r.top - width < c.top || r.right + width > c.right || r.bottom + width > c.bottom) clipped = e.className || e.tagName;
+            }
+          }
+          return {
+            style: cs.outlineStyle,
+            width: parseFloat(cs.outlineWidth),
+            inView: r.top - width >= 0 && r.left - width >= 0 && r.right + width <= innerWidth,
+            clipped,
+          };
+        }, surface);
+        expect(ring.style, `${surface}: outline style`).not.toBe("none");
+        expect(ring.width, `${surface}: outline width`).toBeGreaterThanOrEqual(2);
+        expect(ring.clipped, `${surface}: clipped by`).toBeNull();
+        expect(ring.inView, `${surface}: ring inside the viewport`).toBe(true);
+        await shot(page, `glass-focus-${surface.replace(/\W/g, "")}-${page.viewportSize().width}-${theme}`);
+      }
+      // the palette's field takes focus when it opens
+      expect(await openPopover(page, "qd-search")).toBe(true);
+      const field = await page.evaluate(() => {
+        const cs = getComputedStyle(document.activeElement);
+        return { id: document.activeElement.className, style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
+      });
+      expect(field.id).toContain("srch__q");
+      expect(field.style).not.toBe("none");
+      expect(field.width).toBeGreaterThanOrEqual(2);
+      await shot(page, `glass-focus-palette-${page.viewportSize().width}-${theme}`);
+    });
+  }
+
+  const FALLBACKS = [
+    { name: "no-backdrop-filter", css: true },
+    { name: "reduced-transparency", media: [{ name: "prefers-reduced-transparency", value: "reduce" }] },
+    { name: "more-contrast", media: [{ name: "prefers-contrast", value: "more" }] },
+    { name: "forced-colours", media: [{ name: "forced-colors", value: "active" }] },
+  ];
+  for (const fb of FALLBACKS) {
+    for (const theme of THEMES) {
+      test(`fallback ${fb.name}: no lens, every surface opaque, ${theme}`, async ({ page }) => {
+        await guard(page);
+        const rewrite = fb.css ? await withoutBackdropFilter(page) : null;
+        if (fb.media) {
+          const cdp = await page.context().newCDPSession(page);
+          await cdp.send("Emulation.setEmulatedMedia", { features: fb.media });
+        }
+        await open(page, "/", { theme });
+        await settle(page);
+        if (rewrite) expect(rewrite.n, "@supports tests rewritten").toBeGreaterThan(0);
+        const width = page.viewportSize().width;
+        const check = async (where) => {
+          await nextFrames(page);
+          expect(await page.evaluate(glassInView), `drawn glass, ${where}`).toEqual([]);
+          const list = await page.evaluate(surfaces);
+          expect(list.length, `glass surfaces found, ${where}`).toBeGreaterThanOrEqual(where === "palette open" ? 3 : 2);
+          for (const s of list) expect(s.opaque, `${s.sel} opaque, ${where}: ${s.paint}`).toBe(true);
+        };
+        await check("top");
+        await shot(page, `glass-fallback-${fb.name}-${width}-${theme}`);
+        expect(await openPopover(page, "qd-search")).toBe(true);
+        await page.keyboard.type("tet");
+        await check("palette open");
+        await shot(page, `glass-fallback-${fb.name}-${width}-${theme}-palette`);
+      });
+    }
+  }
+});
