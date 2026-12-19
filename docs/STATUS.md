@@ -153,6 +153,7 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-073 | R2-13 glass and surfaces (+ cheaper hover glow, palette typing INP) | T2+ | Opus 5.5 | glass/tokens/cards/header css, glass.spec, contrast-r2 | running (wt19) | #4 |
 | T-074 | R2-15 markets page polish | T2 | Opus 5.5 | markets.css, prices/dudinh/ticker partials, views/markets.rs, card-markets.spec | running (wt20) | #4 |
 | T-075 | R2-16 rain and calendar polish (+ flaky card-rain test) | T2 | Opus 5.5 | rain/calendar css+js+partials, their specs | running (wt21) | #4 |
+| T-076 | R2-L3 owner fixes 19/12: QTask tile size/frame, broker logos (vnlogos), page order Overview → Lịch & Thời tiết → Markets → News, Hoàng đạo symbol instead of seal | T2 | Opus 5.5 | index.html (authorised), jump bar, icons, today partial/css, specs | running (wt22) | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 

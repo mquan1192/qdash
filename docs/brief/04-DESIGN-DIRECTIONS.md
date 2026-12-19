@@ -82,3 +82,14 @@ Overview page.
 Later pages: icons for the three domestic prices; remove the brokers card (moved to Shortcut), the Lối tắt card and the footer line "Người duy trì".
 
 Owner follow-up (18/12/2026, 23:41 VN): the old "Lối tắt" links go into Shortcut (not dropped). In Shortcut, AI links and brokers show their names under the logo; tool links (Gmail, Drive, Maps, Translate, News, Perplexity, GitHub…) stay small, icon only, as now. The GitHub link points to the owner's profile `https://github.com/mquan1192`. Đu đỉnh keeps its own zone on the overview. The designer decides the arrangement. Bring back the hover glow on glass (the light that follows the pointer over a glass card, as on the old site and the H1 v2 mockup).
+
+### Owner feedback on the layout v3 preview (19/12/2026)
+
+- Mascot is hidden (half under the header glass): must be fully visible.
+- Kế Hoạch (QTask) icon too big: same size and tile frame as the other icons.
+- Page order: Tổng quan → Lịch & Thời tiết → Thị trường → Tin tức (the calendar page is renamed "Lịch & Thời tiết").
+- The background stays still; scrolling changes only the cards (with the card entrance). No per-page scene parallax (overrides R2-PLAN § 3.1 on per-page regions).
+- Hoàng đạo / Hắc đạo seal looks out of place in the Today card: use a small symbol or a light frame.
+- Đu đỉnh is too big: about 3–5 app tiles, with a nudge when a new video is out (another person's channel; do not advertise it).
+- AI and broker shortcuts more compact. Broker logos from vnlogos (logos stay the companies' trademarks; identification use at modest size).
+- Asked for a proposal: overview redesign giving date, time and weather more room and more information (proposal sent 19/12, waiting for the owner's choice).
