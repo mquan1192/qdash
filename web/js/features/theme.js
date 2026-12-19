@@ -111,8 +111,14 @@ export function init({ nodes }) {
       const choice = b.dataset.themeSet;
       if (choice === "auto") remove("theme");
       else set("theme", choice);
-      apply(nodes, true);
+      // The press is answered in the next frame (the menu closes, the
+      // buttons show the choice); the theme changes in the task after it.
+      // A theme change repaints the whole screen, and without a GPU the
+      // view transition's first frame costs about 60 ms to draw, so it must
+      // not be the frame that answers the press (INP).
+      sync(nodes);
       if (node.matches("[popover]") && node.hidePopover) node.hidePopover();
+      requestAnimationFrame(() => setTimeout(() => apply(nodes, true)));
     });
   }
   window.addEventListener("storage", (event) => {
