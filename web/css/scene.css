@@ -88,8 +88,8 @@
   bottom: auto;
   overflow: visible;
 }
-.scene__sky > rect[fill="url(#qd-dsky)"],
-.sn--sky > rect[fill="url(#qdn-sky)"] {
+.scene__sky > rect[fill*="#qd-dsky)"],
+.sn--sky > rect[fill*="#qdn-sky)"] {
   display: none;
 }
 /* page change: the day sky drifts a little, the night layers pan by their
@@ -214,7 +214,7 @@
   .scene {
     --foot: calc(var(--bar-h) + var(--safe-b) + 8px);
     --sky-top: 42px;
-    --sky-dx: -130;
+    --sky-dx: -93;
     --g-top: var(--sky-top);
   }
 }

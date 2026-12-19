@@ -49,6 +49,11 @@
   --x: 2800;
   --y: 300;
 }
+/* during a flight only: the actors' own layer, so the drawing under them is
+   not rastered again; gone with the last actor */
+.scene__life.is-live {
+  will-change: transform;
+}
 /* the scheduler measures a box before it moves it */
 .scene__life > .is-probe {
   visibility: hidden;
@@ -64,6 +69,6 @@
     --y: 150;
   }
   .na--star {
-    --x: 480;
+    --x: 500;
   }
 }

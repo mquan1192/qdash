@@ -61,7 +61,8 @@ const ACTORS = {
     places: ["", "at-river"],
     parts: [
       { name: "fish", path: [[0, 0, -25], [10, -24, 0], [20, 0, 30]], ms: 1200, easing: "ease-in-out", opacity: fade(0.1, 0.8) },
-      { name: "ripple", scale: [0.3, 1], ms: 1200, easing: "ease-out", opacity: fade(0.15, 0.4) },
+      // where the fish falls back, once it is gone: one moving box at a time
+      { name: "ripple", at: [20, 0], scale: [0.3, 1], ms: 900, easing: "ease-out", opacity: fade(0.1, 0.35), after: true },
     ],
   },
   duck: {
@@ -200,7 +201,8 @@ function motion(part, u) {
       offset: i / (all.length - 1),
     }));
   } else if (part.scale) {
-    frames = part.scale.map((s, i) => ({ transform: `scale(${s})`, offset: i }));
+    const [x, y] = part.at || [0, 0];
+    frames = part.scale.map((s, i) => ({ transform: `translate(${n(x)}, ${n(y)}) scale(${s})`, offset: i }));
   } else {
     frames = [
       { transform: "translate(0px, 0px)", offset: 0 },
@@ -217,7 +219,7 @@ function moves(part, u) {
   if (part.path) {
     return part.path.slice(1).map(([x, y]) => [x * u, y * u]);
   }
-  if (part.scale) return [[0, 0]];
+  if (part.scale) return [(part.at || [0, 0]).map((v) => v * u)];
   return [[part.dx * u, part.dy * u]];
 }
 
@@ -241,6 +243,7 @@ function scheduler(life, page) {
     flight = null;
     for (const a of f.anims) a.cancel();
     for (const el of f.nodes) el.remove();
+    life.classList.remove("is-live");
     if (queue.length) setTimeout(() => due(queue.shift()), 0);
   };
 
@@ -261,9 +264,17 @@ function scheduler(life, page) {
     const place = spec.places ? spec.places[k] : "";
     const parts = spec.parts || [{ name, data: true }];
     const nodes = [];
+    // the actors get a layer of their own for the flight, so the drawing
+    // under them is not painted again (one tile of the night fields costs
+    // about 10 ms of raster)
+    life.classList.add("is-live");
     for (const part of parts) {
       const src = tpl.content.querySelector(spec.night ? `.na--${part.name}` : `[data-actor="${part.name}"]`);
-      if (!src) return null;
+      if (!src) {
+        for (const el of nodes) el.remove();
+        life.classList.remove("is-live");
+        return null;
+      }
       const el = src.cloneNode(true);
       el.classList.add("is-probe");
       if (place) el.classList.add(place);
@@ -286,21 +297,32 @@ function scheduler(life, page) {
     });
     if (!plan.every(({ part, box }) => open(box, moves(part, u)))) {
       for (const el of nodes) el.remove();
+      life.classList.remove("is-live");
       return null;
     }
     return { plan, u, nodes };
   };
 
   const fly = (name, staged) => {
-    const anims = [];
-    for (const { el, part } of staged.plan) {
-      el.classList.remove("is-probe");
-      const { keyframes, options } = motion(part, staged.u);
-      anims.push(el.animate(keyframes, options));
-    }
-    const f = { actor: name, anims, nodes: staged.nodes };
+    const f = { actor: name, anims: [], nodes: staged.nodes };
     flight = f;
-    Promise.all(anims.map((a) => a.finished)).then(
+    // the parts run one after the other when marked "after", else together
+    let chain = Promise.resolve();
+    const ends = [];
+    for (const { el, part } of staged.plan) {
+      const start = () => {
+        if (flight !== f) return undefined;
+        el.classList.remove("is-probe");
+        const { keyframes, options } = motion(part, staged.u);
+        const a = el.animate(keyframes, options);
+        f.anims.push(a);
+        return a.finished;
+      };
+      const done = part.after ? chain.then(start) : Promise.resolve(start());
+      chain = done;
+      ends.push(done);
+    }
+    Promise.all(ends).then(
       () => {
         if (flight === f) land();
       },
