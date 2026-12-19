@@ -5,8 +5,8 @@
    (tools/art/NOTES.md). Fixed rather than sticky or one drawing per page:
    the compositor slides the pages over it, so a scroll repaints and
    rasters nothing of the art, and the layer is one screen large (the
-   hero's sky was as tall as the overview). The sky's colour is one gradient on .scene; the drawings hold
-   the shapes. Two frames, both --art-h high: the ground (regions, night
+   hero's sky was as tall as the overview). The sky's colour is one
+   gradient on .scene; the drawings hold the shapes. Two frames, both --art-h high: the ground (regions, night
    fields, actors on land or water) stands on the screen's foot, above the
    phone's section bar; the sky frame (sun or moon, stars, clouds) is the
    same box on a wide screen, and on a phone it hangs from the top, so the
