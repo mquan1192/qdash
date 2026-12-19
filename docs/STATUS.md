@@ -4,6 +4,7 @@ Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
 Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both reviews PASS WITH FIXES with every major fixed, CI green. R2 plan: docs/research/R2-PLAN.md (T1; 26 tasks R2-00..25 in 7 waves). Wave 0 done (R2-00 glass: frosted, no refraction; R2-01 reserve; R2-21 release tests). Layout v3 (R2-L) merged 81da06c (four snap pages). CI green on 2a43606 (vitals pass after layout v3). R2-02 seams merged 843acd9. Next: wave 1 (R2-03, R2-04, R2-05; R2-06 after R2-L2), new live preview after R2-L2.
 
 ## Owner decisions needed
+- (asked 19/12/2026, blocks the scene-reveal work only) The cards hide most of the scene; the moon is hidden at night. Options: A) open sky: the Today block loses its card frame and sits on the sky beside the sun/moon, a ~120 px scene band at the bottom stays free; B) scenery mode: cards fade out after ~1 min idle or on a button; C) scene in side gutters (≥ 1600 px only, not recommended). Recommended: A + B.
 - (answered 18/12/2026) D0 closed with H1 v2; real build starts (owner chose "Chốt, làm thật luôn"). Feedback goes into R1/R2; a live preview at each milestone.
 - (non-blocking, before v1.0.0) Should the GitHub Environment `release` require the owner as reviewer (one click per release)? Recommendation: yes (RQ-11).
 - (owner, before v1.0.0) Release setup: six secrets in Environment `release`, tag rule `v*`, R2 lifecycle rule (abort multipart after 1 day); see RQ-11.
@@ -160,6 +161,8 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-080 | R2-11b occasion effect GPU gates: particles as few layers (raster ≤ 2 ms, ≤ +2 layers) | T2 | Opus 5.5 | occasion.js, occasion.css, fx.html, gpu.spec occasion row | running (wt27) | #4 |
 | T-081 | R2-17 lower sections C, ≥ 40 px targets, overview right-column balance | T3 high | Sonnet 5.5 (effort high) | sections/news/door css, group-head/news templates, targets spec | running (wt28) | #4 |
 | T-082 | R2-09 independent art and visual review (read-only) | T1 | Fable 5.2 | docs/reviews/R2-art.md | running | #4 |
+| T-083 | R2-M2 markets page: left Đu đỉnh + 3 domestic prices, right TradingView vertical tickers (XAUUSD, oil, DXY, BTC) | T3 high | Sonnet 5.5 (effort high) | markets template/css, markets specs | running | #4 |
+| T-084 | R2-G2 see-through liquid glass cards (rim light, sheen; real blur desktop only if GPU gates pass) | T2 high | Opus 5.5 (effort high) | glass tokens/css, contrast receipts, gpu.spec | running | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
@@ -228,6 +231,8 @@ Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Ha
 | 2026-12-18 | T-061 R2-21 | T3 | Specified shell tests and docs |
 | 2026-12-18 | T-058 R2 plan | T1 | Architecture and planning of the art, motion, PWA phase (10-TEAM § 3) |
 | 2026-12-18 | T-057 R1-23 security fixes | T2 | Rust parser hardening and panic isolation; default tier, findings already precise |
+| 2026-12-19 | T-083 R2-M2 markets layout | T3, effort high | Layout of existing cards, fully specified; owner lets the coordinator pick model and effort |
+| 2026-12-19 | T-084 R2-G2 glass cards | T2, effort high | Visual craft with GPU and contrast budgets at stake |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.
