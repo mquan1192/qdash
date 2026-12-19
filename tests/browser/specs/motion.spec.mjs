@@ -322,6 +322,66 @@ test.describe("pager (one notch, one page)", () => {
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("jump"));
     await page.mouse.move(700, 450);
   };
+  // features/jump.js ends a gesture after this long without a wheel event
+  const QUIET_MS = 240;
+  /**
+   * A trackpad gesture: `n` wheel events of `dy` px at the point under the
+   * mouse, all at once or one every 16 ms, dispatched inside the page.
+   * Returns the longest gap between two events as the page saw them (their
+   * timeStamp, the clock the pager reads).
+   *
+   * Why not page.mouse.wheel: each event is a CDP round trip and is stamped
+   * when it reaches the browser, so on a busy machine the events of one
+   * burst arrived up to 600 ms apart (measured), after the page had come to
+   * rest, and the pager rightly took the late ones for a second gesture. A
+   * trackpad's events carry the time they happened. Inside the page the
+   * pace is kept by timers, not frames (a software-rendered frame can be
+   * longer than the quiet that ends a gesture), and between two events the
+   * page runs its other tasks (the move's scrollend among them).
+   */
+  const burst = (page, n, dy, paced = false) =>
+    page.evaluate(
+      ([n, dy, paced]) =>
+        new Promise((done) => {
+          const target = document.elementFromPoint(700, 450) || document.body;
+          const times = [];
+          const fire = () => {
+            const e = new WheelEvent("wheel", { deltaY: dy, deltaMode: 0, clientX: 700, clientY: 450, bubbles: true, cancelable: true });
+            target.dispatchEvent(e);
+            times.push(e.timeStamp);
+          };
+          const end = () => done({ gap: Math.max(0, ...times.slice(1).map((t, i) => t - times[i])) });
+          const t0 = performance.now();
+          const step = () => {
+            fire();
+            if (times.length >= n) return end();
+            if (!paced) return step();
+            const due = t0 + times.length * 16;
+            const wait = () => (performance.now() >= due ? step() : setTimeout(wait, 0));
+            return wait();
+          };
+          step();
+        }),
+      [n, dy, paced],
+    );
+  /**
+   * From the rest position `from`, a burst must turn exactly to `to`. A burst
+   * the page itself saw with a gap of QUIET_MS or more (a machine so busy
+   * that the page's timers stalled) was not one gesture, so it measures
+   * nothing: it is sent again from `from`, three times at most.
+   */
+  const turnsOnce = async (page, from, n, dy, paced, to, what) => {
+    for (let attempt = 1; ; attempt++) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), from);
+      expect(await rest(page), `${what}: start`).toBe(from);
+      const { gap } = await burst(page, n, dy, paced);
+      if (gap < QUIET_MS || attempt === 3) {
+        expect(gap, `${what}: the events came as one gesture`).toBeLessThan(QUIET_MS);
+        expect(await rest(page), what).toBe(to);
+        return;
+      }
+    }
+  };
 
   test("every page fits the snapport at 1440 × 900", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
@@ -377,14 +437,9 @@ test.describe("pager (one notch, one page)", () => {
     await openSeeded(page, PAGES[0]);
     await ready(page);
     const second = await snapOf(page, "calendar");
-    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 12);
-    expect(await rest(page), "ten small deltas: one page").toBe(second);
+    await turnsOnce(page, 0, 10, 12, false, second, "ten small deltas: one page");
     // a long swipe with momentum (40 events, one a frame) is one gesture too
-    for (let i = 0; i < 40; i++) {
-      await page.mouse.wheel(0, 30);
-      await page.waitForTimeout(16);
-    }
-    expect(await rest(page), "a long swipe: one page").toBe(await snapOf(page, "markets"));
+    await turnsOnce(page, second, 40, 30, true, await snapOf(page, "markets"), "a long swipe: one page");
     // deltaMode 1 (lines, as Firefox sends): three lines up is one notch
     await page.evaluate(() =>
       document.querySelector("#markets").dispatchEvent(new WheelEvent("wheel", { deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true })),
