@@ -7,15 +7,9 @@
   overflow: visible;
 }
 /* Night actors: one small box each, placed in art units of the near layer
-   at (--x, --y), the box's bottom-left corner, --w × --h big. --u is one
-   art unit (life.css, R2-10); until then the art's height decides it. */
-.na {
-  position: absolute;
-  left: calc(50% + (var(--x) - 720) * var(--u, calc(var(--art-h) / 360)));
-  bottom: calc((360 - var(--y)) * var(--u, calc(var(--art-h) / 360)));
-  width: calc(var(--w) * var(--u, calc(var(--art-h) / 360)));
-  height: calc(var(--h) * var(--u, calc(var(--art-h) / 360)));
-}
+   at (--x, --y), the box's bottom-left corner, --w × --h big; css/life.css
+   turns them into px, follows the page's pan and puts the shooting star in
+   the sky frame. */
 .na--fish {
   --x: 872;
   --y: 330;

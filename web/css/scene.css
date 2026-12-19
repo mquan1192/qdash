@@ -1,32 +1,127 @@
-/* The sky (RQ-04): two inline SVG drawings in the hero, the day city for the
-   light theme and the night countryside for the dark one. Colours are custom
-   properties on <html> keyed by data-theme and data-sky (the time slot the
-   server and features/theme.js compute); a change is a restyle, nothing is
-   drawn by script. The sky above the drawing continues its top colour. */
+/* The sky (RQ-04, R2-10): one backdrop behind the four pages. .scene is
+   fixed to the screen under every page, so each page shows its own region
+   of the drawing (data-page, set by features/scene.js; tools/art/NOTES.md).
+   Fixed rather than sticky or one drawing per page: the compositor slides
+   the pages over it, so a scroll repaints and rasters nothing of the art,
+   and the layer is one screen large (the hero's sky was as tall as the
+   overview). The sky's colour is one gradient on .scene; the drawings hold
+   the shapes. Two frames, both --art-h high: the ground (regions, night
+   fields, actors on land or water) stands on the screen's foot, above the
+   phone's section bar; the sky frame (sun or moon, stars, clouds) is the
+   same box on a wide screen, and on a phone it hangs from the top, so the
+   sun or the moon shows between the header and the Today card. */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 .hero {
   position: relative;
-  z-index: 1;
-  isolation: isolate;
   margin-top: -60px;
   padding-top: 124px;
 }
+/* no stacking context on the overview: the fixed sky (z-index -1) then lies
+   under every page and the footer, not inside the first page */
+.pg.hero {
+  z-index: auto;
+}
 .scene {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 100%;
+  position: fixed;
+  inset: 0;
   z-index: -1;
   overflow: hidden;
   contain: strict;
+  container-type: size;
+  pointer-events: none;
   --art-h: 190px;
-  background: linear-gradient(180deg, var(--scene-zenith) 0, var(--scene-sky-top) calc(100% - var(--art-h)));
+  /* the ground's foot above the screen's foot, the sky frame's top: a
+     little lower than the ground frame, so the sun and the moon clear the
+     cards of the pages under the overview */
+  --foot: 0px;
+  --sky-top: calc(100% - var(--foot) - var(--art-h) * 0.82);
+  /* the sky frame's sideways place in art units (a phone moves the sun and
+     the moon away from the mascot) and the page (0 to 3) */
+  --sky-dx: 0;
+  --pk: 0;
+  --g-top: calc(100% - var(--foot) - var(--art-h));
+  --g-bot: calc(100% - var(--foot));
+  background: linear-gradient(
+    180deg,
+    var(--scene-zenith) 0,
+    var(--scene-sky-top) var(--g-top),
+    var(--g-mid) calc(var(--g-top) + (var(--g-bot) - var(--g-top)) * 0.62),
+    var(--g-low) var(--g-bot),
+    var(--g-low)
+  );
+  --g-mid: var(--scene-sky-mid, #ddf1e8);
+  --g-low: var(--scene-sky-bot, #eef6f2);
+}
+[data-theme="dark"] .scene {
+  --g-mid: var(--sn-sky-mid, #0a110f);
+  --g-low: var(--sn-sky-bot, #122019);
+}
+:root[data-page="markets"] .scene {
+  --pk: 1;
+}
+:root[data-page="calendar"] .scene {
+  --pk: 2;
+}
+:root[data-page="news"] .scene {
+  --pk: 3;
+}
+/* one art unit in px: the slice scale of the 1440 × 360 drawing */
+.scene > * {
+  --u: max(var(--art-h) / 360, 100cqw / 1440);
 }
 .scene__art {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--foot);
   width: 100%;
   height: var(--art-h);
+}
+/* the sky frame: its gradient is .scene's, so the frame can move */
+.scene__sky,
+.sn--sky {
+  top: var(--sky-top);
+  bottom: auto;
+  overflow: visible;
+}
+.scene__sky > rect[fill="url(#qd-dsky)"],
+.sn--sky > rect[fill="url(#qdn-sky)"] {
+  display: none;
+}
+/* page change: the day sky drifts a little, the night layers pan by their
+   depth (NOTES.md, night); features/scene.js turns the glide on after the
+   first page is set, and only under full motion */
+.scene__sky {
+  transform: translateX(calc(var(--sky-dx) * var(--u) - var(--pk) * 16px));
+}
+.sn {
+  transform: translateX(calc((var(--sky-dx) * var(--sky) + var(--f) * var(--pk) * -600) * var(--u)));
+  --f: 1;
+  --sky: 0;
+}
+.sn--far {
+  --f: 0.5;
+}
+.sn--sky {
+  --f: 0.15;
+  --sky: 1;
+}
+:root[data-motion="full"][data-scene="glide"] :is(.scene__sky, .scene__reg, .sn) {
+  transition: transform 0.45s cubic-bezier(0.3, 0, 0.6, 1);
+}
+:root[data-motion="full"][data-scene="glide"][data-page="overview"] .scene__reg[data-reg="overview"],
+:root[data-motion="full"][data-scene="glide"][data-page="markets"] .scene__reg[data-reg="markets"],
+:root[data-motion="full"][data-scene="glide"][data-page="calendar"] .scene__reg[data-reg="calendar"],
+:root[data-motion="full"][data-scene="glide"][data-page="news"] .scene__reg[data-reg="news"] {
+  transition-delay: 0.15s;
+}
+:root[data-motion="full"][data-scene="glide"] .sn {
+  transition-duration: 0.6s;
+  transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 [data-theme="dark"] .scene__art--day,
 :root:not([data-theme="dark"]) .scene__art--night {
@@ -114,6 +209,20 @@
     padding-top: calc(var(--hdr-h) + 28px);
     padding-bottom: 28px;
   }
+}
+@media (max-width: 759.98px) {
+  .scene {
+    --foot: calc(var(--bar-h) + var(--safe-b) + 8px);
+    --sky-top: 42px;
+    --sky-dx: -130;
+    --g-top: var(--sky-top);
+  }
+}
+/* the 404 page: the sky frame hangs under the header, so the moon or the
+   sun shows above the card */
+.hero--nf .scene {
+  --sky-top: calc(var(--hdr-h) + 8px);
+  --g-top: var(--sky-top);
 }
 @media (max-width: 759.98px) and (max-height: 760px) {
   .hero {
