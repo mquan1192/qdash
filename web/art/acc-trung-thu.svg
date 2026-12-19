@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-trung-thu" stroke-linejoin="round" stroke-linecap="round">
+<path fill="none" stroke="var(--acc-wood, #7A4A2E)" stroke-width="2.6" d="M73 108L96 82"/>
+<path fill="none" stroke="var(--acc-gold, #F2C14E)" stroke-width="1.6" d="M93.4 85.5v7M108.6 85.5v7"/>
+<path fill="var(--acc-red, #D8433A)" stroke="var(--acc-gold, #F2C14E)" stroke-width="2" d="M101 62L104.4 70.4L113.4 71L106.4 76.8L108.6 85.5L101 80.7L93.4 85.5L95.6 76.8L88.6 71L97.6 70.4z"/>
+<path fill="none" stroke="var(--acc-red-2, #A72B23)" stroke-width="1" d="M101 75L101 62M101 75L113.4 71M101 75L108.6 85.5M101 75L93.4 85.5M101 75L88.6 71"/>
+<circle cx="101" cy="75" r="3.4" fill="var(--acc-glow, #FFE08A)"/>
+</g>
+</svg>

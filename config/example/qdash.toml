@@ -346,7 +346,7 @@ enabled = true           # installable app; false makes the installed worker rem
 #   effect, played once on load: mai, spark, star, petal, lantern, snow
 #   outfit, worn by the mascot: tet, tet-duong-lich, gio-to, khan-do, vu-lan,
 #     trung-thu, hoa, sach, noel, non-la
-#   decoration, over the sky: tet, trung-thu, noel
+#   decoration, over the sky: tet, trung-thu, noel, co-do (red flags)
 #   greeting, the mascot's line (at most 60 characters): "..." or { vi = "...", en = "..." }
 # Without effect and outfit an occasion only counts down.
 # Family days are added the same way, for example a death anniversary:
@@ -389,6 +389,7 @@ solar = "04-30"
 to = "05-01"
 effect = "star"
 outfit = "khan-do"
+decoration = "co-do"
 
 [[occasions]]
 id = "vu-lan"
@@ -403,6 +404,7 @@ name = { vi = "Quốc khánh", en = "National Day" }
 solar = "09-02"
 effect = "star"
 outfit = "khan-do"
+decoration = "co-do"
 
 [[occasions]]
 id = "trung-thu"

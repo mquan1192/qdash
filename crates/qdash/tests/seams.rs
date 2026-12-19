@@ -19,11 +19,15 @@ use tower::ServiceExt;
 
 const EXAMPLE: &str = include_str!("../../../config/example/qdash.toml");
 
-/// The example without its R2 tables (`[scene]` to `[pwa]`), plus `extra`.
+/// The example without its R2 tables (`[scene]` to `[pwa]`) and without its
+/// occasions (the clock here is the real one: an occasion day would print
+/// `data-occasion`), plus `extra`.
 fn app(extra: &str, hooks: Hooks) -> Router {
     let start = EXAMPLE.find("\n[scene]\n").expect("[scene] in the example");
     let end = start + EXAMPLE[start..].find("\n# ---").expect("next section");
-    let text = format!("{}{}\n{extra}", &EXAMPLE[..start], &EXAMPLE[end..]);
+    let occasions = EXAMPLE.find("\n[[occasions]]").expect("occasions last");
+    assert!(end < occasions, "the R2 tables come before the occasions");
+    let text = format!("{}{}\n{extra}", &EXAMPLE[..start], &EXAMPLE[end..occasions]);
     let config = Arc::new(
         qdash_config::load_str(&text, "qdash.toml")
             .expect("config loads")

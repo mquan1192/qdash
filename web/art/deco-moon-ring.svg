@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="-50 -50 100 100">
+<defs>
+<radialGradient id="qd-ttglow"><stop offset=".5" stop-color="var(--deco-glow, #F3D58A)" stop-opacity="0"/><stop offset=".74" stop-color="var(--deco-glow, #F3D58A)" stop-opacity=".22"/><stop offset="1" stop-color="var(--deco-glow, #F3D58A)" stop-opacity="0"/></radialGradient>
+<symbol id="trungthu-ring" viewBox="-50 -50 100 100"><circle r="50" fill="url(#qd-ttglow)"/><path fill="none" stroke="var(--deco-gold, #DDAD50)" stroke-width="1.2" opacity=".55" d="M38 0A7.6 7.6 0 0 1 35.1 14.5A7.6 7.6 0 0 1 26.9 26.9A7.6 7.6 0 0 1 14.5 35.1A7.6 7.6 0 0 1 0 38A7.6 7.6 0 0 1 -14.5 35.1A7.6 7.6 0 0 1 -26.9 26.9A7.6 7.6 0 0 1 -35.1 14.5A7.6 7.6 0 0 1 -38 0A7.6 7.6 0 0 1 -35.1 -14.5A7.6 7.6 0 0 1 -26.9 -26.9A7.6 7.6 0 0 1 -14.5 -35.1A7.6 7.6 0 0 1 0 -38A7.6 7.6 0 0 1 14.5 -35.1A7.6 7.6 0 0 1 26.9 -26.9A7.6 7.6 0 0 1 35.1 -14.5A7.6 7.6 0 0 1 38 0z"/><path fill="none" stroke="var(--deco-gold, #DDAD50)" stroke-width="1.8" stroke-linecap="round" opacity=".5" d="M44.6 5.9h0M41.6 17.2h0M35.7 27.4h0M27.4 35.7h0M17.2 41.6h0M5.9 44.6h0M-5.9 44.6h0M-17.2 41.6h0M-27.4 35.7h0M-35.7 27.4h0M-41.6 17.2h0M-44.6 5.9h0M-44.6 -5.9h0M-41.6 -17.2h0M-35.7 -27.4h0M-27.4 -35.7h0M-17.2 -41.6h0M-5.9 -44.6h0M5.9 -44.6h0M17.2 -41.6h0M27.4 -35.7h0M35.7 -27.4h0M41.6 -17.2h0M44.6 -5.9h0"/></symbol>
+</defs>
+<use href="#trungthu-ring" x="-50" y="-50" width="100" height="100"/>
+</svg>

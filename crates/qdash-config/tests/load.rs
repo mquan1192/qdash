@@ -181,9 +181,19 @@ fn example_loads_without_any_warning() {
                 Some(Outfit::GioTo),
                 None
             ),
-            ("thong-nhat", Some(Effect::Star), Some(Outfit::KhanDo), None),
+            (
+                "thong-nhat",
+                Some(Effect::Star),
+                Some(Outfit::KhanDo),
+                Some(Decoration::CoDo)
+            ),
             ("vu-lan", Some(Effect::Petal), Some(Outfit::VuLan), None),
-            ("quoc-khanh", Some(Effect::Star), Some(Outfit::KhanDo), None),
+            (
+                "quoc-khanh",
+                Some(Effect::Star),
+                Some(Outfit::KhanDo),
+                Some(Decoration::CoDo)
+            ),
             (
                 "trung-thu",
                 Some(Effect::Lantern),
@@ -849,6 +859,7 @@ fn occasion_decoration_is_built_in() {
     .config;
     assert_eq!(cfg.occasions[0].decoration, Some(Decoration::TrungThu));
     assert_eq!(Decoration::TrungThu.id(), "trung-thu");
+    assert_eq!(Decoration::CoDo.id(), "co-do");
     let p = one_error(&occasion_with("decoration = \"balloons\""));
     assert!(p.message().contains("unknown variant `balloons`"), "{p}");
 }

@@ -329,8 +329,9 @@ async fn not_found_is_rendered_once_per_second_and_language() {
 #[tokio::test]
 async fn home_is_rendered_once_per_second_until_the_data_changes() {
     let (app, state) = app();
-    // Twenty requests in one second: one render (retried if the second
-    // turns during the loop).
+    // Twenty requests in one second: at most one render (retried if the
+    // second turns during the loop; on a retry the new second may already
+    // hold the copy the late requests of the last round made, so 0 renders).
     loop {
         let (second, before) = (state.now(), state.home.renders());
         let mut bodies = BTreeSet::new();
@@ -340,7 +341,8 @@ async fn home_is_rendered_once_per_second_until_the_data_changes() {
             bodies.insert(r.body);
         }
         if state.now() == second {
-            assert_eq!(state.home.renders() - before, 1);
+            assert!(state.home.renders() - before <= 1);
+            assert!(state.home.renders() >= 1);
             assert_eq!(bodies.len(), 1);
             break;
         }

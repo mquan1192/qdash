@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-khan-do" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-red, #D8433A)" d="M55 84l-9 17l6 1l6-15zM65 84l9 17l-6 1l-6-15z"/>
+<path fill="var(--acc-red, #D8433A)" d="M39 76q21 10 42 0l1 7q-22 11-44 0z"/>
+<path fill="var(--acc-red, #D8433A)" d="M53 80h14l-1 9q-6 3-12 0z"/>
+<path fill="var(--acc-gold, #F2C14E)" stroke="none" d="M60 80.6l1.2 3.4h3.6l-2.9 2.1l1.1 3.4l-3-2.1l-3 2.1l1.1-3.4l-2.9-2.1h3.6z"/>
+</g>
+</svg>
