@@ -132,9 +132,10 @@ html {
    column (the DOM order). 760 px: the same column. From 1000 px two
    columns: Today (45 %) with the price strip under it on the left; the
    apps card, Shortcut and the small Đu đỉnh card stacked on the right.
-   The apps card takes the right column's spare height (Tiện ích grows
-   with the config), Today the left's; Đu đỉnh spans the strip's row, so
-   the feet line up. The page is up to 1600 px wide. */
+   The right column's spare height is shared by its three cards: the apps
+   card and Shortcut grow equally and space their groups evenly (Tiện ích
+   grows with the config), Đu đỉnh spans the strip's row, so the feet line
+   up and every gap is the same. The page is up to 1600 px wide. */
 .hero__body {
   position: relative;
   z-index: 2;
@@ -157,7 +158,11 @@ html {
   .hero__body {
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-    grid-template-rows: 1fr auto auto auto;
+    /* the page's spare height goes equally to the apps card and Shortcut
+       (the two auto rows; the rows of Đu đỉnh and the strip are sized to
+       their content), so the three cards keep one gap and the feet line
+       up with the strip's */
+    grid-template-rows: auto auto max-content max-content;
     grid-template-areas:
       "today door"
       "today sc"
@@ -181,18 +186,19 @@ html {
   }
   .hero__body > .ddc--zone {
     grid-area: dd;
-    align-self: end;
+    align-self: stretch;
+    align-content: space-between;
   }
   /* without the Đu đỉnh card, Shortcut closes the column */
   .hero__body:not(:has(> .ddc--zone)) {
-    grid-template-rows: 1fr auto auto;
+    grid-template-rows: auto auto max-content;
     grid-template-areas:
       "today door"
       "today sc"
       "strip sc";
   }
   .hero__body:not(:has(> .ddc--zone)) > .sc {
-    align-self: end;
+    align-self: stretch;
   }
   /* without the price strip, Today spans the column */
   .hero__body:not(:has(> .pstrip)) > .today-wrap {
