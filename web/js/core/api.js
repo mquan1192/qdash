@@ -1,8 +1,10 @@
 // The only code that calls /api/* (ARCHITECTURE-D0 § 7): one scheduler per
-// endpoint, paused while the tab is hidden or the page is idle, re-read at
-// once on return. Ages are continued from the moment the answer arrived,
-// never from the browser's own clock against server times. It also knows
-// whether /api/* can be reached at all (the offline banner): a request that
+// endpoint, paused while the tab is hidden or the page is idle. On return
+// an endpoint whose last read is older than its interval is read at once,
+// the others at the end of their interval (R2-PLAN § 2.8). Ages are
+// continued from the moment the answer arrived, never from the browser's
+// own clock against server times. It also knows whether /api/* can be
+// reached at all (the offline banner): a request that
 // fails before any answer means "unreachable"; any answer, even an error
 // status, means "reachable".
 
@@ -76,10 +78,10 @@ async function run(job, again = false) {
   else schedule(job);
 }
 
-function schedule(job) {
+function schedule(job, ms = job.everyMs) {
   clearTimeout(job.timer);
   if (!document.hidden && !isIdle()) {
-    job.timer = setTimeout(() => run(job), job.everyMs);
+    job.timer = setTimeout(() => run(job), ms);
   }
 }
 
@@ -125,8 +127,15 @@ export function readAll(again = false) {
 
 function wake() {
   for (const job of jobs.values()) {
-    if (document.hidden || isIdle()) clearTimeout(job.timer);
-    else run(job);
+    if (document.hidden || isIdle()) {
+      clearTimeout(job.timer);
+      continue;
+    }
+    // since the last answer (or the last try, when none came)
+    const since = performance.now() - Math.max(job.receivedAt, job.startedAt);
+    if (job.busy) continue;
+    if (since >= job.everyMs) run(job);
+    else schedule(job, job.everyMs - since);
   }
 }
 

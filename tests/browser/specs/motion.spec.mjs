@@ -230,7 +230,14 @@ test.describe("card effects (layout v3)", () => {
     // done: no attribute, no index, nothing running, no shift
     for (let i = 0; i < n; i++) await expect(cards.nth(i)).not.toHaveAttribute("data-rv", /.*/, { timeout: 4000 });
     expect(await cards.first().evaluate((el) => el.style.getPropertyValue("--rv-i"))).toBe("");
-    expect(await page.evaluate(animationsNow), "animations after the entrance").toEqual([]);
+    // (on the cards' page: the Đu đỉnh pulse of the overview, loaded at idle, is its own spec's)
+    const left = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.target?.closest?.("#calendar"))
+        .map((a) => `${a.animationName || a.transitionProperty || a.constructor.name} on ${a.effect.target.className}`),
+    );
+    expect(left, "animations after the entrance").toEqual([]);
     expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the entrance").toBe(0);
   });
 
@@ -322,6 +329,66 @@ test.describe("pager (one notch, one page)", () => {
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("jump"));
     await page.mouse.move(700, 450);
   };
+  // features/jump.js ends a gesture after this long without a wheel event
+  const QUIET_MS = 240;
+  /**
+   * A trackpad gesture: `n` wheel events of `dy` px at the point under the
+   * mouse, all at once or one every 16 ms, dispatched inside the page.
+   * Returns the longest gap between two events as the page saw them (their
+   * timeStamp, the clock the pager reads).
+   *
+   * Why not page.mouse.wheel: each event is a CDP round trip and is stamped
+   * when it reaches the browser, so on a busy machine the events of one
+   * burst arrived up to 600 ms apart (measured), after the page had come to
+   * rest, and the pager rightly took the late ones for a second gesture. A
+   * trackpad's events carry the time they happened. Inside the page the
+   * pace is kept by timers, not frames (a software-rendered frame can be
+   * longer than the quiet that ends a gesture), and between two events the
+   * page runs its other tasks (the move's scrollend among them).
+   */
+  const burst = (page, n, dy, paced = false) =>
+    page.evaluate(
+      ([n, dy, paced]) =>
+        new Promise((done) => {
+          const target = document.elementFromPoint(700, 450) || document.body;
+          const times = [];
+          const fire = () => {
+            const e = new WheelEvent("wheel", { deltaY: dy, deltaMode: 0, clientX: 700, clientY: 450, bubbles: true, cancelable: true });
+            target.dispatchEvent(e);
+            times.push(e.timeStamp);
+          };
+          const end = () => done({ gap: Math.max(0, ...times.slice(1).map((t, i) => t - times[i])) });
+          const t0 = performance.now();
+          const step = () => {
+            fire();
+            if (times.length >= n) return end();
+            if (!paced) return step();
+            const due = t0 + times.length * 16;
+            const wait = () => (performance.now() >= due ? step() : setTimeout(wait, 0));
+            return wait();
+          };
+          step();
+        }),
+      [n, dy, paced],
+    );
+  /**
+   * From the rest position `from`, a burst must turn exactly to `to`. A burst
+   * the page itself saw with a gap of QUIET_MS or more (a machine so busy
+   * that the page's timers stalled) was not one gesture, so it measures
+   * nothing: it is sent again from `from`, three times at most.
+   */
+  const turnsOnce = async (page, from, n, dy, paced, to, what) => {
+    for (let attempt = 1; ; attempt++) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), from);
+      expect(await rest(page), `${what}: start`).toBe(from);
+      const { gap } = await burst(page, n, dy, paced);
+      if (gap < QUIET_MS || attempt === 3) {
+        expect(gap, `${what}: the events came as one gesture`).toBeLessThan(QUIET_MS);
+        expect(await rest(page), what).toBe(to);
+        return;
+      }
+    }
+  };
 
   test("every page fits the snapport at 1440 × 900", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
@@ -404,14 +471,9 @@ test.describe("pager (one notch, one page)", () => {
     await openSeeded(page, PAGES[0]);
     await ready(page);
     const second = await snapOf(page, "calendar");
-    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 12);
-    expect(await rest(page), "ten small deltas: one page").toBe(second);
+    await turnsOnce(page, 0, 10, 12, false, second, "ten small deltas: one page");
     // a long swipe with momentum (40 events, one a frame) is one gesture too
-    for (let i = 0; i < 40; i++) {
-      await page.mouse.wheel(0, 30);
-      await page.waitForTimeout(16);
-    }
-    expect(await rest(page), "a long swipe: one page").toBe(await snapOf(page, "markets"));
+    await turnsOnce(page, second, 40, 30, true, await snapOf(page, "markets"), "a long swipe: one page");
     // deltaMode 1 (lines, as Firefox sends): three lines up is one notch
     await page.evaluate(() =>
       document.querySelector("#markets").dispatchEvent(new WheelEvent("wheel", { deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true })),
@@ -495,5 +557,401 @@ test.describe("pager (one notch, one page)", () => {
     // the browser's own scroll (proximity may settle it a little): within the overview
     expect(y, "a plain scroll").toBeGreaterThan(0);
     expect(y, "not the next page").toBeLessThan(await snapOf(page, "calendar"));
+  });
+});
+
+// The overview's entrance (R2-12; R2-PLAN § 2.5, css/motion.css,
+// features/cardfx.js): on the first load of the day the blocks of the
+// first screen lift into place and the apps lift and fade in; everything
+// ends within 600 ms, <html data-entrance> becomes "done", the largest
+// text (LCP) never starts transparent, nothing is left running, and
+// nothing plays again: not on a second load the same day, not when motion
+// comes back. Reduced motion: only fades. None with effects off or
+// without script.
+test.describe("overview entrance", () => {
+  // The entrance's own blocks (css/motion.css); a wordmark's fade when its
+  // sprite arrives (css/door.css) is not the entrance.
+  const ENTRANCE = ".hero__body > *, .lz__grid > li, .lz";
+  /** Records every animation of the first second: its name, target, end and whether it fades. */
+  const recordEntrance = (page) =>
+    page.addInitScript(() => {
+      window.__qdEnt = new Map();
+      window.__qdLcp = null;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) window.__qdLcp = e.element;
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+      const t0 = performance.now();
+      const grab = () => {
+        for (const a of document.getAnimations()) {
+          if (window.__qdEnt.has(a) || !a.animationName) continue;
+          window.__qdEnt.set(a, {
+            name: a.animationName,
+            target: a.effect.target,
+            end: a.effect.getComputedTiming().endTime,
+            fades: a.effect.getKeyframes().some((k) => "opacity" in k),
+          });
+        }
+        if (performance.now() - t0 < 1500) requestAnimationFrame(grab);
+      };
+      requestAnimationFrame(grab);
+    });
+  const entranceOf = (page) =>
+    page.evaluate((ENTRANCE) => {
+      const hero = document.querySelector(".hero__body");
+      const lcp = window.__qdLcp;
+      return [...window.__qdEnt.values()]
+        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-lift", "qd-fade"].includes(a.name))
+        .map((a) => ({ name: a.name, end: a.end, fades: a.fades, holdsLcp: Boolean(lcp && a.target.contains(lcp)) }));
+    }, ENTRANCE);
+
+  test("first load of the day: < 600 ms, done, LCP painted at once, nothing left, no replay", async ({ page }) => {
+    await recordEntrance(page);
+    await openSeeded(page, PAGES[0]);
+    await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
+    const anims = await entranceOf(page);
+    expect(anims.filter((a) => a.name === "qd-lift").length, "the blocks lift").toBeGreaterThan(2);
+    expect(anims.filter((a) => a.name === "qd-fade").length, "the apps fade in").toBeGreaterThan(2);
+    for (const a of anims) expect(a.end, `${a.name} ends within 600 ms`).toBeLessThan(600);
+    expect(await page.evaluate(() => Boolean(window.__qdLcp)), "an LCP element").toBe(true);
+    expect(anims.filter((a) => a.holdsLcp && a.fades), "the LCP element never fades in").toEqual([]);
+    expect(anims.some((a) => a.holdsLcp), "the LCP element lifts with its block").toBe(true);
+    await settle(page);
+    // (the Đu đỉnh pulse, loaded at idle, may still run: its own spec)
+    const left = await page.evaluate(
+      (sel) =>
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.target?.matches?.(sel))
+          .map((a) => `${a.animationName || a.constructor.name} on ${a.effect.target.className}: ${a.playState}`),
+      ENTRANCE,
+    );
+    expect(left, "nothing of the entrance left").toEqual([]);
+    // effects off, then on again (as waking from idle): nothing plays again
+    await page.evaluate(() => {
+      localStorage.setItem("qdash:effects", "off");
+      window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+    await page.evaluate(() => {
+      localStorage.setItem("qdash:effects", "on");
+      window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "full");
+    await nextFrames(page);
+    // (the Đu đỉnh pulse of a first visit may still be in its 2.4 s: its own spec)
+    const again = await page.evaluate(
+      (sel) =>
+        document.getAnimations().filter((a) => ["qd-lift", "qd-fade"].includes(a.animationName) && a.effect.target.matches(sel)).length,
+      ENTRANCE,
+    );
+    expect(again, "no replay when motion comes back").toBe(0);
+    // the same day again: no entrance at all
+    await page.reload({ waitUntil: "load" });
+    expect(await page.evaluate(() => document.documentElement.hasAttribute("data-entrance")), "once a day").toBe(false);
+    expect(await entranceOf(page), "no entrance on the second load").toEqual([]);
+  });
+
+  test("reduced motion: the tile groups fade, nothing lifts; done", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await recordEntrance(page);
+    await openSeeded(page, PAGES[0]);
+    await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
+    const anims = await entranceOf(page);
+    expect(anims.filter((a) => a.name === "qd-lift"), "nothing lifts").toEqual([]);
+    for (const a of anims) expect(a.end).toBeLessThan(600);
+  });
+
+  test("effects off: no entrance, done at once; without script: no attribute, every block in place", async ({ page, browser }, testInfo) => {
+    await page.addInitScript(() => localStorage.setItem("qdash:effects", "off"));
+    await recordEntrance(page);
+    await openSeeded(page, PAGES[0]);
+    await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
+    expect(await entranceOf(page)).toEqual([]);
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: page.viewportSize() });
+    const bare = await context.newPage();
+    await bare.goto(new URL("/", seeded.base).href);
+    expect(await bare.evaluate(() => document.documentElement.hasAttribute("data-entrance"))).toBe(false);
+    expect(await bare.evaluate(() => document.getAnimations().length), `no animation without script (${testInfo.project.name})`).toBe(0);
+    await context.close();
+  });
+});
+
+// Number roll (R2-12; core/roll.js through core/dom.js change()): a live
+// number that changes on screen rolls its changed digits (transform only,
+// 400 ms); the element's own text is the new value at every moment (the
+// rolling boxes are aria-hidden and hold no text), no box moves, and
+// nothing is left. Reduced motion: a 160 ms fade. Effects off: the value
+// just changes.
+test.describe("number roll", () => {
+  const STRIP = '.pstrip__i[data-k="usd"] [data-qd-text="strip"]';
+
+  /** Serves a USD value with its last two digits changed and asks for it; returns old and new. */
+  async function newPrice(page, [da, db] = [3, 7]) {
+    const real = await page.evaluate(async () => (await fetch("/api/markets?lang=vi")).json());
+    const before = real.usd.text.strip;
+    const after = before.replace(/(\d)(\d)(\D*)$/, (m, a, b, rest) => `${(Number(a) + da) % 10}${(Number(b) + db) % 10}${rest}`);
+    const next = structuredClone(real);
+    next.usd.text = { ...next.usd.text, strip: after };
+    await page.route("**/api/markets*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(next) }));
+    return { before, after };
+  }
+
+  /**
+   * Opens the overview on a fake clock and runs it until the roll module
+   * (core/dom.js loads it 3 s after load) and the prices poller are in.
+   */
+  async function ready(page) {
+    // (the resource timing buffer of the example page is full by then)
+    const roll = page.waitForResponse((r) => /\/core\/roll\.[^/]*js$/.test(new URL(r.url()).pathname));
+    await openSeeded(page, PAGES[0], { clock: true });
+    // load + 3 s of page time, then the module arrives in real time
+    await page.clock.runFor(5000);
+    await roll;
+    await page.waitForFunction(() =>
+      ["prices", "offline"].every((id) => (document.documentElement.dataset.qdReady || "").split(" ").includes(id)),
+    );
+    // the overview's entrance has ended: its boxes stand still
+    await page.waitForFunction(() => {
+      const hero = document.querySelector(".hero__body");
+      return (
+        document.documentElement.dataset.entrance !== "" &&
+        document.getAnimations().every((a) => a.playState !== "running" || !hero.contains(a.effect?.target ?? null))
+      );
+    });
+    await page.waitForFunction(() => document.fonts.ready.then(() => true));
+  }
+
+  /** Re-reads every endpoint now (features/offline.js on "online") and records what the value does. */
+  const refresh = (page) =>
+    page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      window.__roll = { box: el.getBoundingClientRect().toJSON(), seen: [], shifts: 0 };
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) window.__roll.shifts += e.value;
+      }).observe({ type: "layout-shift" });
+      new MutationObserver(() => {
+        const layer = el.querySelector(".roll");
+        window.__roll.seen.push({
+          text: el.textContent,
+          layer: Boolean(layer),
+          hidden: layer?.getAttribute("aria-hidden") ?? null,
+          layerText: layer ? layer.textContent : "",
+          box: el.getBoundingClientRect().toJSON(),
+          anims: el.getAnimations({ subtree: true }).map((a) => ({
+            props: [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !["offset", "easing", "composite", "computedOffset"].includes(p))))],
+            ms: a.effect.getComputedTiming().endTime,
+          })),
+        });
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+      window.dispatchEvent(new Event("online"));
+    }, STRIP);
+
+  test("a new price rolls into place, exact text, no shift, nothing left", async ({ page }) => {
+    await ready(page);
+    const { after } = await newPrice(page);
+    await refresh(page);
+    const value = page.locator(STRIP);
+    await expect(value).toHaveText(after);
+    await expect.poll(() => page.evaluate(() => window.__roll.seen.some((s) => s.layer))).toBe(true);
+    const r = await page.evaluate(() => window.__roll);
+    const rolling = r.seen.filter((s) => s.layer);
+    for (const s of rolling) {
+      expect(s.text, "the accessible text is the new value").toBe(after);
+      expect(s.hidden, "the rolling boxes are hidden from screen readers").toBe("true");
+      expect(s.layerText, "the rolling boxes hold no text").toBe("");
+      expect(s.box, "the value keeps its box").toEqual(r.box);
+      for (const a of s.anims) {
+        expect(a.props, "transform only").toEqual(["transform"]);
+        expect(a.ms).toBeLessThanOrEqual(500);
+      }
+    }
+    expect(rolling.some((s) => s.anims.length > 0), "digits move").toBe(true);
+    await expect(value.locator(".roll")).toHaveCount(0, { timeout: 2000 });
+    await expect(value).not.toHaveClass(/is-roll/);
+    // (the Đu đỉnh pulse and the mascot's blink may play meanwhile: their own specs)
+    expect(await value.evaluate((el) => el.getAnimations({ subtree: true }).length), "nothing left after the roll").toBe(0);
+    expect(await page.evaluate(() => window.__roll.shifts), "no layout shift").toBe(0);
+  });
+
+  test("reduced motion: a short fade; effects off: the value just changes", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openSeeded(page, PAGES[0]);
+    await ready(page);
+    let { after } = await newPrice(page);
+    await refresh(page);
+    await expect(page.locator(STRIP)).toHaveText(after);
+    let r = await page.evaluate(() => window.__roll);
+    expect(r.seen.some((s) => s.layer), "no rolling digits under reduced motion").toBe(false);
+    const fade = r.seen.flatMap((s) => s.anims);
+    expect(fade.length, "a fade").toBeGreaterThan(0);
+    for (const a of fade) {
+      expect(a.props).toEqual(["opacity"]);
+      expect(a.ms).toBeLessThanOrEqual(160);
+    }
+    // effects off
+    await page.evaluate(() => {
+      localStorage.setItem("qdash:effects", "off");
+      window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+    await page.unroute("**/api/markets*");
+    ({ after } = await newPrice(page, [5, 1]));
+    await refresh(page);
+    await expect(page.locator(STRIP)).toHaveText(after);
+    r = await page.evaluate(() => window.__roll);
+    expect(r.seen.flatMap((s) => s.anims), "nothing moves with effects off").toEqual([]);
+    expect(r.seen.some((s) => s.layer)).toBe(false);
+  });
+});
+
+// Idle mode and the effects switch completed (R2-14; R2-PLAN § 2.8). With
+// effects off, under reduced motion and in idle mode, at the top, the
+// middle and the bottom of the page: no animation, no actor node, and no
+// due actor plays in 60 s of page time (the scene's test hook schedules
+// one in each window); in idle mode no /api/* request either. A hidden tab
+// pauses polling and the scene without dimming, and on return reads only
+// the sources older than their interval.
+test.describe("idle and effects off (R2-14)", () => {
+  let life;
+  // seconds after the page started: one actor in each 60 s window of the
+  // off and reduced runs, and in each idle window (idle after 5 minutes)
+  const LIFE = "plane@30,boat@90,birds@150,plane@330,boat@700,birds@1060";
+  test.beforeAll(async () => {
+    life = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml", env: { QDASH_TEST_LIFE: LIFE } });
+  });
+  test.afterAll(async () => {
+    await life?.stop();
+  });
+
+  async function openLife(page, { effects = "on" } = {}) {
+    await guardOrigin(page, new URL(life.base).origin);
+    await page.addInitScript(
+      ({ spec, effects }) => {
+        localStorage.setItem("qdash:theme", "light");
+        localStorage.setItem("qdash:hint", "seen");
+        if (effects === "off") localStorage.setItem("qdash:effects", "off");
+        window.__life = [];
+        window.__added = 0;
+        document.addEventListener("qd:life", (e) => window.__life.push({ ...e.detail, at: performance.now() }));
+        document.addEventListener("readystatechange", () => {
+          if (document.readyState !== "interactive") return;
+          document.documentElement.dataset.testLife = spec;
+          for (const layer of document.querySelectorAll(".scene__life, .scene__fx")) {
+            new MutationObserver((list) => {
+              for (const m of list) window.__added += m.addedNodes.length;
+            }).observe(layer, { childList: true });
+          }
+        });
+      },
+      { spec: LIFE, effects },
+    );
+    await page.clock.install({ time: new Date(NOW) });
+    await page.goto(new URL("/", life.base).href, { waitUntil: "load" });
+    // the scene starts late (load + 3 s, then idle)
+    for (let i = 0; i < 40; i++) {
+      const ready = await page.evaluate(() => (document.documentElement.dataset.qdReady || "").split(" "));
+      if (ready.includes("scene") && ready.includes("idle") && ready.includes("status")) break;
+      await page.clock.runFor(500);
+    }
+    expect(await page.evaluate(() => document.documentElement.dataset.qdReady)).toContain("scene");
+  }
+
+  const stopsOf = async (page) => {
+    const all = await scrollStops(page);
+    return [all[0], all[Math.floor(all.length / 2)], all[all.length - 1]];
+  };
+
+  for (const mode of ["off", "reduced", "idle"]) {
+    test(`${mode}: no animation, no actor, no due actor plays in 60 s at the top, middle and bottom`, async ({ page }) => {
+      test.setTimeout(150_000);
+      const api = [];
+      page.on("request", (r) => {
+        if (new URL(r.url()).pathname.startsWith("/api/")) api.push(r.url());
+      });
+      if (mode === "reduced") await page.emulateMedia({ reducedMotion: "reduce" });
+      await openLife(page, { effects: mode === "off" ? "off" : "on" });
+      await expect(page.locator("html")).toHaveAttribute("data-motion", mode === "idle" ? "full" : mode);
+      const problems = [];
+      for (const [i, y] of (await stopsOf(page)).entries()) {
+        const where = ["top", "middle", "bottom"][i];
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+        await nextFrames(page);
+        if (mode === "idle") {
+          // the scroll woke it; five quiet minutes later it rests again
+          await page.clock.runFor(5 * 60 * 1000 + 2000);
+          await expect(page.locator("html")).toHaveAttribute("data-idle", "");
+          await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+          // the dim: one layer that takes no input, filters nothing and says nothing
+          const dim = await page.evaluate(() => {
+            const cs = getComputedStyle(document.body, "::after");
+            return { content: cs.content, events: cs.pointerEvents, filter: cs.filter, backdrop: cs.backdropFilter, position: cs.position };
+          });
+          expect(dim).toEqual({ content: '""', events: "none", filter: "none", backdrop: "none", position: "fixed" });
+        }
+        const from = await page.evaluate(() => ({ added: window.__added, life: window.__life.length, at: performance.now() }));
+        const polled = api.length;
+        await page.clock.runFor(60_000);
+        await nextFrames(page);
+        const now = await page.evaluate(
+          (from) => ({
+            nodes: document.querySelectorAll(".scene__life > *, .scene__fx > *").length,
+            added: window.__added - from.added,
+            due: window.__life.slice(from.life),
+            animations: document.getAnimations().map((a) => a.animationName || a.transitionProperty || "script"),
+          }),
+          from,
+        );
+        if (now.nodes || now.added) problems.push(`${where}: ${now.nodes} actor nodes, ${now.added} added`);
+        if (now.animations.length) problems.push(`${where}: animations ${now.animations.join(", ")}`);
+        if (now.due.some((d) => d.played)) problems.push(`${where}: an actor played`);
+        if (!now.due.length) problems.push(`${where}: no actor was due in the window (hook timing)`);
+        if (mode === "idle" && api.length > polled) problems.push(`${where}: ${api.length - polled} /api/* requests while idle`);
+      }
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test("a hidden tab pauses polling and the scene without dimming; on return only old sources are read", async ({ page }) => {
+    const api = [];
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.startsWith("/api/")) api.push(u.pathname);
+    });
+    await page.addInitScript(() => {
+      window.__hidden = false;
+      Object.defineProperty(document, "hidden", { get: () => window.__hidden });
+      Object.defineProperty(document, "visibilityState", { get: () => (window.__hidden ? "hidden" : "visible") });
+    });
+    await openLife(page);
+    const every = await page.evaluate(() => {
+      const s = JSON.parse(document.getElementById("qd-strings").textContent);
+      return { status: s.status.every_s, markets: s.markets.every_s };
+    });
+    expect(every.status * 1000 + 5000, "status reads more often than markets").toBeLessThan(every.markets * 1000);
+    const show = (hidden) =>
+      page.evaluate((hidden) => {
+        window.__hidden = hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, hidden);
+    // away longer than the status interval, shorter than markets'
+    await show(true);
+    let before = api.length;
+    await page.clock.runFor(every.status * 1000 + 5000);
+    expect(api.length - before, "no /api/* while hidden").toBe(0);
+    await show(false);
+    await page.clock.runFor(500);
+    await expect.poll(() => api.slice(before)).toContain("/api/status");
+    expect(api.slice(before), "markets is younger than its interval: not read on return").not.toContain("/api/markets");
+    // away longer than the idle delay: no dim, no actor, nothing read
+    await show(true);
+    before = api.length;
+    await page.clock.runFor(6 * 60 * 1000);
+    expect(api.length - before, "no /api/* while hidden").toBe(0);
+    expect(await page.evaluate(() => document.documentElement.hasAttribute("data-idle")), "hidden is not idle (no dim)").toBe(false);
+    expect(await page.evaluate(() => window.__life.filter((d) => d.played).length), "no actor while hidden").toBe(0);
+    await show(false);
+    await page.clock.runFor(500);
+    expect(await page.evaluate(() => document.documentElement.hasAttribute("data-idle")), "back: not idle").toBe(false);
+    await expect.poll(() => api.slice(before)).toContain("/api/markets");
   });
 });

@@ -15,6 +15,31 @@ export function text(el, value) {
   if (el && el.textContent !== value) el.textContent = value;
 }
 
+// The number roll (core/roll.js) comes once the page has loaded and
+// rested: never a first-load request, and in place long before the first
+// poll can change a value. Until then a value simply changes.
+let roller = null;
+function warm() {
+  setTimeout(() => {
+    import("./roll.js").then(
+      (m) => {
+        roller = m;
+      },
+      () => {},
+    );
+  }, 3000);
+}
+if (document.readyState === "complete") warm();
+else window.addEventListener("load", warm, { once: true });
+
+/** text() for a live value: a number that changed on screen rolls into place. */
+export function change(el, value) {
+  if (!el || el.textContent === value) return;
+  const before = el.textContent;
+  el.textContent = value;
+  roller?.rollFrom(el, before);
+}
+
 /** Replaces `{name}` placeholders in a server-made string (Fluent wording). */
 export function fill(template, values) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
