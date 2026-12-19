@@ -906,6 +906,13 @@
   flex: none;
   white-space: nowrap;
 }
+/* the heading clips its text (ellipsis), so the name's 40 px hit area
+   (base.css) lives in the heading's own padding, given back by a negative
+   margin: the card does not grow */
+.ddz__head h2 {
+  padding-block: 11px;
+  margin-block: -11px;
+}
 /* the channel link sits above the title's hit area */
 .ddz__name {
   position: relative;
