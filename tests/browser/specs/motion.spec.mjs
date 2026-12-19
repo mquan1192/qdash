@@ -341,6 +341,33 @@ test.describe("pager (one notch, one page)", () => {
     for (const s of sizes) expect(s.area, `${s.id}: snap area vs snapport`).toBeLessThanOrEqual(s.port);
   });
 
+  // R2-L4 (owner 19/12/2026): the overview's two columns fit one snapport
+  // on every desktop pager screen, in both languages, so one notch is one
+  // page there too; nothing inside it reaches past its bottom.
+  test("the overview fits its snapport at every pager size, vi and en", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
+    const out = [];
+    for (const [width, height] of [[1360, 820], [1440, 900], [1920, 1080], [2560, 1440]]) {
+      await page.setViewportSize({ width, height });
+      for (const p of PAGES) {
+        await openSeeded(page, p);
+        await settle(page);
+        const fit = await page.evaluate(() => {
+          const cs = getComputedStyle(document.documentElement);
+          const port = window.innerHeight - parseFloat(cs.scrollPaddingTop) - parseFloat(cs.scrollPaddingBottom);
+          const el = document.getElementById("overview");
+          const r = el.getBoundingClientRect();
+          const area = r.height + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+          const low = Math.max(...[...el.querySelectorAll(".hero__body > *")].map((c) => c.getBoundingClientRect().bottom));
+          return { area: Math.round(area), port: Math.round(port), spill: Math.round(low - r.bottom) };
+        });
+        if (fit.area > fit.port) out.push(`${width}×${height} ${p.lang}: area ${fit.area} > snapport ${fit.port}`);
+        if (fit.spill > 0) out.push(`${width}×${height} ${p.lang}: a block ends ${fit.spill} px below the page`);
+      }
+    }
+    expect(out).toEqual([]);
+  });
+
   test("a notch turns one page down and one up; keys land on the same stops", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
     await openSeeded(page, PAGES[0]);

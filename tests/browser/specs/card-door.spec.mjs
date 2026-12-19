@@ -254,6 +254,9 @@ test.describe("first screen", () => {
           strip: rect(".pstrip"),
           door: rect("#apps"),
           sc: rect("#shortcuts"),
+          aiBox: rect("#sc-ai"),
+          bkBox: rect("#sc-brokers"),
+          tile: rect("#apps .tile"),
           // no summary line and no legend line in the card (owner 18/12/2026)
           summary: document.querySelectorAll("#apps .svc-sum, #apps .svc-legend").length,
           subtitle: document.querySelectorAll("#apps .lz__note").length,
@@ -274,7 +277,18 @@ test.describe("first screen", () => {
         expect(fit.door.top).toBeGreaterThanOrEqual(fit.strip.bottom);
         expect(fit.strip.top).toBeGreaterThanOrEqual(fit.today.bottom);
         expect(fit.sc.top).toBeGreaterThanOrEqual(fit.door.bottom);
+        // R2-L4 (owner 19/12/2026): Đu đỉnh last, under Shortcut
+        expect(fit.dd.top).toBeGreaterThanOrEqual(fit.sc.bottom);
       } else {
+        // R2-L4 (owner 19/12/2026): the right column is the apps, then one
+        // Shortcut block (AI and Chứng Khoán side by side), then a small
+        // Đu đỉnh card of about three or four app tiles
+        expect(fit.sc.top, "Shortcut under the apps").toBeGreaterThanOrEqual(fit.door.bottom);
+        expect(fit.dd.top, "Đu đỉnh under Shortcut").toBeGreaterThanOrEqual(fit.sc.bottom);
+        expect(fit.dd.left, "Đu đỉnh in the right column").toBeGreaterThan(fit.today.right);
+        expect(Math.abs(fit.aiBox.top - fit.bkBox.top), "AI and Chứng Khoán on one row").toBeLessThanOrEqual(2);
+        const tiles = (fit.dd.width * fit.dd.height) / (fit.tile.width * fit.tile.height);
+        expect(tiles, "Đu đỉnh about three or four tiles").toBeLessThanOrEqual(4.5);
         expect(fit.door.left).toBeGreaterThan(fit.today.right);
         expect(fit.door.left).toBeGreaterThan(fit.strip.right);
         // the whole overview on one screen
