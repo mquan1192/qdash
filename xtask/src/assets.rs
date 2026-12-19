@@ -8,7 +8,9 @@
 //!   the stylesheet blocks the first paint (R2-01). Disk mode in `qplat-web`
 //!   concatenates the same way and keeps them.
 //! - `icons/sprite.svg` is built from the icons that `icons/sprite.txt`
-//!   lists ([`crate::sprite`]): one request for every tile (R2-01).
+//!   lists ([`crate::sprite`]): one request for every tile (R2-01);
+//!   `icons/logos.svg` from `icons/logos.txt` (the brokers' wordmarks,
+//!   asked for after load: R2-L4).
 //! - Every other file keeps its folder and gets `<stem>.<hash>.<ext>`, the
 //!   hash being the first 16 hex digits of the SHA-256 of its final bytes.
 //! - References are rewritten leaf-first, so a changed font changes the
@@ -57,10 +59,11 @@ const WORKER_PRECACHE: &str = "[\"__QD_PRECACHE__\"]";
 /// The module that lists the features (`when: "boot"` ones are first-load).
 const REGISTRY: &str = "js/registry.js";
 const MAIN_SCRIPT: &str = "js/main.js";
-/// First-screen pictures the worker stores at install: the tile sprite and
-/// the header's QN marks (`crates/qdash/src/views/icons.rs`).
-const PRECACHE_ICONS: [&str; 3] = [
+/// First-screen pictures the worker stores at install: the tile and logos
+/// sprites and the header's QN marks (`crates/qdash/src/views/icons.rs`).
+const PRECACHE_ICONS: [&str; 4] = [
     crate::sprite::SPRITE,
+    crate::sprite::LOGOS,
     "icons/qn-mark-light.svg",
     "icons/qn-mark-dark.svg",
 ];
@@ -267,9 +270,9 @@ fn collect(web: &Path) -> Result<Collected, String> {
             },
         );
     }
-    if let Some(svg) = crate::sprite::build(web)? {
+    for (sprite, svg) in crate::sprite::build_all(web)? {
         sources.insert(
-            crate::sprite::SPRITE.to_owned(),
+            sprite.to_owned(),
             Source {
                 bytes: svg,
                 kind: Kind::Other,

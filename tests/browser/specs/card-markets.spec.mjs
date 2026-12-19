@@ -285,6 +285,14 @@ test.describe("states (R1-PLAN § 5)", () => {
         await expect(dd.locator(".ddc__empty")).toBeVisible();
       }
       if (c.dd === "stale") await expect(dd.locator(".live__badge")).toBeVisible();
+      // the overview's small card (R2-L4): the channel's name is its link,
+      // one warning line, "Mới" only while the video is under 24 hours old
+      const zone = ddZone(page);
+      await expect(zone.locator(".ddz__name")).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\//);
+      await expect(zone.locator(".ddc__warn")).toBeVisible();
+      const young = /^h(12|24)$/.test((await zone.getAttribute("data-age")) || "");
+      if ((c.dd === "fresh" || c.dd === "stale") && young) await expect(zone.locator(".ddz__new")).toBeVisible();
+      else await expect(zone.locator(".ddz__new")).toBeHidden();
       expect(await axe(page, [".pstrip", "#markets"]), "serious or critical axe violations").toEqual([]);
       if (run.name !== "loading") expect(await contrast(page), "rendered contrast").toEqual([]);
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -378,6 +386,7 @@ test.describe("live", () => {
     await expect(stripItem(page, "usd").locator('[data-qd-text="strip"]')).toHaveText("26.320");
     await expect(ddCard(page).locator('[data-qd-text="title"]')).toHaveText("Video mới hơn");
     await expect(ddCard(page)).toHaveAttribute("data-age", "h24");
+    await expect(ddZone(page).locator(".ddz__new"), "Mới: under 24 hours").toBeVisible();
     await expect(ddCard(page).locator(".ddc__video")).toHaveAttribute("href", "https://www.youtube.com/watch?v=qdTestVid02");
     // the overview's zone follows the same answer
     await expect(ddZone(page).locator('[data-qd-text="title"]')).toHaveText("Video mới hơn");
@@ -420,6 +429,26 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     expect(await pulsing(page)).toBe(false);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
+  });
+
+  // owner 19/12/2026 (R2-L4): the overview's "Mới" dot pulses a few times
+  // under full motion, then stays still; under reduced motion it never moves
+  test("the overview's small card: a few pulses, none under reduced motion", async ({ page }) => {
+    const inZone = () =>
+      page.evaluate(() =>
+        document.getAnimations().filter((a) => a.animationName === "qd-dd-pulse" && a.effect?.target?.closest(".ddc--zone")).map((a) => a.effect.getTiming().iterations),
+      );
+    await openCase(page, "fresh");
+    await ddReady(page);
+    expect(await inZone(), "three pulses on the zone's dot").toEqual([3]);
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
+    await page.evaluate(() => localStorage.removeItem("qdash:dudinh-seen"));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await ddReady(page);
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+    expect(await pulsing(page), "the new video is still marked").toBe(true);
+    expect(await inZone(), "no pulse under reduced motion").toEqual([]);
   });
 
   test("at rest after 3 s: no animation, glass within budget", async ({ page }) => {

@@ -85,13 +85,25 @@ async fn hero_ends_with_the_sky_and_its_slots() {
         );
         let day = at(&body, "scene__art--day");
         let night = at(&body, "scene__art--night");
+        let alt = at(&body, "<template id=\"qd-scene-alt\">");
         let life = at(&body, "<div class=\"scene__life\"></div>");
         // R2-PLAN § 2.2: the Today card first in the stream, the sky last in the hero.
         assert!(
-            hero < today && today < scene && scene < day && day < night,
+            hero < today && today < scene && scene < day.min(night),
             "{path}: {hero} {today} {scene} {day} {night}"
         );
-        assert!(night < life, "{path}");
+        // R2-01b: the other theme's drawing inert first, then the server's one
+        let (drawn, waiting) = if html_tag(&body).contains(" data-theme-auto=\"dark\"") {
+            (night, day)
+        } else {
+            (day, night)
+        };
+        assert!(
+            scene < alt && alt < waiting && waiting < drawn,
+            "{path}: {alt} {waiting} {drawn}"
+        );
+        assert_eq!(body.matches("id=\"qd-scene-alt\"").count(), 1, "{path}");
+        assert!(drawn < life, "{path}");
         assert!(
             body[life..].starts_with("<div class=\"scene__life\"></div>\n</div>\n</section>"),
             "{path}: the sky closes the hero"

@@ -93,3 +93,9 @@ Owner follow-up (18/12/2026, 23:41 VN): the old "Lối tắt" links go into Shor
 - Đu đỉnh is too big: about 3–5 app tiles, with a nudge when a new video is out (another person's channel; do not advertise it).
 - AI and broker shortcuts more compact. Broker logos from vnlogos (logos stay the companies' trademarks; identification use at modest size).
 - Asked for a proposal: overview redesign giving date, time and weather more room and more information (proposal sent 19/12, waiting for the owner's choice).
+
+### Owner feedback on the overview redesign preview (19/12/2026, 23:00 VN)
+
+"Much better." Two asks:
+- Thị trường page: left column = the Đu đỉnh channel card, then the three domestic prices (gold, USD, fuel); right column = the TradingView information as on the current site (vertical tickers: XAUUSD, oil, DXY, BTC, about 352 px tall on the old dashboard).
+- Cards more "liquid glass". Coordinator plan told to the owner: every card translucent with a rim light and top sheen so the still scene shows through; real backdrop blur on desktop only if the GPU gates pass, a cheap glass look (no blur) on phones.

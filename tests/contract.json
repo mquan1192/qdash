@@ -790,7 +790,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, moon phase, season, Open-Meteo credit",
+   "title": "Sun arc, sunrise and sunset, moon phase, season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",
@@ -831,6 +831,64 @@
      }
     },
     {
+     "sel": ".hours__l .hours__h",
+     "texts": {
+      "vi": [
+       "Bây giờ",
+       "11h",
+       "12h",
+       "13h",
+       "14h",
+       "15h"
+      ],
+      "en": [
+       "Now",
+       "11:00",
+       "12:00",
+       "13:00",
+       "14:00",
+       "15:00"
+      ]
+     }
+    },
+    {
+     "sel": ".hours__l .hours__p",
+     "texts": [
+      "5%",
+      "5%",
+      "10%",
+      "20%",
+      "35%",
+      "40%"
+     ]
+    },
+    {
+     "sel": ".hours__l li",
+     "attrs": "data-l",
+     "list": [
+      "0",
+      "0",
+      "1",
+      "1",
+      "2",
+      "2"
+     ]
+    },
+    {
+     "sel": "[data-qd-text=\"hi_lo\"]",
+     "text": {
+      "vi": "Cao 32° · thấp 24°",
+      "en": "High 32° · low 24°"
+     }
+    },
+    {
+     "sel": "[data-qd-text=\"uv\"]",
+     "text": {
+      "vi": "UV 6 · cao nhất 9",
+      "en": "UV 6 · max 9"
+     }
+    },
+    {
      "sel": ".wxmore__src a",
      "attr": "href",
      "eq": "https://open-meteo.com/"
@@ -842,7 +900,8 @@
       "en": "Weather data: Open-Meteo.com"
      }
     }
-   ]
+   ],
+   "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card"
   },
   {
    "id": "B2a",
@@ -1084,11 +1143,19 @@
      ]
     },
     {
+     "sel": "#sc-brokers a.tile__link",
+     "inView": true,
+     "visible": "all",
+     "widths": [
+      1440
+     ]
+    },
+    {
      "sel": ".brokers",
      "absent": true
     }
    ],
-   "note": "owner change 18/12/2026 (layout v3): the brokers card of the markets page is gone"
+   "note": "owner change 18/12/2026 (layout v3): the brokers card of the markets page is gone; owner 19/12/2026 (R2-L4): beside the AI links in one Shortcut block, on the first screen from 1440 px"
   },
   {
    "id": "B7",
@@ -1129,11 +1196,32 @@
      "re": "^[hd]\\d+$"
     },
     {
-     "sel": ".ddc--zone .ddc__latest",
+     "sel": ".ddc--zone .ddz__ago",
      "re": "\\d"
+    },
+    {
+     "sel": ".ddc--zone .ddz__name",
+     "attr": "href",
+     "eq": "https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos"
+    },
+    {
+     "sel": ".ddc--zone .ddc__video",
+     "attr": "href",
+     "re": "^https://www\\.youtube\\.com/watch\\?v="
+    },
+    {
+     "sel": ".ddc--zone .ddc__warn",
+     "re": ".{20,}"
+    },
+    {
+     "sel": ".ddc--zone",
+     "inView": true,
+     "widths": [
+      1440
+     ]
     }
    ],
-   "note": "owner change 18/12/2026 (layout v3): the front-door tile became a zone of the overview"
+   "note": "owner change 18/12/2026 (layout v3): the front-door tile became a zone of the overview; owner 19/12/2026 (R2-L4): a small card under Shortcut (video, channel name as its link, age, one warning line), the full card stays on the markets page, on the first screen from 1440 px"
   },
   {
    "id": "B8",

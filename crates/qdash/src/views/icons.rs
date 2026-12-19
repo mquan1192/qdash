@@ -53,18 +53,30 @@ pub fn url(assets: &Assets, icon: &str) -> Option<String> {
 pub const SPRITE: &str = "icons/sprite.svg";
 /// The icons in [`SPRITE`], one file per line relative to `icons/`.
 const SPRITE_LIST: &str = include_str!("../../../../web/icons/sprite.txt");
+/// The brokers' wordmarks, in their own sprite: the page asks for it after
+/// load (R2-L4), so the tile sprite stays small before the first paint.
+pub const LOGOS: &str = "icons/logos.svg";
+const LOGOS_LIST: &str = include_str!("../../../../web/icons/logos.txt");
+const SHEETS: [(&str, &str); 2] = [(SPRITE, SPRITE_LIST), (LOGOS, LOGOS_LIST)];
 
-/// The URL of an icon file under `web/`: its view in the sprite
-/// (`sprite.<hash>.svg#<stem>`) when the sprite holds it, so that all tiles
-/// share one request (R2-01); the file itself otherwise and in disk mode
-/// (which has no sprite).
+/// The URL of an icon file under `web/`: its view in the sprite that holds
+/// it (`sprite.<hash>.svg#<stem>`, `logos.<hash>.svg#<stem>`), so that all
+/// tiles share one request (R2-01); the file itself otherwise and in disk
+/// mode (which has no sprite).
 pub fn file_url(assets: &Assets, file: &str) -> String {
-    let in_sprite = assets.is_embedded()
-        && file
-            .strip_prefix("icons/")
-            .is_some_and(|name| SPRITE_LIST.lines().map(str::trim).any(|line| line == name));
-    match file.rsplit('/').next().and_then(|f| f.strip_suffix(".svg")) {
-        Some(stem) if in_sprite => format!("{}#{stem}", assets.url(SPRITE)),
+    let sheet = file.strip_prefix("icons/").and_then(|name| {
+        SHEETS
+            .iter()
+            .find(|(_, list)| list.lines().map(str::trim).any(|line| line == name))
+            .map(|(sprite, _)| *sprite)
+    });
+    match (
+        sheet,
+        file.rsplit('/').next().and_then(|f| f.strip_suffix(".svg")),
+    ) {
+        (Some(sprite), Some(stem)) if assets.is_embedded() => {
+            format!("{}#{stem}", assets.url(sprite))
+        }
         _ => assets.url(file),
     }
 }
@@ -138,11 +150,26 @@ mod tests {
         tables.sort_unstable();
         let mut listed: Vec<&str> = SPRITE_LIST
             .lines()
+            .chain(LOGOS_LIST.lines())
             .map(str::trim)
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
             .collect();
         listed.sort_unstable();
-        assert_eq!(listed, tables, "web/icons/sprite.txt = the .svg icons");
+        assert_eq!(
+            listed, tables,
+            "web/icons/sprite.txt + logos.txt = the .svg icons, each once"
+        );
+        // every wordmark is in the logos sprite, and only those
+        let mut logos: Vec<&str> = LOGOS_LIST
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .map(|l| l.trim_end_matches(".svg"))
+            .collect();
+        logos.sort_unstable();
+        let mut marks = WORDMARK.to_vec();
+        marks.sort_unstable();
+        assert_eq!(logos, marks, "web/icons/logos.txt = the wordmarks");
     }
 
     #[test]
@@ -161,6 +188,9 @@ mod tests {
         assert!(sprite.starts_with("/assets/icons/sprite."), "{sprite}");
         assert_eq!(openai, format!("{sprite}#openai"));
         assert_eq!(perplexity, format!("{sprite}#perplexity"));
+        let logos = assets.url(LOGOS);
+        assert!(logos.starts_with("/assets/icons/logos."), "{logos}");
+        assert_eq!(url(&assets, "vps").unwrap(), format!("{logos}#vps"));
         // not SVG, not in the sprite
         assert!(png.starts_with("/assets/icons/sftpgo."), "{png}");
     }

@@ -1,8 +1,9 @@
 /* Day scene v2 (R2-PLAN § 2.1, § 3.1, task R2-03; drawing and contract in
-   tools/art/day.py and tools/art/NOTES.md). css/scene.css tints the sky,
-   sun, clouds, far blocks and trees per time slot; this file tints what
-   the v2 drawing adds (landmarks, river, fields, kites, boats), shows the
-   region of the current page and places the day actors' start boxes. */
+   tools/art/day.py and tools/art/NOTES.md): the sky and the city, one
+   still backdrop on every page (owner 19/12/2026). css/scene.css tints the
+   sky, sun, clouds, far blocks and trees per time slot; this file tints
+   what the v2 drawing adds (landmarks, river, the boat) and places the day
+   actors' start boxes. */
 
 /* time-slot tints ("day" is the drawing's own fallbacks) */
 :root[data-theme="light"][data-sky="dawn"] {
@@ -10,16 +11,12 @@
   --scene-hi: #f3efe7;
   --scene-river: #e2ece7;
   --scene-ripple: #f8f3ec;
-  --scene-paddy: #bcdbca;
-  --scene-paddy-row: #a9d0bd;
 }
 :root[data-theme="light"][data-sky="golden"] {
   --scene-mark: #9cc3ad;
   --scene-hi: #f6f0dd;
   --scene-river: #e6ecdb;
   --scene-ripple: #f8f2e2;
-  --scene-paddy: #c3dbbb;
-  --scene-paddy-row: #adcfa9;
   --scene-boat: #86b39c;
 }
 :root[data-theme="light"][data-sky="dusk"] {
@@ -27,8 +24,6 @@
   --scene-hi: #f6e6cf;
   --scene-river: #dce3e1;
   --scene-ripple: #f2ebea;
-  --scene-paddy: #b0cdc2;
-  --scene-paddy-row: #9dbfb3;
   --scene-boat: #7aa799;
 }
 /* the light theme chosen at night: dark teal shapes, warm lit details,
@@ -40,19 +35,8 @@
   --scene-hi: #f2d9a0;
   --scene-river: #3b5854;
   --scene-ripple: #57746d;
-  --scene-paddy: #36544f;
-  --scene-paddy-row: #2e4a46;
   --scene-boat: #2a4542;
   --scene-hat: #c9b78e;
-  --scene-kite: #b98a7c;
-  --scene-kite-2: #b8a46c;
-}
-
-/* One still scene (owner 19/12/2026): the overview region on every page.
-   The other regions (data-reg markets, calendar, news) stay in the
-   drawing for tools/art but are not drawn. */
-.scene__reg:not([data-reg="overview"]) {
-  display: none;
 }
 
 /* Day actors: the start box of each in art units of the drawing (css/

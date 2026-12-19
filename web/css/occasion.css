@@ -23,8 +23,16 @@
   width: 156px;
   height: 47px;
 }
-:root[data-page]:not([data-page="overview"]) .deco > :first-child {
+/* on another page the garland steps aside: .deco hides and its other
+   pieces show again. The rule's subject is a class, so a change of <html
+   data-page> restyles the decoration only; with a bare :first-child as its
+   subject Chrome restyles the whole document and re-rasters the fixed sky
+   at every page change (R2-01b, specs/gpu.spec.mjs) */
+:root[data-page]:not([data-page="overview"]) .deco {
   visibility: hidden;
+}
+.deco > :nth-child(n + 2) {
+  visibility: visible;
 }
 .deco-defs {
   position: absolute;

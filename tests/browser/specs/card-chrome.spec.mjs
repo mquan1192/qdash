@@ -447,9 +447,19 @@ for (const p of PAGES) {
         Array.from(nav.querySelectorAll("a span, button span")).filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent),
       );
       expect(cut, "labels cut in the phone bar").toEqual([]);
+      // the search dialog opens at the top and keeps the bar; a bottom sheet
+      // covers its place, so the bar steps aside until the sheet closes
+      await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\bjump\b/);
       await page.locator(".jump__search").click();
       await expect(page.locator("#qd-search")).toBeVisible();
+      await expect(bar).toBeVisible();
       await page.keyboard.press("Escape");
+      await page.locator('.hdr__end [popovertarget="qd-controls"]').click();
+      await expect(page.locator("#qd-controls")).toBeVisible();
+      await expect(bar).toBeHidden();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#qd-controls")).toBeHidden();
+      await expect(bar).toBeVisible();
       await shot(page, `chrome-bar-390-${p.lang}`, { locator: bar });
     });
 
