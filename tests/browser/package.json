@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test": "playwright test",
-    "run": "./run.sh"
+    "run": "./run.sh",
+    "gpu": "rm -rf ../../target/budget/gpu && QDASH_GPU_REPORT=1 playwright test --project=raster-phone --project=raster-desktop --workers=1"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
