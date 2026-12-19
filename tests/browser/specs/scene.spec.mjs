@@ -128,13 +128,15 @@ for (const theme of ["light", "dark"]) {
     // a wide screen shows the whole drawing under the cards of Thị trường
     const where = phone ? "overview" : "markets";
     const actors = theme === "light" ? (phone ? ["plane", "birds"] : ["plane", "boat", "birds"]) : phone ? ["star"] : ["star", "fish", "duck", "flies"];
-    // each due 0.5 s after the last: they queue, never overlap
-    const spec = actors.map((a, i) => `${a}@${2 + i * 0.5}`).join(",");
+    // each due 0.5 s after the last: they queue, never overlap; the page
+    // opens on its section, so a slow start cannot leave the first actor
+    // over the overview's cards
+    const spec = actors.map((a, i) => `${a}@${4 + i * 0.5}`).join(",");
     await guard(page);
     await withLife(page, spec);
-    await open(page, "/", { theme });
+    await open(page, where === "overview" ? "/" : `/#${where}`, { theme });
     await settle(page);
-    if (where !== "overview") await goTo(page, where);
+    await expect(page.locator("html")).toHaveAttribute("data-page", where);
     await waitDecisions(page, actors.length);
     const log = await lifeLog(page);
     expect(log.map((d) => d.actor)).toEqual(actors);
@@ -179,10 +181,9 @@ for (const [name, opts, reduced] of [
 test("a change of motion ends the flight at once", async ({ page }, testInfo) => {
   const phone = testInfo.project.name === "390";
   await guard(page);
-  await withLife(page, phone ? "plane@1.5" : "duck@1.5");
-  await open(page, "/", { theme: phone ? "light" : "dark" });
+  await withLife(page, phone ? "plane@3" : "duck@3");
+  await open(page, phone ? "/" : "/#markets", { theme: phone ? "light" : "dark" });
   await settle(page);
-  if (!phone) await goTo(page, "markets");
   await waitDecisions(page, 1);
   expect((await lifeLog(page))[0].played).toBe(true);
   expect((await rest(page)).nodes).toBeGreaterThan(0);
