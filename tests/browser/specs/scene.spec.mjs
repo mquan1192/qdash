@@ -125,8 +125,9 @@ for (const theme of ["light", "dark"]) {
   test(`the hook sequence plays each actor once, one at a time, and leaves nothing (${theme})`, async ({ page }, testInfo) => {
     const phone = testInfo.project.name === "390";
     // a phone shows the sky only between the header and the Today card;
-    // a wide screen shows the whole drawing under the cards of Thị trường
-    const where = phone ? "overview" : "markets";
+    // a wide screen shows the drawing under the cards of Tin tức (the
+    // markets cards grow into the spare height since R2-15)
+    const where = phone ? "overview" : "news";
     const actors = theme === "light" ? (phone ? ["plane", "birds"] : ["plane", "boat", "birds"]) : phone ? ["star"] : ["star", "fish", "duck", "flies"];
     // each due 0.5 s after the last: they queue, never overlap; the page
     // opens on its section, so a slow start cannot leave the first actor
