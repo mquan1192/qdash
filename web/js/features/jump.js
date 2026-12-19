@@ -1,5 +1,6 @@
 // Jump bar (A8, A14; layout v3, owner 18/12/2026): the bar names the four
-// pages (Tổng quan, Thị trường, Lịch & Trời, Tin tức) and marks the one on
+// pages (Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức; order: owner,
+// 19/12/2026) and marks the one on
 // screen: the last page whose top has passed the middle of the viewport
 // (at the very bottom, the last page). The mark is colour and fill only
 // (css/header.css), so no item changes width. A click scrolls smoothly only

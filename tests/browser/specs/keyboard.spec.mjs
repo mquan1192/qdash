@@ -221,8 +221,8 @@ for (const p of PAGES) {
 
     // Each jump link by Enter: the hash changes and the section is on screen.
     const hashes = await page.evaluate(() => [...document.querySelectorAll(".jump a")].map((a) => new URL(a.href).hash));
-    // the four pages of layout v3 (owner 18/12/2026)
-    expect(hashes).toEqual(["#overview", "#markets", "#calendar", "#news"]);
+    // the four pages of layout v3 (owner 18/12/2026), in the order of 19/12/2026
+    expect(hashes).toEqual(["#overview", "#calendar", "#markets", "#news"]);
     for (const hash of hashes) {
       await page.locator(`.jump a[href$="${hash}"]`).focus();
       await page.keyboard.press("Enter");

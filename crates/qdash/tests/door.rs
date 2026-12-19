@@ -109,10 +109,11 @@ fn example_apps_and_shortcut_have_short_names_logos_hints_and_links() {
             let icon = tile.icon.as_deref().expect("logo");
             assert!(icon.starts_with("/assets/icons/"), "{icon}");
         }
-        // Kế Hoạch: the dark icon, drawn as its own tile
+        // Kế Hoạch: the dark icon, on the plate at the others' size (owner,
+        // 19/12/2026), not filling the tile
         let plans = apps.iter().find(|t| t.id == "plans").expect("plans");
         assert!(plans.icon.as_deref().unwrap().contains("qtask-dark"));
-        assert_eq!(plans.icon_class, "own-tile");
+        assert_eq!(plans.icon_class, "");
         // B5, B6: the Shortcut zone, AI links and brokers named, tools logo-only
         let sc = views::shortcut::build(&inp, lang);
         let ai = &sc.named[0];
@@ -140,6 +141,14 @@ fn example_apps_and_shortcut_have_short_names_logos_hints_and_links() {
         let brokers = &sc.named[1];
         let names: Vec<&str> = brokers.tiles.iter().map(|t| t.name.as_str()).collect();
         assert_eq!(names, ["VPBS", "VCBS", "VPS"]);
+        // their own logos (vnlogos, owner 19/12/2026), drawn as wordmarks
+        assert!(
+            brokers
+                .tiles
+                .iter()
+                .all(|t| t.icon.is_some() && t.icon_class == "wordmark"),
+            "every broker logo"
+        );
         let tools = &sc.icons[0];
         assert_eq!(tools.id, "tools");
         let github = tools

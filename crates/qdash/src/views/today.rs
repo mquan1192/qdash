@@ -464,7 +464,9 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
 // The `text` maps of `/api/today?lang=` (R1-PLAN § 1 convention 2):
 // `data-qd-text` key → ready-to-print string, one function per envelope.
 
-/// `quality` ("Hoàng đạo"), `q` (its key, for the seal's colour), `god`
+/// `quality` ("Hoàng đạo"), `quality_day` ("Ngày hoàng đạo", the day's mark
+/// in the almanac row, worded as on the calendar page), `q` (its key, for
+/// the mark's star or crescent), `god`
 /// ("Trực Trừ · Bảo Quang"), `good_for` and `avoid` (QMystic's Vietnamese,
 /// `lang="vi"` on the English page: owner decision).
 pub fn almanac_text(cx: &Cx<'_>, a: &Almanac) -> kit::Text {
@@ -491,6 +493,10 @@ pub fn almanac_text(cx: &Cx<'_>, a: &Almanac) -> kit::Text {
     m.insert(
         "quality",
         i18n.t_args(l, "today-quality", &args(&[("name", Text(q))])),
+    );
+    m.insert(
+        "quality_day",
+        i18n.t_args(l, "almanac-quality", &args(&[("name", Text(q))])),
     );
     m.insert("q", q.to_owned());
     m.insert("god", god_line);

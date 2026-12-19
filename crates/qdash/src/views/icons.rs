@@ -72,16 +72,19 @@ pub fn file_url(assets: &Assets, file: &str) -> String {
 /// Black monochrome marks that would vanish on the dark theme's surfaces.
 const INVERT_IN_DARK: &[&str] = &["grok", "openai"];
 
-/// Icons drawn on their own tile (a dark app icon): shown full size in the
-/// tile's icon box instead of on its light plate (layout v3: Kế Hoạch).
-const OWN_TILE: &[&str] = &["qtask-dark"];
+/// Wide wordmarks (the brokers' logos): drawn across the plate's width, on
+/// a plate that stays light at night so the marks read as their owners
+/// drew them (owner, 19/12/2026).
+const WORDMARK: &[&str] = &["vpbs", "vcbs", "vps"];
 
 /// CSS class of an icon's `<img>`: `invert-dark` for a black mark,
-/// `own-tile` for an icon with its own tile, else "".
+/// `wordmark` for a broker's logo, else "". Every other icon, the dark
+/// Kế Hoạch tile included, sits on the same plate at the same size (owner,
+/// 19/12/2026: the QTask icon as large as the others, with the same frame).
 pub fn class(icon: Option<&str>) -> &'static str {
     match icon {
         Some(name) if INVERT_IN_DARK.contains(&name) => "invert-dark",
-        Some(name) if OWN_TILE.contains(&name) => "own-tile",
+        Some(name) if WORDMARK.contains(&name) => "wordmark",
         _ => "",
     }
 }

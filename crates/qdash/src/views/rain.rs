@@ -70,6 +70,8 @@ pub struct Summary {
     pub bars: Vec<Bar>,
     /// "Khả năng mưa theo giờ, %".
     pub caption: String,
+    /// "Bây giờ": the label of the current hour's bar.
+    pub now: String,
 }
 
 impl Summary {
@@ -90,6 +92,8 @@ pub struct Bar {
     pub hk: &'static str,
     /// `data-p`: the chance rounded to 5 % (rain.css maps it to a height).
     pub p: u8,
+    /// The bar of the current hour (its hour label reads "Bây giờ").
+    pub now: bool,
 }
 
 /// A copy of a link (`kit::Link` is not `Clone`).
@@ -131,6 +135,14 @@ fn pct(cx: &Cx<'_>, n: u8) -> String {
         .t_args(tag(cx.lang), "rain-pct", &args(&[("n", Num(f64::from(n)))]))
 }
 
+/// The index of the bar whose hour holds `now` (seconds), if any.
+pub fn now_bar(hours: &[Hour], now: i64) -> Option<usize> {
+    hours.iter().position(|h| {
+        let t = h.t.as_second();
+        t <= now && now < t + 3600
+    })
+}
+
 /// The bars' hours: the 12-hour chart, or the six-hour rows without it.
 fn bar_hours(w: &Weather) -> &[Hour] {
     let hours = w.rain.hourly.as_deref().unwrap_or(&w.rain.next);
@@ -140,8 +152,9 @@ fn bar_hours(w: &Weather) -> &[Hour] {
 /// The `text` map of the rain card for a `weather` value (keys `rain_*`):
 /// `rain_6h` (the six-hour sentence), `rain_level` (`unlikely`, `possible`,
 /// `likely`), `rain_peak`, `rain_sr` (the whole forecast in one sentence),
-/// `rain_dN`, `rain_dN_t`, `rain_dN_p` per day and `rain_pN`, `rain_hN`
-/// per hourly bar.
+/// `rain_dN`, `rain_dN_t`, `rain_dN_p` per day, `rain_pN`, `rain_hN`
+/// per hourly bar and `rain_now` (the index of the current hour's bar, ""
+/// when no bar holds it).
 pub fn rain_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
     let l = tag(cx.lang);
     let i18n = cx.i18n;
@@ -214,6 +227,10 @@ pub fn rain_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
         m.insert(BAR_P[i], qfmt::integer(locale(cx.lang), i64::from(h.pct)));
         m.insert(BAR_H[i], hour_label(cx, h.t));
     }
+    m.insert(
+        "rain_now",
+        now_bar(hours, cx.now).map_or_else(String::new, |i| i.to_string()),
+    );
 
     // one sentence for screen readers
     let mut parts = vec![now_line.clone()];
@@ -306,11 +323,13 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Rain {
         .as_ref()
         .map(|w| bar_hours(w).iter().map(|h| h.pct).collect())
         .unwrap_or_default();
+    let now = value.as_ref().and_then(|w| now_bar(bar_hours(w), inp.now));
     let bars = (0..n_bars)
         .map(|i| Bar {
             pk: BAR_P[i],
             hk: BAR_H[i],
             p: step(pcts.get(i).copied().unwrap_or(0)),
+            now: now == Some(i),
         })
         .collect();
     // without a value the three day boxes stay (empty), so every state
@@ -339,6 +358,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Rain {
             days,
             bars,
             caption: i18n.t(l, "rain-caption"),
+            now: i18n.t(l, "rain-now"),
         }),
         embed,
         open,
@@ -382,5 +402,22 @@ mod tests {
         let hours = [h(0, 5), h(3600, 40), h(7200, 40), h(10800, 10)];
         assert_eq!(peak(&hours).map(|h| h.t), Some(at(3600)));
         assert!(peak(&[]).is_none());
+    }
+
+    #[test]
+    fn the_bar_of_the_current_hour() {
+        let h = |s| Hour {
+            t: Timestamp::from_second(s).unwrap(),
+            pct: 0,
+            mm: 0.0,
+        };
+        let hours = [h(7200), h(10800), h(14400)];
+        assert_eq!(now_bar(&hours, 7200), Some(0));
+        assert_eq!(now_bar(&hours, 10799), Some(0));
+        assert_eq!(now_bar(&hours, 10800), Some(1));
+        assert_eq!(now_bar(&hours, 17999), Some(2));
+        assert_eq!(now_bar(&hours, 18000), None);
+        assert_eq!(now_bar(&hours, 7199), None);
+        assert_eq!(now_bar(&[], 0), None);
     }
 }

@@ -346,16 +346,21 @@ const DEFS = {
     run: async (c) => (c.present ? flight(c, 9000, 12_000) : "no .scene__life box on the page"),
   },
   occasion: {
-    server: { env: {}, now: TET },
+    // the example config holds Tết; the browser keeps its real clock (a page
+    // rendered "in 2027" would count as old, data-shell, and play nothing);
+    // the day's effect counts as seen, so the replay row starts it inside
+    // the window (R2-11)
+    server: { env: {}, now: TET, configFile: "config/example/qdash.toml" },
     prepare: async (c) => {
-      await openPage(c, { at: TET, settle: false });
+      await openPage(c, { at: Date.now(), initScript: () => localStorage.setItem("qdash:fx", "2027-02-06:tet") });
       c.fx = await c.page.evaluate(() => document.documentElement.dataset.fx ?? null);
       c.present = await watchBoxes(c.page, ".scene__fx");
-      await quiet(c.page, 300);
     },
     run: async (c) => {
       if (!c.fx) return "no occasion on 06/02/2027 (html[data-fx] missing; R2-05 and R2-11 are not merged)";
-      return c.present ? flight(c, 9000, 12_000) : "no .scene__fx box on the page";
+      if (!c.present) return "no .scene__fx box on the page";
+      await c.page.evaluate(() => document.querySelector('button[data-qd="occasion"]').click());
+      return flight(c, 3000, 6000);
     },
   },
   palette: {
@@ -409,7 +414,7 @@ async function pass(kind, ctx, meta, def, theme) {
     const cdp = await context.newCDPSession(page);
     const bcdp = await browser.newBrowserCDPSession();
     if (def.server) {
-      qdash = await startQdash({ seed: "fresh", env: def.server.env, now: def.server.now });
+      qdash = await startQdash({ seed: "fresh", env: def.server.env, now: def.server.now, configFile: def.server.configFile });
     }
     const c = {
       page,

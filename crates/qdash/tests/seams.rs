@@ -87,7 +87,6 @@ async fn hero_ends_with_the_sky_and_its_slots() {
         let night = at(&body, "scene__art--night");
         let alt = at(&body, "<template id=\"qd-scene-alt\">");
         let life = at(&body, "<div class=\"scene__life\"></div>");
-        let fx = at(&body, "<div class=\"scene__fx\"></div>");
         // R2-PLAN § 2.2: the Today card first in the stream, the sky last in the hero.
         assert!(
             hero < today && today < scene && scene < day.min(night),
@@ -104,11 +103,14 @@ async fn hero_ends_with_the_sky_and_its_slots() {
             "{path}: {alt} {waiting} {drawn}"
         );
         assert_eq!(body.matches("id=\"qd-scene-alt\"").count(), 1, "{path}");
-        assert!(drawn < life && life < fx, "{path}");
+        assert!(drawn < life, "{path}");
         assert!(
-            body[fx..].starts_with("<div class=\"scene__fx\"></div>\n</div>\n</section>"),
+            body[life..].starts_with("<div class=\"scene__life\"></div>\n</div>\n</section>"),
             "{path}: the sky closes the hero"
         );
+        // R2-11: the effect's layer lies over the page, and only on a day
+        // whose occasion has an effect (crates/qdash/tests/occasion.rs)
+        assert!(!body.contains("scene__fx"), "{path}");
         assert_eq!(body.matches("class=\"scene\"").count(), 1, "{path}");
         // Tier 3: three inert templates after the island, at the end of <body>.
         let island = at(&body, "id=\"qd-strings\"");
@@ -120,7 +122,10 @@ async fn hero_ends_with_the_sky_and_its_slots() {
         }
         assert!(last < at(&body, "</body>"), "{path}");
         // The mascot slot still draws the year's animal on the Today card.
-        let mascot = at(&body, "<span class=\"mascot\" data-art=\"mascot-");
+        let mascot = at(
+            &body,
+            "<span class=\"mascot\" data-qd=\"mascot\" data-art=\"mascot-",
+        );
         assert!(mascot < today, "{path}");
     }
 }

@@ -5,7 +5,10 @@
 // shown month intact, arrow-key movement, day details from the seeded
 // almanac in a panel reachable by tap and keyboard (and without script),
 // Hợp and Kỵ in Vietnamese on the English page, and the § 5 cells of the
-// grid and of the day details. Words come from the island and the page,
+// grid and of the day details. A five-week month hides the sixth row and
+// the other rows share its height: another month never changes the box,
+// and the rows change with the click or key, never later (CLS 0). The
+// day's mark has the overview day pill's colours. Words come from the island and the page,
 // never from this file.
 
 import { createRequire } from "node:module";
@@ -97,6 +100,12 @@ test.describe("first HTML", () => {
         await expect(grid(page)).toHaveAttribute("role", "grid");
         await expect(grid(page).locator("tbody td")).toHaveCount(42);
         await expect(grid(page).locator("tbody tr")).toHaveCount(6);
+        // December 2026 spans five weeks: the sixth row is hidden, the five
+        // others share the table's height (no empty band)
+        await expect(grid(page).locator("tbody tr[hidden]")).toHaveCount(1);
+        const rows = await grid(page).locator("tbody tr:not([hidden])").evaluateAll((trs) => trs.map((tr) => tr.getBoundingClientRect().height));
+        expect(rows).toHaveLength(5);
+        expect(Math.max(...rows) - Math.min(...rows), "equal rows").toBeLessThanOrEqual(1);
         // today: current, the only cell in the tab order, lunar 9/11
         const today = cell(page, "2026-12-17");
         await expect(today).toHaveAttribute("aria-current", "date");
@@ -112,6 +121,11 @@ test.describe("first HTML", () => {
         // day details: the summary from the almanac, the "Mở lịch" link
         await expect(day(page)).toHaveAttribute("data-state", "fresh");
         await expect(day(page).locator(".cal__tone--good")).toBeVisible();
+        // the mark wears the overview day pill's ink (gold tint for hoàng đạo)
+        const inks = await page.evaluate(() =>
+          [".alm .seal", ".cal__tone--good"].map((q) => getComputedStyle(document.querySelector(q)).color),
+        );
+        expect(inks[1], "seal ink").toBe(inks[0]);
         await expect(page.locator(".cal__foot a")).toHaveAttribute("href", "https://qhome.cloud/khk/");
         // Hợp and Kỵ stay Vietnamese on the English page (owner, 18/12)
         const acts = day(page).locator(".cal__act span");
@@ -196,6 +210,78 @@ test("months load on demand in the same box; Hôm nay comes back", async ({ page
   expect(outside).toEqual([]);
 });
 
+test("five or four weeks: the sixth row goes, the box stays, no shift after the input", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__shifts = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        const cal = e.sources.some((x) => {
+          const el = x.node?.nodeType === 1 ? x.node : x.node?.parentElement;
+          return Boolean(el?.closest?.('[data-qd="calendar"]'));
+        });
+        if (cal) window.__shifts.push({ value: e.value, input: e.hadRecentInput, at: e.startTime });
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await openCal(page, servers.fresh, PAGES[0]);
+  await ready(page);
+  const words = (await island(page)).calendar;
+  const ref = await box(card(page));
+  const gridRef = await box(grid(page));
+  const weeks = () => grid(page).locator("tbody tr:not([hidden])").count();
+  const same = async (what) => {
+    expect(boxDiff(await box(card(page)), ref), `${what}: card`).toBe("");
+    expect(boxDiff(await box(grid(page)), gridRef), `${what}: grid`).toBe("");
+  };
+  expect(await weeks()).toBe(5);
+  // January 2027 (six weeks), read slowly: the rows change with the click,
+  // the late answer only writes text
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route("**/api/calendar/2027-01", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.locator('[data-cal-go="1"]').click();
+  expect(await weeks(), "six rows at once").toBe(6);
+  await page.waitForTimeout(700);
+  const answer = await page.evaluate(() => performance.now());
+  release();
+  await expect(page.locator("#cal-h")).toHaveText(title(words, "2027-01"));
+  await expect(card(page)).not.toHaveAttribute("data-loading", "");
+  await nextFrames(page);
+  await same("January");
+  const late = await page.evaluate((t) => window.__shifts.filter((x) => x.at >= t), answer);
+  expect(late, "shifts when the late month arrived").toEqual([]);
+  // February 2027 (five weeks), then back by key and by "Hôm nay"
+  await page.locator('[data-cal-go="1"]').click();
+  await expect(page.locator("#cal-h")).toHaveText(title(words, "2027-02"));
+  expect(await weeks()).toBe(5);
+  await same("February");
+  await cell(page, "2027-02-08").focus();
+  await page.keyboard.press("PageUp");
+  await expect(page.locator("#cal-h")).toHaveText(title(words, "2027-01"));
+  expect(await weeks()).toBe(6);
+  await page.locator('[data-cal-go="0"]').click();
+  await expect(page.locator("#cal-h")).toHaveText(title(words, "2026-12"));
+  expect(await weeks()).toBe(5);
+  await same("December again");
+  await nextFrames(page);
+  const shifts = await page.evaluate(() => window.__shifts);
+  expect(shifts.filter((x) => !x.input), "shifts without a recent input").toEqual([]);
+  // February 2026 starts on a Sunday: four weeks, the same box
+  await page.evaluate(() => {
+    const c = document.querySelector('[data-qd="calendar"]');
+    c.dataset.calGoto = "2026-02-10";
+    c.dispatchEvent(new Event("qd:cal-goto"));
+  });
+  await expect(page.locator("#cal-h")).toHaveText(title(words, "2026-02"));
+  expect(await weeks()).toBe(4);
+  await same("February 2026");
+  const rows = await grid(page).locator("tbody tr:not([hidden])").evaluateAll((trs) => trs.map((tr) => tr.getBoundingClientRect().height));
+  expect(Math.max(...rows) - Math.min(...rows), "equal rows").toBeLessThanOrEqual(1);
+});
+
 test("arrow keys move the day and cross months", async ({ page }) => {
   await openCal(page, servers.fresh, PAGES[0]);
   await ready(page);
@@ -205,6 +291,8 @@ test("arrow keys move the day and cross months", async ({ page }) => {
   await expect(cell(page, "2026-12-18")).toBeFocused();
   await expect(cell(page, "2026-12-18")).toHaveAttribute("aria-selected", "true");
   await expect(cell(page, "2026-12-18")).toHaveAttribute("tabindex", "0");
+  // the selected day is tinted as well as ringed, so it reads in both themes
+  expect(await cell(page, "2026-12-18").evaluate((td) => getComputedStyle(td).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   await expect(page.locator("[data-cal-sel]")).toContainText(await cell(page, "2026-12-18").textContent());
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowUp");

@@ -209,12 +209,12 @@ test.describe("card effects (layout v3)", () => {
       }).observe({ type: "layout-shift" });
     });
 
-  test("entrance: the markets cards rise once on a wheel scroll, then nothing is left", async ({ page }, testInfo) => {
+  test("entrance: the second page's cards (Lịch & Thời tiết, owner 19/12/2026) rise once on a wheel scroll, then nothing is left", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "a wheel scroll on a desktop");
     await openSeeded(page, PAGES[0]);
     await settle(page);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    const cards = page.locator("#markets .pg__grid > *");
+    const cards = page.locator("#calendar .pg__grid > *");
     const n = await cards.count();
     expect(n).toBeGreaterThan(1);
     // off screen: waiting, transparent and a little lower
@@ -345,28 +345,29 @@ test.describe("pager (one notch, one page)", () => {
     test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
     await openSeeded(page, PAGES[0]);
     await ready(page);
-    const markets = await snapOf(page, "markets");
-    const calendar = await snapOf(page, "calendar");
-    expect(markets).toBeGreaterThan(400);
+    // page 2 is Lịch & Thời tiết, page 3 Thị trường (owner 19/12/2026)
+    const second = await snapOf(page, "calendar");
+    const third = await snapOf(page, "markets");
+    expect(second).toBeGreaterThan(400);
     await watchWheel(page);
     await page.mouse.wheel(0, 120);
-    expect(await rest(page), "one notch from the top").toBe(markets);
+    expect(await rest(page), "one notch from the top").toBe(second);
     await page.mouse.wheel(0, 100);
-    expect(await rest(page), "the next notch").toBe(calendar);
+    expect(await rest(page), "the next notch").toBe(third);
     await page.mouse.wheel(0, -120);
-    expect(await rest(page), "a notch up").toBe(markets);
+    expect(await rest(page), "a notch up").toBe(second);
     await page.mouse.wheel(0, -120);
     expect(await rest(page), "back to the overview").toBe(0);
     expect(await page.evaluate(() => window.__qdWheel), "every notch taken").toEqual([true, true, true, true]);
     // the browser's own keys and the jump bar stop at the same positions
     await page.keyboard.press("PageDown");
-    expect(await rest(page)).toBe(markets);
+    expect(await rest(page)).toBe(second);
     await page.keyboard.press("ArrowDown");
-    expect(await rest(page)).toBe(calendar);
+    expect(await rest(page)).toBe(third);
     await page.keyboard.press("PageUp");
-    expect(await rest(page)).toBe(markets);
-    await page.locator('.jump a[href$="#calendar"]').click();
-    expect(await rest(page)).toBe(calendar);
+    expect(await rest(page)).toBe(second);
+    await page.locator('.jump a[href$="#markets"]').click();
+    expect(await rest(page)).toBe(third);
     await page.locator('.jump a[href$="#overview"]').click();
     expect(await rest(page)).toBe(0);
   });
@@ -375,20 +376,20 @@ test.describe("pager (one notch, one page)", () => {
     test.skip(testInfo.project.name !== "1440", "a desktop with mandatory snap");
     await openSeeded(page, PAGES[0]);
     await ready(page);
-    const markets = await snapOf(page, "markets");
+    const second = await snapOf(page, "calendar");
     for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 12);
-    expect(await rest(page), "ten small deltas: one page").toBe(markets);
+    expect(await rest(page), "ten small deltas: one page").toBe(second);
     // a long swipe with momentum (40 events, one a frame) is one gesture too
     for (let i = 0; i < 40; i++) {
       await page.mouse.wheel(0, 30);
       await page.waitForTimeout(16);
     }
-    expect(await rest(page), "a long swipe: one page").toBe(await snapOf(page, "calendar"));
+    expect(await rest(page), "a long swipe: one page").toBe(await snapOf(page, "markets"));
     // deltaMode 1 (lines, as Firefox sends): three lines up is one notch
     await page.evaluate(() =>
-      document.querySelector("#calendar").dispatchEvent(new WheelEvent("wheel", { deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true })),
+      document.querySelector("#markets").dispatchEvent(new WheelEvent("wheel", { deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true })),
     );
-    expect(await rest(page), "three lines up").toBe(markets);
+    expect(await rest(page), "three lines up").toBe(second);
   });
 
   test("left to the browser: zoom, a box that still scrolls, an open popover", async ({ page }, testInfo) => {
@@ -432,15 +433,15 @@ test.describe("pager (one notch, one page)", () => {
     await openSeeded(page, PAGES[0]);
     await ready(page);
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
-    const markets = await snapOf(page, "markets");
+    const second = await snapOf(page, "calendar");
     await page.evaluate(() => {
       window.__qdYs = [];
       window.addEventListener("scroll", () => window.__qdYs.push(Math.round(window.scrollY)), { passive: true });
     });
     await page.mouse.wheel(0, 120);
-    expect(await rest(page)).toBe(markets);
+    expect(await rest(page)).toBe(second);
     // instant: no position between the two pages
-    const between = await page.evaluate((m) => window.__qdYs.filter((y) => y > 0 && y < m), markets);
+    const between = await page.evaluate((m) => window.__qdYs.filter((y) => y > 0 && y < m), second);
     expect(between, "no smooth steps under reduced motion").toEqual([]);
   });
 
@@ -466,6 +467,6 @@ test.describe("pager (one notch, one page)", () => {
     expect(await page.evaluate(() => window.__qdWheel)).toEqual([false]);
     // the browser's own scroll (proximity may settle it a little): within the overview
     expect(y, "a plain scroll").toBeGreaterThan(0);
-    expect(y, "not the next page").toBeLessThan(await snapOf(page, "markets"));
+    expect(y, "not the next page").toBeLessThan(await snapOf(page, "calendar"));
   });
 });

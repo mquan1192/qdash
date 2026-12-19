@@ -179,7 +179,9 @@ async fn the_current_month_is_in_the_first_html() {
     assert!(c.contains("Tháng 12/2026"));
     assert!(c.contains("role=\"grid\""));
     assert_eq!(c.matches("role=\"gridcell\"").count(), 42, "6 × 7 cells");
-    assert_eq!(c.matches("<tr>").count(), 7, "a head row and 6 weeks");
+    // December 2026 spans five weeks: the sixth row is printed hidden
+    assert_eq!(c.matches("<tr>").count(), 6, "a head row and 5 weeks");
+    assert_eq!(c.matches("<tr hidden>").count(), 1, "the empty sixth week");
     // today: focusable, current, its lunar day 9/11
     let today = c
         .split("<td ")

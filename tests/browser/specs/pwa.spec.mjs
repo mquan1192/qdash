@@ -224,8 +224,13 @@ test("old page: a stored page 10 minutes old never paints a value without its pl
     if (b.age && b.stale && Number(b.age) + 600 > Number(b.stale)) expect(b.state, b.src).not.toBe("fresh");
   }
   await expect(page.locator('[data-qd="offline"]')).toBeVisible();
-  // the day may have changed: no occasion effect layer
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector(".scene__fx")).visibility)).toBe("hidden");
+  // the day may have changed: no occasion effect layer (it exists only on an effect day)
+  expect(
+    await page.evaluate(() => {
+      const fx = document.querySelector(".scene__fx");
+      return !fx || getComputedStyle(fx).display === "none" || getComputedStyle(fx).visibility === "hidden";
+    }),
+  ).toBe(true);
   await shot(page, "pwa-old-page-390");
 });
 

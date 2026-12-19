@@ -2,7 +2,8 @@
     feedback on the R1 preview, 18/12/2026): four full-viewport pages, each
     a <section class="pg"> named by the jump bar: Tổng quan (the sky, the
     Today card, the price strip, the apps card, the Shortcut zone and the
-    Đu đỉnh zone), Thị trường, Lịch & Trời, Tin tức. css/pages.css snaps
+    Đu đỉnh zone), Lịch & Thời tiết, Thị trường, Tin tức (order: owner,
+    19/12/2026). css/pages.css snaps
     the scroll to page edges. Every page below the first has its group
     header (components/group-head.html) and its cards. A page whose source
     is not configured (news) is left out whole, never printed as a bare
@@ -26,25 +27,13 @@
 {#- The sky, last in the hero (R2-PLAN § 2.2): it is placed absolutely
     behind the body, so the Today card and the door arrive first in the
     stream. The drawing of the server's theme and the other one inert
-    (components/scene.html), the occasion's decoration, then the layers
-    that hold moving things: actors (.scene__life, features/scene.js) and
-    effect particles (.scene__fx, features/occasion.js), empty until a
-    module clones into them. #}
+    (components/scene.html), the occasion's decoration, then the layer that
+    holds the actors (.scene__life, features/scene.js), empty until the
+    module clones into it. #}
 <div class="scene" data-qd="scene" aria-hidden="true">
 {%- include "components/scene.html" %}
 {%- include "components/deco.html" %}
 <div class="scene__life"></div>
-<div class="scene__fx"></div>
-</div>
-</section>
-{%- let group = markets.group %}
-<section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
-<div class="group wrap">
-{% include "components/group-head.html" %}
-<div class="pg__grid pg__grid--markets">
-{%- include "components/prices.html" %}
-{%- include "components/ticker.html" %}
-</div>
 </div>
 </section>
 {%- let group = calendar.group %}
@@ -54,6 +43,16 @@
 <div class="pg__grid pg__grid--calendar">
 {%- include "components/calendar.html" %}
 {%- include "components/rain.html" %}
+</div>
+</div>
+</section>
+{%- let group = markets.group %}
+<section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<div class="group wrap">
+{% include "components/group-head.html" %}
+<div class="pg__grid pg__grid--markets">
+{%- include "components/prices.html" %}
+{%- include "components/ticker.html" %}
 </div>
 </div>
 </section>
@@ -77,4 +76,10 @@
 <template id="qd-actors-day">{% include "components/actors-day.html" %}</template>
 <template id="qd-actors-night">{% include "components/actors-night.html" %}</template>
 <template id="qd-fx">{% include "components/fx.html" %}</template>
+{#- The occasion effect's layer (features/occasion.js, R2-11), only on a day
+    whose occasion has an effect: over the page, empty until the module
+    clones the particles into it. #}
+{%- if let Some(o) = page.occasion %}{% if o.fx.is_some() %}
+<div class="scene__fx" data-qd="occasion" aria-hidden="true"></div>
+{%- endif %}{% endif %}
 {%- endblock %}

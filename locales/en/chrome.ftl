@@ -6,7 +6,7 @@
 nav-label = Sections
 nav-overview = Overview
 nav-markets = Markets
-nav-calendar = Calendar
+nav-calendar = Calendar & Weather
 nav-news = News
 
 lang-switch = Tiếng Việt
@@ -46,6 +46,12 @@ search-day = Show on the calendar
 
 mascot = Mascot
 mascot-note = The animal of the year
+mascot-hi-ngo = Hi! I'm Ngọ, the foal of the year.
+mascot-hi-mui = Hi! I'm Mùi, the kid goat of the year.
+mascot-tip-key = Press Ctrl K to find anything fast.
+mascot-tip-touch = Tap the magnifier to find anything fast.
+mascot-hint-close = Close the hello
+fx-replay = Replay the effect
 refresh = Refresh data
 refresh-done = Data refreshed.
 to-top = Back to top

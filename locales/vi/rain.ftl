@@ -23,6 +23,8 @@ rain-temps = { $first }° / { $second }°
 # $label: rain-pct.
 rain-day-pct = Mưa { $label }
 rain-caption = Khả năng mưa theo giờ (%)
+# The current hour's bar, in place of its hour.
+rain-now = Bây giờ
 # Screen readers, one day. $name: rain-today, rain-tomorrow or a weekday;
 # $first: high, $second: low; $label: rain-pct.
 rain-sr-day = { $name } cao { $first }°, thấp { $second }°, mưa { $label }
