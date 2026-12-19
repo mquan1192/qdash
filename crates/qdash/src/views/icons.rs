@@ -88,7 +88,7 @@ pub fn class(icon: Option<&str>) -> &'static str {
 
 /// The mascot of the zodiac year (owner's H1 v2 point 5): drawn so far for
 /// Bính Ngọ (horse) and Đinh Mùi (goat); other years show none until drawn.
-/// A new drawing also needs its line in `components/today.html`, which
+/// A new drawing also needs its line in `components/mascot.html`, which
 /// includes the file inline.
 pub fn mascot(branch: Branch) -> Option<&'static str> {
     match branch {

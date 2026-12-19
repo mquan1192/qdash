@@ -55,10 +55,12 @@ pub async fn en_slash() -> Response {
 /// the browser, so a body up to one second old shows nothing different.
 async fn home(state: &AppState, lang: Lang, headers: &HeaderMap) -> Response {
     let config = state.config();
+    let second = state.now();
     let key = Key {
         lang,
         encoding: assets::negotiate(headers, true, true),
-        second: state.now(),
+        second,
+        day: local_day(second, &config),
         // Read before the data, so the copy is never older than its key.
         generation: state.data_generation(),
     };
@@ -125,10 +127,12 @@ pub async fn not_found(State(state): State<AppState>, request: Request) -> Respo
     } else {
         Lang::Vi
     };
+    let second = state.now();
     let key = Key {
         lang,
         encoding: assets::negotiate(request.headers(), true, true),
-        second: state.now(),
+        second,
+        day: local_day(second, &config),
         generation: state.data_generation(),
     };
     if let Some(hit) = state.not_found.get(key, &config) {
@@ -163,6 +167,11 @@ struct Key {
     encoding: Encoding,
     /// The clock's second (ages on the page).
     second: i64,
+    /// The local day ([`local_day`]): the occasion, its decoration, the
+    /// mascot's outfit and the animal of the year change with it, so a page
+    /// is never served across midnight even if it were kept longer than its
+    /// second.
+    day: i64,
     /// [`AppState::data_generation`] (sources and app status).
     generation: u64,
 }
@@ -238,6 +247,11 @@ impl PageCache {
     }
 }
 
+/// Days since 1970-01-01 on the configured local clock.
+fn local_day(second: i64, config: &Config) -> i64 {
+    (second + i64::from(config.utc_offset_minutes()) * 60).div_euclid(86_400)
+}
+
 fn render_error(e: &askama::Error) -> Response {
     log::error!("page render failed: {e}");
     (
@@ -276,5 +290,15 @@ mod tests {
         assert_eq!(lang_cookie(&h), Some(Lang::En));
         h.insert(COOKIE, HeaderValue::from_static("qdash_lang=fr"));
         assert_eq!(lang_cookie(&h), None);
+    }
+
+    #[test]
+    fn the_cache_key_day_turns_at_local_midnight() {
+        let text = include_str!("../../../../config/example/qdash.toml");
+        let config = qdash_config::load_str(text, "qdash.toml").unwrap().config;
+        // 2027-02-05T16:59:59Z is 23:59:59 on 5/2 in Hồ Chí Minh City (UTC+7).
+        let eve = 1_801_846_799;
+        assert_eq!(local_day(eve, &config) + 1, local_day(eve + 1, &config));
+        assert_eq!(local_day(eve - 86_399, &config), local_day(eve, &config));
     }
 }
