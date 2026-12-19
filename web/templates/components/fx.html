@@ -1,13 +1,14 @@
 {#- Particles of the occasion effects (R2-PLAN § 2.4, task R2-11): one small
     box for the effect of the day (mai, spark, star, petal, lantern, snow),
     printed inside <template id="qd-fx"> only on a day with an effect, so an
-    ordinary day adds no byte. features/occasion.js clones it 12 to 24 times
-    into .scene__fx, moves the boxes with the Web Animations API for at
-    most 3 s, then removes them. The moving box is an HTML <i> around the
-    drawing: the compositor moves it without painting it again (an <svg>
-    moved by itself was painted on every frame, about four times the paint
-    in the GPU harness). Drawn for qdash (Apache-2.0): plain shapes, no
-    filter, colours as --fx-* properties with fallbacks (css/occasion.css). -#}
+    ordinary day adds no byte. features/occasion.js measures a clone in
+    .scene__fx, draws its shapes once into a sprite and moves 12 to 24
+    copies on one <canvas> for at most 3 s (R2-11b: one layer, no raster),
+    then removes it. So the drawing keeps to what the module reads: <path>,
+    <circle>, <ellipse>, <rect> (rx), in <g> or not, no transform, painted
+    by fill, stroke, stroke-width, -linecap, -linejoin and opacity. Drawn
+    for qdash (Apache-2.0): plain shapes, no filter, colours as --fx-*
+    properties with fallbacks (css/occasion.css). -#}
 {%- if let Some(o) = page.occasion %}{% if let Some(fx) = o.fx %}
 {%- if *fx == "mai" %}<i class="fx fx--mai"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="var(--fx-mai, #F6C744)" stroke="var(--fx-mai-line, #D99A1E)" stroke-width=".8"><circle cx="12" cy="6.4" r="4.6"/><circle cx="17.3" cy="10.3" r="4.6"/><circle cx="15.3" cy="16.5" r="4.6"/><circle cx="8.7" cy="16.5" r="4.6"/><circle cx="6.7" cy="10.3" r="4.6"/></g><circle cx="12" cy="12" r="2.9" fill="var(--fx-mai-heart, #E07B2A)"/></svg></i>
 {%- else if *fx == "spark" %}<i class="fx fx--spark"><svg viewBox="0 0 8 24" aria-hidden="true" focusable="false"><path d="M4 1.5L5.6 9L4 22.5L2.4 9Z" fill="var(--fx-c, #F6C744)"/></svg></i>
