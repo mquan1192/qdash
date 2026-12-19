@@ -108,10 +108,11 @@
   display: none;
 }
 /* The effect (features/occasion.js): a layer over the page that takes no
-   pointer and is not drawn while empty; each particle a small box moved
-   by the Web Animations API from the layer's top left, hidden outside its
-   animation. Over the cards rather than in the sky: the cards cover most
-   of it, and nothing moves behind the glass. */
+   pointer and is not drawn while empty; while it plays it holds one
+   <canvas> over the band the particles cross (placed by the module). The
+   particle box (.fx) is only measured and read for its colours, never
+   shown. Over the cards rather than in the sky: the cards cover most of
+   it, and nothing moves behind the glass. */
 .scene__fx {
   position: fixed;
   inset: 0;
@@ -122,6 +123,10 @@
 }
 .scene__fx:empty {
   display: none;
+}
+.scene__fx > canvas {
+  position: absolute;
+  display: block;
 }
 .fx {
   position: absolute;

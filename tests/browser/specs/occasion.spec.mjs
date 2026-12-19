@@ -2,8 +2,9 @@
 // R2-11).
 //
 // Each built-in effect (mai, spark, star, petal, lantern, snow) plays on its
-// day from config/example/qdash.toml: 12 to 24 boxes, every animation over
-// within 3 s, then 0 boxes and 0 animations; once per browser, day and
+// day from config/example/qdash.toml: 12 to 24 particles drawn on one
+// canvas of the device's pixel ratio (one layer, R2-11b), the last one done
+// within 3 s, then 0 nodes and 0 animations; once per browser, day and
 // occasion; never under effects off, reduced motion, an old page or a hidden
 // tab, and a change of motion or an opened popover ends it at once; it never
 // flies with a scene actor. The rain look has no effect and no module. The
@@ -132,18 +133,36 @@ for (const [fx, day] of Object.entries(DAYS)) {
     await expect(page.locator("html")).toHaveAttribute("data-fx", fx);
     await expect(page.locator("html")).toHaveAttribute("data-occasion", day.occasion);
     await waitFx(page, { played: true });
-    // the longest delay plus duration of the boxes' animations
-    const plan = await page.evaluate(() =>
-      document.getAnimations().filter((a) => a.effect?.target?.closest(".scene__fx")).map((a) => {
-        const t = a.effect.getTiming();
-        return t.delay + t.duration;
-      }),
-    );
-    expect(plan.length).toBeGreaterThanOrEqual(12);
-    expect(plan.length).toBeLessThanOrEqual(24);
-    expect(Math.max(...plan), "longest box").toBeLessThanOrEqual(3000);
-    // mid-play, for the report
+    // the plan: particles and the end of the last one (delay plus duration)
+    const plan = (await fxLog(page)).find((d) => d.played);
+    expect(plan.n).toBeGreaterThanOrEqual(12);
+    expect(plan.n).toBeLessThanOrEqual(24);
+    expect(plan.ms, "last particle done (ms)").toBeLessThanOrEqual(3000);
+    // mid-play, for the report: one canvas, sharp at the device's pixel
+    // ratio, inside the layer, with particles on it; no Web Animation
     await page.waitForTimeout(1100);
+    const mid = await page.evaluate(() => {
+      const layer = document.querySelector(".scene__fx");
+      const c = layer.querySelector(":scope > canvas");
+      if (!c) return { children: layer.childElementCount };
+      const r = c.getBoundingClientRect();
+      const l = layer.getBoundingClientRect();
+      const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      let inked = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i]) inked++;
+      return {
+        children: layer.childElementCount,
+        ratio: [c.width / r.width, c.height / r.height].map((x) => Math.round(x * 100) / 100),
+        inside: r.left >= l.left - 0.5 && r.top >= l.top - 0.5 && r.right <= l.right + 0.5 && r.bottom <= l.bottom + 0.5,
+        inked,
+      };
+    });
+    expect(mid.children, "one canvas in the layer").toBe(1);
+    const dpr = await page.evaluate(() => devicePixelRatio);
+    for (const x of mid.ratio) expect(Math.abs(x - dpr), `canvas pixels per CSS pixel ${mid.ratio}`).toBeLessThanOrEqual(0.05);
+    expect(mid.inside).toBe(true);
+    expect(mid.inked, "particles drawn").toBeGreaterThan(0);
+    expect(await ours(page, ".scene__fx")).toBe(0);
     fs.mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: path.join(SHOTS, `fx-${fx}-${theme}-${testInfo.project.name}.png`) });
     await waitFx(page, { ended: true }, 6000);
@@ -152,7 +171,7 @@ for (const [fx, day] of Object.entries(DAYS)) {
     const end = log.find((d) => d.ended).t;
     expect(end - start, "wall time of the effect (ms)").toBeLessThanOrEqual(3400);
     await expect.poll(() => rest(page), { timeout: 2000 }).toEqual({ nodes: 0, animations: 0 });
-    expect(await page.evaluate(() => window.__most)).toBe(plan.length);
+    expect(await page.evaluate(() => window.__most), "never more than the canvas").toBe(1);
     // the layer paints nothing at rest
     expect(await page.evaluate(() => getComputedStyle(document.querySelector(".scene__fx")).display)).toBe("none");
     expect(await page.evaluate(() => localStorage.getItem("qdash:fx"))).toBe(`${await page.evaluate(() => document.documentElement.dataset.today)}:${day.occasion}`);
@@ -227,6 +246,7 @@ test("a change of motion or an opened popover ends the effect at once", async ({
   expect((await rest(page)).nodes).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(async () => ({ nodes: (await rest(page)).nodes, animations: await ours(page, ".scene__fx") }), { timeout: 1000 }).toEqual({ nodes: 0, animations: 0 });
+  await waitFx(page, { ended: true }, 1000);
   // replay under full motion, then a popover opens
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => document.querySelector('button[data-qd="occasion"]').click());
@@ -234,6 +254,7 @@ test("a change of motion or an opened popover ends the effect at once", async ({
   expect((await rest(page)).nodes).toBeGreaterThan(0);
   await page.evaluate(() => document.getElementById("qd-controls").showPopover());
   await expect.poll(() => page.evaluate(() => document.querySelector(".scene__fx").childElementCount), { timeout: 1000 }).toBe(0);
+  await waitFx(page, { ended: true }, 1000, 2);
 });
 
 test("the effect and a scene actor never fly together", async ({ page }, testInfo) => {
