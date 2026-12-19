@@ -448,6 +448,24 @@ async function pass(kind, ctx, meta, def, theme) {
       }),
     );
     await c.mark("gpu-end");
+    if (census) {
+      // The census reads the layers of the last frame drawn. A change that
+      // damages no pixel (an actor removed at opacity 0) draws no frame, so
+      // that frame could still show the box; a 1 px scroll there and back,
+      // after the window, draws one with the layers as they are.
+      await page.evaluate(
+        () =>
+          new Promise((done) => {
+            const y = window.scrollY;
+            const frame = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+            window.scrollTo(0, y + 1);
+            frame(() => {
+              window.scrollTo(0, y);
+              frame(done);
+            });
+          }),
+      );
+    }
     await page.waitForTimeout(150);
     const processInfo = (await bcdp.send("SystemInfo.getProcessInfo")).processInfo;
     const events = await trace.stop();
