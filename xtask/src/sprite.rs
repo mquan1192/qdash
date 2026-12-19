@@ -55,13 +55,11 @@ pub(crate) fn build_all(web: &Path) -> Result<Vec<(&'static str, Vec<u8>)>, Stri
     Ok(out)
 }
 
-/// The sprite's bytes and the listed file names, or `None` when `web/` has
-/// no such list.
-fn build(
-    web: &Path,
-    list_name: &str,
-    sprite: &str,
-) -> Result<Option<(Vec<u8>, Vec<String>)>, String> {
+/// A built sprite: its bytes and the file names its list holds.
+type Sheet = (Vec<u8>, Vec<String>);
+
+/// The sprite of one list, or `None` when `web/` has no such list.
+fn build(web: &Path, list_name: &str, sprite: &str) -> Result<Option<Sheet>, String> {
     let list_path = web.join(list_name);
     if !list_path.exists() {
         return Ok(None);
