@@ -2,7 +2,10 @@
     from 760 px. The section links become the phone's bottom glass bar, with
     "Mở tìm kiếm" as its last button. The search dialog (A3) is
     components/search.html, the control sheet (A12) components/controls.html.
-    Every popover opens without script (popovertarget). View: views/chrome.rs. -#}
+    Every popover opens without script (popovertarget). View: views/chrome.rs.
+    The scenery button (owner choice B, 19/12/2026) fades the cards out so
+    the whole scene shows; it works with script only (features/scenery.js)
+    and stays invisible until that module runs. -#}
 <svg class="glyphs" aria-hidden="true" focusable="false">
 <symbol id="g-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
 <symbol id="g-ai" viewBox="0 0 24 24"><path d="M10 3.5c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5 4.2-.7 5.8-2.3 6.5-6.5zM17.5 14.5c.4 2.1 1 2.7 3 3-2 .4-2.6 1-3 3-.4-2-1-2.6-3-3 2-.3 2.6-.9 3-3z"/></symbol>
@@ -30,6 +33,7 @@
 <a class="chip chip--svc" href="{{ page.chrome.apps_href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chrome.chip.state }}" aria-label="{{ page.chrome.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chrome.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chrome.chip.short }}</span></a>
 <a class="chip chip--lang" href="{{ page.chrome.other_lang_href }}" hreflang="{{ page.chrome.other_lang }}" lang="{{ page.chrome.other_lang }}" data-qd="lang" data-lang="{{ page.chrome.other_lang }}" aria-label="{{ i18n.t(lang, "lang-switch-short") }}, {{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
 <button class="chip chip--icon chip--theme" type="button" popovertarget="qd-theme" aria-label="{{ i18n.attr(lang, "theme-menu", "aria-label") }}"><svg class="ico ico--light" aria-hidden="true"><use href="#g-sun"/></svg><svg class="ico ico--dark" aria-hidden="true"><use href="#g-moon"/></svg></button>
+<button class="chip chip--icon chip--scenery" type="button" data-qd="scenery" aria-pressed="false" aria-label="{{ i18n.t(lang, "scenery") }}"><svg class="ico" aria-hidden="true"><use href="#g-scenery"/></svg></button>
 <button class="chip chip--icon" type="button" popovertarget="qd-controls" aria-label="{{ i18n.attr(lang, "controls", "aria-label") }}"><svg class="ico" aria-hidden="true"><use href="#g-sliders"/></svg></button>
 </div>
 </div>
