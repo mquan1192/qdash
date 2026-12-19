@@ -45,7 +45,7 @@ html {
 }
 @media (min-width: 760px) {
   .pg:not(.pg--home) {
-    padding-top: 20px;
+    padding-top: 14px;
     contain-intrinsic-size: auto 840px;
   }
 }
