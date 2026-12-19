@@ -24,6 +24,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("qlaw", "icons/qlaw.svg"),
     ("qmystic", "icons/qmystic.svg"),
     ("qtask", "icons/qtask.svg"),
+    ("qtask-dark", "icons/qtask-dark.svg"),
     ("sftpgo", "icons/sftpgo.png"),
     ("vaultwarden", "icons/vaultwarden.svg"),
     ("vcbs", "icons/vcbs.svg"),
@@ -45,28 +46,77 @@ pub fn url(assets: &Assets, icon: &str) -> Option<String> {
         .iter()
         .chain(super::bookmarks::ICONS)
         .find(|(name, _)| *name == icon)
-        .map(|(_, file)| assets.url(file))
+        .map(|(_, file)| file_url(assets, file))
+}
+
+/// The sprite that `cargo xtask assets` builds from [`SPRITE_LIST`].
+pub const SPRITE: &str = "icons/sprite.svg";
+/// The icons in [`SPRITE`], one file per line relative to `icons/`.
+const SPRITE_LIST: &str = include_str!("../../../../web/icons/sprite.txt");
+/// The brokers' wordmarks, in their own sprite: the page asks for it after
+/// load (R2-L4), so the tile sprite stays small before the first paint.
+pub const LOGOS: &str = "icons/logos.svg";
+const LOGOS_LIST: &str = include_str!("../../../../web/icons/logos.txt");
+const SHEETS: [(&str, &str); 2] = [(SPRITE, SPRITE_LIST), (LOGOS, LOGOS_LIST)];
+
+/// The URL of an icon file under `web/`: its view in the sprite that holds
+/// it (`sprite.<hash>.svg#<stem>`, `logos.<hash>.svg#<stem>`), so that all
+/// tiles share one request (R2-01); the file itself otherwise and in disk
+/// mode (which has no sprite).
+pub fn file_url(assets: &Assets, file: &str) -> String {
+    let sheet = file.strip_prefix("icons/").and_then(|name| {
+        SHEETS
+            .iter()
+            .find(|(_, list)| list.lines().map(str::trim).any(|line| line == name))
+            .map(|(sprite, _)| *sprite)
+    });
+    match (
+        sheet,
+        file.rsplit('/').next().and_then(|f| f.strip_suffix(".svg")),
+    ) {
+        (Some(sprite), Some(stem)) if assets.is_embedded() => {
+            format!("{}#{stem}", assets.url(sprite))
+        }
+        _ => assets.url(file),
+    }
 }
 
 /// Black monochrome marks that would vanish on the dark theme's surfaces.
 const INVERT_IN_DARK: &[&str] = &["grok", "openai"];
 
-/// CSS class of an icon's `<img>`: `invert-dark` for a black mark, else "".
+/// Wide wordmarks (the brokers' logos): drawn across the plate's width, on
+/// a plate that stays light at night so the marks read as their owners
+/// drew them (owner, 19/12/2026).
+const WORDMARK: &[&str] = &["vpbs", "vcbs", "vps"];
+
+/// CSS class of an icon's `<img>`: `invert-dark` for a black mark,
+/// `wordmark` for a broker's logo, else "". Every other icon, the dark
+/// Kế Hoạch tile included, sits on the same plate at the same size (owner,
+/// 19/12/2026: the QTask icon as large as the others, with the same frame).
 pub fn class(icon: Option<&str>) -> &'static str {
     match icon {
         Some(name) if INVERT_IN_DARK.contains(&name) => "invert-dark",
+        Some(name) if WORDMARK.contains(&name) => "wordmark",
         _ => "",
     }
 }
 
 /// The mascot of the zodiac year (owner's H1 v2 point 5): drawn so far for
 /// Bính Ngọ (horse) and Đinh Mùi (goat); other years show none until drawn.
+/// A new drawing also needs its line in `components/mascot.html`, which
+/// includes the file inline.
 pub fn mascot(branch: Branch) -> Option<&'static str> {
     match branch {
         Branch::Ngo => Some("art/mascot-ngo.svg"),
         Branch::Mui => Some("art/mascot-mui.svg"),
         _ => None,
     }
+}
+
+/// A file's stem: `art/mascot-ngo.svg` → `mascot-ngo`.
+pub fn stem(path: &'static str) -> &'static str {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    name.split('.').next().unwrap_or(name)
 }
 
 #[cfg(test)]
@@ -87,5 +137,61 @@ mod tests {
             Some("/assets/icons/bookmarks/perplexity.svg")
         );
         assert_eq!(url(&assets, "no-such-logo"), None);
+    }
+
+    #[test]
+    fn the_sprite_lists_every_svg_icon_of_the_tables() {
+        let mut tables: Vec<&str> = ICONS
+            .iter()
+            .chain(super::super::bookmarks::ICONS)
+            .map(|(_, file)| file.trim_start_matches("icons/"))
+            .filter(|file| file.ends_with(".svg"))
+            .collect();
+        tables.sort_unstable();
+        let mut listed: Vec<&str> = SPRITE_LIST
+            .lines()
+            .chain(LOGOS_LIST.lines())
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .collect();
+        listed.sort_unstable();
+        assert_eq!(
+            listed, tables,
+            "web/icons/sprite.txt + logos.txt = the .svg icons, each once"
+        );
+        // every wordmark is in the logos sprite, and only those
+        let mut logos: Vec<&str> = LOGOS_LIST
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .map(|l| l.trim_end_matches(".svg"))
+            .collect();
+        logos.sort_unstable();
+        let mut marks = WORDMARK.to_vec();
+        marks.sort_unstable();
+        assert_eq!(logos, marks, "web/icons/logos.txt = the wordmarks");
+    }
+
+    #[test]
+    fn embedded_icons_point_into_the_sprite() {
+        let assets = crate::assets::load().expect("assets");
+        let openai = url(&assets, "openai").unwrap();
+        let perplexity = url(&assets, "perplexity").unwrap();
+        let png = url(&assets, "sftpgo").unwrap();
+        if !crate::assets::EMBEDDED {
+            // disk mode has no sprite
+            assert_eq!(openai, "/assets/icons/openai.svg");
+            assert_eq!(png, "/assets/icons/sftpgo.png");
+            return;
+        }
+        let sprite = assets.url(SPRITE);
+        assert!(sprite.starts_with("/assets/icons/sprite."), "{sprite}");
+        assert_eq!(openai, format!("{sprite}#openai"));
+        assert_eq!(perplexity, format!("{sprite}#perplexity"));
+        let logos = assets.url(LOGOS);
+        assert!(logos.starts_with("/assets/icons/logos."), "{logos}");
+        assert_eq!(url(&assets, "vps").unwrap(), format!("{logos}#vps"));
+        // not SVG, not in the sprite
+        assert!(png.starts_with("/assets/icons/sftpgo."), "{png}");
     }
 }

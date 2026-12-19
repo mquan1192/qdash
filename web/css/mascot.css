@@ -1,0 +1,123 @@
+/* Mascot behaviour (R2-PLAN § 2.4, task R2-11; features/mascot.js): the
+   animal takes a tap or a pointer on its drawn shapes only (its box stays
+   in today.css and lets everything else through); its eyes blink around
+   their own centre. The hint bubble stands on the Today card's rim, over
+   the strip of sky under the header: left of the mascot up to 1100 px
+   (on a phone under the sun or the moon, clear of the card's heading),
+   right of it beside the cards from 1100 px. One line for the built-in
+   words (a long greeting wraps upwards); solid, not glass. */
+.mascot svg > g {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+.mascot #eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mhint {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% - 10px);
+  right: 116px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 118px);
+  padding: 3px 2px 3px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(10 40 30 / 0.16);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.mhint[hidden],
+[data-mascot="off"] .mhint,
+[data-shell="old"] .mhint {
+  display: none;
+}
+/* the tail points at the mascot */
+.mhint::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  right: -6px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--line-2);
+  border-width: 1px 1px 0 0;
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+.mhint__t {
+  margin: 0;
+}
+.mhint__tip {
+  display: none;
+}
+.mhint__x {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+/* a hit area of 40 px around the small glyph */
+.mhint__x::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.mhint__x .ico {
+  width: 14px;
+  height: 14px;
+}
+@media (hover: hover) {
+  .mhint__x:hover {
+    color: var(--text);
+  }
+}
+@media (min-width: 760px) {
+  .mhint {
+    bottom: calc(100% - 4px);
+    right: 138px;
+    max-width: calc(100% - 140px);
+    font-size: 13px;
+  }
+  .mhint__tip--key {
+    display: inline;
+  }
+}
+@media (min-width: 1100px) {
+  .mhint {
+    right: auto;
+    left: calc(100% - 66px);
+    max-width: 560px;
+    width: max-content;
+  }
+  .mhint::after {
+    right: auto;
+    left: -6px;
+    transform: rotate(-135deg);
+  }
+}
+@media (min-width: 760px) and (hover: none) and (pointer: coarse) {
+  .mhint__tip--key {
+    display: none;
+  }
+  .mhint__tip--touch {
+    display: inline;
+  }
+}
+@media print {
+  .mhint {
+    display: none;
+  }
+}

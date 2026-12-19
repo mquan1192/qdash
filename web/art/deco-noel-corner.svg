@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 300 120">
+<g id="deco-noel-corner" stroke-linecap="round" stroke-linejoin="round">
+<path fill="var(--deco-wood, #6B4A35)" d="M66 104h12v16h-12z"/>
+<path fill="var(--deco-pine, #4E8F6E)" stroke="var(--deco-pine-2, #3B7358)" stroke-width="1.4" d="M72 18L104 58h-12L114 84h-14L124 108H20L44 84H30L52 58H40z"/>
+<path fill="none" stroke="var(--deco-snow, #FFFFFF)" stroke-width="2.4" opacity=".85" d="M56 56q16 6 32 0M42 82q30 8 60 0"/>
+<path fill="var(--deco-bulb-2, #F2C14E)" stroke="var(--deco-gold, #DDAD50)" stroke-width="1" d="M72 7L74.2 12.9L80.6 13.2L75.6 17.2L77.3 23.3L72 19.8L66.7 23.3L68.4 17.2L63.4 13.2L69.8 12.9z"/>
+<path fill="var(--deco-bulb-1, #E0574A)" d="M59.4 44a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM69.4 64a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM83.4 90a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z"/>
+<path fill="var(--deco-bulb-2, #F2C14E)" d="M79.4 50a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM37.4 96a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z"/>
+<path fill="var(--deco-bulb-3, #5FAE7E)" d="M51.4 70a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM61.4 94a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z"/>
+<path fill="var(--deco-bulb-4, #7FC6D6)" d="M87.4 74a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM97.4 98a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z"/>
+<path fill="var(--deco-snow, #FFFFFF)" opacity=".9" d="M-4 112c40-8 90-8 150 0c40 5 70 4 110 0v12H-4z"/>
+<path fill="none" stroke="var(--deco-snow, #FFFFFF)" stroke-width="3.2" opacity=".85" d="M249.6 27.4h0M162.8 61.7h0M139.1 76.8h0M252.3 13.6h0M239.3 53.2h0M231.7 92h0M287.9 45.2h0M265.1 77.6h0M285.5 12.5h0M280.1 29.1h0"/>
+</g></svg>

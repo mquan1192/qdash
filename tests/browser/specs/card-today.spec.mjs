@@ -64,7 +64,7 @@ const card = (page) => page.locator('[data-qd="today"]');
 const blocks = (page, src) => card(page).locator(`[data-qd-src="${src}"]`);
 const phone = (testInfo) => testInfo.project.name === "390";
 /** The blocks with a box of their own (the weather details sit in the row's grid). */
-const BOXES = [".wxnow", ".alm", ".wxrow", ".aqi", ".sky", ".count"];
+const BOXES = [".wxnow", ".alm", ".wxrow", ".aqi", ".hours", ".sky", ".count"];
 
 async function openToday(page, server, p, { theme = "light", at = NOW } = {}) {
   const outside = await guardOrigin(page, new URL(server.base).origin);
@@ -147,7 +147,7 @@ test.describe("first HTML", () => {
       }
       // the block's words are the answer's words
       await expect(card(page).locator('.wxnow [data-qd-text="temp"]')).toHaveText(api.weather.text.temp);
-      await expect(card(page).locator('.alm [data-qd-text="quality"]')).toHaveText(api.almanac.text.quality);
+      await expect(card(page).locator('.alm [data-qd-text="quality_day"]')).toHaveText(api.almanac.text.quality_day);
       await expect(card(page).locator('.aqi [data-qd-text="aqi"]')).toHaveText(api.air.text.aqi);
       await expect(card(page).locator(".alm")).toHaveAttribute("data-q", api.almanac.text.q);
       await expect(card(page).locator(".aqi")).toHaveAttribute("data-aqi", api.air.text.aqi_key);
@@ -378,7 +378,8 @@ test.describe("phone", () => {
     await expect(card(page).locator(".tbq .tb__v")).toBeVisible();
     const b = await more.boundingBox();
     expect(Math.min(b.width, b.height), "chevron target").toBeGreaterThanOrEqual(44);
-    // the first screen: every tile of the front door (apps, AI links, Đu đỉnh)
+    // the first screen: every tile of the apps card (layout v3, owner
+    // 18/12/2026: Đu đỉnh is its own zone of the overview page, under it)
     const fit = await page.evaluate(() => {
       const bar = document.querySelector(".jump");
       const r = bar?.getBoundingClientRect();
@@ -387,11 +388,11 @@ test.describe("phone", () => {
       const tiles = [...document.querySelectorAll("#apps .lz__grid > li")];
       const low = Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom));
       const today = document.querySelector('[data-qd="today"]').getBoundingClientRect();
-      return { tiles: tiles.length, low: Math.round(low), limit: Math.round(limit), today: Math.round(today.height), dd: Boolean(document.querySelector('#apps [data-qd="dudinh"]')) };
+      return { tiles: tiles.length, low: Math.round(low), limit: Math.round(limit), today: Math.round(today.height), dd: Boolean(document.querySelector('#overview .ddc--zone[data-qd="dudinh"]')) };
     });
     testInfo.annotations.push({ type: "first screen", description: JSON.stringify(fit) });
     expect(fit.tiles).toBeGreaterThan(0);
-    expect(fit.dd, "Đu đỉnh tile in the door").toBe(true);
+    expect(fit.dd, "Đu đỉnh zone on the overview page").toBe(true);
     expect(fit.low, `front door bottom ${fit.low} within ${fit.limit}`).toBeLessThanOrEqual(fit.limit);
     await shot(page, `card-today-first-screen-390-vi`);
     // tap opens, tap closes; the keyboard does the same
@@ -405,6 +406,39 @@ test.describe("phone", () => {
     await expect(more).toHaveAttribute("aria-expanded", "true");
     await page.keyboard.press("Space");
     await expect(more).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // CI on 99c56ca: with its fonts the lunar date wrapped beside the day's
+  // mark in the fresh state only (571 vs 590.5 px at 390). Narrow phones
+  // and English make every such line longer, so each width from 320 to the
+  // tablet step compares loading with fresh, open, in both languages.
+  test("narrow phones: loading keeps the open card's boxes in vi and en", async ({ browser }, testInfo) => {
+    test.skip(!phone(testInfo), "phone layout");
+    const parts = ["", ".today__line", ".alm", ".hours", ".wxrow", ".sky", ".count"];
+    const measure = async (server, p, width) => {
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+      const page = await ctx.newPage();
+      await openToday(page, server, p);
+      await page.locator("[data-qd-more]").click();
+      await expect(card(page)).toHaveClass(/is-open/);
+      await nextFrames(page);
+      const out = {};
+      for (const sel of parts) out[sel || "card"] = await box(sel ? card(page).locator(sel) : card(page));
+      await ctx.close();
+      return out;
+    };
+    const diffs = [];
+    for (const width of [320, 360, 480, 759]) {
+      for (const p of PAGES) {
+        const ref = await measure(servers.fresh, p, width);
+        const got = await measure(servers.loading, p, width);
+        for (const k of Object.keys(ref)) {
+          const d = boxDiff(got[k], ref[k]);
+          if (d) diffs.push(`${width} ${p.lang} ${k}: ${d}`);
+        }
+      }
+    }
+    expect(diffs, "loading vs fresh").toEqual([]);
   });
 
   test("without script the whole card shows", async ({ browser }) => {

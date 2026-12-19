@@ -85,8 +85,8 @@ One Tokio runtime (2 worker threads, to be confirmed by the RSS test), Axum, HTT
 | `GET /healthz` | `200 ok` once config is valid and the listener is up | `no-store` | independent of every upstream |
 | `GET /version` | JSON: name, version, commit, config load time | `no-store` | |
 | `GET /assets/*` | embedded file | `public, max-age=31536000, immutable` | hashed names only; unknown name → 404 |
-| `GET /favicon.ico`, `/apple-touch-icon.png`, `/manifest.webmanifest`, `/og.png` | embedded file | `public, max-age=86400` | fixed names that clients ask for by convention |
-| `GET /sw.js` | reserved for R2 (RQ-09) | `no-cache` | own CSP (§ 8); 404 until then |
+| `GET /favicon.ico`, `/apple-touch-icon.png`, `/manifest.webmanifest`, `/og.png`, `/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png` | embedded file | `public, max-age=86400` | fixed names that clients ask for by convention; the three icons are the web app manifest's (R2-06) |
+| `GET /sw.js` | service worker (R2-06, RQ-09), built by `cargo xtask assets` from `web/sw.js` | `no-cache` | own CSP (§ 8) for a script answer at this path; `[pwa] enabled = false` answers a worker that removes itself |
 | `GET /robots.txt` | only when `robots_txt` is set in config | `public, max-age=3600` | default: not answered by qdash (RQ-12 point 5) |
 | a reserved prefix (`/khk`, `/luat`, `/chung-khoan`) | plain 404 | `no-store` | the route in front is missing; never cacheable |
 | anything else | the designed 404 page, English under `/en/`, else Vietnamese | `no-store` | same headers as a page |

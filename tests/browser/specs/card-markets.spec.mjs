@@ -1,11 +1,18 @@
-// The markets group (R1-12; contract B4, B6, B7, B8, B8a; R1-PLAN § 5):
-// the one-line price strip on the first screen (≤ 40 px, inside 1440 × 900,
-// directly under the Today card at 390), one state per price row (fresh,
-// loading, stale, error, empty, offline) with the same box in each, "—" and
-// the source link on an expired row, the money format, the Đu đỉnh card
-// with its warning and one pulse per new video id (none with effects off),
-// the ticker frame only near the viewport, the brokers' links, no image or
-// request off the origin. Private servers with seeded data and a moved
+// The markets page (R1-12; layout v3, owner 18/12/2026; contract B4, B6,
+// B7, B8, B8a; R1-PLAN § 5): the price strip on the overview (three equal
+// centred cells, a symbol and a change arrow each, ≤ 52 px, inside
+// 1440 × 900, directly under the Today card at 390), one state per price
+// row (fresh, loading, stale, error, empty, offline) with the same box in
+// each, "—" and the source link on an expired row, the money format, the
+// Đu đỉnh card (markets page) and zone (overview) with the warning and one
+// pulse per new video id (none with effects off), the ticker frame only
+// near the viewport, the brokers' links in the Shortcut zone, no image or
+// request off the origin. R2-15: every card box of the page (prices, Đu
+// đỉnh card and zone, ticker, strip) equal across states ± 1 px; the key
+// numbers large over a small source line; the strip's symbols and the
+// card's share one look; the drawn Đu đỉnh panel fills the card (no empty
+// band); the ticker box a dark panel in both themes; the page inside its
+// snapport from 1360 × 820 to 2560 × 1440. Private servers with seeded data and a moved
 // clock; words come from the island and the rendered page, not from here.
 
 import { createRequire } from "node:module";
@@ -89,7 +96,8 @@ async function openCase(page, name, path = "/", opts = {}) {
 const strip = (page) => page.locator(".pstrip");
 const stripItem = (page, k) => page.locator(`.pstrip__i[data-k="${k}"]`);
 const row = (page, k) => page.locator(`.prow[data-k="${k}"]`);
-const ddCard = (page) => page.locator(".ddc");
+const ddCard = (page) => page.locator(".ddc:not(.ddc--zone)");
+const ddZone = (page) => page.locator(".ddc--zone");
 
 async function axe(page, scopes) {
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
@@ -117,7 +125,7 @@ async function contrast(page) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await nextFrames(page);
   results.push(...(await measureView(page, ".pstrip", seen)));
-  for (const scope of [".ddc", ".prices", ".brokers"]) {
+  for (const scope of [".ddc--zone", ".ddc:not(.ddc--zone)", ".prices", ".ticker", "#sc-brokers"]) {
     await page.locator(scope).first().scrollIntoViewIfNeeded();
     await nextFrames(page);
     results.push(...(await measureView(page, scope, seen)));
@@ -131,21 +139,52 @@ test.describe("first screen", () => {
     await settle(page);
     const s = strip(page);
     const b = await s.boundingBox();
-    expect(b.height, "strip height").toBeLessThanOrEqual(40);
+    expect(b.height, "strip height").toBeLessThanOrEqual(52);
     // one line: no item wraps, nothing is cut off
     const tops = await s.locator(".pstrip__i").evaluateAll((items) => items.map((i) => Math.round(i.getBoundingClientRect().top)));
     expect(new Set(tops).size, "items on one line").toBe(1);
     expect(await s.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "nothing clipped").toBe(true);
-    // every item at its full width (none shrinks into the next), with room to spare
+    // three equal cells (layout v3), each item whole and centred in its cell
     const fit = await s.evaluate((el) => {
       const items = Array.from(el.querySelectorAll(".pstrip__i"));
       const clipped = items.filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.dataset.k);
-      const last = el.querySelector(".pstrip__go").getBoundingClientRect().left;
-      const end = Math.max(...items.map((i) => i.getBoundingClientRect().right));
-      return { clipped, spare: last - end };
+      const widths = items.map((i) => i.getBoundingClientRect().width);
+      const off = items.map((i) => {
+        const r = i.getBoundingClientRect();
+        const parts = Array.from(i.children).filter((c) => !c.classList.contains("sr") && c.getBoundingClientRect().width > 0);
+        const left = Math.min(...parts.map((c) => c.getBoundingClientRect().left));
+        const right = Math.max(...parts.map((c) => c.getBoundingClientRect().right));
+        return Math.abs(left - r.left - (r.right - right));
+      });
+      const symbols = items.filter((i) => i.querySelector(".pstrip__sym")?.getBoundingClientRect().width >= 20).length;
+      return { clipped, spread: Math.max(...widths) - Math.min(...widths), off: Math.max(...off), symbols };
     });
     expect(fit.clipped, "items cut off").toEqual([]);
-    expect(fit.spare, "spare room before the arrow").toBeGreaterThanOrEqual(8);
+    expect(fit.spread, "equal cells").toBeLessThanOrEqual(1);
+    expect(fit.off, "content centred in its cell").toBeLessThanOrEqual(6);
+    expect(fit.symbols, "a symbol for each item").toBe(3);
+    // the change arrow: up green, down red, by the answer's change text
+    const apiArrows = await page.evaluate(async (lang) => (await fetch(`/api/markets?lang=${lang}`)).json(), lang);
+    for (const k of ROWS) {
+      const t = apiArrows[k].text;
+      const want = t.up ? "up" : t.down ? "down" : t.flat ? "flat" : null;
+      const arrow = await stripItem(page, k).locator(".pstrip__d").evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { shown: cs.display !== "none", color: cs.backgroundColor, clip: cs.clipPath };
+      });
+      expect(arrow.shown, `${k} arrow`).toBe(want !== null);
+      if (want === "up" || want === "down") {
+        const token = await page.evaluate((v) => {
+          const probe = document.createElement("i");
+          probe.style.setProperty("color", `var(--${v})`);
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        }, want);
+        expect(arrow.color, `${k} ${want} colour`).toBe(token);
+      }
+    }
     expect(b.y + b.height, "inside the first screen").toBeLessThanOrEqual(testInfo.project.use.viewport.height);
     const today = await page.locator(".today-wrap").boundingBox();
     if (testInfo.project.name === "390") {
@@ -154,11 +193,12 @@ test.describe("first screen", () => {
       expect(b.y - (today.y + today.height), "gap under Today").toBeLessThanOrEqual(16);
       expect(b.y).toBeGreaterThan(today.y + today.height - 1);
     } else {
-      // in Today's column, under it; the front door beside both
+      // in Today's column, under it; the apps card beside both
       expect(Math.abs(b.x - today.x), "same column as Today").toBeLessThanOrEqual(1);
       expect(b.y).toBeGreaterThan(today.y + today.height - 1);
       const door = await page.locator(".door").boundingBox();
       expect(door.x).toBeGreaterThan(b.x + b.width);
+      expect(Math.abs(b.width - today.width), "as wide as Today").toBeLessThanOrEqual(1);
     }
     // B8: USD sell, SJC bar, E10 RON 95-V, money format of the answer
     const api = await page.evaluate(async (lang) => (await fetch(`/api/markets?lang=${lang}`)).json(), lang);
@@ -196,7 +236,7 @@ test.describe("states (R1-PLAN § 5)", () => {
         await expect(stripItem(page, k), `strip ${k}`).toHaveAttribute("data-state", c.rows[i]);
       }
       await expect(ddCard(page)).toHaveAttribute("data-state", c.dd);
-      await expect(page.locator(".tile--dd .dd")).toHaveAttribute("data-state", c.dd);
+      await expect(ddZone(page)).toHaveAttribute("data-state", c.dd);
       for (const [i, k] of ROWS.entries()) {
         const r = row(page, k);
         const state = c.rows[i];
@@ -245,6 +285,14 @@ test.describe("states (R1-PLAN § 5)", () => {
         await expect(dd.locator(".ddc__empty")).toBeVisible();
       }
       if (c.dd === "stale") await expect(dd.locator(".live__badge")).toBeVisible();
+      // the overview's small card (R2-L4): the channel's name is its link,
+      // one warning line, "Mới" only while the video is under 24 hours old
+      const zone = ddZone(page);
+      await expect(zone.locator(".ddz__name")).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\//);
+      await expect(zone.locator(".ddc__warn")).toBeVisible();
+      const young = /^h(12|24)$/.test((await zone.getAttribute("data-age")) || "");
+      if ((c.dd === "fresh" || c.dd === "stale") && young) await expect(zone.locator(".ddz__new")).toBeVisible();
+      else await expect(zone.locator(".ddz__new")).toBeHidden();
       expect(await axe(page, [".pstrip", "#markets"]), "serious or critical axe violations").toEqual([]);
       if (run.name !== "loading") expect(await contrast(page), "rendered contrast").toEqual([]);
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -266,6 +314,9 @@ test.describe("states (R1-PLAN § 5)", () => {
         rows: await Promise.all(ROWS.map((k) => box(row(page, k)))),
         card: await box(page.locator(".prices")),
         dd: await box(ddCard(page)),
+        zone: await box(ddZone(page)),
+        ticker: await box(page.locator(".ticker")),
+        page: await box(page.locator("#markets")),
         strip: await box(strip(page)),
       };
       await page.close();
@@ -275,7 +326,10 @@ test.describe("states (R1-PLAN § 5)", () => {
       ROWS.forEach((k, i) => expect(boxDiff(b.rows[i], ref.rows[i]), `${name} ${k}`).toBe(""));
       expect(boxDiff(b.card, ref.card), `${name} prices card`).toBe("");
       expect(boxDiff(b.dd, ref.dd), `${name} Đu đỉnh card`).toBe("");
-      expect(Math.abs(b.strip.height - ref.strip.height), `${name} strip height`).toBeLessThanOrEqual(1);
+      expect(boxDiff(b.zone, ref.zone), `${name} Đu đỉnh zone`).toBe("");
+      expect(boxDiff(b.ticker, ref.ticker), `${name} ticker card`).toBe("");
+      expect(boxDiff(b.page, ref.page), `${name} markets page`).toBe("");
+      expect(boxDiff(b.strip, ref.strip), `${name} strip`).toBe("");
     }
   });
 
@@ -285,6 +339,7 @@ test.describe("states (R1-PLAN § 5)", () => {
     await page.clock.runFor(3000);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("prices"));
     const ref = await box(row(page, "usd"));
+    const refCards = { prices: await box(page.locator(".prices")), dd: await box(ddCard(page)), ticker: await box(page.locator(".ticker")) };
     await context.setOffline(true);
     await page.route("**/api/**", (route) => route.abort("internetdisconnected"));
     // 6 h 30 min on: USD and gold pass 6 h, petrol (8 days) does not
@@ -298,6 +353,9 @@ test.describe("states (R1-PLAN § 5)", () => {
     await expect(row(page, "usd").locator(".live__badge")).toBeVisible();
     await expect(row(page, "usd").locator(".prow__val")).toBeVisible();
     expect(boxDiff(await box(row(page, "usd")), ref), "offline box").toBe("");
+    expect(boxDiff(await box(page.locator(".prices")), refCards.prices), "offline prices card").toBe("");
+    expect(boxDiff(await box(ddCard(page)), refCards.dd), "offline Đu đỉnh card").toBe("");
+    expect(boxDiff(await box(page.locator(".ticker")), refCards.ticker), "offline ticker card").toBe("");
     await row(page, "usd").scrollIntoViewIfNeeded();
     await shot(page, `states-markets-offline-${testInfo.project.name}-vi`);
     expect(outside).toEqual([]);
@@ -310,6 +368,10 @@ test.describe("live", () => {
     await openCase(page, "fresh", "/", { at: null });
     await page.clock.runFor(3000);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("prices"));
+    // Đu đỉnh starts when its zone is seen (below a phone's first screen)
+    await page.locator(".ddc--zone").scrollIntoViewIfNeeded();
+    await page.clock.runFor(1000);
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
     const real = await page.evaluate(async () => (await fetch("/api/markets?lang=vi")).json());
     const next = structuredClone(real);
     next.usd.text = { ...next.usd.text, sell: "26.320 ₫", strip: "26.320", up: "▲ 60 ₫" };
@@ -324,10 +386,20 @@ test.describe("live", () => {
     await expect(stripItem(page, "usd").locator('[data-qd-text="strip"]')).toHaveText("26.320");
     await expect(ddCard(page).locator('[data-qd-text="title"]')).toHaveText("Video mới hơn");
     await expect(ddCard(page)).toHaveAttribute("data-age", "h24");
+    await expect(ddZone(page).locator(".ddz__new"), "Mới: under 24 hours").toBeVisible();
     await expect(ddCard(page).locator(".ddc__video")).toHaveAttribute("href", "https://www.youtube.com/watch?v=qdTestVid02");
+    // the overview's zone follows the same answer
+    await expect(ddZone(page).locator('[data-qd-text="title"]')).toHaveText("Video mới hơn");
+    await expect(ddZone(page).locator(".ddc__video")).toHaveAttribute("href", "https://www.youtube.com/watch?v=qdTestVid02");
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid02");
   });
 });
+
+/** Đu đỉnh starts when its zone comes into view (below a phone's first screen). */
+async function ddReady(page) {
+  await page.locator(".ddc--zone").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+}
 
 test.describe("Đu đỉnh pulse (B7)", () => {
   const pulsing = (page) =>
@@ -337,7 +409,7 @@ test.describe("Đu đỉnh pulse (B7)", () => {
 
   test("plays once per new video id, stored in this browser", async ({ page }) => {
     await openCase(page, "fresh");
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+    await ddReady(page);
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
     expect(await pulsing(page), "pulse on the first sight of the video").toBe(true);
     // a ring animation runs on the dot, and stops: nothing moves at rest
@@ -346,17 +418,37 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     ).toBe(true);
     await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
     await page.reload();
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+    await ddReady(page);
     expect(await pulsing(page), "no pulse for a video already seen").toBe(false);
   });
 
   test("none with effects off; the id is still remembered", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("qdash:effects", "off"));
     await openCase(page, "fresh");
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("dudinh"));
+    await ddReady(page);
     expect(await pulsing(page)).toBe(false);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
+  });
+
+  // owner 19/12/2026 (R2-L4): the overview's "Mới" dot pulses a few times
+  // under full motion, then stays still; under reduced motion it never moves
+  test("the overview's small card: a few pulses, none under reduced motion", async ({ page }) => {
+    const inZone = () =>
+      page.evaluate(() =>
+        document.getAnimations().filter((a) => a.animationName === "qd-dd-pulse" && a.effect?.target?.closest(".ddc--zone")).map((a) => a.effect.getTiming().iterations),
+      );
+    await openCase(page, "fresh");
+    await ddReady(page);
+    expect(await inZone(), "three pulses on the zone's dot").toEqual([3]);
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
+    await page.evaluate(() => localStorage.removeItem("qdash:dudinh-seen"));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await ddReady(page);
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+    expect(await pulsing(page), "the new video is still marked").toBe(true);
+    expect(await inZone(), "no pulse under reduced motion").toEqual([]);
   });
 
   test("at rest after 3 s: no animation, glass within budget", async ({ page }) => {
@@ -376,7 +468,7 @@ test.describe("Đu đỉnh pulse (B7)", () => {
   });
 });
 
-test.describe("ticker (B4) and brokers (B6)", () => {
+test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () => {
   test("ticker frame near the viewport only, sandboxed, with its link", async ({ page }) => {
     const outside = await openCase(page, "fresh");
     await settle(page);
@@ -410,10 +502,12 @@ test.describe("ticker (B4) and brokers (B6)", () => {
     expect(boxDiff(await box(embed), ref)).toBe("");
   });
 
-  test("brokers: contract hosts, an embedded logo each, nothing off the origin", async ({ page }) => {
+  test("brokers: contract hosts, an embedded logo and the name each, nothing off the origin", async ({ page }) => {
     const outside = await openCase(page, "fresh");
     await settle(page);
-    const links = page.locator(".brokers a");
+    // the markets page has no brokers card any more (owner 18/12/2026)
+    await expect(page.locator("#markets .brokers, #markets .links")).toHaveCount(0);
+    const links = page.locator("#sc-brokers a");
     expect(await links.count()).toBeGreaterThan(0);
     for (const a of await links.all()) {
       const url = new URL(await a.getAttribute("href"));
@@ -421,12 +515,124 @@ test.describe("ticker (B4) and brokers (B6)", () => {
       const img = a.locator("img");
       await expect(img).toHaveCount(1);
       expect(new URL(await img.getAttribute("src"), page.url()).origin).toBe(new URL(page.url()).origin);
+      await expect(a.locator(".tile__name")).not.toBeEmpty();
       const b = await a.boundingBox();
       expect(Math.min(b.width, b.height), "target size").toBeGreaterThanOrEqual(44);
     }
-    await page.locator(".brokers").scrollIntoViewIfNeeded();
+    await page.locator("#sc-brokers").scrollIntoViewIfNeeded();
     await page.waitForLoadState("networkidle");
     expect(outside).toEqual([]);
+  });
+});
+
+test.describe("the markets page (R2-15)", () => {
+  // the contrast helper hides the text with a style tag (the page's CSP would refuse it)
+  test.use({ bypassCSP: true });
+  /** Relative luminance of an `rgb(...)` colour. */
+  const lum = (css) => {
+    const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => {
+      const c = Number(v) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  for (const theme of ["light", "dark"]) test(`key numbers, symbols, the drawn Đu đỉnh panel, the dark ticker box ${theme}`, async ({ page }, testInfo) => {
+    const outside = await openCase(page, "fresh", "/", { theme, holdFrame: true });
+    await settle(page);
+    await page.locator("#markets").scrollIntoViewIfNeeded();
+    await nextFrames(page);
+    const wide = testInfo.project.name === "1440";
+    for (const k of ROWS) {
+      // the value large, the source line small
+      const f = await row(page, k).evaluate((r) => ({
+        v: parseFloat(getComputedStyle(r.querySelector(".prow__v")).fontSize),
+        src: parseFloat(getComputedStyle(r.querySelector(".prow__src .lnk")).fontSize),
+      }));
+      expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 20);
+      expect(f.src, `${k} source size`).toBeLessThanOrEqual(12.5);
+      expect(f.v / f.src, `${k} value against source`).toBeGreaterThanOrEqual(wide ? 2.1 : 1.6);
+      // the strip and the card draw a row's symbol the same way
+      const chip = (loc) => loc.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+      expect(await chip(row(page, k).locator(".prow__pi")), `${k} symbol`).toEqual(await chip(stripItem(page, k).locator(".pstrip__sym")));
+    }
+    // the video panel is drawn (a chart of gradients, no image) and dark
+    for (const dd of [ddCard(page), ddZone(page)]) {
+      const art = await dd.locator(".ddc__play").evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { bg: cs.backgroundImage, w: el.getBoundingClientRect().width };
+      });
+      expect(art.bg).not.toContain("url(");
+      expect((art.bg.match(/linear-gradient/g) || []).length, "drawn candles").toBeGreaterThanOrEqual(20);
+      const base = art.bg.match(/linear-gradient\(135deg, (rgb\([^)]*\))/);
+      expect(lum(base[1]), "dark panel").toBeLessThan(0.05);
+    }
+    if (wide) {
+      // no empty band: the panel takes the card's spare height, the title
+      // and the warning follow it, the foot closes the card
+      const band = await ddCard(page).evaluate((card) => {
+        const r = (s) => card.querySelector(s).getBoundingClientRect();
+        const body = r(".ddc__body");
+        const play = r(".ddc__play");
+        const value = r(".ddc__value");
+        return {
+          play: play.height,
+          share: play.height / card.getBoundingClientRect().height,
+          top: play.top - body.top,
+          under: body.bottom - value.bottom,
+          title: value.top - play.bottom,
+        };
+      });
+      expect(band.play, "panel height").toBeGreaterThanOrEqual(120);
+      expect(band.share, "panel share of the card").toBeGreaterThanOrEqual(0.3);
+      expect(Math.abs(band.top), "panel at the top of the body").toBeLessThanOrEqual(1);
+      expect(band.title, "title under the panel").toBeLessThanOrEqual(14);
+      expect(band.under, "nothing empty under the title").toBeLessThanOrEqual(1);
+    }
+    // the warning in full: one box, nothing clipped
+    const warn = ddCard(page).locator(".ddc__warn");
+    await expect(warn).toBeVisible();
+    expect(await warn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    // the ticker box: a dark panel in both themes, its frame in the same scheme
+    const tick = await page.locator('.ticker [data-qd="embed"]').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundImage, scheme: cs.colorScheme };
+    });
+    expect(lum(tick.bg.match(/rgb\([^)]*\)/)[0]), "ticker panel").toBeLessThan(0.05);
+    expect(tick.scheme).toBe("dark");
+    expect(await contrast(page), "rendered contrast").toEqual([]);
+    await page.locator("#markets").scrollIntoViewIfNeeded();
+    await nextFrames(page);
+    await shot(page, `markets-page-${testInfo.project.name}-${theme}`);
+    expect(outside).toEqual([]);
+  });
+
+  test("the page fits its snapport from 1360 × 820 to 2560 × 1440", async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "the pager runs on wide screens");
+    for (const name of ["fresh", "loading"]) for (const path of ["/", "/en/"]) {
+      const page = await browser.newPage({ viewport: testInfo.project.use.viewport });
+      await openCase(page, name, path);
+      await settle(page);
+      for (const [width, height] of [[1360, 820], [1440, 900], [1920, 1080], [2560, 1440]]) {
+        await page.setViewportSize({ width, height });
+        await page.locator("#markets").scrollIntoViewIfNeeded();
+        await nextFrames(page);
+        // layout boxes (offsets): the cards' entrance, a short rise, moves
+        // their client boxes while it runs
+        const fit = await page.evaluate(() => {
+          const pg = document.getElementById("markets");
+          const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) || 0;
+          const grid = pg.querySelector(".pg__grid");
+          let top = 0;
+          for (let e = grid; e && e !== pg; e = e.offsetParent) top += e.offsetTop;
+          return { page: pg.offsetHeight, snapport: innerHeight - hdr, room: pg.offsetHeight - (top + grid.offsetHeight), top, grid: grid.offsetHeight };
+        });
+        const at = `${name} ${path} ${width}×${height}`;
+        expect(Math.abs(fit.page - fit.snapport), `${at}: page = snapport`).toBeLessThanOrEqual(1);
+        expect(fit.room, `${at}: cards inside the page (grid ${fit.top} + ${fit.grid})`).toBeGreaterThanOrEqual(16);
+      }
+      await page.close();
+    }
   });
 });
 

@@ -328,3 +328,173 @@ fn active_is_cheap_enough_for_every_request() {
     // Generous for a debug build; a release build is far faster.
     assert!(per_call.as_millis() < 250, "active() took {per_call:?}");
 }
+
+// ------------------------------------------------------------------
+// R2-05: the look of a day (`occasions::current`, R2-PLAN § 2.4).
+
+fn look(cfg: &Config, day: Date, raining: bool) -> Option<String> {
+    occasions::current(cfg, day, VN, raining).map(|c| c.id().to_owned())
+}
+
+fn shift(d: Date, days: i64) -> Date {
+    d.checked_add(jiff::Span::new().days(days)).unwrap()
+}
+
+#[test]
+fn every_built_in_occasion_dresses_its_whole_window_2026_to_2030() {
+    let cfg = config(None);
+    let mut seen = 0;
+    for year in 2026..=2030 {
+        for d in occasions::in_year(&cfg, year, VN) {
+            // The day itself, both window edges and every day between.
+            let mut day = d.from;
+            while day <= d.to {
+                assert_eq!(
+                    look(&cfg, day, false).as_deref(),
+                    Some(d.id.as_str()),
+                    "{} {day}",
+                    d.id
+                );
+                day = shift(day, 1);
+            }
+            // The days just outside belong to no occasion of the example.
+            for out in [shift(d.from, -1), shift(d.to, 1)] {
+                assert_ne!(
+                    look(&cfg, out, false).as_deref(),
+                    Some(d.id.as_str()),
+                    "{} {out}",
+                    d.id
+                );
+            }
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 50, "ten occasions a year");
+}
+
+#[test]
+fn lunar_occasions_land_on_their_days() {
+    let cfg = config(None);
+    let at = |y, m, d| look(&cfg, date(y, m, d), false);
+    // Tết Đinh Mùi: 23 tháng Chạp (30/1) to mùng 7 (12/2/2027).
+    assert_eq!(at(2027, 1, 29), None);
+    assert_eq!(at(2027, 1, 30).as_deref(), Some("tet"));
+    assert_eq!(at(2027, 2, 6).as_deref(), Some("tet"));
+    assert_eq!(at(2027, 2, 12).as_deref(), Some("tet"));
+    assert_eq!(at(2027, 2, 13), None);
+    // Trung thu: 12 to 18 tháng Tám; Rằm on 15/9/2027 and 25/9/2026.
+    assert_eq!(at(2027, 9, 11), None);
+    assert_eq!(at(2027, 9, 12).as_deref(), Some("trung-thu"));
+    assert_eq!(at(2027, 9, 18).as_deref(), Some("trung-thu"));
+    assert_eq!(at(2026, 9, 25).as_deref(), Some("trung-thu"));
+    // Giỗ Tổ (10 tháng Ba) and Vu Lan (Rằm tháng Bảy), one day each.
+    assert_eq!(at(2028, 4, 4).as_deref(), Some("gio-to-hung-vuong"));
+    assert_eq!(at(2029, 8, 24).as_deref(), Some("vu-lan"));
+    // The look carries the occasion's config.
+    let tet = occasions::current(&cfg, date(2027, 2, 6), VN, false).unwrap();
+    assert_eq!(tet.effect(), Some(Effect::Mai));
+    assert_eq!(tet.outfit().map(|o| o.id()), Some("tet"));
+    assert_eq!(tet.decoration().map(|d| d.id()), Some("tet"));
+    assert_eq!(
+        tet.greeting().map(|g| g.get(qdash_config::Lang::Vi)),
+        Some("Chúc cả nhà năm mới an khang!")
+    );
+    let quoc_khanh = occasions::current(&cfg, date(2027, 9, 2), VN, false).unwrap();
+    assert_eq!(quoc_khanh.decoration().map(|d| d.id()), Some("co-do"));
+}
+
+#[test]
+fn rain_dresses_only_rainy_season_days_without_an_occasion() {
+    let cfg = config(None);
+    let june = date(2027, 6, 10);
+    assert_eq!(look(&cfg, june, false), None, "dry: an ordinary day");
+    assert_eq!(look(&cfg, june, true).as_deref(), Some(occasions::RAIN));
+    for (m, rainy) in [(4, false), (5, true), (11, true), (12, false), (1, false)] {
+        let day = date(2027, m, 10);
+        assert_eq!(look(&cfg, day, true).is_some(), rainy, "{day}");
+    }
+    let rain = occasions::current(&cfg, june, VN, true).unwrap();
+    assert_eq!(rain.outfit().map(|o| o.id()), Some("non-la"));
+    assert_eq!((rain.effect(), rain.decoration()), (None, None));
+    assert!(rain.greeting().is_none());
+    // A dated occasion wins over rain (Quốc khánh, Trung thu are in the season).
+    assert_eq!(
+        look(&cfg, date(2027, 9, 2), true).as_deref(),
+        Some("quoc-khanh")
+    );
+    assert_eq!(
+        look(&cfg, date(2027, 9, 15), true).as_deref(),
+        Some("trung-thu")
+    );
+    // `[scene] rain = false` turns the look off.
+    let mut off = cfg.clone();
+    off.scene.rain = false;
+    assert_eq!(look(&off, june, true), None);
+    // The weather words that count as rain.
+    use qdash_data::sources::weather::{Sky, sky};
+    let wet: Vec<u8> = (0..=99).filter(|c| occasions::is_rain(sky(*c))).collect();
+    assert_eq!(
+        wet,
+        [
+            51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99
+        ]
+    );
+    assert!(!occasions::is_rain(Sky::Cloudy) && !occasions::is_rain(Sky::Fog));
+}
+
+#[test]
+fn overlapping_occasions_nearest_day_first_then_config_order() {
+    let cfg = config(Some(
+        r#"
+[[occasions]]
+id = "tet"
+name = "Tết"
+lunar = "01-01"
+from = "12-23"
+to = "01-07"
+effect = "mai"
+outfit = "tet"
+decoration = "tet"
+[[occasions]]
+id = "cuoi"
+name = "Đám cưới"
+solar = "02-08"
+from = "02-07"
+to = "02-09"
+outfit = "hoa"
+[[occasions]]
+id = "sinh-nhat"
+name = "Sinh nhật"
+solar = "02-08"
+greeting = "Chúc mừng sinh nhật!"
+[[occasions]]
+id = "gio"
+name = "Giỗ ông"
+solar = "02-04"
+[[occasions]]
+id = "rain-day"
+name = "Mưa"
+solar = "06-10"
+countdown = false
+"#,
+    ));
+    let at = |m, d, wet| look(&cfg, date(2027, m, d), wet);
+    // Tết is 6/2/2027. 7/2: Tết is 1 day away, the wedding's day 1 day away:
+    // a tie, so config order (Tết first).
+    assert_eq!(at(2, 7, false).as_deref(), Some("tet"));
+    // 8/2: two occasions on the day itself; the first in config order wins.
+    assert_eq!(at(2, 8, false).as_deref(), Some("cuoi"));
+    // 9/2: the wedding is 1 day away, Tết 3.
+    assert_eq!(at(2, 9, false).as_deref(), Some("cuoi"));
+    // 4/2: a countdown-only day never takes the look; Tết stays.
+    assert_eq!(at(2, 4, false).as_deref(), Some("tet"));
+    // A countdown-only day is no occasion for the rain rule either.
+    assert_eq!(at(6, 10, true).as_deref(), Some(occasions::RAIN));
+    // The greeting alone dresses the day.
+    let mut alone = cfg.clone();
+    alone.occasions.retain(|o| o.id.get_ref() != "cuoi");
+    assert_eq!(
+        look(&alone, date(2027, 2, 8), false).as_deref(),
+        Some("sinh-nhat")
+    );
+}

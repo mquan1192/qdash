@@ -286,17 +286,17 @@ const CUSTOM = {
     const { page } = await ctx.isolated();
     await ready(page, "mascot");
     const out = [];
-    const shown = () => page.locator("img.mascot").isVisible();
+    const shown = () => page.locator(".mascot").isVisible();
     if (!(await shown())) out.push("mascot not visible at the start");
     await openControls(ctx, page);
     await page.locator('#qd-controls [data-qd="mascot"]').click();
-    await expect(page.locator("img.mascot")).toBeHidden();
+    await expect(page.locator(".mascot")).toBeHidden();
     await page.reload({ waitUntil: "load" });
     await ready(page, "mascot");
     if (await shown()) out.push("the mascot is back after a reload");
     await openControls(ctx, page);
     await page.locator('#qd-controls [data-qd="mascot"]').click();
-    await expect(page.locator("img.mascot")).toBeVisible();
+    await expect(page.locator(".mascot")).toBeVisible();
     return out;
   },
 
@@ -305,7 +305,8 @@ const CUSTOM = {
     const out = [];
     const current = () =>
       page.evaluate(() => [...document.querySelectorAll(".jump a")].findIndex((a) => a.getAttribute("aria-current") === "true"));
-    for (const [id, index] of [["news", 4], ["markets", 3], ["apps", 1]]) {
+    // the four pages of layout v3 (owner 18/12/2026), in the order of 19/12/2026
+    for (const [id, index] of [["news", 3], ["markets", 2], ["calendar", 1], ["overview", 0]]) {
       await page.evaluate((id) => document.getElementById(id).scrollIntoView({ block: "start", behavior: "instant" }), id);
       const ok = await page
         .waitForFunction(
@@ -340,43 +341,80 @@ const CUSTOM = {
   },
 
   async "about-controls"(ctx) {
+    // Layout v3 (owner 18/12/2026): a tile has no "i" any more. Every card
+    // has its about control; an app's about box opens from its row in the
+    // apps card's about box (nested), and the AI and broker tiles of the
+    // Shortcut zone have none.
     const { page } = ctx;
     const out = [];
     const facts = await page.evaluate(() => {
       const sel = '[popovertarget^="about-"], [popovertarget="cal-day"]';
-      const missing = [...document.querySelectorAll(".today, .door, .tile, article.card, .card.brokers, .card.bm")]
+      const missing = [...document.querySelectorAll(".today, .door, article.card")]
         .filter((c) => !c.querySelector(sel))
         .map((c) => `${c.tagName.toLowerCase()}.${c.className.split(" ").slice(0, 2).join(".")}`);
+      const tiles = [...document.querySelectorAll("li.tile[data-svc]")];
+      const orphans = tiles
+        .map((t) => t.dataset.svc)
+        .filter((id) => !document.querySelector(`#about-door [popovertarget="about-${id}"]`) || !document.getElementById(`about-${id}`));
+      const dots = [...document.querySelectorAll(".tile .about, .tile__about")].length;
       const all = [...document.querySelectorAll(sel)];
       const ids = [...new Set(all.map((b) => b.getAttribute("popovertarget")))];
-      // Some popovers have more than one invoker (the door's list rows, the
-      // calendar's day button): one of them must be a named, visible, 24 px button.
+      // Some popovers have more than one invoker (the calendar's day
+      // button); a nested one opens from inside its parent. One invoker
+      // must be named and at least 24 px, and visible once its parent is
+      // open.
       const good = (b) => {
+        const parent = b.parentElement.closest("[popover]");
+        if (parent) parent.showPopover();
         const r = b.getBoundingClientRect();
-        return Boolean(b.getAttribute("aria-label") || b.textContent.trim()) && r.width >= 24 && r.height >= 24 && b.checkVisibility({ visibilityProperty: true });
+        const ok = Boolean(b.getAttribute("aria-label") || b.textContent.trim()) && r.width >= 24 && r.height >= 24 && b.checkVisibility({ visibilityProperty: true });
+        if (parent) parent.hidePopover();
+        return ok;
       };
       const bad = ids.filter((id) => !all.filter((b) => b.getAttribute("popovertarget") === id).some(good));
       const lost = ids.filter((id) => !document.getElementById(id)?.hasAttribute("popover"));
-      return { missing, ids, bad, lost };
+      return { missing, orphans, dots, ids, bad, lost, apps: tiles.length };
     });
     if (facts.missing.length) out.push(`without an about control: ${facts.missing.join(", ")}`);
+    if (facts.orphans.length) out.push(`apps without an about box reached from the apps card: ${facts.orphans.join(", ")}`);
+    if (facts.dots) out.push(`${facts.dots} tiles still have an "i"`);
     if (facts.bad.length) out.push(`about controls hidden, unnamed or under 24 px: ${facts.bad.join(", ")}`);
     if (facts.lost.length) out.push(`about controls without a popover: ${facts.lost.join(", ")}`);
-    if (facts.ids.length < 20) out.push(`only ${facts.ids.length} about controls`);
+    // 18 since layout v3: the brokers and bookmark cards are gone
+    if (facts.ids.length < 18) out.push(`only ${facts.ids.length} about controls`);
     for (const id of facts.ids) {
       const button = page.locator(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`).first();
+      const parent = await button.evaluate((b) => b.parentElement.closest("[popover]")?.id || null);
+      const opener = parent ? page.locator(`[popovertarget="${parent}"]:not([popovertargetaction="hide"])`).first() : null;
       try {
         // tap or click
+        if (opener) {
+          await press(ctx, opener);
+          await popoverOpen(page, parent);
+        }
         await press(ctx, button);
         await popoverOpen(page, id);
         await page.keyboard.press("Escape");
         await popoverClosed(page, id);
+        if (opener) {
+          await page.keyboard.press("Escape");
+          await popoverClosed(page, parent);
+        }
         // keyboard
+        if (opener) {
+          await opener.focus();
+          await page.keyboard.press("Enter");
+          await popoverOpen(page, parent);
+        }
         await button.focus();
         await page.keyboard.press("Enter");
         await popoverOpen(page, id);
         await page.keyboard.press("Escape");
         await popoverClosed(page, id);
+        if (opener) {
+          await page.keyboard.press("Escape");
+          await popoverClosed(page, parent);
+        }
       } catch (e) {
         out.push(`#${id}: does not open or close by ${ctx.phone ? "tap" : "click"} and keyboard (${e.message.split("\n")[0]})`);
         await page.evaluate(() => document.querySelectorAll("[popover]:popover-open").forEach((p) => p.hidePopover()));
@@ -440,15 +478,19 @@ const CUSTOM = {
 
   async tile(ctx, check) {
     const { page } = ctx;
-    const li = page.locator(`li.tile[data-svc="${check.svc}"]`);
-    await li.scrollIntoViewIfNeeded();
+    // in the middle of the window, clear of the sticky header and the phone bar
+    await page.evaluate((svc) => document.querySelector(`li.tile[data-svc="${svc}"]`).scrollIntoView({ block: "center", behavior: "instant" }), check.svc);
+    await nextFrames(page);
     const r = await page.evaluate((svc) => {
       const li = document.querySelector(`li.tile[data-svc="${svc}"]`);
       const link = li.querySelector("a.tile__link");
       const box = (e) => e.getBoundingClientRect();
       const t = box(li);
       const l = box(link);
-      const parts = Object.fromEntries([".tile__name", ".tile__icon", ".mark"].map((s) => [s, box(li.querySelector(s))]));
+      const parts = Object.fromEntries([".tile__name", ".tile__icon"].map((s) => [s, box(li.querySelector(s))]));
+      // layout v3: the status shows as a badge on the icon, only when slow or down
+      const badge = li.querySelector(".tile__badge");
+      const shownBadge = badge && badge.checkVisibility({ visibilityProperty: true }) ? box(badge) : null;
       const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
       const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       const hit = (r) => {
@@ -459,14 +501,14 @@ const CUSTOM = {
         covers: (l.width * l.height) / (t.width * t.height),
         partsInLink: Object.entries(parts).filter(([, p]) => !inside(p, l)).map(([k]) => k),
         hits: { name: hit(parts[".tile__name"]), icon: hit(parts[".tile__icon"]), tile: hit({ left: t.left, top: t.top, width: t.width * 0.5, height: t.height }) },
-        markOverName: overlap(parts[".mark"], parts[".tile__name"]),
+        markOverName: Boolean(shownBadge) && overlap(shownBadge, parts[".tile__name"]),
       };
     }, check.svc);
     const out = [];
     if (r.covers < 0.8) out.push(`${check.svc}: the link covers ${Math.round(r.covers * 100)} % of the tile`);
     if (r.partsInLink.length) out.push(`${check.svc}: ${r.partsInLink.join(", ")} outside the link`);
     for (const [k, v] of Object.entries(r.hits)) if (!v) out.push(`${check.svc}: a press on the ${k} does not reach the link`);
-    if (r.markOverName) out.push(`${check.svc}: the status mark overlaps the name`);
+    if (r.markOverName) out.push(`${check.svc}: the status badge overlaps the name`);
     return out;
   },
 

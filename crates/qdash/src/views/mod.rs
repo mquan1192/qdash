@@ -28,8 +28,11 @@ pub mod footer;
 pub mod icons;
 pub mod kit;
 pub mod markets;
+pub mod mascot;
 pub mod news;
+pub mod occasion;
 pub mod rain;
+pub mod shortcut;
 pub mod sky;
 pub mod today;
 
@@ -98,7 +101,6 @@ pub struct Page {
     pub css: String,
     pub main_js: String,
     pub modules: Vec<String>,
-    pub font: String,
     pub icon_light: String,
     pub icon_dark: String,
     pub brand_light: String,
@@ -110,6 +112,26 @@ pub struct Page {
     pub chrome: chrome::Chrome,
     /// Footer (R1-17).
     pub footer: footer::Footer,
+    /// Real wall clock when the body was rendered, Unix seconds
+    /// (`data-rendered`): never the test clock, so the browser can tell a
+    /// page the service worker stored long ago (R2-PLAN § 2.6).
+    pub rendered: i64,
+    /// The occasion of the day (`data-occasion`, `data-fx`); `None` on an
+    /// ordinary day.
+    pub occasion: Option<occasion::Occasion>,
+    /// `[idle] after_min` (`data-idle-min`; 0: never).
+    pub idle_min: u32,
+    /// `[scene] life_gap_s` while `[scene] life` is on (`data-life`).
+    pub life_gap: Option<(u32, u32)>,
+    /// `[pwa] enabled` (`data-pwa`).
+    pub pwa: bool,
+    /// `[mascot] show` (`data-mascot-default="off"` when false).
+    pub mascot_show: bool,
+    /// `[mascot] hints` (`data-hints="off"` when false).
+    pub hints: bool,
+    /// The fixed life sequence of `QDASH_TEST_LIFE` (`data-test-life`);
+    /// only the test-hook build ever sets it.
+    pub test_life: Option<String>,
 }
 
 /// `/` and `/en/`.
@@ -123,14 +145,18 @@ pub struct IndexPage<'a> {
     pub page: Page,
     pub scene: sky::Scene,
     pub today: today::Today,
+    /// The zodiac mascot on the Today card (`components/mascot.html`).
+    pub mascot: mascot::Mascot,
     /// The one-line price strip of the first screen (R1-12).
     pub strip: markets::Strip,
     pub door: door::Door,
+    pub shortcut: shortcut::Shortcut,
+    /// The overview's Đu đỉnh zone.
+    pub ddz: Option<markets::DuDinhTile>,
     pub markets: markets::Markets,
     pub calendar: calendar::Calendar,
     pub rain: rain::Rain,
     pub news: news::News,
-    pub bookmarks: bookmarks::Bookmarks,
 }
 
 /// The designed 404 page.
@@ -184,9 +210,6 @@ pub const BOOT_MODULES: [&str; 11] = [
     "js/features/clock.js",
     "js/features/status.js",
 ];
-
-/// The font file, preloaded (RQ-13).
-pub const FONT: &str = "fonts/be-vietnam-pro-qdash-var.woff2";
 
 /// Fluent arguments from literal pairs.
 pub(crate) fn args(pairs: &[(&'static str, ArgValue<'_>)]) -> FluentArgs<'static> {
@@ -298,7 +321,6 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         css: a.url(qplat_web::assets::STYLESHEET),
         main_js: a.url("js/main.js"),
         modules: BOOT_MODULES.iter().skip(1).map(|m| a.url(m)).collect(),
-        font: a.url(FONT),
         icon_light: a.url(icons::BRAND_ON_LIGHT),
         icon_dark: a.url(icons::BRAND_ON_DARK),
         brand_light: a.url(icons::BRAND_ON_LIGHT),
@@ -308,7 +330,23 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         home: home(lang),
         chrome: chrome::build(inp, lang),
         footer: footer::build(inp, lang),
+        rendered: wall_clock(),
+        occasion: occasion::current(inp, moment),
+        idle_min: *inp.config.idle.after_min.get_ref(),
+        life_gap: inp.config.scene.life.then(|| inp.config.scene.life_gap()),
+        pwa: inp.config.pwa.enabled,
+        mascot_show: inp.config.mascot.show,
+        hints: inp.config.mascot.hints,
+        test_life: None,
     }
+}
+
+/// The system clock, Unix seconds (not `Inputs::now`, which the test hooks
+/// may shift).
+fn wall_clock() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
 /// The worst state for the header chip and the door line: down, then slow,
@@ -347,7 +385,6 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Island {
         ("calendar", calendar::island(inp, lang)),
         ("rain", rain::island(inp, lang)),
         ("news", news::island(inp, lang)),
-        ("bookmarks", bookmarks::island(inp, lang)),
         ("chrome", chrome::island(inp, lang)),
         ("states", kit::island(inp, lang)),
     ];
@@ -368,15 +405,17 @@ pub fn index<'a>(inp: &Inputs<'a>, lang: Lang) -> IndexPage<'a> {
         boot: BootScript(inp.assets.boot_script()),
         island: island(inp, lang),
         page: page(inp, lang, &moment),
-        scene: sky::Scene::new(inp.now, &moment),
+        scene: sky::Scene::new(inp.now, &moment, &inp.config.scene),
         today: today::build(inp, lang, &moment),
+        mascot: mascot::build(inp, lang, &moment),
         strip: markets::strip(inp, lang),
         door: door::build(inp, lang),
+        shortcut: shortcut::build(inp, lang),
+        ddz: markets::dudinh(inp, lang),
         markets: markets::build(inp, lang),
         calendar: calendar::build(inp, lang, &moment),
         rain: rain::build(inp, lang),
         news: news::build(inp, lang),
-        bookmarks: bookmarks::build(inp, lang),
     }
 }
 
@@ -395,6 +434,6 @@ pub fn not_found<'a>(inp: &Inputs<'a>, lang: Lang) -> NotFoundPage<'a> {
         boot: BootScript(inp.assets.boot_script()),
         island: island(inp, lang),
         page,
-        scene: sky::Scene::new(inp.now, &moment),
+        scene: sky::Scene::new(inp.now, &moment, &inp.config.scene),
     }
 }

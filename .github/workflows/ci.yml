@@ -44,6 +44,11 @@ jobs:
         run: cargo xtask lint
       - name: cargo xtask fonts --check (pinned font, OFL, tabular digits)
         run: cargo xtask fonts --check
+      - name: Art generators reproduce the committed art (tools/art)
+        run: |
+          python3 -I -B tools/art/day.py --check
+          python3 -I -B tools/art/night.py --check
+          python3 -I -B tools/art/decos.py --check
 
   deny:
     name: cargo deny
@@ -58,6 +63,26 @@ jobs:
           tool: cargo-deny@0.22.3
       - name: cargo deny (licences, bans, sources, advisories)
         run: cargo deny --locked check
+
+  release-scripts:
+    # R2-21: the release/ shell tests on every pull request (release.yml runs
+    # them only when release/** changes). No secrets, no network apart from the
+    # pinned minisign download, which install-minisign.sh checks by SHA-256.
+    name: release scripts (dash, bash --posix, ShellCheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: minisign 2.0.1 (pinned by SHA-256)
+        run: |
+          release/install-minisign.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+      - name: Script tests
+        run: QDASH_REQUIRE_TOOLS=1 release/tests/run.sh dash "bash --posix"
+      - name: ShellCheck
+        run: shellcheck -s sh release/*.sh release/tests/*.sh
 
   budgets:
     name: budgets (sizes, RSS, p95)

@@ -26,10 +26,10 @@ async function loadAll(page) {
   }
   await page.waitForFunction(() => {
     const ready = (document.documentElement.dataset.qdReady || "").split(" ");
-    // "controls" starts on the first interaction, not on view
+    // "controls" and "palette" start on the first interaction, not on view
     return [...document.querySelectorAll("[data-qd]")]
       .map((el) => el.dataset.qd)
-      .every((id) => id === "controls" || ready.includes(id));
+      .every((id) => id === "controls" || id === "palette" || ready.includes(id));
   });
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page);
@@ -198,7 +198,7 @@ for (const p of PAGES) {
 }
 
 // The example config with seeded data: every card holds values, so the Tab
-// cycle crosses the headlines, price rows, calendar cells and bookmarks, and
+// cycle crosses the headlines, price rows, calendar cells and shortcuts, and
 // each section's own keyboard path works (jump links, group headers, search
 // from anywhere, the Today details, a news fold).
 let seeded;
@@ -221,7 +221,8 @@ for (const p of PAGES) {
 
     // Each jump link by Enter: the hash changes and the section is on screen.
     const hashes = await page.evaluate(() => [...document.querySelectorAll(".jump a")].map((a) => new URL(a.href).hash));
-    expect(hashes.length).toBe(5);
+    // the four pages of layout v3 (owner 18/12/2026), in the order of 19/12/2026
+    expect(hashes).toEqual(["#overview", "#calendar", "#markets", "#news"]);
     for (const hash of hashes) {
       await page.locator(`.jump a[href$="${hash}"]`).focus();
       await page.keyboard.press("Enter");
@@ -246,17 +247,18 @@ for (const p of PAGES) {
       expect(await toggle.evaluate((el) => el === document.activeElement), "focus stays on the group header").toBe(true);
     }
 
-    // The bookmark filter is a toolbar: one Tab stop, arrow keys between the chips.
-    const chips = page.locator('.bm__chips[role="toolbar"] .bm__chip');
+    // The Shortcut zone (layout v3, owner 18/12/2026; it replaced the
+    // bookmark card and its chip toolbar): every logo link is one Tab stop
+    // in reading order, and focus shows its name in a tooltip.
+    const icons = page.locator("#shortcuts .sc__a");
     {
-      await chips.first().scrollIntoViewIfNeeded();
-      await expect(chips.first(), "the bookmark filter is shown once its script runs").toBeVisible();
-      await chips.first().focus();
-      await page.keyboard.press("ArrowRight");
-      expect(await chips.nth(1).evaluate((el) => el === document.activeElement), "ArrowRight moves to the next chip").toBe(true);
-      await page.keyboard.press("Enter");
-      await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
-      await chips.first().press("Enter");
+      await icons.first().scrollIntoViewIfNeeded();
+      await icons.first().focus();
+      await expect(page.locator("#shortcuts .sc__i").first().locator(".tip")).toBeVisible();
+      await page.keyboard.press("Tab");
+      expect(await icons.nth(1).evaluate((el) => el === document.activeElement), "Tab moves to the next shortcut").toBe(true);
+      await expect(page.locator("#shortcuts .sc__i").nth(1).locator(".tip")).toBeVisible();
+      await page.keyboard.press("Shift+Tab");
     }
 
     // Search from anywhere: Ctrl K opens, Escape closes and gives focus back.

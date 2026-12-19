@@ -4,8 +4,6 @@
 # also exists in locales/vi/footer.ftl.
 
 footer-brand = { -brand } Dashboard
-# $name: the maintainer from config.
-footer-maintained = Maintained by { $name }
 # $label: the short commit of this build, or "dev".
 footer-build = Build { $label }
 footer-nav = About qdash

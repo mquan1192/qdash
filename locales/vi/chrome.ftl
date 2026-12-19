@@ -5,13 +5,9 @@
 
 nav-label = Các mục
 nav-overview = Tổng quan
-nav-apps = Ứng dụng
 nav-markets = Thị trường
-nav-calendar = Lịch
+nav-calendar = Lịch & Thời tiết
 nav-news = Tin tức
-# Jump bar (A14): short words, the contract's five items.
-nav-ai = AI
-nav-news-short = Tin
 
 lang-switch = English
     .aria-label = Xem trang bằng tiếng Anh
@@ -40,10 +36,26 @@ search-hint = Kết quả mở ở tab mới.
 search-submit = Tìm
 search-group-apps = Ứng dụng
 search-group-links = Lối tắt
+# Command palette (R2-07): its other groups, the result count read out after
+# a pause, and the line of a typed date.
+search-group-sections = Mục
+search-group-days = Ngày
+search-group-commands = Lệnh
+search-group-web = Web
+search-count = { $n } kết quả
+search-day = Xem trên lịch
 
 # Control sheet (A12, A13).
 mascot = Linh vật
 mascot-note = Con giáp của năm
+# The mascot's hint bubble (R2-11): hello, a search tip by input kind, close.
+mascot-hi-ngo = Chào cả nhà! Em là bé Ngọ.
+mascot-hi-mui = Chào cả nhà! Em là bé Mùi.
+mascot-tip-key = Bấm Ctrl K để tìm nhanh mọi thứ.
+mascot-tip-touch = Chạm kính lúp để tìm nhanh mọi thứ.
+mascot-hint-close = Đóng lời chào
+# Replays the occasion effect of the day (R2-11; also a palette command).
+fx-replay = Xem lại hiệu ứng
 refresh = Làm mới dữ liệu
 refresh-done = Đã làm mới dữ liệu.
 to-top = Lên đầu trang

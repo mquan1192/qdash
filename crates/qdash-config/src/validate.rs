@@ -284,6 +284,64 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         ids.claim(r, &occasion.id);
         check_occasion(r, occasion);
     }
+    check_scene(r, &cfg.scene);
+    let idle = *cfg.idle.after_min.get_ref();
+    if idle > IDLE_MAX_MIN {
+        r.error(
+            cfg.idle.after_min.span(),
+            format!("`idle.after_min` {idle} is more than {IDLE_MAX_MIN} minutes (a day)"),
+            Some("write the minutes without input before the page rests; 0 never rests"),
+        );
+    }
+}
+
+/// Bounds of `[scene] life_gap_s`: the shortest gap keeps the animations
+/// occasional, the longest is an hour.
+pub const LIFE_GAP_MIN_S: u32 = 30;
+pub const LIFE_GAP_MAX_S: u32 = 3600;
+/// Longest `[idle] after_min`.
+pub const IDLE_MAX_MIN: u32 = 1440;
+/// Longest occasion greeting, in characters, per language.
+pub const GREETING_MAX_CHARS: usize = 60;
+
+fn check_scene(r: &mut Report<'_>, scene: &crate::model::Scene) {
+    for (i, landmark) in scene.landmarks.iter().enumerate() {
+        if scene.landmarks[..i]
+            .iter()
+            .any(|l| l.get_ref() == landmark.get_ref())
+        {
+            r.error(
+                landmark.span(),
+                format!(
+                    "`scene.landmarks` lists `{}` twice",
+                    landmark.get_ref().id()
+                ),
+                Some("each landmark is drawn once; remove the second one"),
+            );
+        }
+    }
+    let help = Some(
+        "write the shortest and the longest gap, like [60, 180]; `life = false` turns the animations off",
+    );
+    match scene.life_gap_s.get_ref().as_slice() {
+        &[low, high] => {
+            if low < LIFE_GAP_MIN_S || high > LIFE_GAP_MAX_S || low > high {
+                r.error(
+                    scene.life_gap_s.span(),
+                    format!("`scene.life_gap_s` [{low}, {high}] is not a range of seconds from {LIFE_GAP_MIN_S} to {LIFE_GAP_MAX_S}"),
+                    help,
+                );
+            }
+        }
+        other => r.error(
+            scene.life_gap_s.span(),
+            format!(
+                "`scene.life_gap_s` has {} numbers; it takes two, the shortest and the longest gap",
+                other.len()
+            ),
+            help,
+        ),
+    }
 }
 
 /// Credits of one source: `https://` links, known parts, one entry per part.
@@ -480,6 +538,9 @@ fn check_app(r: &mut Report<'_>, defaults: &Health, app: &App) {
     let what = format!("app `{}`", app.id.get_ref());
     check_text(r, &format!("{what}: `name`"), &app.name);
     check_text(r, &format!("{what}: `subtitle`"), &app.subtitle);
+    if let Some(hint) = &app.hint {
+        check_text(r, &format!("{what}: `hint`"), hint);
+    }
     if let Some(about) = &app.about {
         check_text(r, &format!("{what}: `about`"), about);
     }
@@ -556,6 +617,9 @@ fn check_icon(r: &mut Report<'_>, what: &str, icon: &Spanned<String>) {
 fn check_occasion(r: &mut Report<'_>, o: &Occasion) {
     let what = format!("occasion `{}`", o.id.get_ref());
     check_text(r, &format!("{what}: `name`"), &o.name);
+    if let Some(greeting) = &o.greeting {
+        check_greeting(r, &format!("{what}: `greeting`"), greeting);
+    }
     let (calendar, day) = match (&o.solar, &o.lunar) {
         (Some(d), None) => (Calendar::Solar, d),
         (None, Some(d)) => (Calendar::Lunar, d),
@@ -594,6 +658,24 @@ fn check_occasion(r: &mut Report<'_>, o: &Occasion) {
                 value.span(),
                 format!("{what}: {:?} is not a {cal} {key}", value.get_ref()),
                 Some(help),
+            );
+        }
+    }
+}
+
+fn check_greeting(r: &mut Report<'_>, what: &str, greeting: &Spanned<Text>) {
+    check_text(r, what, greeting);
+    let text = greeting.get_ref();
+    for (lang, value) in [("vi", Some(text.vi())), ("en", text.en())] {
+        let Some(value) = value else { continue };
+        let chars = value.chars().count();
+        if chars > GREETING_MAX_CHARS {
+            r.error(
+                greeting.span(),
+                format!(
+                    "{what}: the `{lang}` text has {chars} characters, more than {GREETING_MAX_CHARS}"
+                ),
+                Some("the mascot says one short line; shorten it"),
             );
         }
     }

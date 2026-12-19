@@ -1,14 +1,12 @@
-/* Sections under the first screen: the group frame, the card surface and
-   the bookmark rows the config has (brokers, other categories). */
-.below {
-  position: relative;
-  z-index: 1;
-  padding-top: 8px;
-}
+/* The pages under the overview: the group frame (its header) and the card
+   surface. */
 .group {
   padding-block: 14px 18px;
 }
 .group__head {
+  /* the heading sits on the sky, not on a card: it takes the sky's ink
+     (dark by day, light at night in either theme; R2-09 M1) */
+  color: var(--ink);
   display: flex;
   align-items: center;
   gap: 8px 14px;
@@ -19,6 +17,9 @@
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.015em;
+}
+.group__head .group__chev {
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 .group__rule {
   flex: 1 1 40px;
@@ -33,67 +34,6 @@
   border: 1px solid var(--line);
   box-shadow: var(--card-rim), var(--card-shadow);
   padding: 16px;
-}
-.links {
-  margin-top: 14px;
-}
-.links__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.links__top .about {
-  margin: -8px -6px 0 0;
-}
-.links__h {
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.links__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.links__a {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 16px 0 10px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--card-rim);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.links__a img {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-}
-.links__initial {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-@media (hover: hover) and (pointer: fine) {
-  .links__a:hover {
-    background: var(--surface-2);
-  }
 }
 @media (min-width: 760px) {
   .group {

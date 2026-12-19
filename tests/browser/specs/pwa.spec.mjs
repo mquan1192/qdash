@@ -1,0 +1,323 @@
+// PWA (R2-PLAN § 2.6, RQ-09, task R2-06). The only spec with service
+// workers allowed (project `pwa`). Every case starts its own server from the
+// "fresh" seed, so each has its own origin, registration and caches.
+//
+// - install: the worker controls the page, stores the first-load set and
+//   the open page, drops asset caches of other versions; the manifest is
+//   installable (Chromium's own check) with its icons and colours
+// - offline: with the server gone, / and /en/ open from the store with
+//   their ages and the offline banner, every feature started
+// - old page: a stored page 10 minutes old never paints a value without its
+//   placeholder or its age, in any frame
+// - scope guard: /khk/…, /api/*, non-GET and other paths pass through
+// - kill switch: [pwa] enabled = false removes the worker and its caches,
+//   and the page stops registering
+// - CSP: clean with the worker active
+//
+// No page.route here: routing turns the HTTP cache off, which a real
+// browser has. Requests to other origins are left alone (the fixture page
+// has none above the fold) and their console errors are not counted.
+
+import fs from "node:fs";
+import path from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+import { startQdash } from "../lib/seed.mjs";
+import { shot } from "../lib/page.mjs";
+
+const MIN = 60_000;
+
+/** Waits until a worker controls the page and `pathname` is in qd-pages. */
+async function installed(page, pathname) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.waitForFunction(
+    async (p) => Boolean(await (await caches.open("qd-pages")).match(p)),
+    pathname,
+    { polling: 100 },
+  );
+}
+
+/** Waits for the features that show the data to start. */
+async function started(page) {
+  await page.waitForFunction(() => {
+    const ready = (document.documentElement.dataset.qdReady || "").split(" ");
+    return ["theme", "clock", "status", "today", "offline", "pwa"].every((id) => ready.includes(id));
+  });
+}
+
+/** The worker's version and precache list, read from /sw.js. */
+async function worker(request, base) {
+  const text = await (await request.get(`${base}/sw.js`)).text();
+  const version = /const VERSION = "([^"]+)";/.exec(text)[1];
+  const precache = JSON.parse(/const PRECACHE = (\[[^\n]*\]);/.exec(text)[1]);
+  return { text, version, precache };
+}
+
+let q = null;
+test.afterEach(async () => {
+  if (q) await q.stop();
+  q = null;
+});
+
+test("install: the worker controls the page, stores the first-load set and the page; the manifest is installable", async ({ page }) => {
+  q = await startQdash({ seed: "fresh" });
+  // An asset cache of an older release, there before the worker.
+  await page.goto(`${q.base}/healthz`);
+  await page.evaluate(async () => (await caches.open("qd-assets-0000000000000000")).put("/x", new Response("old")));
+
+  const first = await page.goto(`${q.base}/`);
+  expect(first.fromServiceWorker()).toBe(false);
+  await installed(page, "/");
+  const reg = await page.evaluate(async () => {
+    const r = await navigator.serviceWorker.getRegistration();
+    return { scope: r.scope, script: r.active.scriptURL };
+  });
+  expect(reg).toEqual({ scope: `${q.base}/`, script: `${q.base}/sw.js` });
+
+  const sw = await worker(page.request, q.base);
+  expect(sw.version).toMatch(/^[0-9a-f]{16}$/);
+  const stored = await page.evaluate(async (name) => {
+    const keys = await caches.keys();
+    const assets = await (await caches.open(name)).keys();
+    return { keys, assets: assets.map((r) => new URL(r.url).pathname) };
+  }, `qd-assets-${sw.version}`);
+  expect(stored.keys.sort()).toEqual([`qd-assets-${sw.version}`, "qd-pages"]);
+  for (const url of sw.precache) expect(stored.assets, url).toContain(url);
+  // the first-load set is the page's: stylesheet, main.js, every modulepreload
+  const own = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll('link[rel="stylesheet"], link[rel="modulepreload"], script[type="module"]'),
+    ].map((el) => new URL(el.href || el.src).pathname),
+  );
+  for (const url of own) expect(sw.precache, url).toContain(url);
+
+  // /sw.js: a script under the worker's own policy, revalidated, scope not widened
+  const head = (await page.request.get(`${q.base}/sw.js`)).headers();
+  expect(head["content-type"]).toBe("text/javascript; charset=utf-8");
+  expect(head["cache-control"]).toBe("no-cache");
+  expect(head["content-security-policy"]).toBe("default-src 'none'; connect-src 'self'; frame-ancestors 'none'");
+  expect(head["service-worker-allowed"]).toBeUndefined();
+
+  // A second visit is answered by the worker.
+  const again = await page.reload();
+  expect(again.fromServiceWorker()).toBe(true);
+  await started(page);
+
+  // Installability: Chromium's own check and the manifest it parsed.
+  const cdp = await page.context().newCDPSession(page);
+  const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+  expect(installabilityErrors).toEqual([]);
+  const { errors, data } = await cdp.send("Page.getAppManifest");
+  expect(errors).toEqual([]);
+  const m = JSON.parse(data);
+  expect(m).toMatchObject({ start_url: "/", scope: "/", id: "/", display: "standalone" });
+  const icons = m.icons.map((i) => `${i.sizes} ${i.purpose || "any"} ${i.type}`);
+  for (const want of ["192x192 any image/png", "512x512 any image/png", "512x512 maskable image/png"]) {
+    expect(icons).toContain(want);
+  }
+  for (const icon of m.icons) {
+    const res = await page.request.get(new URL(icon.src, q.base).href);
+    expect(res.status(), icon.src).toBe(200);
+  }
+  // Colours: the manifest's is the light page's; dark pages set their own.
+  for (const [theme, colour] of [
+    ["light", m.theme_color],
+    ["dark", "#070a09"],
+  ]) {
+    await page.evaluate((t) => localStorage.setItem("qdash:theme", t), theme);
+    await page.reload();
+    await started(page);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", colour);
+  }
+  expect(m.theme_color).toBe("#eef6f2");
+  expect(m.background_color).toBe("#eef6f2");
+});
+
+test("offline: / and /en/ open from the store with their ages and the offline banner", async ({ page }) => {
+  q = await startQdash({ seed: "fresh" });
+  const origin = q.base;
+  for (const p of ["/", "/en/"]) {
+    await page.goto(`${origin}${p}`);
+    await installed(page, p);
+    await started(page);
+  }
+  // The device goes offline and the server is gone too.
+  await q.stop();
+  q = null;
+  await page.context().setOffline(true);
+
+  for (const [p, lang] of [
+    ["/", "vi"],
+    ["/en/", "en"],
+  ]) {
+    const res = await page.goto(`${origin}${p}`);
+    expect(res.fromServiceWorker(), p).toBe(true);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await started(page);
+    expect(await page.evaluate(() => document.documentElement.dataset.shell), "a page seconds old is not old").toBeUndefined();
+    await expect(page.locator('[data-qd="offline"]'), p).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), p).toBe("");
+    // the weather block: its value and its age line, as stored
+    const wx = page.locator('.wxnow[data-qd-src="weather"]');
+    await expect(wx).toHaveAttribute("data-state", /fresh|stale/);
+    await expect(wx.locator("[data-qd-text=temp]")).toBeVisible();
+    await expect(wx.locator("[data-qd-text=temp]")).not.toHaveText("");
+    await expect(wx.locator(".live__age")).not.toHaveText("");
+  }
+  await page.context().setOffline(false);
+});
+
+test("old page: a stored page 10 minutes old never paints a value without its placeholder or age", async ({ page }) => {
+  q = await startQdash({ seed: "fresh" });
+  await page.goto(`${q.base}/`);
+  await installed(page, "/");
+  await started(page);
+  const origin = q.base;
+  await q.stop();
+  q = null;
+
+  // Every frame until 8 s: no live block that has not been aged shows a value.
+  await page.addInitScript(() => {
+    const rec = (window.__qdPaint = { frames: 0, held: 0, bad: [] });
+    const check = () => {
+      for (const node of document.querySelectorAll("[data-qd-src]")) {
+        if (node.hasAttribute("data-qd-aged")) continue;
+        for (const el of node.querySelectorAll("[data-qd-text]")) {
+          if (el.closest("[data-qd-src]") !== node || !el.textContent.trim()) continue;
+          rec.held += 1;
+          if (el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length)
+            rec.bad.push(`${node.dataset.qdSrc} ${el.dataset.qdText}="${el.textContent.trim()}" frame ${rec.frames}`);
+        }
+      }
+    };
+    const step = () => {
+      if (document.body) {
+        rec.frames += 1;
+        check();
+      }
+      if (performance.now() < 8000) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  await page.clock.setFixedTime(new Date(Date.now() + 10 * MIN));
+  const res = await page.goto(`${origin}/`);
+  expect(res.fromServiceWorker()).toBe(true);
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "old");
+  await started(page);
+  await page.waitForFunction(() => performance.now() > 8000);
+  const paint = await page.evaluate(() => window.__qdPaint);
+  expect(paint.frames).toBeGreaterThan(10);
+  expect(paint.held, "stored values were checked before ageing").toBeGreaterThan(0);
+  expect(paint.bad, "values painted before their age was known").toEqual([]);
+
+  // After ageing: each block's state follows its own data plus the page's 10 minutes.
+  const blocks = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-qd-src][data-qd-aged]")].map((n) => {
+      const foot = [...n.querySelectorAll("[data-qd-age]")].find((f) => f.closest("[data-qd-src]") === n);
+      return { src: n.dataset.qdSrc, state: n.dataset.state, age: foot?.dataset.ageS, stale: foot?.dataset.staleS };
+    }),
+  );
+  expect(blocks.length).toBeGreaterThan(3);
+  for (const b of blocks) {
+    if (b.age && b.stale && Number(b.age) + 600 > Number(b.stale)) expect(b.state, b.src).not.toBe("fresh");
+  }
+  await expect(page.locator('[data-qd="offline"]')).toBeVisible();
+  // the day may have changed: no occasion effect layer (it exists only on an effect day)
+  expect(
+    await page.evaluate(() => {
+      const fx = document.querySelector(".scene__fx");
+      return !fx || getComputedStyle(fx).display === "none" || getComputedStyle(fx).visibility === "hidden";
+    }),
+  ).toBe(true);
+  await shot(page, "pwa-old-page-390");
+});
+
+test("scope guard: other apps, /api/* and non-GET requests pass through the worker", async ({ page }) => {
+  q = await startQdash({ seed: "fresh" });
+  await page.goto(`${q.base}/`);
+  await installed(page, "/");
+
+  const through = async (url, init = {}) => {
+    const [res] = await Promise.all([
+      page.waitForResponse((r) => r.url() === new URL(url, q.base).href),
+      page.evaluate(([u, i]) => fetch(u, i).then((r) => r.status), [url, init]),
+    ]);
+    return res.fromServiceWorker();
+  };
+  expect(await through("/api/status"), "/api/status").toBe(false);
+  expect(await through("/api/today?lang=vi"), "/api/today").toBe(false);
+  expect(await through("/api/csp-report", { method: "POST", body: "{}" }), "POST").toBe(false);
+  expect(await through("/healthz"), "/healthz").toBe(false);
+  expect(await through("/khk/app.js"), "/khk/*").toBe(false);
+  const css = await page.evaluate(() => new URL(document.querySelector('link[rel="stylesheet"]').href).pathname);
+  expect(await through(css), css).toBe(true);
+  expect(await through("/manifest.webmanifest"), "fixed name").toBe(true);
+
+  for (const p of ["/khk/", "/luat/x", "/chung-khoan/", "/no-such-page"]) {
+    const res = await page.goto(`${q.base}${p}`);
+    expect(res.fromServiceWorker(), p).toBe(false);
+  }
+  const home = await page.goto(`${q.base}/en/`);
+  expect(home.fromServiceWorker()).toBe(true);
+});
+
+test("kill switch: [pwa] enabled = false removes the worker and its caches", async ({ page }) => {
+  q = await startQdash({ seed: "fresh", config: "[pwa]\nenabled = true" });
+  await page.goto(`${q.base}/`);
+  await installed(page, "/");
+  await started(page);
+
+  const file = path.join(q.data, "qdash.toml");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("[pwa]\nenabled = true", "[pwa]\nenabled = false"));
+  await expect
+    .poll(async () => (await (await fetch(`${q.base}/`)).text()).includes(" data-pwa"), { timeout: 15_000 })
+    .toBe(false);
+  expect(await (await fetch(`${q.base}/sw.js`)).text()).toContain("self.registration.unregister()");
+
+  // The browser's own update check gets the worker that removes itself.
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await page.waitForFunction(
+    async () =>
+      (await navigator.serviceWorker.getRegistrations()).length === 0 &&
+      !(await caches.keys()).some((k) => k.startsWith("qd-")),
+    null,
+    { polling: 100 },
+  );
+  // and the page no longer registers one
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveAttribute("data-pwa", /.*/);
+  await started(page);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+});
+
+test("csp: clean with the worker active", async ({ page }) => {
+  q = await startQdash({ seed: "fresh" });
+  const origin = new URL(q.base).origin;
+  const problems = [];
+  page.on("console", (msg) => {
+    const where = msg.location().url || "";
+    if (msg.type() === "error" && (!where || where.startsWith(origin))) problems.push(`console error: ${msg.text()} (${where})`);
+  });
+  page.on("pageerror", (err) => problems.push(`uncaught: ${err.message}`));
+  await page.addInitScript(() => {
+    window.__qdCsp = [];
+    document.addEventListener("securitypolicyviolation", (e) => {
+      window.__qdCsp.push(`${e.violatedDirective} blocked ${e.blockedURI || "inline"} at ${e.sourceFile}:${e.lineNumber}`);
+    });
+  });
+  await page.goto(`${q.base}/`);
+  await installed(page, "/");
+  for (const p of ["/", "/en/"]) {
+    const res = await page.goto(`${q.base}${p}`);
+    expect(res.fromServiceWorker(), p).toBe(true);
+    expect(res.headers()["content-security-policy"]).toContain("trusted-types qdash-sw");
+    await started(page);
+    await page.waitForTimeout(2000);
+    expect(await page.evaluate(() => window.__qdCsp), p).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), p).toBe("");
+  }
+  expect(problems).toEqual([]);
+});

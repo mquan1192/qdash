@@ -1,21 +1,22 @@
-/* Markets group (R1-12, views/markets.rs): the one-line price strip of the
-   first screen, the Đu đỉnh card and its compact line in the front door's
-   tile, the compact prices card, the ticker frame and the brokers. Each
+/* Markets (R1-12, views/markets.rs): the one-line price strip of the
+   overview, the Đu đỉnh card (markets page) and zone (overview), the
+   compact prices card and the ticker frame (the page grid: pages.css). Each
    price row and each Đu đỉnh node is its own live node (data-qd-src,
    data-state): the value, the "—" and the still placeholder share one cell,
    so every state keeps the box. Solid surfaces, never glass. Nothing moves
    at rest; the one decorative motion is the Đu đỉnh pulse, once per new
    video, only under data-motion="full" (a fade under "reduced"). */
 
-/* ---- the price strip (B8): one line, 36 px, under the Today card ---- */
+/* ---- the price strip (B8; layout v3): three equal centred cells under
+   the Today card, each its symbol, short name, value and change arrow ---- */
 .pstrip {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 4px;
   min-width: 0;
-  height: 36px;
-  padding: 0 6px 0 12px;
-  border-radius: 14px;
+  height: 48px;
+  padding: 0 4px;
+  border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--card-rim), var(--card-shadow);
@@ -26,27 +27,59 @@
   white-space: nowrap;
   overflow: hidden;
 }
+/* a cell: the symbol, the short name over the value, the arrow */
 .pstrip__i {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-areas:
+    "sym k age"
+    "sym v d";
+  justify-content: center;
+  align-items: center;
+  column-gap: 7px;
   min-width: 0;
-  flex: 0 1 auto;
+  height: 34px;
 }
 .pstrip__i + .pstrip__i {
-  padding-left: 7px;
-  margin-left: 4px;
   border-left: 1px solid var(--line);
 }
+.pstrip__sym {
+  grid-area: sym;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 7px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the symbols of the strip and of the card's rows share one look */
+.pstrip__sym,
+.prow__pi {
+  background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  color: var(--accent-ink);
+}
+.pstrip__i[data-k="gold"] .pstrip__sym,
+.prow[data-k="gold"] .prow__pi {
+  background: color-mix(in oklab, var(--gold) 22%, var(--surface));
+  color: var(--gold-ink);
+}
 .pstrip__k {
-  font-size: 11.5px;
+  grid-area: k;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
   color: var(--muted);
 }
 .pstrip__cell {
+  grid-area: v;
   display: inline-grid;
-  align-items: baseline;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.25;
 }
 .pstrip__v,
 .pstrip__none,
@@ -83,12 +116,40 @@
 .pstrip__i:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .pstrip__v {
   display: none;
 }
+/* the change arrow: a triangle up (green) or down (red), a short bar when
+   unchanged, nothing without a change value or without a fresh value */
+.pstrip__d {
+  grid-area: d;
+  display: none;
+  width: 9px;
+  height: 8px;
+  background: currentColor;
+}
+.pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="up"]:not(:empty)) .pstrip__d {
+  display: block;
+  color: var(--up);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="down"]:not(:empty)) .pstrip__d {
+  display: block;
+  color: var(--down);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="flat"]:not(:empty)) .pstrip__d {
+  display: block;
+  height: 2.5px;
+  border-radius: 2px;
+  color: var(--muted);
+}
 /* stale: muted value and the "slow" diamond; the words for screen readers */
 .pstrip__age .live__badge {
   display: none;
 }
 .pstrip__i[data-state="stale"] .pstrip__v {
   color: var(--stale-ink);
+}
+.pstrip__age {
+  grid-area: age;
 }
 .pstrip__i[data-state="stale"] .pstrip__age {
   align-self: center;
@@ -107,65 +168,32 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.pstrip__go {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-left: auto;
-  color: var(--muted);
-}
 @media (hover: hover) and (pointer: fine) {
   .pstrip:hover {
     background: var(--surface-2);
   }
-  .pstrip:hover .pstrip__go {
-    color: var(--link);
+}
+@media (min-width: 760px) {
+  .pstrip {
+    height: 52px;
+    font-size: 14.5px;
+  }
+  .pstrip__k {
+    font-size: 11px;
   }
 }
-/* From 1100 px Today and the front door sit side by side: the strip takes
-   the foot of Today's column, the door spans both rows. */
-@media (min-width: 1100px) {
-  .hero__body:has(> .pstrip) {
-    grid-template-rows: minmax(0, 1fr) auto;
+@media (max-width: 379.98px) {
+  .pstrip__i {
+    column-gap: 5px;
   }
-  .hero__body > .pstrip {
-    grid-column: 1;
-    grid-row: 2;
-    height: 40px;
-    padding-inline: 14px 8px;
-    font-size: 13.5px;
+  .pstrip__sym {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
   }
-  .hero__body:has(> .pstrip) > .today-wrap {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  /* the door's own placement (both rows) is in door.css */
 }
 
-/* ---- the group: Đu đỉnh and prices, then the ticker, then brokers ---- */
-@media (min-width: 900px) {
-  #markets:has(> .ddc, > .prices) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 16px;
-    align-items: stretch;
-  }
-  #markets > :not(.ddc, .prices) {
-    grid-column: 1 / -1;
-  }
-  #markets > .ddc:not(:has(~ .prices)),
-  #markets > .prices:not(.ddc ~ .prices) {
-    grid-column: 1 / -1;
-  }
-}
-#markets > .card + .card {
-  margin-top: 14px;
-}
-@media (min-width: 900px) {
-  #markets > .ddc + .prices {
-    margin-top: 0;
-  }
-}
+/* ---- the Đu đỉnh card on the markets page and the prices card ---- */
 .prices__head,
 .ticker__head,
 .ddc__head {
@@ -176,7 +204,7 @@
 }
 .prices__head h3,
 .ticker__head h3,
-.ddc__head h3 {
+.ddc__head :is(h2, h3) {
   flex: 1 1 auto;
   min-width: 0;
   font-size: 15px;
@@ -189,9 +217,16 @@
   margin: -4px -6px -4px 0;
 }
 
-/* ---- the prices card (B8, B8a): three compact rows ---- */
+/* ---- the prices card (B8, B8a): three rows of one height that share the
+   card's height (the markets grid may make it taller); the value large,
+   the source line small ---- */
+.prices {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
 .prices__rows {
   display: grid;
+  grid-auto-rows: 1fr;
   margin-top: 4px;
 }
 .prow {
@@ -203,6 +238,7 @@
     "pi src src";
   column-gap: 10px;
   align-items: start;
+  align-content: center;
   padding: 10px 0;
 }
 /* name and value centred on one line: no baseline, so an empty or hidden
@@ -222,15 +258,11 @@
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--accent-ink);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
 }
-.prow[data-k="gold"] .prow__pi {
-  color: var(--gold-ink);
+.prow__pi .ico {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
 }
 .prow__name {
   grid-area: name;
@@ -251,9 +283,9 @@
   display: grid;
   align-items: center;
   justify-items: end;
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
@@ -276,8 +308,8 @@
 }
 .prow__skel {
   align-self: center;
-  width: 96px;
-  height: 18px;
+  width: 4.5em;
+  height: 0.8em;
   border-radius: 7px;
   background: var(--skel);
 }
@@ -319,7 +351,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 10px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -329,7 +361,8 @@
   max-width: 100%;
   min-height: 26px;
   padding-block: 4px;
-  font-size: 12.5px;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.4;
 }
 .prow__src .lnk .ico {
@@ -371,10 +404,10 @@
 .prow[data-state="pending"] .prow__src {
   visibility: hidden;
 }
-/* a phone: no note (the about box names each source), the source link
-   and the update time on lines of their own, so a row keeps its height
-   whatever the words */
-@media (max-width: 479.98px) {
+/* a narrow card (under 760 px; two columns under 1200 px): no note (the about
+   box names each source), the source link and the update time on lines of
+   their own, so a row keeps its height whatever the words */
+@media (max-width: 759.98px), (min-width: 900px) and (max-width: 1199.98px) {
   .prow__note {
     display: none;
   }
@@ -388,32 +421,69 @@
   .prow__age {
     min-height: 20px;
   }
+}
+@media (max-width: 479.98px) {
   .prow__v {
-    font-size: 18px;
+    font-size: 20px;
   }
 }
 @media (min-width: 760px) {
   .prow__v {
-    font-size: 21px;
+    font-size: 27px;
+  }
+  .prow__name {
+    font-size: 15px;
+  }
+}
+/* two columns under 1200 px: the name on one line, whatever the value's
+   width (the about box and the screen-reader words keep it whole) */
+@media (min-width: 900px) and (max-width: 1199.98px) {
+  .prow__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .prow__v {
+    font-size: 24px;
+  }
+}
+@media (min-width: 1360px) {
+  .prow__v {
+    font-size: 30px;
+  }
+}
+/* in the pager the card's height is fixed: the value stands in the middle
+   of its row (elsewhere the lines under the name keep the full width, so
+   a row's height never follows the value's width) */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .prow {
+    grid-template-areas:
+      "pi name v"
+      "pi sub v"
+      "pi src v";
   }
 }
 
-/* ---- the ticker frame (B4) ---- */
+/* ---- the ticker frame (B4): the feed's page is dark only, on a
+   transparent page, so its box is a dark panel in both themes, before the
+   frame (the placeholder, the failure) and under it; the frame then has
+   the panel's colour scheme, so it gets no opaque canvas of its own ---- */
 .ticker .embed {
+  --text: #ece6d6;
+  --muted: #a4ab9f;
+  --link: #e0c27e;
+  --down: #ef9a8e;
+  --line: #2d3b36;
+  --line-2: #3a4a44;
+  --dot-down: #e0574b;
   margin-top: 6px;
+  color-scheme: dark;
+  border-color: var(--line);
+  background: linear-gradient(135deg, #1e2724, #101513);
+  color: var(--text);
 }
-
-/* ---- brokers (B6): logo links ---- */
-.brokers .links {
-  margin-top: 0;
-}
-.brokers .links__h {
-  margin-bottom: 10px;
-}
-.brokers .links__a img {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+.ticker .embed__frame {
+  background: transparent;
 }
 
 /* ---- Đu đỉnh: age classes (shape: a dot that fills less as it ages) ---- */
@@ -514,7 +584,7 @@
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.ddc__head h3 {
+.ddc__head :is(h2, h3) {
   flex: 0 1 auto;
   margin-right: auto;
 }
@@ -532,17 +602,53 @@
   grid-area: 1 / 2;
   min-width: 0;
 }
-/* a still "video" panel (decorative, drawn here: no image leaves the
-   origin); the title link's hit area stretches over it, so the card has
-   one control for the video, not two */
+/* a still "video" panel, drawn here (no image leaves the origin): a dark
+   chart that climbs to a peak, a dashed line at the peak, then falls (the
+   channel's name: "đu đỉnh", buying at the top), under the play button.
+   Dark in both themes. The title link's hit area stretches over it, so
+   the card has one control for the video, not two. */
 .ddc__play {
+  --g: #3f9e7a;
+  --r: #c8473c;
   grid-area: 1 / 1;
   position: relative;
   display: block;
   width: 96px;
   aspect-ratio: 16 / 9;
   border-radius: 12px;
-  background: linear-gradient(135deg, #2a2f2d, #121614);
+  background:
+    linear-gradient(var(--g) 0 0) 6.2% 79.5% / 3.6% 12%,
+    linear-gradient(var(--g) 0 0) 13.5% 72.7% / 3.6% 12%,
+    linear-gradient(var(--r) 0 0) 20.7% 71% / 3.6% 7%,
+    linear-gradient(var(--g) 0 0) 28% 63.2% / 3.6% 13%,
+    linear-gradient(var(--g) 0 0) 35.3% 54% / 3.6% 13%,
+    linear-gradient(var(--r) 0 0) 42.5% 53.8% / 3.6% 7%,
+    linear-gradient(var(--g) 0 0) 49.8% 44.2% / 3.6% 14%,
+    linear-gradient(var(--g) 0 0) 57.1% 34.5% / 3.6% 13%,
+    linear-gradient(var(--g) 0 0) 64.3% 24.1% / 3.6% 13%,
+    linear-gradient(var(--g) 0 0) 71.6% 14.8% / 3.6% 12%,
+    linear-gradient(var(--r) 0 0) 78.8% 21.5% / 3.6% 21%,
+    linear-gradient(var(--r) 0 0) 86.1% 44.9% / 3.6% 22%,
+    linear-gradient(var(--r) 0 0) 93.4% 63.1% / 3.6% 16%,
+    linear-gradient(var(--g) 0 0) 7.8% 83.3% / 2px 22%,
+    linear-gradient(var(--g) 0 0) 14.8% 75.6% / 2px 22%,
+    linear-gradient(var(--r) 0 0) 21.8% 73.5% / 2px 17%,
+    linear-gradient(var(--g) 0 0) 28.8% 64.9% / 2px 23%,
+    linear-gradient(var(--g) 0 0) 35.8% 54.5% / 2px 23%,
+    linear-gradient(var(--r) 0 0) 42.8% 54.2% / 2px 17%,
+    linear-gradient(var(--g) 0 0) 49.8% 43.4% / 2px 24%,
+    linear-gradient(var(--g) 0 0) 56.8% 32.5% / 2px 23%,
+    linear-gradient(var(--g) 0 0) 63.8% 20.8% / 2px 23%,
+    linear-gradient(var(--g) 0 0) 70.8% 10.3% / 2px 22%,
+    linear-gradient(var(--r) 0 0) 77.8% 17.4% / 2px 31%,
+    linear-gradient(var(--r) 0 0) 84.8% 44.1% / 2px 32%,
+    linear-gradient(var(--r) 0 0) 91.8% 64.9% / 2px 26%,
+    repeating-linear-gradient(90deg, rgb(236 230 214 / 0.3) 0 5px, transparent 0 10px) 0 12% / 100% 1px,
+    repeating-linear-gradient(rgb(236 230 214 / 0.05) 0 1px, transparent 0 25%),
+    radial-gradient(90% 120% at 85% 0, rgb(229 55 44 / 0.22), transparent 60%),
+    radial-gradient(70% 90% at 10% 100%, rgb(79 174 148 / 0.18), transparent 60%),
+    linear-gradient(135deg, #252c29, #111513);
+  background-repeat: no-repeat;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 .ddc__play::before {
@@ -567,11 +673,6 @@
 @media (min-width: 760px) {
   .ddc__play {
     width: 152px;
-  }
-}
-@media (min-width: 1100px) {
-  .ddc__play {
-    width: 208px;
   }
 }
 @media (min-width: 760px) {
@@ -695,34 +796,207 @@
   display: inline-flex;
 }
 
-/* ---- the compact line inside the front door's tile ---- */
-.dd {
+/* ---- the markets page from 900 px: Đu đỉnh beside the prices, its
+   video panel on top taking the spare height, the title under it in a box
+   of two lines in every state; in the pager (1360 × 820 and up) the top
+   row takes the page's spare height up to 620 px (the group head, the
+   ticker card and the paddings take 270 px), so the page fills its
+   snapport and never passes it ---- */
+@media (min-width: 900px) {
+  .pg__grid--markets .ddc__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 1fr) 80px;
+    row-gap: 12px;
+  }
+  .pg__grid--markets :is(.ddc__value, .ddc__skel, .ddc__empty) {
+    grid-area: 2 / 1;
+  }
+  .pg__grid--markets .ddc__play {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .pg__grid--markets .ddc__video {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .pg__grid--markets .ddc__play::before {
+    width: 58px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  .pg__grid--markets .ddc__play::after {
+    border-width: 9px 0 9px 15px;
+  }
+}
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg__grid--markets:has(> .ddc, > .prices) {
+    grid-template-rows: minmax(auto, min(620px, calc(100svh - var(--hdr-h) - 270px))) auto;
+  }
+  /* the row's height is fixed here: the title takes what it needs, and
+     the loading bars no more than one line of it */
+  .pg__grid--markets .ddc__body {
+    grid-template-rows: minmax(120px, 1fr) auto;
+  }
+  .pg__grid--markets .ddc__skel i:nth-child(3) {
+    display: none;
+  }
+}
+
+/* ---- the small Đu đỉnh card of the overview (owner, 19/12/2026: under
+   Shortcut, about three or four app tiles, modest): the drawn panel on the
+   left, the name, the "Mới" mark and the age on the first line, the title
+   (two lines kept in every state) under them, one warning line across the
+   card. The title's hit area covers the panel; the name is the channel's
+   own link, above it. ---- */
+.ddc--zone {
+  display: grid;
+  grid-template-rows: auto auto;
+  row-gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 20px;
+}
+.ddc--zone .ddc__body {
+  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-rows: auto minmax(2.7em, auto);
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: start;
+  min-height: 0;
+  font-size: 14px;
+}
+.ddc--zone .ddc__play {
+  grid-area: 1 / 1 / 3 / 2;
+  width: 104px;
+  border-radius: 10px;
+}
+.ddc--zone .ddc__play::before {
+  width: 30px;
+  height: 21px;
+  border-radius: 6px;
+}
+.ddc--zone .ddc__play::after {
+  border-width: 5px 0 5px 8px;
+}
+.ddz__head {
+  grid-area: 1 / 2;
   display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  font-size: 12px;
-  line-height: 1.4;
+  min-height: 22px;
+  font-size: 12.5px;
   color: var(--muted);
 }
-.dd__line {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* one line in every state: the name and the age give way (ellipsis), the
+   "Mới" mark and the stale badge keep their width */
+.ddz__head h2 {
+  flex: 0 1 auto;
   min-width: 0;
-}
-.dd__line .dd__dot {
-  width: 7px;
-  height: 7px;
-}
-.dd__latest {
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ddz__head > :is(.ddz__new, .ddc__age) {
+  flex: none;
   white-space: nowrap;
 }
-.dd:not([data-state="fresh"], [data-state="stale"]) .dd__line {
+/* the channel link sits above the title's hit area */
+.ddz__name {
+  position: relative;
+  z-index: 1;
+  color: var(--text);
+  text-decoration: none;
+}
+/* inside the clipped heading: the focus ring is drawn inward */
+.ddz__name:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ddz__name:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* "Mới" while the video is younger than 24 hours (data-age h12, h24) */
+.ddz__new {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ddc--zone:is([data-state="fresh"], [data-state="stale"]):is([data-age="h12"], [data-age="h24"]) .ddz__new {
+  display: inline-flex;
+}
+.ddz__new .dd__dot {
+  width: 8px;
+  height: 8px;
+}
+.ddz__ago {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
   visibility: hidden;
 }
-.dd__age .live__badge {
+.ddc--zone .ddc__age {
+  margin-left: auto;
+}
+.ddc--zone .live__age {
   display: none;
 }
-/* the compact line's place in the front-door tile (phone: the age dot in
-   the status corner; from 760 px under the name) is in door.css */
+.ddc--zone :is(.ddc__value, .ddc__skel, .ddc__empty) {
+  grid-area: 2 / 2;
+}
+.ddc--zone .ddc__video {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ddc--zone .ddc__skel {
+  gap: 6px;
+  padding-top: 2px;
+}
+.ddc--zone .ddc__skel i {
+  height: 12px;
+}
+.ddc--zone .ddc__skel i:first-child {
+  width: 90%;
+  height: 12px;
+}
+.ddc--zone .ddc__empty {
+  align-self: start;
+  font-size: 13px;
+}
+.ddc--zone .ddc__warn {
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ddc--zone .ddc__warn-i {
+  width: 13px;
+  height: 13px;
+  margin-top: 1.5px;
+}
+/* the nudge: the dot pulses three times, once per new video, under full
+   motion only (owner: none under reduced motion or effects off) */
+[data-motion="full"] .ddc--zone.dd--pulse .dd__dot::after {
+  animation: qd-dd-pulse 0.74s var(--ease-out) 3;
+}
+@media (min-width: 760px) {
+  .ddc--zone {
+    padding: 10px 14px 10px 10px;
+  }
+}

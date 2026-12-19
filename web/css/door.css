@@ -1,160 +1,119 @@
-/* "Cửa chính" (front door, R1-14): solid surface, app tiles are data, not
-   glass. Groups by `kind` (QHome, Tiện ích) and the door link categories (AI
-   with Đu đỉnh). A tile shows the logo and the short name; the whole tile is
-   its link. Two small marks sit in the tile's top corners, above the icon:
-   the status (or Đu đỉnh's age dot) on the left, the about button on the
-   right, so neither ever meets the icon or the name. The description is in
-   the about popover and the tooltip (owner, 18/12/2026). */
-.door {
+/* The apps card (#apps) and the Shortcut zone of the overview (layout v3,
+   owner 18/12/2026). Solid surfaces: app tiles are data, not glass.
+   Apps: the QHome group at the top, then Tiện ích; each group a grid that
+   fills by the number of apps and wraps (auto-fill), the groups share one
+   column rhythm. A tile is the logo and the short name, the whole tile is
+   the link; no dot and no "i" on it: a small badge on the icon's corner
+   only when the app is slow (amber diamond) or down (red dot with a
+   cross), nothing while unknown. The hint (the old site's description) is
+   a tooltip on hover, keyboard focus and long press (features/tips.js).
+   Shortcut: the AI links and the brokers as smaller named tiles in one
+   band, the tool links as small logo-only buttons with the name as
+   tooltip. */
+.door,
+.sc {
   position: relative;
   min-width: 0;
   border-radius: 24px;
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--card-rim), var(--card-shadow);
-  padding: 4px 10px 8px;
-  /* the two corner marks: target of the about button, visual sizes */
-  --tile-corner: 24px;
-  --tile-mark: 10px;
-  --tile-glyph: 14px;
+  padding: 10px 10px 12px;
+  --tile-w: 62px;
+  --tile-icon: 44px;
+  --tile-img: 28px;
 }
-/* From 1100 px Today and the front door sit side by side; with the price
-   strip under Today, the door spans both rows (the strip's own placement is
-   in markets.css). */
-@media (min-width: 1100px) {
-  .hero__body:has(> .pstrip) > .door {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  /* beside Today the door is as tall as that column: the spare height goes
-     between the groups, not under the last one */
-  .door {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
+.about--corner {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
 }
-.door__head {
-  display: flex;
-  align-items: center;
-  gap: 4px 10px;
-  min-height: 44px;
-  padding-left: 4px;
+.door__groups {
+  display: grid;
+  gap: 10px;
 }
-.door__h {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.door__head .about {
-  margin-left: auto;
-}
-/* The incident line: every app that is down or slow, by name. It wraps
-   instead of cutting a name off. */
-.svc-sum {
-  display: flex;
-  align-items: flex-start;
-  gap: 2px 7px;
+.lz {
   min-width: 0;
-  flex: 0 1 auto;
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--muted);
-}
-.svc-sum > .mark {
-  margin-top: calc((1.35em - 11px) / 2);
-}
-.svc-sum b {
-  min-width: 0;
-  font-weight: 600;
-  color: var(--text);
-  text-wrap: pretty;
-}
-.svc-sum[data-state="slow"] b {
-  color: var(--slow);
-}
-.svc-sum[data-state="down"] b {
-  color: var(--down);
-}
-.svc-sum__n {
-  display: none;
-  white-space: nowrap;
-}
-.svc-sum__n::before {
-  content: "·";
-  margin-right: 7px;
-}
-.lz + .lz {
-  margin-top: 4px;
 }
 .lz__h {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-height: 20px;
-  padding-left: 4px;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 6px 2px;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
+}
+/* the first heading of the apps card leaves room for its "i" */
+.door .lz:first-child .lz__h {
+  padding-right: 44px;
 }
 .lz__t {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
 }
-.lz__note {
-  display: none;
-  font-weight: 400;
-  color: var(--muted);
-}
 .lz__grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-w), 1fr));
   gap: 4px;
 }
-.lz--selfhost .lz__grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.lz--links .lz__grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-/* a faint surface at rest shows the tile's edge, so the corner marks read
-   as the tile's own and the whole tile reads as one target */
 .tile {
   position: relative;
   min-width: 0;
   border-radius: var(--r-tile);
-  background: color-mix(in oklab, var(--surface-2) 50%, transparent);
 }
 .tile__link {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
   height: 100%;
-  padding: var(--tile-corner) 0 4px;
+  padding: 6px 2px 6px;
   border-radius: inherit;
   text-align: center;
+  /* long press shows the tooltip, not the system's link menu */
+  -webkit-touch-callout: none;
 }
 .tile__icon {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: var(--tile-icon);
+  height: var(--tile-icon);
   flex: none;
-  border-radius: 12px;
+  border-radius: 28%;
   display: grid;
   place-items: center;
   background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 16%, var(--surface)), color-mix(in oklab, var(--accent) 6%, var(--surface)));
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, transparent),
     0 6px 14px -9px color-mix(in oklab, var(--accent) 70%, transparent);
-  transition: transform 0.2s var(--ease-out);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
 }
 .tile__icon img {
-  width: 26px;
-  height: 26px;
+  width: var(--tile-img);
+  height: var(--tile-img);
+}
+/* a broker's wordmark spans the plate; the night plate stays light (as
+   the tools' links below), so the marks read as drawn */
+.tile__icon > .wordmark {
+  width: calc(var(--tile-icon) - 5px);
+  height: calc(var(--tile-icon) - 5px);
+}
+/* The wordmarks come from their own sprite (icons/logos.txt), asked for
+   after load (R2-L4): until features/tips.js sets <html data-logos>, a page
+   that runs script leaves them out of layout, and an image out of layout
+   is not fetched. Without script (no data-motion) or when tips failed they
+   load at once. */
+[data-motion]:not([data-logos]):not([data-qd-failed~="tips"]) .tile__icon > .wordmark {
+  display: none;
+}
+[data-motion="full"][data-logos] .tile__icon > .wordmark {
+  animation: qd-fade 0.3s var(--ease-out) backwards;
+}
+[data-theme="dark"] .tile__icon:has(> .wordmark) {
+  background: #ded8cb;
+  box-shadow: inset 0 0 0 1px rgb(236 230 214 / 0.35);
 }
 .tile__initial {
   font-size: 18px;
@@ -162,46 +121,40 @@
   line-height: 1;
   color: var(--accent-ink);
 }
-.tile--ai .tile__icon,
-.tile--dd .tile__icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+.tile--link .tile__icon {
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-}
-.tile--ai .tile__icon img,
-.tile--dd .tile__icon img {
-  width: 24px;
-  height: 24px;
-}
-/* top-left corner: the status mark, centred where the about glyph is
-   centred on the right, the same visual weight */
-.tile__link > .mark {
-  position: absolute;
-  left: calc((var(--tile-corner) - var(--tile-mark)) / 2);
-  top: calc((var(--tile-corner) - var(--tile-mark)) / 2);
-  width: var(--tile-mark);
-  height: var(--tile-mark);
 }
 .tile[data-state="down"] .tile__icon img {
   filter: grayscale(1);
   opacity: 0.55;
 }
-.tile__txt {
-  display: grid;
-  min-width: 0;
-  max-width: 100%;
+/* the status badge: the icon's top-right corner, a ring of the card's
+   surface around it; only slow and down */
+.tile__badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 13px;
+  height: 13px;
+  outline: 2.5px solid var(--surface);
+  visibility: hidden;
 }
-/* 11.5 px on a phone: "Chứng Khoán" stays on one line in a quarter of a
-   390 px door, so no row is taller than the others (R1-1 m9) */
+.tile:is([data-state="slow"], [data-state="down"]) .tile__badge {
+  visibility: visible;
+}
+.tile[data-state="slow"] .tile__badge {
+  border-radius: 2px;
+  outline-width: 2px;
+}
 .tile__name {
+  max-width: 100%;
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.025em;
-  /* Two lines at most: font metrics differ between devices, so a name that
-     fits on one line here may not fit there; never cut it with an ellipsis. */
+  letter-spacing: -0.02em;
+  /* two lines at most, never cut with an ellipsis: font metrics differ
+     between devices */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -210,272 +163,263 @@
   text-wrap: balance;
   padding-block: 0.1em;
 }
-.tile--ai .tile__name,
-.lz--selfhost .tile__name {
-  font-size: 11.5px;
-  letter-spacing: -0.025em;
-}
-/* Six AI tiles share a phone row (about 52 px each at 390 px): one step
-   smaller keeps about 10 % room for wider font rendering on other devices. */
-.tile--ai .tile__name {
-  font-size: 10.5px;
-  letter-spacing: -0.03em;
-}
-.tile__sub {
+
+/* ---- tooltip: the hint, over the tile, never covering the pointer ---- */
+/* hidden tooltips take no room (display: none), so one near the edge
+   never widens the page */
+.tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 2px);
+  z-index: 30;
   display: none;
-}
-/* top-right corner: the about button, a 24 px target (A16), full contrast
-   at rest (R0-1 m8): a muted glyph, never a faded one */
-.tile__about {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: var(--tile-corner);
-  height: var(--tile-corner);
-  border-radius: 8px;
-}
-.tile__about .ico {
-  width: var(--tile-glyph);
-  height: var(--tile-glyph);
-}
-/* Đu đỉnh on a phone: one tile of six, its age dot on the icon's top-right
-   corner like a "new" badge, away from the corner where apps carry their
-   status mark (R1-1 m10); the "N trước" words stay for screen readers */
-.tile--dd .dd {
-  position: absolute;
-  left: calc(50% + 13px);
-  top: var(--tile-corner);
-}
-.tile--dd .dd__line .dd__dot {
-  width: 10px;
-  height: 10px;
-  outline: 2px solid var(--surface);
-}
-.tile--dd .dd__latest {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-/* The legend: one small line (marks and words); the button opens the full
-   legend (features/status.js adds hover and keyboard focus). */
-.svc-legend {
-  display: flex;
-  align-items: center;
-  gap: 4px 5px;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 24px;
-  margin: 4px 0 0;
-  padding: 0 6px 0 4px;
-  border-radius: 8px;
-  font-size: 11px;
-  /* phones: fits with room to spare in wider fallback fonts too (CI) */
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-}
-.svc-legend__i {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.svc-legend .mark {
-  width: 9px;
-  height: 9px;
-}
-.svc-legend > .ico {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-.pop--legend .pop__legend {
-  margin-top: 6px;
-  padding-top: 0;
-  border-top: 0;
-}
-.pop__every {
-  margin-top: 8px;
+  gap: 1px;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--tip-bg);
+  color: var(--tip-ink);
+  box-shadow: 0 8px 22px -10px rgb(0 0 0 / 0.45);
   font-size: 12.5px;
-  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  translate: calc(-50% + var(--tip-x, 0px)) 0;
 }
+:root {
+  --tip-bg: #17231f;
+  --tip-ink: #f3f6f1;
+}
+[data-theme="dark"] {
+  --tip-bg: #e9efe9;
+  --tip-ink: #111a17;
+}
+.tip__st {
+  display: none;
+  font-weight: 650;
+}
+.tile:is([data-state="slow"], [data-state="down"]) .tip__st {
+  display: block;
+}
+/* hover waits a moment (a fade that starts late, motion.css), so a
+   pointer passing over the tiles does not flash every tooltip */
+@media (hover: hover) and (pointer: fine) {
+  :is(.tile, .sc__i):not([data-tip-hide]):hover > .tip {
+    display: grid;
+  }
+}
+/* Escape hides it until the pointer or focus leaves (WCAG 1.4.13,
+   features/tips.js sets data-tip-hide) */
+:is(.tile, .sc__i):not([data-tip-hide]):has(> a:focus-visible) > .tip,
+:is(.tile, .sc__i)[data-tip] > .tip {
+  display: grid;
+}
+
+/* ---- Shortcut ----
+   the named groups across the zone; the logo-only categories side by side,
+   wrapping, so many links stay compact */
+.sc {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 10px 20px;
+  --tile-w: 58px;
+  --tile-icon: 40px;
+  --tile-img: 24px;
+}
+/* AI and the brokers in one band (owner, 19/12/2026: one compact
+   Shortcut block), each group as wide as its tiles; a narrow zone wraps
+   the second group under the first */
+.sc__named {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.sc__named .lz__grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.sc__named .tile {
+  width: var(--tile-w);
+}
+.sc__icons {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.sc__named .tile__name {
+  font-size: 11px;
+}
+.sc__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-inline: 4px;
+}
+.sc__i {
+  position: relative;
+}
+.sc__a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  -webkit-touch-callout: none;
+}
+.sc__a img {
+  width: 22px;
+  height: 22px;
+}
+/* the night plate stays light, so dark and black marks read */
+[data-theme="dark"] .sc__a {
+  background: #ded8cb;
+  box-shadow: inset 0 0 0 1px rgb(236 230 214 / 0.35);
+}
+[data-theme="dark"] .sc__initial {
+  color: #07503f;
+}
+[data-theme="dark"] .sc__a .invert-dark {
+  filter: none;
+}
+.sc__initial {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+.sc__i > .tip {
+  bottom: calc(100% + 4px);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .tile__link:hover,
-  .svc-legend:hover {
+  .sc__a:hover {
     background: var(--surface-2);
   }
-  .svc-legend:hover {
-    color: var(--text);
+  .sc__a:hover {
+    box-shadow: inset 0 0 0 1px var(--line-2);
   }
   [data-motion="full"] .tile:hover .tile__icon {
     transform: translateY(-2px);
   }
 }
 @media (min-width: 760px) {
+  .door,
+  .sc {
+    padding: 12px 14px 14px;
+  }
   .door {
-    padding: 10px 16px 12px;
-    --tile-corner: 28px;
-    --tile-mark: 11px;
-    --tile-glyph: 16px;
+    --tile-w: 92px;
+    --tile-icon: 54px;
+    --tile-img: 34px;
   }
-  .door__h {
-    font-size: 18px;
-  }
-  .svc-sum__n {
-    display: inline;
-  }
-  .lz + .lz {
-    margin-top: 10px;
-  }
-  .lz__note {
-    display: inline;
+  .door__groups {
+    gap: 12px;
   }
   .lz__grid {
-    gap: 6px 8px;
-    margin-top: 4px;
-  }
-  .lz--own .lz__grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .lz--links .lz__grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2fr);
-  }
-  .tile--app .tile__link {
-    padding: var(--tile-corner) 4px 10px;
-    gap: 7px;
-  }
-  .tile--app .tile__icon {
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-  }
-  .tile--app .tile__icon img {
-    width: 32px;
-    height: 32px;
-  }
-  .tile--ai .tile__icon,
-  .tile--dd .tile__icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-  }
-  .tile--ai .tile__icon img,
-  .tile--dd .tile__icon img {
-    width: 26px;
-    height: 26px;
-  }
-  .tile__name,
-  .lz--selfhost .tile__name {
-    font-size: 14px;
-    letter-spacing: 0;
-  }
-  .tile--ai .tile__name {
-    font-size: 13px;
-    letter-spacing: 0;
-  }
-  .tile--ai .tile__link {
-    padding: var(--tile-corner) 2px 6px;
-    gap: 5px;
-  }
-  /* Đu đỉnh takes the wide last column, or two columns when the row has
-     room, so its name is never cut to "Đ…" (R0-1 m5): icon, then the name
-     over "N trước" with the age dot; the about button in its corner */
-  .lz--links .tile--dd {
-    grid-column: -2 / -1;
-  }
-  .lz--links .lz__grid:not(:has(> :nth-child(6))) > .tile--dd {
-    grid-column: auto / span 2;
-  }
-  .tile--dd .tile__link {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-content: center;
-    justify-content: flex-start;
-    gap: 0 10px;
-    padding: 6px var(--tile-corner) 6px 10px;
-    text-align: left;
-  }
-  .tile--dd .tile__txt {
-    min-width: 0;
-  }
-  .tile--dd .dd {
-    position: static;
-    flex: 1 0 100%;
-    padding-left: 52px;
-    margin-top: -6px;
-  }
-  .tile--dd .dd__line .dd__dot {
-    width: 7px;
-    height: 7px;
-    outline: 0;
-  }
-  .tile--dd .dd__latest {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-  }
-  .svc-legend {
-    gap: 4px 12px;
-    margin: 8px 0 0;
-    font-size: 12px;
-    letter-spacing: normal;
-  }
-  .svc-legend__i {
     gap: 6px;
   }
-  .svc-legend .mark {
-    width: 10px;
-    height: 10px;
+  .tile__link {
+    padding: 8px 4px 8px;
+    gap: 7px;
   }
-  /* the overlay layer hides the about box's legend from this width; the
-     legend's own popover keeps it */
-  .pop--legend .pop__legend {
-    display: grid;
+  .tile__name {
+    font-size: 13.5px;
+    letter-spacing: -0.01em;
+  }
+  /* an app's name takes two lines of room at this size, and the full width
+     of its tile: a name close to the edge ("Chứng Khoán") may wrap in one
+     font and not in the other; the tile then keeps its height when the web
+     font swaps in (load CLS 0) */
+  .lz__grid .tile__link {
+    padding-inline: 2px;
+  }
+  .lz__grid .tile__name {
+    min-height: 2.8em;
+  }
+  .sc {
+    --tile-w: 76px;
+    --tile-icon: 44px;
+    --tile-img: 26px;
+    gap: 12px;
+  }
+  .sc__named .tile__name {
+    font-size: 12.5px;
+  }
+  .sc__a {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
   }
 }
-/* a touch screen from 760 px (tablet): a larger corner target */
-@media (pointer: coarse) and (min-width: 760px) {
+/* three columns from 1360 px leave the apps card about 420 px inside: five
+   tiles a row, as from 1440 px, so the overview fits a 1360 × 820 screen */
+@media (min-width: 1360px) and (max-width: 1439.98px) {
   .door {
-    --tile-corner: 32px;
+    --tile-w: 80px;
   }
 }
-/* narrow phones (360 px is the common Android width): one font step down
-   and a tighter card, so no tile name is cut (R0-1 m6) */
+@media (min-width: 1700px) {
+  .door {
+    --tile-w: 104px;
+    --tile-icon: 60px;
+    --tile-img: 38px;
+  }
+  .sc {
+    --tile-w: 84px;
+    --tile-icon: 48px;
+    --tile-img: 28px;
+  }
+}
+/* the overview's right column (pages.css, from 1000 px): the apps card
+   takes the column's spare height, its groups spread over it; the tools'
+   heading sits on their line */
+@media (min-width: 1000px) {
+  .door {
+    display: flex;
+    flex-direction: column;
+  }
+  .door__groups {
+    flex: 1 1 auto;
+    align-content: space-evenly;
+  }
+  .sc__icons {
+    display: flex;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .sc__icons .lz__h {
+    padding-bottom: 0;
+  }
+}
+@media (pointer: coarse) {
+  .sc__a {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* narrow phones (360 px is the common Android width): one step down */
 @media (max-width: 379.98px) {
-  .door {
+  .door,
+  .sc {
     padding-inline: 6px;
+    --tile-w: 58px;
+    --tile-icon: 40px;
+    --tile-img: 26px;
   }
-  .tile__name,
-  .lz--selfhost .tile__name {
+  .tile__name {
     font-size: 11px;
     letter-spacing: -0.03em;
   }
-  .tile--ai .tile__name {
-    font-size: 10px;
-  }
-  .tile__icon,
-  .tile--ai .tile__icon,
-  .tile--dd .tile__icon {
-    width: 36px;
-    height: 36px;
-  }
-  .svc-legend {
-    gap: 4px 5px;
-    font-size: 10.5px;
-  }
 }
-@media (max-width: 359.98px) {
-  .svc-sum b {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
+.pop__every {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 [data-theme="dark"] .invert-dark {
   filter: invert(1) brightness(1.05) sepia(0.15);

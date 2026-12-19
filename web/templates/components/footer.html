@@ -1,4 +1,5 @@
-{#- Footer (A9): "QHome Dashboard · Duy trì bởi … · Bản dựng N", the
+{#- Footer (A9): "QHome Dashboard · Bản dựng N" (no maintainer line since
+    layout v3, owner 18/12/2026), the
     "Mã nguồn qdash" link, the version (links to the README) and the donate
     button. The donate popover opens without script (popovertarget); its
     images are lazy inside a closed popover, so they load only when it opens.
@@ -11,7 +12,6 @@
 <p class="foot__line">
 <img class="foot__mark on-light" src="{{ page.brand_light }}" width="28" height="28" alt="" loading="lazy"><img class="foot__mark on-dark" src="{{ page.brand_dark }}" width="28" height="28" alt="" loading="lazy">
 <span class="foot__brand">{{ page.footer.brand }}</span>
-{%- if let Some(by) = page.footer.maintained %}<span class="foot__dot" aria-hidden="true">·</span><span>{{ by }}</span>{% endif %}
 <span class="foot__dot" aria-hidden="true">·</span><span class="tnum">{{ page.footer.build }}</span>
 </p>
 <nav class="foot__nav" aria-label="{{ i18n.t(lang, "footer-nav") }}">

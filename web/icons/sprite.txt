@@ -1,0 +1,31 @@
+# Icons drawn from one file, icons/sprite.svg, built by `cargo xtask assets`
+# (xtask/src/sprite.rs): a tile then costs no request of its own (R2-01).
+# One file per line, relative to icons/; the view id is the file's stem.
+# crates/qdash reads this list too: a listed icon is served as
+# sprite.<hash>.svg#<stem>. A <style> in an icon applies to the whole
+# sprite, so its class names must not be used by another icon.
+# Not listed: the QN marks (header, drawn before the tiles), beer.svg
+# (a fallback picture) and the brokers' wordmarks (logos.txt); sftpgo.png
+# is not SVG.
+chung-khoan.svg
+claude-ai.svg
+google-gemini.svg
+grok.svg
+immich.svg
+jellyfin.svg
+microsoft-copilot.svg
+navidrome.svg
+openai.svg
+qlaw.svg
+qmystic.svg
+qtask.svg
+qtask-dark.svg
+vaultwarden.svg
+youtube.svg
+bookmarks/github.svg
+bookmarks/gmail.svg
+bookmarks/google-drive.svg
+bookmarks/google-maps.svg
+bookmarks/google-news.svg
+bookmarks/google-translate.svg
+bookmarks/perplexity.svg

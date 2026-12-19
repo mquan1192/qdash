@@ -9,8 +9,8 @@
 // needs 3:1, other text 4.5:1. Status marks are UI graphics: their fill
 // against the ring of pixels around them needs 3:1.
 // Limits: text in pseudo-elements and iframes is not sampled; text under
-// another element (a sticky bar) is skipped in that view and taken in
-// another scroll position.
+// another element (a sticky bar), even in part, is skipped in that view and
+// taken in another scroll position.
 
 import { decodePng } from "./png.mjs";
 
@@ -43,16 +43,20 @@ export function collect(scope) {
     return parts.join(" > ");
   };
   const related = (a, b) => a === b || a.contains(b) || b.contains(a);
+  // the centre, the top and the bottom of the box must all be free: a
+  // fixed bar (the phone jump bar) may cover a line box only in part
   const clear = (el, r) => {
     const x = Math.min(vw - 1, Math.max(0, r.x + r.width / 2));
-    const y = Math.min(vh - 1, Math.max(0, r.y + r.height / 2));
-    for (const hit of document.elementsFromPoint(x, y)) {
-      if (related(hit, el)) return true;
-      const cs = getComputedStyle(hit);
-      if (cs.pointerEvents === "none") continue;
+    const ys = [r.y + r.height / 2, r.y + 1, r.y + r.height - 1].map((y) => Math.min(vh - 1, Math.max(0, y)));
+    return ys.every((y) => {
+      for (const hit of document.elementsFromPoint(x, y)) {
+        if (related(hit, el)) return true;
+        const cs = getComputedStyle(hit);
+        if (cs.pointerEvents === "none") continue;
+        return false;
+      }
       return false;
-    }
-    return false;
+    });
   };
   const inView = (r) => r.width >= 2 && r.height >= 2 && r.top >= 0 && r.bottom <= vh && r.left >= 0 && r.right <= vw;
 

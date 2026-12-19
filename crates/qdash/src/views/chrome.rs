@@ -1,17 +1,16 @@
 //! Header and global controls (A2–A6, A8, A10, A12–A14; owner task R1-15):
 //! brand, jump bar, service chip, language switch, theme menu, search dialog
 //! and control sheet. Templates: `components/{header,search,controls}.html`;
-//! strings: `chrome.ftl`; scripts: `features/{search,controls,jump,mascot,idle}.js`.
+//! strings: `chrome.ftl`; scripts: `features/{search,palette,controls,jump,mascot,idle}.js`.
 //!
 //! Search is Google only (owner, 18/12/2026): the page prints one form, to the
 //! first engine of `[site] search`, and the CSP `form-action` lists that
 //! engine's origin alone (`Config::form_origins`). No engine picker.
 
 use qdash_config::Lang;
-use qdash_config::model::Section;
 use serde_json::json;
 
-use super::{Inputs, Num, Text, args, home, tag, worst};
+use super::{Inputs, Num, Text, args, home, placeholders, tag, worst};
 
 /// Everything the header, the theme menu, the search dialog and the control
 /// sheet print.
@@ -56,35 +55,24 @@ pub struct Search {
     pub hint: String,
 }
 
-/// The jump bar's targets (A14): the contract's five items (Tổng quan, AI,
-/// Thị trường, Ứng dụng, Tin) in page order, so the current item moves one
-/// way while the page scrolls. "AI" is the first door link group
-/// (`components/door.html` gives it `id="door-<category id>"`), the door
-/// itself when the config has none.
+/// The jump bar's targets (A14, layout v3 of 18/12/2026): the four pages
+/// in page order, Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (order:
+/// owner, 19/12/2026). Each is a
+/// full-viewport page (`<section class="pg">` in `index.html`); without a
+/// `news` source the page has no news page and no item for it.
 fn nav(inp: &Inputs<'_>, lang: Lang) -> Vec<NavItem> {
     let l = tag(lang);
     let i18n = inp.i18n;
     let home = home(lang);
-    let ai = inp
-        .config
-        .bookmarks
-        .iter()
-        .find(|b| b.section == Section::Door && !b.links.is_empty())
-        .map_or_else(
-            || "#apps".to_owned(),
-            |b| format!("#door-{}", b.id.get_ref()),
-        );
-    // without a `news` source the page has no news group (index.html)
     let news = inp
         .sources
         .news
         .is_some()
-        .then(|| ("#news".to_owned(), i18n.t(l, "nav-news-short"), "news"));
+        .then(|| ("#news", i18n.t(l, "nav-news"), "news"));
     [
-        Some(("#top".to_owned(), i18n.t(l, "nav-overview"), "home")),
-        Some(("#apps".to_owned(), i18n.t(l, "nav-apps"), "grid")),
-        Some((ai, i18n.t(l, "nav-ai"), "ai")),
-        Some(("#markets".to_owned(), i18n.t(l, "nav-markets"), "chart")),
+        Some(("#overview", i18n.t(l, "nav-overview"), "home")),
+        Some(("#calendar", i18n.t(l, "nav-calendar"), "calendar")),
+        Some(("#markets", i18n.t(l, "nav-markets"), "chart")),
         news,
     ]
     .into_iter()
@@ -154,14 +142,24 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
     }
 }
 
-/// Script strings of the header: the search filter's group words and the
-/// refresh message.
+/// Script strings of the header: the command palette's group words, its
+/// result count (`{n}` filled by `features/palette.js`; `one` is the
+/// singular, for languages that have one), the line of a typed date, the
+/// language command and the refresh message.
 pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
     let l = tag(lang);
     let i18n = inp.i18n;
     Some(json!({
         "apps": i18n.t(l, "search-group-apps"),
         "links": i18n.t(l, "search-group-links"),
+        "sections": i18n.t(l, "search-group-sections"),
+        "days": i18n.t(l, "search-group-days"),
+        "commands": i18n.t(l, "search-group-commands"),
+        "web": i18n.t(l, "search-group-web"),
+        "count": i18n.t_args(l, "search-count", &placeholders(&[("n", "{n}")])),
+        "one": i18n.t_args(l, "search-count", &args(&[("n", Num(1.0))])),
+        "day": i18n.t(l, "search-day"),
+        "lang": i18n.attr(l, "lang-switch", "aria-label"),
         "refreshed": i18n.t(l, "refresh-done"),
     }))
 }

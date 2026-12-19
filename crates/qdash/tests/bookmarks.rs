@@ -1,9 +1,11 @@
-//! Bookmarks (R1-16): the 60-link fixture (tests/fixtures/bookmarks.toml
-//! after tests/fixtures/qdash.toml) loads clean; the view keeps category
-//! order, names in both languages, logos before the shared icons and the
-//! initial for a link without one; the page prints every link logo-only
-//! (name as aria-label and tooltip, no visible name), the chip toolbar
-//! hidden for script, and no image outside `'self'`.
+//! Bookmarks in the Shortcut zone (R1-16; layout v3, owner 18/12/2026):
+//! the 60-link fixture (tests/fixtures/bookmarks.toml after
+//! tests/fixtures/qdash.toml) loads clean; the view keeps category order,
+//! names in both languages, logos before the shared icons and the initial
+//! for a link without one; the `door` and `markets` categories become named
+//! tiles; the page prints every other link logo-only (name as aria-label
+//! and tooltip, no visible name), no status, and no image outside
+//! `'self'`.
 
 use std::sync::Arc;
 
@@ -24,6 +26,17 @@ use tower::ServiceExt;
 
 const FIXTURE: &str = include_str!("../../../tests/fixtures/qdash.toml");
 const BOOKMARKS: &str = include_str!("../../../tests/fixtures/bookmarks.toml");
+
+/// `url` draws `icons/<file>.svg`: the file itself in disk mode, its view
+/// in the sprite when the assets are embedded (R2-01).
+fn is_icon(url: &str, file: &str) -> bool {
+    if qdash::assets::EMBEDDED {
+        let stem = file.rsplit('/').next().unwrap();
+        url.starts_with("/assets/icons/sprite.") && url.ends_with(&format!(".svg#{stem}"))
+    } else {
+        url == format!("/assets/icons/{file}.svg")
+    }
+}
 
 fn config() -> Config {
     let source = format!("{FIXTURE}\n{BOOKMARKS}\n");
@@ -96,16 +109,20 @@ fn view_keeps_order_names_logos_and_initials() {
         sources: &Default::default(),
         now: 1_797_477_120,
     };
-    for (lang, title, all, news) in [
-        (Lang::Vi, "Lối tắt", "Tất cả", "Tin tức"),
-        (Lang::En, "Shortcuts", "All", "News"),
+    for (lang, title, news) in [
+        (Lang::Vi, "Lối tắt", "Tin tức"),
+        (Lang::En, "Shortcuts", "News"),
     ] {
-        let b = views::bookmarks::build(&inp, lang);
-        assert_eq!(b.group.id, "shortcuts");
-        assert_eq!(b.group.title, title);
-        assert_eq!(b.chip_all, all);
-        assert!(!b.chips_label.is_empty());
-        let ids: Vec<&str> = b.links.iter().map(|g| g.id.as_str()).collect();
+        let sc = views::shortcut::build(&inp, lang);
+        assert_eq!(sc.title, title);
+        // named tiles: the door's AI links, then the markets' brokers
+        let named: Vec<&str> = sc
+            .named
+            .iter()
+            .map(|g| g.anchor.as_deref().unwrap())
+            .collect();
+        assert_eq!(named, ["sc-ai", "sc-brokers"]);
+        let ids: Vec<&str> = sc.icons.iter().map(|g| g.id.as_str()).collect();
         assert_eq!(
             ids,
             [
@@ -120,27 +137,19 @@ fn view_keeps_order_names_logos_and_initials() {
                 "bm-media"
             ]
         );
-        assert_eq!(b.links[3].title, news);
-        let ai = &b.links[1];
+        assert_eq!(sc.icons[3].title, news);
+        let ai = &sc.icons[1];
         let perplexity = ai.items.iter().find(|l| l.name == "Perplexity").unwrap();
         let url = perplexity.icon.as_deref().expect("perplexity logo");
-        assert!(
-            url.starts_with("/assets/icons/bookmarks/perplexity."),
-            "{url}"
-        );
+        assert!(is_icon(url, "bookmarks/perplexity"), "{url}");
         let chatgpt = ai.items.iter().find(|l| l.name == "ChatGPT").unwrap();
-        assert!(
-            chatgpt
-                .icon
-                .as_deref()
-                .unwrap()
-                .starts_with("/assets/icons/openai.")
-        );
+        let url = chatgpt.icon.as_deref().unwrap();
+        assert!(is_icon(url, "openai"), "{url}");
         let deepseek = ai.items.iter().find(|l| l.name == "DeepSeek").unwrap();
         assert_eq!(deepseek.icon, None);
         assert_eq!(deepseek.initial, "D");
     }
-    // the brokers of the markets group still come through the same rows
+    // the brokers (section = "markets") still come through the same rows
     let markets = views::bookmarks::link_groups(&inp, Lang::Vi, Section::Markets);
     assert_eq!(markets.len(), 1);
     assert_eq!(markets[0].id, "brokers");
@@ -170,61 +179,45 @@ async fn page(app: &axum::Router, path: &str) -> String {
     String::from_utf8(body.to_vec()).unwrap()
 }
 
-/// The `<section id="shortcuts">` element of a page.
+/// The Shortcut zone (`<section id="shortcuts">`) of a page.
 fn section(body: &str) -> &str {
     let start = body
-        .find("<section class=\"group\" id=\"shortcuts\"")
-        .expect("bookmarks group");
+        .find("<section class=\"sc\" id=\"shortcuts\"")
+        .expect("Shortcut zone");
     let end = body[start..].find("</section>").expect("section end") + start;
     &body[start..end]
 }
 
 #[tokio::test]
-async fn page_prints_every_link_logo_only_with_chips_hidden_for_script() {
+async fn page_prints_every_link_logo_only_with_its_name_as_tooltip() {
     let app = app(config());
-    for (path, all) in [("/", "Tất cả"), ("/en/", "All")] {
+    for path in ["/", "/en/"] {
         let body = page(&app, path).await;
         let s = section(&body);
         assert_eq!(
-            s.matches("class=\"bm__a press\"").count(),
+            s.matches("class=\"sc__a press\"").count(),
             61,
             "{path}: links"
         );
+        // logo-only: the name is the accessible name and the tooltip
         assert_eq!(
-            s.matches("aria-label=\"").count(),
-            61 + 2,
-            "{path}: names + toolbar + about button"
-        );
-        assert!(
-            s.contains("popovertarget=\"about-shortcuts\""),
-            "{path}: the card's about box (A16)"
-        );
-        assert_eq!(
-            s.matches("<span class=\"bm__tip\" aria-hidden=\"true\">")
+            s.matches("<span class=\"tip\" aria-hidden=\"true\"><span class=\"tip__t\">")
                 .count(),
             61
         );
-        // logo-only: an <img alt=""> or an aria-hidden initial, then the tooltip
         assert_eq!(
-            s.matches("<img class=\"bm__logo\"").count()
-                + s.matches("<span class=\"bm__initial\" aria-hidden=\"true\">")
+            s.matches("<img class=\"").count() - s.matches("<li class=\"tile").count()
+                + s.matches("<span class=\"sc__initial\" aria-hidden=\"true\">")
                     .count(),
             61
         );
         assert!(s.contains("aria-label=\"Perplexity\""));
-        assert!(s.contains("<span class=\"bm__initial\" aria-hidden=\"true\">D</span>"));
+        assert!(s.contains("<span class=\"sc__initial\" aria-hidden=\"true\">D</span>"));
         assert!(
-            !s.contains("bm__dot") && !s.contains("data-state"),
-            "no status on bookmarks"
+            !s.contains("data-state") && !s.contains("class=\"about"),
+            "no status and no about button in Shortcut"
         );
-        // the chips: a labelled toolbar, hidden until the script runs
-        assert!(s.contains("data-qd=\"bookmarks\""));
-        assert!(s.contains("role=\"toolbar\""));
-        assert!(s.contains("aria-controls=\"bm-cats\" hidden>"));
-        assert!(s.contains(&format!(
-            "aria-pressed=\"true\" data-cat=\"\" tabindex=\"0\">{all}</button>"
-        )));
-        assert_eq!(s.matches("aria-pressed=\"false\"").count(), 9);
+        assert!(s.contains("data-qd=\"tips\""));
         // every image from the page's own origin
         for src in s.split("src=\"").skip(1) {
             assert!(
@@ -237,12 +230,12 @@ async fn page_prints_every_link_logo_only_with_chips_hidden_for_script() {
 }
 
 #[tokio::test]
-async fn a_single_category_has_no_chips() {
+async fn the_fixture_alone_has_one_logo_row() {
     let config = qdash_config::load_str(FIXTURE, "tests/fixtures/qdash.toml")
         .expect("fixture loads")
         .config;
     let body = page(&app(config), "/").await;
     let s = section(&body);
-    assert_eq!(s.matches("class=\"bm__a press\"").count(), 1);
-    assert!(!s.contains("role=\"toolbar\""));
+    assert_eq!(s.matches("class=\"sc__a press\"").count(), 1);
+    assert_eq!(s.matches("class=\"sc__icons\"").count(), 1);
 }

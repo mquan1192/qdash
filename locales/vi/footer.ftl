@@ -4,8 +4,6 @@
 # also exists in locales/en/footer.ftl.
 
 footer-brand = { -brand } Dashboard
-# $name: the maintainer from config.
-footer-maintained = Người duy trì: { $name }
 # $label: the short commit of this build, or "dev".
 footer-build = Bản dựng { $label }
 footer-nav = Về qdash

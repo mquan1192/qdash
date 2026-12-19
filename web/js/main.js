@@ -35,6 +35,14 @@ function whenIdle(fn) {
   else setTimeout(fn, 200);
 }
 
+// "late": background work that must not compete with the first load (and
+// stays out of the first-load request count): 3 s after load, then idle.
+function whenLate(fn) {
+  const go = () => setTimeout(() => whenIdle(fn), 3000);
+  if (document.readyState === "complete") go();
+  else window.addEventListener("load", go, { once: true });
+}
+
 function whenVisible(entry) {
   const nodes = document.querySelectorAll(`[data-qd="${entry.id}"]`);
   if (!nodes.length || !("IntersectionObserver" in window)) {
@@ -63,6 +71,7 @@ for (const entry of features) {
   if (entry.stub) continue;
   if (entry.when === "boot") start(entry);
   else if (entry.when === "idle") whenIdle(() => start(entry));
+  else if (entry.when === "late") whenLate(() => start(entry));
   else if (entry.when === "visible") whenVisible(entry);
   else if (entry.when === "interaction") onInteraction(entry);
   else fail(entry.id, new Error(`unknown time ${entry.when}`));

@@ -13,6 +13,10 @@
 //!   source from that URL (plain `http://` to loopback is then allowed);
 //!   `<id>=never` (or `*=never`) never fetches it: the seeded value ages by
 //!   the clock, a source without one stays `pending`.
+//! - `QDASH_TEST_LIFE="star@2,fish@5"`: the page plays this fixed sequence
+//!   of scene actors at these seconds after load instead of random ones
+//!   (`<html data-test-life>`, read by `features/scene.js`; R2-PLAN § 2.3).
+//!   Parts that are not `<actor>@<seconds>` are dropped.
 
 use std::time::{Duration, Instant};
 
@@ -51,6 +55,30 @@ pub fn parse_sources(spec: &str, hooks: &mut Hooks) {
             (id, url) => hooks.sources.urls.push((id.to_owned(), url.to_owned())),
         }
     }
+}
+
+/// Parses `QDASH_TEST_LIFE`: `<actor>@<seconds>` parts separated by commas,
+/// an actor id in lower case letters and `-`, seconds a whole or decimal
+/// number. Returns the valid parts joined again, or `None` when none is
+/// left, so the page never prints anything that did not parse.
+pub fn parse_life(spec: &str) -> Option<String> {
+    let valid = |part: &&str| {
+        let Some((actor, at)) = part.split_once('@') else {
+            return false;
+        };
+        let actor_ok =
+            !actor.is_empty() && actor.bytes().all(|b| b.is_ascii_lowercase() || b == b'-');
+        let (whole, frac) = at.split_once('.').unwrap_or((at, "0"));
+        let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+        actor_ok && digits(whole) && digits(frac) && whole.len() <= 4
+    };
+    let parts: Vec<&str> = spec
+        .split(',')
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .filter(valid)
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(","))
 }
 
 /// The system clock moved to start at a given instant.
@@ -98,6 +126,23 @@ mod tests {
             ]
         );
         assert_eq!(h.never, vec!["b".to_owned()]);
+    }
+
+    #[test]
+    fn parses_life() {
+        assert_eq!(
+            parse_life(" star@2, fish@5.5 ,,duck@12").as_deref(),
+            Some("star@2,fish@5.5,duck@12")
+        );
+        assert_eq!(
+            parse_life(
+                "plane@1,Boat@2,bird@,@3,x@-1,fish@1e3,y@\"2\",boat@99999,shooting-star@0.9"
+            )
+            .as_deref(),
+            Some("plane@1,shooting-star@0.9")
+        );
+        assert_eq!(parse_life(""), None);
+        assert_eq!(parse_life("<b>@1"), None);
     }
 
     #[test]

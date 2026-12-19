@@ -121,7 +121,8 @@ async fn no_engine_no_search() {
 #[tokio::test]
 async fn header_jump_bar_theme_label_and_sheet() {
     let (html, _) = get(config(false), "/").await;
-    // jump bar: page order, the AI item points at the door's AI group
+    // jump bar (layout v3, owner 18/12/2026): the four pages, in order
+    // (owner 19/12/2026: the calendar before the markets)
     let nav = &html[html.find("data-qd=\"jump\"").unwrap()..];
     let nav = &nav[..nav.find("</nav>").unwrap()];
     let links: Vec<&str> = nav
@@ -129,12 +130,20 @@ async fn header_jump_bar_theme_label_and_sheet() {
         .skip(1)
         .map(|s| &s[..s.find('"').unwrap()])
         .collect();
-    assert_eq!(
-        links,
-        ["/#top", "/#apps", "/#door-ai", "/#markets", "/#news"]
-    );
-    assert!(html.contains("<div class=\"lz lz--links\" id=\"door-ai\">"));
-    for word in ["Tổng quan", "Ứng dụng", "AI", "Thị trường", "Tin"] {
+    assert_eq!(links, ["/#overview", "/#calendar", "/#markets", "/#news"]);
+    assert_eq!(html.matches("<section class=\"pg").count(), 4, "four pages");
+    let mut last = 0;
+    for id in ["overview", "calendar", "markets", "news"] {
+        let at = html.find(&format!(" id=\"{id}\"")).expect(id);
+        let open = html[..at].rfind('<').unwrap();
+        assert!(
+            html[open..at].starts_with("<section class=\"pg"),
+            "page {id}"
+        );
+        assert!(at > last, "page {id} in page order");
+        last = at;
+    }
+    for word in ["Tổng quan", "Lịch &#38; Thời tiết", "Thị trường", "Tin tức"] {
         assert!(nav.contains(&format!("<span>{word}</span>")), "{word}");
     }
     assert!(nav.contains("aria-label=\"Mở tìm kiếm\""));
@@ -186,8 +195,8 @@ fn mascot_changes_at_tet_not_on_new_year() {
             now,
         };
         let moment = Moment::new(&cfg, now);
-        views::today::build(&inp, Lang::Vi, &moment)
-            .mascot
+        views::mascot::build(&inp, Lang::Vi, &moment)
+            .art
             .expect("a mascot")
     };
     for (instant, animal) in [
@@ -196,7 +205,7 @@ fn mascot_changes_at_tet_not_on_new_year() {
         ("2027-02-05T17:00:00Z", "mascot-mui"),
         ("2027-02-06T03:00:00Z", "mascot-mui"),
     ] {
-        let url = at(instant);
-        assert!(url.contains(animal), "{instant}: {url}");
+        let art = at(instant);
+        assert!(art.contains(animal), "{instant}: {art}");
     }
 }

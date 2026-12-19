@@ -1,0 +1,115 @@
+/* RQ-05 bench page. The glass block follows web/css/glass.css (path A); the
+   modes below it are the three options under test. Mode attributes are set on
+   <html> by page.js from the query string. */
+:root {
+  --canvas: #e9f5ef; --text: #12332b; --muted: #3f5f56; --line: #b9d6cb; --card: #fbfefc;
+  --glass-solid: #f4fbf8; --glass-text: #10302a; --glass-tint: rgb(244 251 248 / .62);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / .7), inset 0 0 0 1px rgb(255 255 255 / .28);
+  --glass-shadow: 0 8px 28px rgb(18 51 43 / .16);
+  --s0: #8fd3c4; --s1: #c9efe2; --s2: #f3fbe9; --g0: rgb(255 244 200 / .9); --g1: rgb(255 244 200 / 0);
+  --sun: #ffd76a; --c0: rgb(255 255 255 / .95); --c1: rgb(255 255 255 / 0); --city: #3f8f7d; --win: #d8f3e8; --star: rgb(255 255 255 / 0);
+  --hover: rgb(18 51 43 / .1);
+  --lg-blur: 18px;
+}
+[data-blur="6"] { --lg-blur: 6px; }
+[data-blur="0"] { --lg-blur: 0px; }
+[data-theme="dark"] {
+  --canvas: #0b1210; --text: #efe9d8; --muted: #b6b09f; --line: #2b3b36; --card: #151f1c;
+  --glass-solid: #18231f; --glass-text: #f1ebda; --glass-tint: rgb(20 30 27 / .6);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .07);
+  --glass-shadow: 0 8px 28px rgb(0 0 0 / .5);
+  --s0: #05080f; --s1: #0d1626; --s2: #1b2a33; --g0: rgb(190 205 255 / .28); --g1: rgb(190 205 255 / 0);
+  --sun: #f1ecd6; --c0: rgb(150 170 200 / .25); --c1: rgb(150 170 200 / 0); --city: #0a100e; --win: #ffcf7a; --star: #f4efdc;
+  --hover: rgb(255 255 255 / .12);
+}
+* { box-sizing: border-box; }
+html { background: var(--canvas); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+body { margin: 0; }
+.lgdefs { position: absolute; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+
+/* scene */
+.hero { position: relative; height: 100vh; container-type: size; overflow: hidden; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s0 { stop-color: var(--s0); } .s1 { stop-color: var(--s1); } .s2 { stop-color: var(--s2); }
+.g0 { stop-color: var(--g0); } .g1 { stop-color: var(--g1); }
+.c0 { stop-color: var(--c0); } .c1 { stop-color: var(--c1); }
+.sun { fill: var(--sun); } .city { fill: var(--city); } .win { fill: var(--win); } .stars { fill: var(--star); }
+
+/* layout */
+.hdr { position: fixed; z-index: 5; inset: 8px 12px auto; height: 52px; border-radius: 16px; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.hdr__sp { flex: 1; }
+button, input { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.today { position: absolute; left: 24px; top: 96px; width: min(560px, calc(100% - 48px)); height: 264px; border-radius: 28px; padding: 20px 22px; }
+.today h1 { font-size: 15px; font-weight: 600; }
+.today__big { font-size: 44px; font-weight: 700; line-height: 1.2; }
+.today__big small { font-size: 14px; font-weight: 400; }
+.tiles { display: flex; gap: 8px; margin-top: 14px; }
+.tile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; font-size: 13px; color: inherit; text-decoration: none; white-space: nowrap; }
+.tile i { width: 28px; height: 28px; border-radius: 9px; background: var(--city); }
+.tile:hover { background: var(--hover); }
+.door { position: absolute; left: 24px; right: 24px; top: 384px; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.tile--solid { background: var(--card); border: 1px solid var(--line); }
+.tile--solid:hover { background: var(--glass-solid); border-color: var(--text); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding: 24px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; min-height: 240px; }
+.card h2 { font-size: 18px; }
+.card p { color: var(--muted); margin-top: 8px; }
+.pal { position: fixed; z-index: 9; left: 50%; top: 120px; width: min(560px, calc(100% - 32px)); margin-left: calc(min(560px, 100% - 32px) / -2); height: 340px; border-radius: 22px; padding: 14px; display: none; }
+[data-palette="open"] .pal { display: block; }
+.pal input { width: 100%; }
+.pal ul { list-style: none; margin-top: 8px; }
+.row { padding: 9px 10px; border-radius: 10px; }
+.row:hover { background: var(--hover); }
+
+@media (max-width: 600px) {
+  .today { height: 300px; }
+  .door { top: 420px; }
+  .tile { font-size: 12px; }
+}
+
+/* glass, as in web/css/glass.css */
+.lg { isolation: isolate; background: var(--glass-solid); color: var(--glass-text); border: 1px solid var(--line); box-shadow: var(--glass-shadow); }
+.lg__lens { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; overflow: hidden; }
+.lg__pre { display: none; }
+
+/* option (a): frosted. Also the base of (b): surfaces that do not refract stay frosted. */
+html:is([data-mode="frosted"], [data-mode="refract"], [data-mode="prerender"]) .lg { background: transparent; border-color: transparent; }
+html:is([data-mode="frosted"], [data-mode="refract"], [data-mode="prerender"]) .lg > .lg__lens {
+  background: var(--glass-tint); box-shadow: var(--glass-rim);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(1.4); backdrop-filter: blur(var(--lg-blur)) saturate(1.4);
+}
+
+/* option (b): SVG displacement through backdrop-filter: url(#id). Chromium only. */
+@supports (backdrop-filter: url(#lg-lens)) {
+  html[data-mode="refract"][data-map="asset"]:is([data-refract~="today"]) .today > .lg__lens,
+  html[data-mode="refract"][data-map="asset"]:is([data-refract~="hdr"]) .hdr > .lg__lens,
+  html[data-mode="refract"][data-map="asset"]:is([data-refract~="pal"]) .pal > .lg__lens { backdrop-filter: url(#lg-lens) blur(var(--lg-blur)) saturate(1.4); }
+  html[data-mode="refract"][data-map="png"]:is([data-refract~="today"]) .today > .lg__lens { backdrop-filter: url(#lg-png) blur(var(--lg-blur)) saturate(1.4); }
+  html[data-mode="refract"][data-map="turb"]:is([data-refract~="today"]) .today > .lg__lens { backdrop-filter: url(#lg-turb) blur(var(--lg-blur)) saturate(1.4); }
+  html[data-mode="refract"][data-map="svgchain"]:is([data-refract~="today"]) .today > .lg__lens { backdrop-filter: url(#lg-lens-all); }
+}
+
+/* option (c): pre-rendered backdrop. The Today card draws a second instance of
+   the scene (<use>) inside itself, aligned with the real one, and filters that
+   with the plain `filter` property; no backdrop-filter on this surface. */
+html[data-mode="prerender"] .today > .lg__lens { -webkit-backdrop-filter: none; backdrop-filter: none; background: none; }
+html[data-mode="prerender"] .today > .lg__lens::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--glass-tint); box-shadow: var(--glass-rim); }
+html[data-mode="prerender"] .lg__pre { display: block; position: absolute; inset: 0; filter: blur(var(--lg-blur)) saturate(1.4); }
+html[data-mode="prerender"][data-map="asset"] .lg__pre { filter: url(#lg-lens) blur(var(--lg-blur)) saturate(1.4); }
+/* the card sits at left 24px, top 96px of the hero; the hero is a size container */
+.lg__pre svg { position: absolute; left: -24px; top: -96px; width: 100cqw; height: 100cqh; }
+
+/* fallbacks, as in web/css/glass.css; they come last and win over every mode */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-mode] .lg { background: var(--glass-solid); border-color: var(--line); }
+  html[data-mode] .lg > .lg__lens { display: none; }
+}
+@media (prefers-contrast: more) {
+  html[data-mode] .lg { background: var(--glass-solid); border: 2px solid currentColor; }
+  html[data-mode] .lg > .lg__lens { display: none; }
+}
+@media (forced-colors: active) {
+  html[data-mode] .lg { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+  html[data-mode] .lg > .lg__lens { display: none; }
+}

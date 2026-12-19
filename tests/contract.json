@@ -297,7 +297,7 @@
   },
   {
    "id": "A8",
-   "title": "Bottom glass bar (phone): links to each group, safe-area padding, opens search",
+   "title": "Bottom glass bar (phone): links to the four pages, safe-area padding, opens search",
    "ships": "R1-15",
    "by": "B",
    "checks": [
@@ -307,7 +307,7 @@
     },
     {
      "sel": ".jump a",
-     "count": 5
+     "count": 4
     },
     {
      "custom": "bottom-bar",
@@ -315,11 +315,12 @@
       390
      ]
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): four pages instead of five groups"
   },
   {
    "id": "A9",
-   "title": "Footer: brand, maintainer, build, version to the README, source link, donate popover",
+   "title": "Footer: brand, build, version to the README, source link, donate popover (no maintainer line)",
    "ships": "R1-17",
    "by": "B",
    "also": "R1-17: card-footer.spec; Rust footer.rs",
@@ -330,10 +331,8 @@
     },
     {
      "sel": ".foot__line",
-     "has": {
-      "vi": "Người duy trì: mquan1192",
-      "en": "Maintained by mquan1192"
-     }
+     "re": "^(?!.*mquan1192)",
+     "note": "owner change 18/12/2026 (layout v3): the \"Người duy trì\" line is gone"
     },
     {
      "sel": ".foot__line",
@@ -370,7 +369,7 @@
   },
   {
    "id": "A10",
-   "title": "Status chip: every app counted, press jumps to #apps",
+   "title": "Status chip: every app counted (its popover keeps the legend), press jumps to #apps",
    "ships": "R1-14",
    "by": "B",
    "also": "states.spec",
@@ -471,9 +470,15 @@
    "also": "R: mascot follows the lunar year",
    "checks": [
     {
-     "sel": "img.mascot",
-     "attr": "src",
-     "re": "/assets/art/mascot-ngo\\.[0-9a-f]+\\.svg$"
+     "sel": ".today-wrap > .mascot svg",
+     "attr": "viewBox",
+     "eq": "0 0 120 120",
+     "note": "drawn inline from web/art/mascot-ngo.svg (no request, never the LCP image; R2-L)"
+    },
+    {
+     "sel": ".today-wrap > .mascot",
+     "attr": "data-art",
+     "eq": "mascot-ngo"
     },
     {
      "sel": "#qd-controls [data-qd=\"mascot\"]",
@@ -487,7 +492,7 @@
   },
   {
    "id": "A14",
-   "title": "Jump bar: Tổng quan, Ứng dụng, AI, Thị trường, Tin; current item follows the scroll",
+   "title": "Jump bar: Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức; current item follows the scroll, marked without a width change",
    "ships": "R1-15",
    "by": "B",
    "also": "C card-chrome",
@@ -497,15 +502,13 @@
      "texts": {
       "vi": [
        "Tổng quan",
-       "Ứng dụng",
-       "AI",
+       "Lịch & Thời tiết",
        "Thị trường",
-       "Tin"
+       "Tin tức"
       ],
       "en": [
        "Overview",
-       "Apps",
-       "AI",
+       "Calendar & Weather",
        "Markets",
        "News"
       ]
@@ -516,16 +519,14 @@
      "attrs": "href",
      "list": {
       "vi": [
-       "/#top",
-       "/#apps",
-       "/#door-ai",
+       "/#overview",
+       "/#calendar",
        "/#markets",
        "/#news"
       ],
       "en": [
-       "/en/#top",
-       "/en/#apps",
-       "/en/#door-ai",
+       "/en/#overview",
+       "/en/#calendar",
        "/en/#markets",
        "/en/#news"
       ]
@@ -543,24 +544,25 @@
     {
      "custom": "jump-follows"
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the four full-viewport pages; owner change 19/12/2026: Lịch & Thời tiết before Thị trường"
   },
   {
    "id": "A15",
-   "title": "Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse",
+   "title": "Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse (one per page under the overview)",
    "ships": "R1-02",
    "by": "B",
    "also": "C kit.spec",
    "checks": [
     {
      "sel": ".group__toggle",
-     "count": 4
+     "count": 3,
+     "note": "owner change 18/12/2026 (layout v3), order 19/12/2026: Lịch & Thời tiết, Thị trường, Tin tức"
     },
     {
      "sel": ".group__toggle",
      "attrs": "aria-expanded",
      "list": [
-      "true",
       "true",
       "true",
       "true"
@@ -573,14 +575,15 @@
   },
   {
    "id": "A16",
-   "title": "Every card and tile has an about control that opens by tap, click and keyboard",
+   "title": "Every card has an about control that opens by tap, click and keyboard; an app's about box opens from the apps card's about box (no \"i\" on tiles)",
    "ships": "R1-02, R1-14",
    "by": "B",
    "checks": [
     {
      "custom": "about-controls"
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the tiles' dot and \"i\" are gone; a tile shows its hint as a tooltip"
   },
   {
    "id": "A17",
@@ -644,11 +647,12 @@
      }
     },
     {
-     "sel": ".alm .seal [data-qd-text=\"quality\"]",
+     "sel": ".alm .seal [data-qd-text=\"quality_day\"]",
      "text": {
-      "vi": "Hoàng đạo",
-      "en": "Auspicious"
-     }
+      "vi": "Ngày hoàng đạo",
+      "en": "Auspicious day"
+     },
+     "note": "owner change 19/12/2026: a star or crescent mark with these words instead of the seal"
     },
     {
      "sel": ".count__l li",
@@ -786,7 +790,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, moon phase, season, Open-Meteo credit",
+   "title": "Sun arc, sunrise and sunset, moon phase, season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",
@@ -827,6 +831,64 @@
      }
     },
     {
+     "sel": ".hours__l .hours__h",
+     "texts": {
+      "vi": [
+       "Bây giờ",
+       "11h",
+       "12h",
+       "13h",
+       "14h",
+       "15h"
+      ],
+      "en": [
+       "Now",
+       "11:00",
+       "12:00",
+       "13:00",
+       "14:00",
+       "15:00"
+      ]
+     }
+    },
+    {
+     "sel": ".hours__l .hours__p",
+     "texts": [
+      "5%",
+      "5%",
+      "10%",
+      "20%",
+      "35%",
+      "40%"
+     ]
+    },
+    {
+     "sel": ".hours__l li",
+     "attrs": "data-l",
+     "list": [
+      "0",
+      "0",
+      "1",
+      "1",
+      "2",
+      "2"
+     ]
+    },
+    {
+     "sel": "[data-qd-text=\"hi_lo\"]",
+     "text": {
+      "vi": "Cao 32° · thấp 24°",
+      "en": "High 32° · low 24°"
+     }
+    },
+    {
+     "sel": "[data-qd-text=\"uv\"]",
+     "text": {
+      "vi": "UV 6 · cao nhất 9",
+      "en": "UV 6 · max 9"
+     }
+    },
+    {
      "sel": ".wxmore__src a",
      "attr": "href",
      "eq": "https://open-meteo.com/"
@@ -838,7 +900,8 @@
       "en": "Weather data: Open-Meteo.com"
      }
     }
-   ]
+   ],
+   "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card"
   },
   {
    "id": "B2a",
@@ -1011,13 +1074,13 @@
   },
   {
    "id": "B5",
-   "title": "Five AI links with the contract hosts on the first screen",
+   "title": "Five AI links with the contract hosts, named under their logos in the Shortcut zone of the overview (first screen from 1440 px)",
    "ships": "R1-14",
    "by": "B",
    "also": "C card-door",
    "checks": [
     {
-     "sel": ".tile--ai a.tile__link",
+     "sel": "#sc-ai a.tile__link",
      "attrs": "href",
      "list": [
       "https://chatgpt.com/",
@@ -1028,21 +1091,42 @@
      ]
     },
     {
-     "sel": ".tile--ai a.tile__link",
+     "sel": "#sc-ai .tile__name",
+     "texts": [
+      "ChatGPT",
+      "Gemini",
+      "Copilot",
+      "Claude",
+      "Grok"
+     ]
+    },
+    {
+     "sel": "#sc-ai a.tile__link",
      "inView": true,
-     "visible": "all"
+     "visible": "all",
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": "#sc-ai a.tile__link",
+     "visible": "all",
+     "widths": [
+      390
+     ]
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the AI links moved from the front door to the Shortcut zone"
   },
   {
    "id": "B6",
-   "title": "VPBS, VCBS, VPS with the contract hosts",
+   "title": "VPBS, VCBS, VPS with the contract hosts, named under their badges in the Shortcut zone (no brokers card)",
    "ships": "R1-12",
    "by": "B",
    "also": "C card-markets",
    "checks": [
     {
-     "sel": ".brokers a.links__a",
+     "sel": "#sc-brokers a.tile__link",
      "attrs": "href",
      "list": [
       "https://neoinvest.vpbanks.com.vn/",
@@ -1051,18 +1135,31 @@
      ]
     },
     {
-     "sel": ".brokers a.links__a span",
+     "sel": "#sc-brokers .tile__name",
      "texts": [
       "VPBS",
       "VCBS",
       "VPS"
      ]
+    },
+    {
+     "sel": "#sc-brokers a.tile__link",
+     "inView": true,
+     "visible": "all",
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".brokers",
+     "absent": true
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the brokers card of the markets page is gone; owner 19/12/2026 (R2-L4): beside the AI links in one Shortcut block, on the first screen from 1440 px"
   },
   {
    "id": "B7",
-   "title": "Đu đỉnh: latest video, age, channel link, warning",
+   "title": "Đu đỉnh: latest video, age, channel link, warning (the markets card and the overview's own zone)",
    "ships": "R1-07, R1-12",
    "by": "B",
    "also": "C card-markets",
@@ -1099,10 +1196,32 @@
      "re": "^[hd]\\d+$"
     },
     {
-     "sel": ".tile--dd .dd__latest",
+     "sel": ".ddc--zone .ddz__ago",
      "re": "\\d"
+    },
+    {
+     "sel": ".ddc--zone .ddz__name",
+     "attr": "href",
+     "eq": "https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos"
+    },
+    {
+     "sel": ".ddc--zone .ddc__video",
+     "attr": "href",
+     "re": "^https://www\\.youtube\\.com/watch\\?v="
+    },
+    {
+     "sel": ".ddc--zone .ddc__warn",
+     "re": ".{20,}"
+    },
+    {
+     "sel": ".ddc--zone",
+     "inView": true,
+     "widths": [
+      1440
+     ]
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the front-door tile became a zone of the overview; owner 19/12/2026 (R2-L4): a small card under Shortcut (video, channel name as its link, age, one warning line), the full card stays on the markets page, on the first screen from 1440 px"
   },
   {
    "id": "B8",
@@ -1297,7 +1416,7 @@
     {
      "sel": "li.tile[data-svc=\"passwords\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"passwords\"]",
@@ -1348,7 +1467,7 @@
     {
      "sel": "li.tile[data-svc=\"files\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"files\"]",
@@ -1399,7 +1518,7 @@
     {
      "sel": "li.tile[data-svc=\"photos\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"photos\"]",
@@ -1450,7 +1569,7 @@
     {
      "sel": "li.tile[data-svc=\"music\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"music\"]",
@@ -1501,7 +1620,7 @@
     {
      "sel": "li.tile[data-svc=\"films\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"films\"]",
@@ -1552,7 +1671,7 @@
     {
      "sel": "li.tile[data-svc=\"plans\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"plans\"]",
@@ -1603,7 +1722,7 @@
     {
      "sel": "li.tile[data-svc=\"astrology\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"astrology\"]",
@@ -1654,7 +1773,7 @@
     {
      "sel": "li.tile[data-svc=\"stocks\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"stocks\"]",
@@ -1705,7 +1824,7 @@
     {
      "sel": "li.tile[data-svc=\"law\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"law\"]",

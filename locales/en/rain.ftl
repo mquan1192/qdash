@@ -26,6 +26,8 @@ rain-temps = { $first }° / { $second }°
 # $label: rain-pct.
 rain-day-pct = Rain { $label }
 rain-caption = Chance of rain by hour (%)
+# The current hour's bar, in place of its hour.
+rain-now = Now
 # Screen readers, one day. $name: rain-today, rain-tomorrow or a weekday;
 # $first: high, $second: low; $label: rain-pct.
 rain-sr-day = { $name }: high { $first }°, low { $second }°, rain { $label }

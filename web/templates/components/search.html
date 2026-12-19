@@ -1,11 +1,15 @@
-{#- Search dialog (A3, A8, A12; owner task R1-15). Google only (owner,
-    18/12/2026): one plain GET form to the configured engine, results in a
-    new tab, so it works without script; the popover opens from the header
-    chip, the phone bar's "Mở tìm kiếm" and the control sheet, and
-    features/search.js adds Ctrl/⌘ K, focus return and a filter over the
-    page's apps and shortcuts (the list below the form). A liquid glass
-    surface (css/glass.css path A); the backdrop is a plain tint, so the
-    page keeps at most three glass surfaces. View: views/chrome.rs. -#}
+{#- Search dialog and command palette (A3, A8, A12; R1-15, R2-07). Google
+    only (owner, 18/12/2026): one plain GET form to the configured engine,
+    results in a new tab, so it works without script; the popover opens from
+    the header chip, the phone bar's "Mở tìm kiếm" and the control sheet.
+    features/search.js adds Ctrl/⌘ K, "/" and focus return;
+    features/palette.js (lazy, first interaction) turns the field into a
+    combobox and fills the list below the form with apps, shortcuts,
+    sections, dates, commands and "Tìm trên Google" (R2-PLAN § 2.7). The
+    list gets its listbox role from the script, only while it shows rows.
+    A frosted glass surface (css/glass.css, RQ-05); the backdrop is a plain
+    tint, so the page keeps at most three glass surfaces. View:
+    views/chrome.rs. -#}
 {%- if let Some(s) = page.chrome.search %}
 <div class="pop srch lg" id="qd-search" popover role="dialog" aria-labelledby="qd-search-h" data-qd="search">
 <span class="lg__lens" aria-hidden="true"></span>
@@ -16,6 +20,7 @@
 <button class="srch__go" type="submit">{{ i18n.t(lang, "search-submit") }}</button>
 </form>
 <p class="srch__hint" id="qd-search-hint">{{ s.hint }}</p>
-<ul class="srch__hits" role="list" hidden></ul>
+<div class="srch__hits pal" id="qd-pal" data-qd="palette" hidden></div>
+<p class="sr" id="qd-pal-n" aria-live="polite" data-pal-say></p>
 </div>
 {%- endif %}

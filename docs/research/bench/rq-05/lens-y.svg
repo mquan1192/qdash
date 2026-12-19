@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+<!-- RQ-05 displacement map, y part: green = shift in y, 128 = none. Fixed 28 px bands at the top and bottom edge at any size. -->
+<linearGradient id="a" x2="0" y2="1"><stop offset="0" stop-color="#00ff00"/><stop offset=".5" stop-color="#00a000"/><stop offset="1" stop-color="#008000"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#008000"/><stop offset=".5" stop-color="#006000"/><stop offset="1" stop-color="#000000"/></linearGradient>
+<rect width="100%" height="100%" fill="#008000"/>
+<rect width="100%" height="28" fill="url(#a)"/>
+<svg y="100%" overflow="visible"><rect y="-28" width="100%" height="28" fill="url(#b)"/></svg>
+</svg>

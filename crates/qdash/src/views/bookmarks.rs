@@ -1,17 +1,13 @@
-//! Bookmarks (owner task R1-16): the config's bookmark categories with
-//! `section = "bookmarks"` as compact logo-only links (owner, 18/12: every
-//! bookmark, no visible name, no status dot; the name is the link's
-//! accessible name and its tooltip), grouped by category, with category
-//! chips that filter. Also the link rows other groups reuse (brokers in
-//! Markets). Templates: `components/{bookmarks,link-row}.html`; strings:
-//! `bookmarks.ftl`; script: `features/bookmarks.js` (chips, tooltip edge).
+//! Bookmark logos and link rows (owner task R1-16). Since layout v3
+//! (owner, 18/12/2026) the "Lối tắt" card is gone: its links are the small
+//! logo-only row of the Shortcut zone (`views/shortcut.rs`). This module
+//! keeps the logo table, the logo lookup and the config categories as rows.
 
 use qdash_config::Lang;
 use qdash_config::model::Section;
 use qplat_web::assets::Assets;
 
-use super::kit::{About, Cx, Group};
-use super::{Inputs, icons, initial, tag};
+use super::{Inputs, icons, initial};
 
 /// Logos of bookmark sites, embedded under `web/icons/bookmarks/` (sources
 /// and licences in `web/icons/SOURCES.md`). Looked up before the shared
@@ -26,58 +22,22 @@ pub const ICONS: &[(&str, &str)] = &[
     ("perplexity", "icons/bookmarks/perplexity.svg"),
 ];
 
-/// The "Lối tắt" group; shown only when it has links.
-pub struct Bookmarks {
-    pub group: Group,
-    pub links: Vec<LinkGroup>,
-    /// Accessible name of the chip toolbar.
-    pub chips_label: String,
-    /// The chip that shows every category.
-    pub chip_all: String,
-    /// The card's about box (A16).
-    pub about: About,
-}
-
 /// One config category as a row of links.
 pub struct LinkGroup {
-    /// The category's config id (chip target, heading id).
+    /// The category's config id (heading id).
     pub id: String,
     pub title: String,
     pub items: Vec<LinkItem>,
-    /// The row's about box (A16) when it is a card of its own (brokers).
-    pub about: Option<About>,
 }
 
 pub struct LinkItem {
+    /// The link's config id (its tooltip is `tip-<id>`).
+    pub id: String,
     pub href: String,
     pub name: String,
     pub icon: Option<String>,
     pub icon_class: &'static str,
     pub initial: String,
-}
-
-/// Bookmarks get their own group, never the news heading (R0-1 m13).
-pub fn build(inp: &Inputs<'_>, lang: Lang) -> Bookmarks {
-    let l = tag(lang);
-    let title = inp.i18n.t(l, "shortcuts-title");
-    Bookmarks {
-        about: About::new(
-            &Cx::of(inp, lang),
-            "shortcuts",
-            title.clone(),
-            vec![inp.i18n.t(l, "shortcuts-about")],
-        ),
-        group: Group::new("shortcuts", title),
-        links: link_groups(inp, lang, Section::Bookmarks),
-        chips_label: inp.i18n.t(l, "shortcuts-chips"),
-        chip_all: inp.i18n.t(l, "shortcuts-all"),
-    }
-}
-
-/// Script strings of the bookmarks group: none (the chips' words are in the
-/// markup).
-pub fn island(_inp: &Inputs<'_>, _lang: Lang) -> Option<serde_json::Value> {
-    None
 }
 
 /// The URL of a link's icon: a bookmark logo of [`ICONS`] first, then the
@@ -87,7 +47,7 @@ pub fn icon_url(assets: &Assets, icon: &str) -> Option<String> {
     ICONS
         .iter()
         .find(|(name, _)| *name == icon)
-        .map(|(_, file)| assets.url(file))
+        .map(|(_, file)| icons::file_url(assets, file))
         .or_else(|| icons::url(assets, icon))
 }
 
@@ -106,6 +66,7 @@ pub fn link_groups(inp: &Inputs<'_>, lang: Lang, section: Section) -> Vec<LinkGr
                 .map(|link| {
                     let name = link.name.get_ref().get(lang).to_owned();
                     LinkItem {
+                        id: link.id.get_ref().clone(),
                         href: link.href.get_ref().clone(),
                         icon: link
                             .icon
@@ -117,7 +78,6 @@ pub fn link_groups(inp: &Inputs<'_>, lang: Lang, section: Section) -> Vec<LinkGr
                     }
                 })
                 .collect(),
-            about: None,
         })
         .collect()
 }

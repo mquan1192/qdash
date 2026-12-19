@@ -1,20 +1,11 @@
 /* Calendar card (B1a, B1b; R1-10): the month grid with the lunar day under
    each solar day, navigation, the selected day's line, the legend and
    today's details (a live part on the almanac source, cards.css) with its
-   panel. The grid is a fixed 6 × 7 table: months and states never move the
-   card. Nothing animates. From 1000 px the calendar shares its group with
-   the next card (the rain card, R1-11): 7 : 5 columns. */
-@media (min-width: 1000px) {
-  .group:has(> .cal + :not(.cal)) {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    column-gap: 16px;
-    align-items: start;
-  }
-  .group:has(> .cal + :not(.cal)) > .group__fold {
-    grid-column: 1 / -1;
-  }
-}
+   panel. The grid is a 6 × 7 table of a fixed height: a week without a day
+   of the month is hidden and the other rows share its height, so months
+   and states never move the card. Nothing animates. From 1000 px the
+   calendar shares its page with the next card (the rain card, R1-11): 7 : 5
+   columns (pages.css), and the grid takes the height the row leaves. */
 .cal {
   display: grid;
   gap: 10px;
@@ -109,9 +100,12 @@
 .cal__grid td.is-off .cal__s {
   color: var(--down);
 }
+.cal__grid {
+  --row: 52px;
+}
 .cal__grid td {
   position: relative;
-  height: 52px;
+  height: var(--row);
   padding: 0;
   border-radius: 12px;
   vertical-align: middle;
@@ -120,6 +114,7 @@
 .cal__s,
 .cal__l {
   display: block;
+  font-family: var(--font-tnum);
   font-variant-numeric: tabular-nums;
 }
 .cal__s {
@@ -135,12 +130,21 @@
   color: var(--gold-ink);
   font-weight: 700;
 }
+/* five weeks (four in a February): the rows share the hidden ones' height,
+   spacing included, so the table keeps its box */
+.cal__grid:has(tr:nth-child(6)[hidden]) td {
+  height: calc((6 * var(--row) + 4px) / 5);
+}
+.cal__grid:has(tr:nth-child(5)[hidden]) td {
+  height: calc((6 * var(--row) + 8px) / 4);
+}
 /* a holiday: underlined (shape, not colour alone) */
 .cal__grid td.is-hol .cal__s {
   text-decoration: underline 2px var(--dot-down);
   text-underline-offset: 4px;
 }
 .cal__grid td[aria-selected="true"] {
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 .cal__grid td.is-today {
@@ -169,6 +173,12 @@
   background: var(--skel);
 }
 
+/* under the month: the selected day's line, the legend and "Mở lịch" */
+.cal__side {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
 /* the selected day's line, or the failed month's message: one fixed row */
 .cal__bar {
   display: grid;
@@ -246,9 +256,11 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+/* (the reset in base.css stops at h3: no browser margins here) */
 .cal__day h4 {
   flex: 1 1 auto;
   min-width: 0;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
@@ -278,14 +290,22 @@
   font-size: 12.5px;
   font-weight: 700;
 }
+/* the day's mark wears the overview's day pill (today.css .seal): a gold
+   tint for hoàng đạo, an indigo tint for hắc đạo */
 .cal__tone--good {
-  background: color-mix(in srgb, var(--dot-up) 14%, transparent);
-  color: var(--up);
+  color: var(--glass-gold);
+  background: color-mix(in srgb, #e6ad2e 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c98a12 30%, transparent);
 }
 .cal__tone--bad {
-  background: var(--surface-2);
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: #3d3190;
+  background: color-mix(in srgb, #6a58b8 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a58b8 28%, transparent);
+}
+[data-theme="dark"] .cal__tone--bad {
+  color: #d3cbf7;
+  background: color-mix(in srgb, #8f80e0 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #b3a6f2 26%, transparent);
 }
 .cal__truc {
   color: var(--muted);
@@ -308,9 +328,6 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.cal__foot {
-  margin-top: -2px;
 }
 
 /* the panel */
@@ -357,8 +374,8 @@
   .cal__today {
     flex: 1;
   }
-  .cal__grid td {
-    height: 46px;
+  .cal__grid {
+    --row: 46px;
   }
   .cal__more {
     min-height: 44px;
@@ -380,3 +397,36 @@
     --live-h: 122px;
   }
 }
+
+/* beside the rain card (layout v3): the card is as tall as its row and the
+   grid takes what the rest leaves, so no band stays empty; the table's
+   rows share the extra height */
+@media (min-width: 1000px) {
+  .cal {
+    grid-template-rows: auto 1fr;
+  }
+  .cal > .cal__grid {
+    --row: 48px;
+    height: calc(100% + 8px);
+  }
+}
+/* a wide page: the month across the card; under it the selected day's
+   line, the legend and "Mở lịch" on the left, today's details on the
+   right, both under one rule */
+@media (min-width: 1100px) {
+  .cal {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 28px;
+  }
+  .cal > :is(.cal__head, .cal__grid) {
+    grid-column: 1 / -1;
+  }
+  .cal__side {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .cal__bar {
+    align-items: start;
+  }
+}
+
