@@ -405,7 +405,7 @@ pub fn index<'a>(inp: &Inputs<'a>, lang: Lang) -> IndexPage<'a> {
         boot: BootScript(inp.assets.boot_script()),
         island: island(inp, lang),
         page: page(inp, lang, &moment),
-        scene: sky::Scene::new(inp.now, &moment),
+        scene: sky::Scene::new(inp.now, &moment, &inp.config.scene),
         today: today::build(inp, lang, &moment),
         mascot: mascot::build(inp, lang, &moment),
         strip: markets::strip(inp, lang),
@@ -434,6 +434,6 @@ pub fn not_found<'a>(inp: &Inputs<'a>, lang: Lang) -> NotFoundPage<'a> {
         boot: BootScript(inp.assets.boot_script()),
         island: island(inp, lang),
         page,
-        scene: sky::Scene::new(inp.now, &moment),
+        scene: sky::Scene::new(inp.now, &moment, &inp.config.scene),
     }
 }
