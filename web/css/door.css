@@ -376,8 +376,9 @@
   }
 }
 /* the overview's right column (pages.css, from 1000 px): the apps card
-   takes the column's spare height, its groups spread over it; the tools'
-   heading sits on their line */
+   and Shortcut share the column's spare height (about 25 px more between
+   their rows, the same rhythm in both); the tools' heading sits on their
+   line */
 @media (min-width: 1000px) {
   .door {
     display: flex;
@@ -385,6 +386,9 @@
   }
   .door__groups {
     flex: 1 1 auto;
+    align-content: space-evenly;
+  }
+  .sc {
     align-content: space-evenly;
   }
   .sc__icons {
