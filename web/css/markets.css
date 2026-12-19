@@ -485,6 +485,28 @@
 .ticker .embed__frame {
   background: transparent;
 }
+/* the feed page lays four rows out, each about 88 px, from the top (the old
+   dashboard's frame, h-88, was 352 px); the frame keeps that height on every
+   screen so no symbol is cut. A 44 px strip under it keeps the "Mở
+   TradingView" link in view once the frame is in (the transparent frame
+   would show the loading words through it otherwise). The ticker card is as
+   tall as its panel needs and sits at the top of its column (pages.css). */
+.ticker .embed {
+  --tk-strip: 44px;
+  --embed-h: calc(352px + var(--tk-strip) + 2px);
+}
+.ticker .embed__frame {
+  height: calc(100% - var(--tk-strip));
+}
+.ticker .embed[data-state="ready"] .embed__ph {
+  inset: auto 0 0;
+  height: var(--tk-strip);
+  padding-block: 0;
+  border-top: 1px solid var(--line);
+}
+.ticker .embed[data-state="ready"] .embed__msg {
+  display: none;
+}
 
 /* ---- Đu đỉnh: age classes (shape: a dot that fills less as it ages) ---- */
 [data-qd="dudinh"] {
@@ -796,50 +818,44 @@
   display: inline-flex;
 }
 
-/* ---- the markets page from 900 px: Đu đỉnh beside the prices, its
-   video panel on top taking the spare height, the title under it in a box
-   of two lines in every state; in the pager (1360 × 820 and up) the top
-   row takes the page's spare height up to 620 px (the group head, the
-   ticker card and the paddings take 270 px), so the page fills its
-   snapport and never passes it ---- */
+/* ---- the markets page from 900 px (owner, 19/12/2026): Đu đỉnh is the
+   top of the left column, its video panel beside the title (a wider panel
+   than on a phone), the three prices under it. In the pager (1360 × 820
+   and up) the grid has the snapport's height (pages.css): the prices keep
+   their height, Đu đỉnh takes the rest, and its panel fills the body's
+   height at a width set by the screen's height, so the card's box is the
+   same in every state ---- */
 @media (min-width: 900px) {
-  .pg__grid--markets .ddc__body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(120px, 1fr) 80px;
-    row-gap: 12px;
+  .pg__grid--markets .ddc__play {
+    width: 200px;
   }
-  .pg__grid--markets :is(.ddc__value, .ddc__skel, .ddc__empty) {
-    grid-area: 2 / 1;
+}
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg__grid--markets .ddc__body {
+    grid-template-columns: 224px minmax(0, 1fr);
+    grid-template-rows: minmax(96px, 1fr);
+    align-items: stretch;
   }
   .pg__grid--markets .ddc__play {
     width: 100%;
     height: 100%;
     aspect-ratio: auto;
   }
-  .pg__grid--markets .ddc__video {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+  .pg__grid--markets .ddc__value {
+    align-self: start;
   }
   .pg__grid--markets .ddc__play::before {
-    width: 58px;
-    height: 40px;
-    border-radius: 11px;
+    width: 52px;
+    height: 36px;
+    border-radius: 10px;
   }
   .pg__grid--markets .ddc__play::after {
-    border-width: 9px 0 9px 15px;
+    border-width: 8px 0 8px 14px;
   }
 }
-@media (min-width: 1360px) and (min-height: 820px) {
-  .pg__grid--markets:has(> .ddc, > .prices) {
-    grid-template-rows: minmax(auto, min(620px, calc(100svh - var(--hdr-h) - 270px))) auto;
-  }
-  /* the row's height is fixed here: the title takes what it needs, and
-     the loading bars no more than one line of it */
+@media (min-width: 1360px) and (min-height: 880px) {
   .pg__grid--markets .ddc__body {
-    grid-template-rows: minmax(120px, 1fr) auto;
-  }
-  .pg__grid--markets .ddc__skel i:nth-child(3) {
-    display: none;
+    grid-template-columns: 340px minmax(0, 1fr);
   }
 }
 
