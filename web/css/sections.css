@@ -4,6 +4,9 @@
   padding-block: 14px 18px;
 }
 .group__head {
+  /* the heading sits on the sky, not on a card: it takes the sky's ink
+     (dark by day, light at night in either theme; R2-09 M1) */
+  color: var(--ink);
   display: flex;
   align-items: center;
   gap: 8px 14px;
@@ -14,6 +17,9 @@
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.015em;
+}
+.group__head .group__chev {
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 .group__rule {
   flex: 1 1 40px;
