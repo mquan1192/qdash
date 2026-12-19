@@ -186,8 +186,36 @@ function bar(nodes) {
   };
 }
 
+// A bottom sheet (any popover but the search dialog) covers the bar's place
+// on a phone: the bar steps aside while one is open (css/header.css,
+// data-covered). Set before the sheet opens, cleared once none is open.
+const SHEET = ".pop:not(.srch)";
+
+function sheets(nodes) {
+  const mark = (on) => {
+    for (const n of nodes) n.toggleAttribute("data-covered", on);
+  };
+  const anyOpen = () => {
+    try {
+      return Boolean(document.querySelector(`${SHEET}:popover-open`));
+    } catch {
+      return false;
+    }
+  };
+  const before = (e) => {
+    if (e.newState === "open" && e.target instanceof Element && e.target.matches(SHEET)) mark(true);
+  };
+  const after = () => mark(anyOpen());
+  document.addEventListener("beforetoggle", before, true);
+  document.addEventListener("toggle", after, true);
+  return () => {
+    document.removeEventListener("beforetoggle", before, true);
+    document.removeEventListener("toggle", after, true);
+  };
+}
+
 export function init({ nodes }) {
-  const stopAll = [bar(nodes), pager()].filter(Boolean);
+  const stopAll = [bar(nodes), pager(), sheets(nodes)].filter(Boolean);
   return () => {
     for (const stop of stopAll) stop();
   };

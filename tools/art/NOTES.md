@@ -32,28 +32,24 @@ From back to front: low haze blocks (`--scene-far-2`), eight sparse generic towe
 
 Placement (`views/sky.rs` `place`, the same rule in `day.py`): in the configured order, the row is centred on x 720; the gaps share what is left of 1300 units (x 70 to 1370), at most 150 each. Default centres: 186, 394, 534, 688, 898, 1110, 1294. A phone at the art height of 190 px keeps x ≈ 350 to 1090: the sun, Big Ben, the Eiffel Tower, Landmark 81 and Cầu Rồng.
 
-### Slot contract (R2-PLAN § 3.1, for R2-10)
+### Slot contract (R2-PLAN § 3.1; R2-10, R2-01b)
 
-`components/scene-day.html` prints five `<svg>` boxes inside `.scene`, all with the class `scene__art scene__art--day`, the same art frame (viewBox `0 0 1440 360`, `xMidYMax slice`, the box of `.scene__art`: full width, `--art-h` high, bottom-anchored) and nothing animated inside:
+`components/scene-day.html` prints two `<svg>` boxes, both with the class `scene__art scene__art--day`, the same art frame (viewBox `0 0 1440 360`, `xMidYMax slice`, the box of `.scene__art`: full width, `--art-h` high, bottom-anchored) and nothing animated inside:
 
-| Box | Class, attribute | Shows | Page |
-|---|---|---|---|
-| sky | `.scene__sky` | gradient, sun, clouds | all pages (the shared back layer) |
-| city | `.scene__reg[data-reg="overview"]` | haze, towers, houses, landmarks, river band | Tổng quan |
-| riverside | `.scene__reg[data-reg="markets"]` | far bank, wide river, landing, two moored boats (one rower in a nón lá), water hyacinth, palms and reeds on the near bank | Thị trường |
-| fields | `.scene__reg[data-reg="calendar"]` | faint skyline at the city's edge, tree line, paddy rows, raised path, two houses in bamboo, haystacks, a grazing water buffalo | Lịch & Thời tiết |
-| open sky | `.scene__reg[data-reg="news"]` | high clouds, two paper kites (diều) on long strings | Tin tức |
+| Box | Class | Shows |
+|---|---|---|
+| sky | `.scene__sky` | gradient, sun, clouds |
+| city | `.scene__city` | haze, towers, houses, landmarks, river band |
 
-- `data-reg` is the id of the page's `<section class="pg">`.
-- css/scene-day.css shows one region: the overview when `<html>` has no `data-page`, else the region whose `data-reg` equals `<html data-page>`. A region at rest has no transform; every other one has `transform: translateY(100%)`, which puts it under the art box, where `.scene` (`overflow: hidden`, `contain: strict`) clips it.
-- Owner 19/12/2026: the background stays still; on a scroll only the cards change. R2-10 therefore shows the overview region on every page (css/scene-day.css: the other regions are `display: none`) and moves nothing on a page change. The markets, calendar and news regions stay in the drawing; dropping them from `day.py` would save HTML bytes (open point for the art task). R2-10 made `.scene` a fixed backdrop behind the pages (see *Backdrop and frames* below).
-- The night scene (R2-04) is free to follow the same `data-reg` names so one `data-page` drives both themes.
+- Owner 19/12/2026: the background stays still; on a scroll only the cards change. The city is the one ground of every page. R2-03 drew three more regions, one per later page (a riverside for Thị trường, rice fields for Lịch & Trời, an open sky with kites for Tin tức); R2-10 hid them and R2-01b dropped them from `day.py` (the day scene went from 6.3 to 3.5 KB gzip in every first HTML). `git show c58dde6^:tools/art/day.py` still draws them.
+- `components/scene.html` (R2-01b) chooses: the drawing of the server's theme (`data-theme-auto`) goes into `.scene`, the other one into `<template id="qd-scene-alt">` just before it, inert (parsed, never styled or painted). It joins the sky in the same task as the first theme that needs it: `boot.js` (a MutationObserver, only when the first theme is not the server's: a stored choice, or a stored page opened later; the template comes first, so it is in place before the server's drawing, hidden, is parsed) or `features/theme.js` (a switch, Auto at sunset or sunrise, another tab). Both drawings then stay; css/scene.css shows the theme's one. Without script the server's theme is the page's, and so is the drawing.
+- Do not paint a shape of the scene with a gradient (`url(#…)`) where a flat colour does: Chromium repaints such a shape on every style recalculation that reaches it, and one repaint re-rasters the whole fixed `.scene` layer (about 2 ms at 390 × 3). Today the sun's glow, the melt and the night's halo and Milky Way use gradients; they stay cheap only because nothing restyles the whole page any more (R2-01b removed the last `body:has()` and a `:root[data-page] … > :first-child` rule; keep `:has()` subjects off `body` and `:root`, and give every rule that depends on an attribute of `<html>` that changes after load a class, id or tag in its last compound, or Chromium restyles the whole document).
 
 ### Backdrop and frames (R2-10, both scenes)
 
 `.scene` is `position: fixed` under the pages (`z-index: -1`; the overview section is no stacking context), one screen large, so the pages slide over it and a scroll repaints nothing of it. The sky's colour is one gradient on `.scene` (zenith, `--scene-sky-top`, mid, low), and the gradient rect of each sky drawing (`#qd-dsky`, `#qdn-sky`) is hidden, so the sky frame can move. `--u` (registered `<length>`, on every child of `.scene`) is one art unit: `max(art height / 360, width / 1440)`. Two frames, both `--art-h` high:
 
-- **ground** (day regions, night far and near layers, ground actors): stands on `--foot`, the screen's foot on a wide screen, 8 px over the section bar on a phone (`bar + safe area + 8 px`);
+- **ground** (the day city, night far and near layers, ground actors): stands on `--foot`, the screen's foot on a wide screen, 8 px over the section bar on a phone (`bar + safe area + 8 px`);
 - **sky** (`.scene__sky`, `.sn--sky`, the plane, the birds, the shooting star): on a wide screen 0.18 art heights lower than the ground frame (the moon at about y 680 at 1440 × 900, clear of the cards of pages 2 to 4, whose free band starts near y 500 to 625); on a phone it hangs from `--sky-top: 42px` and moves 93 units left (`--sky-dx`), so the sun or the moon stands at about (220, 85), between the header and the Today card, left of the mascot; on the 404 page it hangs under the header (`hdr + 8 px`) above the card.
 
 On a phone the moon is then off its drawn reflections; they lie behind the cards there. The scene is still: no region change, no pan, no transition on a page change; the night drawing shows its first screen (page offset 0) on every page. `<html data-page>` (features/scene.js) still names the page in view, for the decoration only. The occasion decoration (`.deco`, css/occasion.css) is part of the backdrop: the phone garland at the left of the strip (hidden off the overview), the corners on the screen's foot from 1100 px; the Trung thu ring symbol is printed by `components/deco.html` on Trung thu.
@@ -80,13 +76,11 @@ Fallbacks are the day slot. css/scene.css tints `--scene-sky-*`, `--scene-sun*`,
 | `--scene-hi` | `#E4F3EC` | light details: clock face, stripes, windows, walls |
 | `--scene-far-2` / `--scene-far` | `#D3EBE0` / `#BBDDCE` | haze and towers / shophouses, tree line |
 | `--scene-river` / `--scene-ripple` | `#D5ECE3` / `#F1F8F5` | water / ripples, reflections |
-| `--scene-paddy` / `--scene-paddy-row` | `#B5DAC6` / `#A3CFB8` | rice field / its rows |
-| `--scene-boat`, `--scene-hat` | `#7FB49F`, `#F1E2BC` | boats, landing / nón lá, haystacks |
-| `--scene-kite`, `--scene-kite-2` | `#F2BBA7`, `#F3D894` | kites, hyacinth flowers |
+| `--scene-boat`, `--scene-hat` | `#7FB49F`, `#F1E2BC` | the boat actor and its rower's nón lá |
 
-### Sizes (gzip -9, rendered page with the default config, VERIFIED 18/12/2026)
+### Sizes (gzip -9, rendered page with the default config, VERIFIED 18/12/2026; day scene 19/12/2026)
 
-Day scene (five boxes): 6.3 KB, budget 7 KB. Day actors: 0.5 KB, budget 1.2 KB. Landmarks 208 to 299 B each.
+Day scene (sky and city): 3.5 KB, budget 7 KB (five boxes before R2-01b: 6.3 KB). Day actors: 0.5 KB, budget 1.2 KB. Landmarks 208 to 299 B each.
 
 ## Night scene (R2-04)
 

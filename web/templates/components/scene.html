@@ -1,0 +1,17 @@
+{#- The drawing of the sky (R2-01b): the server's theme (data-theme-auto)
+    is drawn; the other theme's drawing waits inert in <template
+    id="qd-scene-alt"> (parsed, never styled or painted). The template comes
+    first, so when the first theme is not the server's (a stored choice, or
+    a stored page opened later) boot.js puts it in its place as soon as it
+    is parsed, before the server's drawing (hidden by css/scene.css) is: no
+    frame shows a sky without the theme's drawing. features/theme.js does
+    the same before a switch, Auto at sunset or sunrise, or another tab
+    paints; then both stay. Without scripts the server's theme is the
+    page's, so its drawing is the right one. -#}
+{%- if page.theme_auto == "dark" %}
+<template id="qd-scene-alt">{% include "components/scene-day.html" %}</template>
+{%- include "components/scene-night.html" %}
+{%- else %}
+<template id="qd-scene-alt">{% include "components/scene-night.html" %}</template>
+{%- include "components/scene-day.html" %}
+{%- endif %}
