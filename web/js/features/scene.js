@@ -67,7 +67,7 @@ const ACTORS = {
   },
   duck: {
     night: true,
-    parts: [{ name: "duck", dx: 90, dy: 0, ms: 4000, easing: "linear", opacity: fade(0.15, 0.85) }],
+    parts: [{ name: "duck", dx: 70, dy: 0, ms: 4000, easing: "linear", opacity: fade(0.15, 0.85) }],
   },
   flies: {
     night: true,
@@ -247,11 +247,18 @@ function scheduler(life) {
     const u = unit(life);
     const plan = parts.map((part, i) => {
       const el = nodes[i];
+      // a wide screen gives some actors another track (css/life.css --dx,
+      // --dy, --ms); the drawing's own travel otherwise
+      const cs = part.data ? getComputedStyle(el) : null;
+      const own = (k) => {
+        const v = cs.getPropertyValue(`--${k}`).trim();
+        return v === "" ? Number(el.dataset[k]) : Number(v);
+      };
       const p = part.data
         ? {
-            dx: Number(el.dataset.dx) || 0,
-            dy: Number(el.dataset.dy) || 0,
-            ms: Number(el.dataset.ms) || 4000,
+            dx: own("dx") || 0,
+            dy: own("dy") || 0,
+            ms: own("ms") || 4000,
             easing: "linear",
             opacity: fade(0.08, 0.92),
           }

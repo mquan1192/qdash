@@ -11,6 +11,11 @@
 // track lies behind a card is skipped; a change of motion ends a flight at
 // once. Without the hook nothing runs 3 s after load, and the first actor
 // comes 25 to 35 s after it (fake clock).
+// Disc (R2-S3, R2-art M2): the sun or the moon is either whole in view or
+// whole under a card on every page at 390, 1440 and 1920 (never a cut
+// stub), and on the overview it stands in the open sky, clear of every
+// word. Life on the 1440 overview (R2-art M3): at least one day actor and
+// one night actor play there.
 // Drawing (R2-01b): the first HTML draws the server's theme only; the other
 // drawing waits in <template id="qd-scene-alt">. The first frame shows the
 // theme's own drawing whichever side chose the theme (server, stored choice,
@@ -158,12 +163,14 @@ for (const theme of ["light", "dark"]) {
 }
 
 test("an actor whose track lies behind the cards is skipped", async ({ page }, testInfo) => {
-  // 1440: the plane crosses the overview's sky behind the cards; 390: the
-  // boat's river lies behind the cards of the overview
-  const actor = testInfo.project.name === "390" ? "boat" : "plane";
+  // 1440: the plane's corner right of the Đu đỉnh card lies behind the rain
+  // card on the calendar page; 390: the boat's river lies behind the cards
+  // of the overview
+  const phone = testInfo.project.name === "390";
+  const actor = phone ? "boat" : "plane";
   await guard(page);
   await withLife(page, `${actor}@1.5`);
-  await open(page, "/", { theme: "light" });
+  await open(page, phone ? "/" : "/#calendar", { theme: "light" });
   await settle(page);
   await waitDecisions(page, 1);
   expect(await lifeLog(page)).toEqual([{ actor, played: false, why: "covered" }]);
@@ -393,3 +400,136 @@ test.describe("the drawing of the theme", () => {
     }
   });
 });
+
+// ------------------------------------------------------------------ R2-S3
+
+/**
+ * Runs in the page: the drawn sun or moon and what lies over it. Points on
+ * the disc are "covered" when the element over them (or one of its
+ * ancestors up to <main>) paints a background or filters its backdrop: a
+ * card, a bar, the header. Text over the disc is listed apart (the open
+ * sky block of Today has no background, its words must not touch it).
+ */
+function discState() {
+  const sun = document.querySelector('.scene__sky circle[r="30"]');
+  const el = sun && sun.checkVisibility() ? sun : document.querySelector('.sn--sky circle[r="25"]');
+  const b = el.getBoundingClientRect();
+  const cx = b.left + b.width / 2;
+  const cy = b.top + b.height / 2;
+  const r = b.width / 2;
+  const painted = (node) => {
+    for (let e = node; e && e !== document.body && e.tagName !== "MAIN"; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      const a = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      const alpha = a.length > 3 ? a[3] : a.length === 3 ? 1 : 0;
+      if (alpha > 0 || cs.backgroundImage !== "none" || cs.backdropFilter !== "none") {
+        // the Today block's scrim is a shade on the sky, not a surface
+        if (e.classList.contains("today")) continue;
+        return e.className || e.tagName;
+      }
+    }
+    return "";
+  };
+  const points = [[0, 0]];
+  for (let i = 0; i < 12; i++) {
+    const t = (i / 12) * 2 * Math.PI;
+    points.push([Math.cos(t) * r * 0.92, Math.sin(t) * r * 0.92], [Math.cos(t) * r * 0.5, Math.sin(t) * r * 0.5]);
+  }
+  let open = 0;
+  let covered = 0;
+  let outside = 0;
+  const over = new Set();
+  for (const [dx, dy] of points) {
+    const x = cx + dx;
+    const y = cy + dy;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
+      outside++;
+      continue;
+    }
+    const by = painted(document.elementFromPoint(x, y));
+    if (by) {
+      covered++;
+      over.add(by);
+    } else open++;
+  }
+  // words whose glyph boxes touch the disc's box (with a 4 px margin)
+  const words = [];
+  if (open) {
+    const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent.trim() || !n.parentElement.checkVisibility()) continue;
+      range.selectNodeContents(n);
+      for (const q of range.getClientRects()) {
+        if (q.right > b.left - 4 && q.left < b.right + 4 && q.bottom > b.top - 4 && q.top < b.bottom + 4) {
+          words.push(n.textContent.trim().slice(0, 30));
+          break;
+        }
+      }
+    }
+  }
+  return { box: [Math.round(b.left), Math.round(b.top), Math.round(b.width)], open, covered, outside, over: [...over], words };
+}
+
+const DISC_MODES = [
+  { name: "light by day", theme: "light", at: NOW },
+  { name: "light at night", theme: "light", at: NIGHT },
+  { name: "dark", theme: "dark", at: NOW },
+];
+
+for (const mode of DISC_MODES) {
+  test(`the sun or the moon is whole or hidden on every page, never cut (${mode.name})`, async ({ browser }, testInfo) => {
+    const phone = testInfo.project.name === "390";
+    // 1920 × 1080 rides along with the desktop project
+    const sizes = phone ? [testInfo.project.use] : [testInfo.project.use, { viewport: { width: 1920, height: 1080 } }];
+    for (const use of sizes) {
+      const context = await browser.newContext({ ...use, viewport: use.viewport, locale: "vi-VN", timezoneId: "Asia/Ho_Chi_Minh", serviceWorkers: "block" });
+      const page = await context.newPage();
+      try {
+        await guard(page);
+        await page.addInitScript(() => localStorage.setItem("qdash:hint", "seen"));
+        await open(page, "/", { theme: mode.theme, at: mode.at });
+        await settle(page);
+        const size = `${use.viewport.width}`;
+        const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
+        for (const id of ids) {
+          await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant", block: "start" }), id);
+          await page.waitForTimeout(300);
+          const d = await page.evaluate(discState);
+          const where = `${size} ${id}: ${JSON.stringify(d)}`;
+          expect(d.open === 0 || d.covered === 0, `whole or hidden, ${where}`).toBe(true);
+          if (d.open) expect(d.outside, `not cut by the screen's edge, ${where}`).toBe(0);
+          expect(d.words, `no word over the disc, ${where}`).toEqual([]);
+          // the overview: in the open sky beside the clock
+          if (id === "overview") {
+            expect(d.covered, `in view on the overview, ${where}`).toBe(0);
+            if (!phone) {
+              const clock = await page.locator(".clock").boundingBox();
+              expect(d.box[1] < clock.y + clock.height && d.box[1] + d.box[2] > clock.y, `beside the clock, ${where}`).toBe(true);
+            }
+          }
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
+}
+
+for (const [theme, actors] of [
+  ["light", ["plane", "boat", "birds"]],
+  ["dark", ["star", "fish", "duck", "flies"]],
+]) {
+  test(`the 1440 overview: a ${theme === "light" ? "day" : "night"} actor plays`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "the desktop overview (R2-art M3)");
+    await guard(page);
+    await withLife(page, actors.map((a, i) => `${a}@${4 + i * 0.5}`).join(","));
+    await open(page, "/", { theme });
+    await settle(page);
+    await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
+    await waitDecisions(page, actors.length);
+    const log = await lifeLog(page);
+    expect(log.filter((d) => d.played).length, JSON.stringify(log)).toBeGreaterThan(0);
+    await expect.poll(() => rest(page), { timeout: 8000 }).toEqual({ nodes: 0, animations: 0 });
+  });
+}
