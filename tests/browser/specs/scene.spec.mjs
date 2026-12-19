@@ -11,10 +11,17 @@
 // track lies behind a card is skipped; a change of motion ends a flight at
 // once. Without the hook nothing runs 3 s after load, and the first actor
 // comes 25 to 35 s after it (fake clock).
+// Drawing (R2-01b): the first HTML draws the server's theme only; the other
+// drawing waits in <template id="qd-scene-alt">. The first frame shows the
+// theme's own drawing whichever side chose the theme (server, stored choice,
+// Auto in the browser, an old stored page), and a switch, Auto at sunset or
+// no script never shows an empty or a wrong sky.
 
 import { expect, test } from "@playwright/test";
 
-import { guard, open, settle } from "../lib/page.mjs";
+import { NIGHT, NOW } from "../lib/fixture.mjs";
+import { baseUrl, guard, open, settle } from "../lib/page.mjs";
+import { startQdash } from "../lib/seed.mjs";
 
 const PAGE_IDS = ["overview", "markets", "calendar", "news"];
 
@@ -224,4 +231,162 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
   await page.clock.runFor(10 * 60 * 1000);
   expect(await seen(), "actors while idle").toBe(before);
   expect(await rest(page)).toEqual({ nodes: 0, animations: 0 });
+});
+
+// ------------------------------------------------------------------ drawing
+
+const BOXES = { day: ["day", "day"], night: ["night", "night", "night"] };
+
+/**
+ * Records the drawing of every frame until two frames after load (frames that
+ * hold a drawing in the sky) and the drawing at each later theme change.
+ */
+function drawingRecorder() {
+  const drawn = () =>
+    Array.from(document.querySelectorAll(".scene > .scene__art"))
+      .filter((el) => getComputedStyle(el).display !== "none")
+      .map((el) => (el.classList.contains("scene__art--night") ? "night" : "day"));
+  const rec = (window.__drawing = { frames: [], changes: [], drawn });
+  let after = -1; // frames recorded after load
+  const frame = () => {
+    if (document.querySelector(".scene > .scene__art")) {
+      rec.frames.push({ theme: document.documentElement.dataset.theme, drawn: drawn() });
+    }
+    if (after < 0 || after++ < 2) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  window.addEventListener("load", () => {
+    after = 0;
+    let last = document.documentElement.dataset.theme;
+    new MutationObserver(() => {
+      const theme = document.documentElement.dataset.theme;
+      if (theme === last) return;
+      last = theme;
+      rec.changes.push({ theme, drawn: drawn() });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  });
+}
+
+const drawing = (page) =>
+  page.evaluate(() => ({
+    ...window.__drawing,
+    now: window.__drawing.drawn(),
+    waiting: Boolean(document.getElementById("qd-scene-alt")),
+    shell: document.documentElement.dataset.shell || "",
+  }));
+
+/** Every frame with a drawing in the sky shows some of the theme's own boxes, none of the other. */
+function expectFrames(frames, kind) {
+  expect(frames.length, "frames with a drawing up to load").toBeGreaterThan(0);
+  const bad = frames.filter((f) => !f.drawn.length || f.drawn.some((d) => d !== kind));
+  expect(bad, "frames with an empty or a wrong sky").toEqual([]);
+}
+
+/** The sun and the render time the server prints on <html>. */
+async function sunOf(base) {
+  const html = await (await fetch(new URL("/", base))).text();
+  const num = (name) => Number(html.match(new RegExp(`data-${name}="(\\d+)"`))[1]);
+  return { sunrise: num("sunrise"), sunset: num("sunset"), rendered: num("rendered") };
+}
+
+async function openAt(page, base, { theme, at }) {
+  await page.addInitScript((theme) => {
+    if (theme) localStorage.setItem("qdash:theme", theme);
+  }, theme);
+  await page.addInitScript(drawingRecorder);
+  if (at) await page.clock.setFixedTime(new Date(at));
+  await page.goto(new URL("/", base).href, { waitUntil: "load" });
+}
+
+test.describe("the drawing of the theme", () => {
+  let night = null;
+  test.beforeAll(async () => {
+    night = await startQdash({ now: NIGHT });
+  });
+  test.afterAll(async () => {
+    if (night) await night.stop();
+  });
+
+  for (const c of [
+    { server: "day", pref: "light", expected: "day", waiting: true },
+    { server: "day", pref: "dark", expected: "night", waiting: false },
+    { server: "night", pref: null, expected: "night", waiting: true },
+    { server: "night", pref: "light", expected: "day", waiting: false },
+  ]) {
+    test(`every frame: server ${c.server}, choice ${c.pref || "auto"}`, async ({ page }) => {
+      const base = c.server === "day" ? baseUrl() : night.base;
+      await openAt(page, base, { theme: c.pref, at: c.server === "day" ? NOW : NIGHT });
+      await settle(page);
+      const d = await drawing(page);
+      expectFrames(d.frames, c.expected);
+      expect(d.now, "drawing at rest").toEqual(BOXES[c.expected]);
+      // the server's own theme leaves the other drawing inert in its template
+      expect(d.waiting, "the other drawing still waits").toBe(c.waiting);
+    });
+  }
+
+  test("a switch brings the other drawing in the same task", async ({ page }) => {
+    await openAt(page, baseUrl(), { theme: "light", at: NOW });
+    await settle(page);
+    expect((await drawing(page)).waiting).toBe(true);
+    for (const t of ["dark", "light", "dark"]) {
+      await page.evaluate((t) => document.querySelector(`[data-theme-set="${t}"]`).click(), t);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", t);
+    }
+    const d = await drawing(page);
+    expect(d.changes.map((x) => [x.theme, x.drawn])).toEqual([
+      ["dark", BOXES.night],
+      ["light", BOXES.day],
+      ["dark", BOXES.night],
+    ]);
+    expect(d.waiting).toBe(false);
+  });
+
+  test("Auto at sunset: the night drawing comes with the dark theme", async ({ page }) => {
+    const sun = await sunOf(baseUrl());
+    await page.addInitScript(drawingRecorder);
+    await page.clock.install({ time: new Date((sun.sunset - 30) * 1000) });
+    await page.goto(new URL("/", baseUrl()).href, { waitUntil: "load" });
+    await settle(page);
+    expect((await drawing(page)).now).toEqual(BOXES.day);
+    await page.clock.runFor(90_000);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const d = await drawing(page);
+    expect(d.changes, "the theme changes").toEqual([{ theme: "dark", drawn: BOXES.night }]);
+  });
+
+  test("an old stored page opened at night shows the night drawing", async ({ page }) => {
+    const sun = await sunOf(baseUrl());
+    // 10 minutes or more after the render, at night by the page's own sun
+    let at = sun.rendered + 600;
+    while ((((at - sun.sunrise) % 86400) + 86400) % 86400 < sun.sunset - sun.sunrise + 600) at += 600;
+    await openAt(page, baseUrl(), { theme: null, at: at * 1000 });
+    await settle(page);
+    const d = await drawing(page);
+    expect(d.shell).toBe("old");
+    expectFrames(d.frames, "night");
+    expect(d.now).toEqual(BOXES.night);
+  });
+
+  test("without script the server's theme and its drawing", async ({ browser }, testInfo) => {
+    const context = await browser.newContext({ viewport: testInfo.project.use.viewport, javaScriptEnabled: false });
+    try {
+      for (const [base, expected] of [
+        [baseUrl(), "day"],
+        [night.base, "night"],
+      ]) {
+        const page = await context.newPage();
+        await page.goto(new URL("/", base).href, { waitUntil: "load" });
+        const shown = await page.evaluate(() =>
+          Array.from(document.querySelectorAll(".scene > .scene__art"))
+            .filter((el) => getComputedStyle(el).display !== "none")
+            .map((el) => (el.classList.contains("scene__art--night") ? "night" : "day")),
+        );
+        expect(shown, base).toEqual(BOXES[expected]);
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
+  });
 });
