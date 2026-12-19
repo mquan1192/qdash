@@ -51,11 +51,15 @@ pub const NO_STORE: &str = "no-store";
 pub const HTML_TYPE: &str = "text/html; charset=utf-8";
 /// Files clients ask for by convention, served at `/<name>` from
 /// `web/static/` (ARCHITECTURE-D0 § 3.1). The list is closed.
-pub const FIXED_NAMES: [&str; 4] = [
+pub const FIXED_NAMES: [&str; 7] = [
     "favicon.ico",
     "apple-touch-icon.png",
     "manifest.webmanifest",
     "og.png",
+    // the web app icons of manifest.webmanifest (R2-06)
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
 ];
 /// Logical name of the one stylesheet, built from `web/css/order.txt`.
 pub const STYLESHEET: &str = "css/app.css";

@@ -34,11 +34,15 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 /// Kept in step with `qplat_web::assets::FIXED_NAMES` (the closed route list).
-const FIXED_NAMES: [&str; 4] = [
+const FIXED_NAMES: [&str; 7] = [
     "favicon.ico",
     "apple-touch-icon.png",
     "manifest.webmanifest",
     "og.png",
+    // the web app icons of manifest.webmanifest (R2-06)
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
 ];
 const STYLESHEET: &str = "css/app.css";
 const BOOT_SCRIPT: &str = "js/boot.js";

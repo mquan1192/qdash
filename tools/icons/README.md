@@ -1,7 +1,10 @@
 # Head icons (web/static)
 
-`favicon.ico` and `apple-touch-icon.png` are made once from the QN brand SVGs
-in `web/icons/` (owner's own). Run again only when the mark changes:
+`favicon.ico`, `apple-touch-icon.png` and the web app icons `icon-192.png`,
+`icon-512.png` (purpose `any`) and `icon-maskable-512.png` (purpose
+`maskable`, R2-06) are made once from the QN brand SVGs in `web/icons/`
+(owner's own; `qn-mark-dark.svg` on `#0f1a16` for the opaque ones). Run
+again only when the mark changes:
 
 ```
 node tools/icons/render.mjs . <tmp dir>
