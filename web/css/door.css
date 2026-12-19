@@ -7,8 +7,9 @@
    only when the app is slow (amber diamond) or down (red dot with a
    cross), nothing while unknown. The hint (the old site's description) is
    a tooltip on hover, keyboard focus and long press (features/tips.js).
-   Shortcut: the AI links and the brokers as smaller named tiles, the tool
-   links as small logo-only buttons with the name as tooltip. */
+   Shortcut: the AI links and the brokers as smaller named tiles in one
+   band, the tool links as small logo-only buttons with the name as
+   tooltip. */
 .door,
 .sc {
   position: relative;
@@ -217,10 +218,21 @@
   --tile-icon: 40px;
   --tile-img: 24px;
 }
+/* AI and the brokers in one band (owner, 19/12/2026: one compact
+   Shortcut block), each group as wide as its tiles; a narrow zone wraps
+   the second group under the first */
 .sc__named {
   flex: 1 0 100%;
-  display: grid;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.sc__named .lz__grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.sc__named .tile {
+  width: var(--tile-w);
 }
 .sc__icons {
   flex: 0 1 auto;
@@ -350,6 +362,27 @@
     --tile-w: 84px;
     --tile-icon: 48px;
     --tile-img: 28px;
+  }
+}
+/* the overview's right column (pages.css, from 1000 px): the apps card
+   takes the column's spare height, its groups spread over it; the tools'
+   heading sits on their line */
+@media (min-width: 1000px) {
+  .door {
+    display: flex;
+    flex-direction: column;
+  }
+  .door__groups {
+    flex: 1 1 auto;
+    align-content: space-evenly;
+  }
+  .sc__icons {
+    display: flex;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .sc__icons .lz__h {
+    padding-bottom: 0;
   }
 }
 @media (pointer: coarse) {
