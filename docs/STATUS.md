@@ -146,6 +146,9 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | T-066 | R2-04 night scene v2 (fields, pond, bridge, ducks, stars, moon phases, per-page regions) | T2+ | Opus 5.5 | tools/art/night.py, scene-night, actors-night, scene-night.css | done: three layers with four page parts (village+pond, river, paddies, Milky Way), ~130 stars, moon_glow from phase (no glow at new moon), phase test at 4 real instants, Trung thu ring slot `#trungthu-ring` (R2-05 must print it); scene 5.3 KB gz, actors 0.7 KB; phone LCP 740–800 ms vs base 792–844. Open: scene mostly hidden behind cards until R2-10 makes it a page backdrop; unused --scene-* night vars in scene.css (cleanup R2-20); h1v2 art README outdated (NOTES.md is the reference) | #4 |
 | T-067 | R2-05 occasions and mascot server side (goat from Tết 2027, outfits, decorations) | T2 | Opus 5.5 | occasions.rs, views/{occasion,mascot}.rs, mascot/deco partials, web/art, decos.py | running (wt14) | #4 |
 | T-068 | R2-06 PWA (§ 2.6): worker, manifest, icons, precache, data-shell (boot.js change authorised by the coordinator) | T2 | Opus 5.5 | web/sw.js, features/pwa.js, manifest, routes/sw.rs, xtask assets precache, boot.js data-shell, pwa.spec | done fc5d6ce: worker 2.45 KB gz (network-first pages 3 s, cache-first assets, /api passes), manifest + icons (installability test), kill switch via [pwa] enabled=false, R0-sec n3, data-shell="old" after 120 s (boot hash changed, golden unchanged); first-load JS +28 B; 535 browser pass (card-rain 'beside the calendar' 1440 flaky, predates). Coordinator follow-up: new registry phase "late" (load + 3 s, then idle) for pwa so the request tripwire keeps room. Open: worker size gate in budgets; en cookie offline gets the vi page; R2-11 must skip effects under data-shell=old | #4 |
+| T-069 | R2-10 scene as page backdrop (data-page, per-page regions, parallax) + scene life (actors, scheduler); started before R2-09 because the art was hidden behind cards | T2+ | Opus 5.5 | scene.css, scene.js, life.css, scene.spec | running (wt18) | #4 |
+| T-070 | R2-07 command palette | T2 | Opus 5.5 | palette/search js, palette.css, search.html, card-palette.spec | running (wt16) | #4 |
+| T-071 | R2-08 GPU scenario harness | T3 high | Sonnet 5.5 | gpu.spec, lib/{trace,gpu-report}, gpu-real.sh, R2-gpu.md | running (wt17) | #4 |
 | T-055 | R1-22 gate review | T1 | Fable 5.2 | docs/reviews/R1-1.md | done: PASS WITH FIXES, polish 7.4; 0 blocking, M1 day-details popover off screen, M2 stale badge covers credit at 1440, M3 en rain hour labels collide; 11 minor | #2 |
 | T-056 | R1-23 fixes of R1-1 (M1-M3, m1-m3, m5, m7-m10, weekday case) | T2 | Opus 5.5 | overlays, today, rain, controls, door, jump bar, tests | done (merged f8bc179): popovers inside the window, stale AQI badge own line, en rain labels thinned, donate row, jump bar marks nothing for unlisted groups, about boxes for brokers and Lối tắt, source link in door about, short en date, steady Today height, 360 px fits, even tile rows, Đu đỉnh dot as badge, weekday case | #2 |
 
@@ -194,6 +197,9 @@ Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both rev
 | 2026-12-18 | T-066 R2-04 | T2+ | Owner-visible art on OLED, moon-phase correctness |
 | 2026-12-18 | T-067 R2-05 | T2 | Specified server logic and tests; art in an existing style |
 | 2026-12-19 | T-068 R2-06 | T2 | Specified by § 2.6 and RQ-09; CSP-sensitive but bounded |
+| 2026-12-19 | T-069 R2-10 | T2+ | Owner-visible motion with paint/raster gates; cross-cuts both scenes |
+| 2026-12-19 | T-070 R2-07 | T2 | Specified by § 2.7 and RQ-14; accessibility-heavy |
+| 2026-12-19 | T-071 R2-08 | T3 high | Specified measurement harness, no product code |
 | 2026-12-18 | T-059 R2-00 | T1 | Research with measurements (10-TEAM § 3) |
 | 2026-12-18 | T-060 R2-01 | T2+ | Performance tuning across product files; default tier at higher effort |
 | 2026-12-18 | T-061 R2-21 | T3 | Specified shell tests and docs |
