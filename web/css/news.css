@@ -3,7 +3,8 @@
    in two lines at most, publisher and time under it), so the list keeps
    its box in every state: five rows show (views::news::SHOWN), the
    loading placeholder has five bars of the same pitch, "Xem thêm" opens the
-   rest. The fold needs script (boot.js sets data-motion); without it, or
+   rest. Two levels (R2-17): the first headline is the lead, larger and
+   bolder under an accent rule; the rest keep the compact row. The fold needs script (boot.js sets data-motion); without it, or
    when news.js failed, every headline shows and the button is gone. */
 @media (min-width: 900px) {
   .pg__grid--news:has(> .news + .news) {
@@ -14,8 +15,9 @@
 
 .news {
   --nrow: 66px;
+  --nlead: 90px;
   --nmore: 44px;
-  --live-h: calc(var(--nrow) * 5 + var(--nmore));
+  --live-h: calc(var(--nlead) + var(--nrow) * 4 + var(--nmore));
 }
 .news > .live__value {
   display: grid;
@@ -27,11 +29,14 @@
   list-style: none;
   display: grid;
   align-content: start;
-  min-height: calc(var(--nrow) * 5);
+  min-height: calc(var(--nlead) + var(--nrow) * 4);
 }
 .news__list > li {
   height: var(--nrow);
   min-width: 0;
+}
+.news__list > li:first-child {
+  height: var(--nlead);
 }
 .news__list > li + li {
   border-top: 1px solid var(--line);
@@ -61,6 +66,17 @@
   font-size: 15px;
   font-weight: 500;
   line-height: 20px;
+}
+.news__list > li:first-child .news__a {
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 3px 8px 8px 3px;
+}
+.news__list > li:first-child .news__t {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 24px;
+  letter-spacing: -0.01em;
 }
 .news__m {
   display: flex;
@@ -146,11 +162,15 @@
   }
 }
 
-/* loading: five bars at the rows' pitch (the kit's three are replaced) */
+/* loading: five bars at the rows' pitch, the first one taller (the kit's
+   three are replaced) */
 .news .news__skel {
-  grid-auto-rows: var(--nrow);
+  grid-template-rows: var(--nlead) repeat(4, var(--nrow));
   gap: 0;
   padding-top: 0;
+}
+.news .news__skel > i:first-child {
+  height: 18px;
 }
 .news .news__skel > i:nth-child(n) {
   align-self: center;
