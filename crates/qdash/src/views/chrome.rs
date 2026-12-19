@@ -56,7 +56,8 @@ pub struct Search {
 }
 
 /// The jump bar's targets (A14, layout v3 of 18/12/2026): the four pages
-/// in page order, Tổng quan, Thị trường, Lịch & Trời, Tin tức. Each is a
+/// in page order, Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (order:
+/// owner, 19/12/2026). Each is a
 /// full-viewport page (`<section class="pg">` in `index.html`); without a
 /// `news` source the page has no news page and no item for it.
 fn nav(inp: &Inputs<'_>, lang: Lang) -> Vec<NavItem> {
@@ -70,8 +71,8 @@ fn nav(inp: &Inputs<'_>, lang: Lang) -> Vec<NavItem> {
         .then(|| ("#news", i18n.t(l, "nav-news"), "news"));
     [
         Some(("#overview", i18n.t(l, "nav-overview"), "home")),
-        Some(("#markets", i18n.t(l, "nav-markets"), "chart")),
         Some(("#calendar", i18n.t(l, "nav-calendar"), "calendar")),
+        Some(("#markets", i18n.t(l, "nav-markets"), "chart")),
         news,
     ]
     .into_iter()

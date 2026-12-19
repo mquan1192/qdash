@@ -27,7 +27,7 @@ const WORDS = {
   vi: {
     auto: "Tự động, theo mặt trời ở TP.HCM",
     open: "Mở tìm kiếm",
-    jump: ["Tổng quan", "Thị trường", "Lịch & Trời", "Tin tức"],
+    jump: ["Tổng quan", "Lịch & Thời tiết", "Thị trường", "Tin tức"],
     refresh: "Làm mới dữ liệu",
     top: "Lên đầu trang",
     mascot: "Linh vật",
@@ -37,7 +37,7 @@ const WORDS = {
   en: {
     auto: "Auto, by the sun in Ho Chi Minh City",
     open: "Open search",
-    jump: ["Overview", "Markets", "Calendar", "News"],
+    jump: ["Overview", "Calendar & Weather", "Markets", "News"],
     refresh: "Refresh data",
     top: "Back to top",
     mascot: "Mascot",
@@ -371,11 +371,12 @@ for (const p of PAGES) {
       // current item follows the scroll, one item per page (layout v3)
       await page.evaluate(() => document.getElementById("news").scrollIntoView({ block: "start" }));
       await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
+      // page order of 19/12/2026: Lịch & Thời tiết, then Thị trường
       await page.evaluate(() => document.getElementById("markets").scrollIntoView({ block: "start" }));
-      await expect(links.nth(1)).toHaveAttribute("aria-current", "true");
+      await expect(links.nth(2)).toHaveAttribute("aria-current", "true");
       await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(1);
       await page.evaluate(() => document.getElementById("calendar").scrollIntoView({ block: "start" }));
-      await expect(links.nth(2)).toHaveAttribute("aria-current", "true");
+      await expect(links.nth(1)).toHaveAttribute("aria-current", "true");
       await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(1);
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(links.first()).toHaveAttribute("aria-current", "true");

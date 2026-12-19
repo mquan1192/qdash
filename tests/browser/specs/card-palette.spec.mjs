@@ -24,8 +24,8 @@ const AXE = require.resolve("axe-core/axe.min.js");
 
 /** Names of the test config and the owner's labels, per page language. */
 const WORDS = {
-  vi: { app: ["tu vi", "Tử Vi"], hint: ["immich", "Ảnh"], link: ["truong", "Trường học", "Gia đình"], tet: "Tết Nguyên Đán", day: "06/02/2027", dark: "toi", section: ["lich", "Lịch & Trời"] },
-  en: { app: ["astro", "Astrology"], hint: ["immich", "Photos"], link: ["school", "School", "Family"], tet: "Tết (Lunar New Year)", day: "6 Feb 2027", dark: "dark", section: ["calen", "Calendar"] },
+  vi: { app: ["tu vi", "Tử Vi"], hint: ["immich", "Ảnh"], link: ["truong", "Trường học", "Gia đình"], tet: "Tết Nguyên Đán", day: "06/02/2027", dark: "toi", section: ["lich", "Lịch & Thời tiết"] },
+  en: { app: ["astro", "Astrology"], hint: ["immich", "Photos"], link: ["school", "School", "Family"], tet: "Tết (Lunar New Year)", day: "6 Feb 2027", dark: "dark", section: ["calen", "Calendar & Weather"] },
 };
 
 const wide = (page) => page.viewportSize().width >= 760;

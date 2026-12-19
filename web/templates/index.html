@@ -2,7 +2,8 @@
     feedback on the R1 preview, 18/12/2026): four full-viewport pages, each
     a <section class="pg"> named by the jump bar: Tổng quan (the sky, the
     Today card, the price strip, the apps card, the Shortcut zone and the
-    Đu đỉnh zone), Thị trường, Lịch & Trời, Tin tức. css/pages.css snaps
+    Đu đỉnh zone), Lịch & Thời tiết, Thị trường, Tin tức (order: owner,
+    19/12/2026). css/pages.css snaps
     the scroll to page edges. Every page below the first has its group
     header (components/group-head.html) and its cards. A page whose source
     is not configured (news) is left out whole, never printed as a bare
@@ -37,16 +38,6 @@
 <div class="scene__fx"></div>
 </div>
 </section>
-{%- let group = markets.group %}
-<section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
-<div class="group wrap">
-{% include "components/group-head.html" %}
-<div class="pg__grid pg__grid--markets">
-{%- include "components/prices.html" %}
-{%- include "components/ticker.html" %}
-</div>
-</div>
-</section>
 {%- let group = calendar.group %}
 <section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
 <div class="group wrap">
@@ -54,6 +45,16 @@
 <div class="pg__grid pg__grid--calendar">
 {%- include "components/calendar.html" %}
 {%- include "components/rain.html" %}
+</div>
+</div>
+</section>
+{%- let group = markets.group %}
+<section class="pg" id="{{ group.id }}" aria-labelledby="{{ group.id }}-h">
+<div class="group wrap">
+{% include "components/group-head.html" %}
+<div class="pg__grid pg__grid--markets">
+{%- include "components/prices.html" %}
+{%- include "components/ticker.html" %}
 </div>
 </div>
 </section>

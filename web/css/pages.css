@@ -1,5 +1,5 @@
 /* Pages (layout v3, owner 18/12/2026): four full-viewport pages, Tổng quan,
-   Thị trường, Lịch & Trời, Tin tức, each a <section class="pg">. The scroll
+   Lịch & Thời tiết, Thị trường, Tin tức (order 19/12), each a <section class="pg">. The scroll
    snaps to page tops: on a wide, tall enough screen (every page fits:
    1360 × 820 and up) the snap is mandatory, so one swipe or Page Down goes
    to the next page, and one wheel notch through features/jump.js (the
@@ -96,7 +96,7 @@ html {
     grid-column: 1 / -1;
   }
 }
-/* Lịch & Trời: the month and the rain, 7 : 5 */
+/* Lịch & Thời tiết: the month and the rain, 7 : 5 */
 @media (min-width: 1000px) {
   .pg__grid--calendar:has(> .cal + :not(.cal)) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

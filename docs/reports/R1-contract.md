@@ -21,7 +21,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | A11 | Keyboard: skip link to <main> | — | pass (2) | pass (2) | pass (2) | pass (2) | keyboard.spec (full Tab cycle) |
 | A12 | Control sheet: theme, effects, mascot, search, refresh, back to top, donate | R1-15 | pass (8) | pass (8) | pass (8) | pass (8) | C card-chrome |
 | A13 | Mascot of the year, hidden by its switch, remembered | R1-15 | pass (4) | pass (4) | pass (4) | pass (4) | R: mascot follows the lunar year |
-| A14 | Jump bar: Tổng quan, Thị trường, Lịch & Trời, Tin tức; current item follows the scroll, marked without a width change | R1-15 | pass (5) | pass (5) | pass (5) | pass (5) | C card-chrome |
+| A14 | Jump bar: Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức; current item follows the scroll, marked without a width change | R1-15 | pass (5) | pass (5) | pass (5) | pass (5) | C card-chrome |
 | A15 | Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse (one per page under the overview) | R1-02 | pass (3) | pass (3) | pass (3) | pass (3) | C kit.spec |
 | A16 | Every card has an about control that opens by tap, click and keyboard; an app's about box opens from the apps card's about box (no "i" on tiles) | R1-02, R1-14 | pass (1) | pass (1) | pass (1) | pass (1) |  |
 | A17 | Head: icon, apple-touch icon, manifest, description, noindex | R1-17 | pass (7) | pass (7) | pass (7) | pass (7) | R: footer.rs |
