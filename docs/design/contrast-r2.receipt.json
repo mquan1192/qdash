@@ -12,7 +12,7 @@
       "id": "glassText on glass (glassLo)",
       "foreground": "glassText",
       "background": "glassLo",
-      "ratio": 10.401899,
+      "ratio": 10.00014,
       "minimum": 4.5,
       "pass": true
     },
@@ -30,7 +30,7 @@
       "id": "glassMuted on glass (glassLo)",
       "foreground": "glassMuted",
       "background": "glassLo",
-      "ratio": 4.992256,
+      "ratio": 4.799437,
       "minimum": 4.5,
       "pass": true
     },
@@ -48,7 +48,7 @@
       "id": "glassAccent on glass (glassLo)",
       "foreground": "glassAccent",
       "background": "glassLo",
-      "ratio": 5.633468,
+      "ratio": 5.415883,
       "minimum": 4.5,
       "pass": true
     },
@@ -66,7 +66,7 @@
       "id": "glassGold on glass (glassLo)",
       "foreground": "glassGold",
       "background": "glassLo",
-      "ratio": 5.136137,
+      "ratio": 4.93776,
       "minimum": 4.5,
       "pass": true
     },
@@ -84,7 +84,7 @@
       "id": "focus ring (outline of :focus-visible) on glass (glassLo)",
       "foreground": "focusRing",
       "background": "glassLo",
-      "ratio": 11.07863,
+      "ratio": 10.650733,
       "minimum": 3.0,
       "pass": true
     },
@@ -102,7 +102,7 @@
       "id": "text on a see-through card (cardLo)",
       "foreground": "text",
       "background": "cardLo",
-      "ratio": 12.667528,
+      "ratio": 12.699206,
       "minimum": 4.5,
       "pass": true
     },
@@ -111,7 +111,7 @@
       "id": "text on a see-through card (cardHi)",
       "foreground": "text",
       "background": "cardHi",
-      "ratio": 15.53383,
+      "ratio": 15.387606,
       "minimum": 4.5,
       "pass": true
     },
@@ -120,7 +120,7 @@
       "id": "muted on a see-through card (cardLo)",
       "foreground": "muted",
       "background": "cardLo",
-      "ratio": 5.643139,
+      "ratio": 5.657251,
       "minimum": 4.5,
       "pass": true
     },
@@ -129,7 +129,7 @@
       "id": "muted on a see-through card (cardHi)",
       "foreground": "muted",
       "background": "cardHi",
-      "ratio": 6.920021,
+      "ratio": 6.854881,
       "minimum": 4.5,
       "pass": true
     },
@@ -138,7 +138,7 @@
       "id": "link on a see-through card (cardLo)",
       "foreground": "link",
       "background": "cardLo",
-      "ratio": 5.280305,
+      "ratio": 5.29351,
       "minimum": 4.5,
       "pass": true
     },
@@ -147,7 +147,7 @@
       "id": "link on a see-through card (cardHi)",
       "foreground": "link",
       "background": "cardHi",
-      "ratio": 6.475088,
+      "ratio": 6.414137,
       "minimum": 4.5,
       "pass": true
     },
@@ -156,7 +156,7 @@
       "id": "accentInk on a see-through card (cardLo)",
       "foreground": "accentInk",
       "background": "cardLo",
-      "ratio": 5.280305,
+      "ratio": 5.29351,
       "minimum": 4.5,
       "pass": true
     },
@@ -165,7 +165,7 @@
       "id": "accentInk on a see-through card (cardHi)",
       "foreground": "accentInk",
       "background": "cardHi",
-      "ratio": 6.475088,
+      "ratio": 6.414137,
       "minimum": 4.5,
       "pass": true
     },
@@ -174,7 +174,7 @@
       "id": "goldInk on a see-through card (cardLo)",
       "foreground": "goldInk",
       "background": "cardLo",
-      "ratio": 5.705932,
+      "ratio": 5.720201,
       "minimum": 4.5,
       "pass": true
     },
@@ -183,7 +183,7 @@
       "id": "goldInk on a see-through card (cardHi)",
       "foreground": "goldInk",
       "background": "cardHi",
-      "ratio": 6.997023,
+      "ratio": 6.931158,
       "minimum": 4.5,
       "pass": true
     },
@@ -192,7 +192,7 @@
       "id": "up on a see-through card (cardLo)",
       "foreground": "up",
       "background": "cardLo",
-      "ratio": 4.951412,
+      "ratio": 4.963794,
       "minimum": 4.5,
       "pass": true
     },
@@ -201,7 +201,7 @@
       "id": "up on a see-through card (cardHi)",
       "foreground": "up",
       "background": "cardHi",
-      "ratio": 6.071776,
+      "ratio": 6.01462,
       "minimum": 4.5,
       "pass": true
     },
@@ -210,7 +210,7 @@
       "id": "slow on a see-through card (cardLo)",
       "foreground": "slow",
       "background": "cardLo",
-      "ratio": 5.11019,
+      "ratio": 5.122969,
       "minimum": 4.5,
       "pass": true
     },
@@ -219,7 +219,7 @@
       "id": "slow on a see-through card (cardHi)",
       "foreground": "slow",
       "background": "cardHi",
-      "ratio": 6.266481,
+      "ratio": 6.207493,
       "minimum": 4.5,
       "pass": true
     },
@@ -228,7 +228,7 @@
       "id": "down on a see-through card (cardLo)",
       "foreground": "down",
       "background": "cardLo",
-      "ratio": 5.071989,
+      "ratio": 5.084673,
       "minimum": 4.5,
       "pass": true
     },
@@ -237,7 +237,7 @@
       "id": "down on a see-through card (cardHi)",
       "foreground": "down",
       "background": "cardHi",
-      "ratio": 6.219636,
+      "ratio": 6.161089,
       "minimum": 4.5,
       "pass": true
     },
@@ -246,7 +246,7 @@
       "id": "focus ring (outline of :focus-visible) on a see-through card (cardLo)",
       "foreground": "focusRing",
       "background": "cardLo",
-      "ratio": 13.754973,
+      "ratio": 13.789371,
       "minimum": 3.0,
       "pass": true
     },
@@ -255,7 +255,7 @@
       "id": "focus ring (outline of :focus-visible) on a see-through card (cardHi)",
       "foreground": "focusRing",
       "background": "cardHi",
-      "ratio": 16.867334,
+      "ratio": 16.708557,
       "minimum": 3.0,
       "pass": true
     },
@@ -264,7 +264,7 @@
       "id": "skyText on the open sky of the Today block (skyLo)",
       "foreground": "skyText",
       "background": "skyLo",
-      "ratio": 13.770856,
+      "ratio": 13.644246,
       "minimum": 4.5,
       "pass": true
     },
@@ -273,7 +273,7 @@
       "id": "skyText on the open sky of the Today block (skyHi)",
       "foreground": "skyText",
       "background": "skyHi",
-      "ratio": 15.350013,
+      "ratio": 14.98842,
       "minimum": 4.5,
       "pass": true
     },
@@ -282,7 +282,7 @@
       "id": "skyMuted on the open sky of the Today block (skyLo)",
       "foreground": "skyMuted",
       "background": "skyLo",
-      "ratio": 6.13465,
+      "ratio": 6.078248,
       "minimum": 4.5,
       "pass": true
     },
@@ -291,7 +291,7 @@
       "id": "skyMuted on the open sky of the Today block (skyHi)",
       "foreground": "skyMuted",
       "background": "skyHi",
-      "ratio": 6.838134,
+      "ratio": 6.677051,
       "minimum": 4.5,
       "pass": true
     },
@@ -300,7 +300,7 @@
       "id": "skyGold on the open sky of the Today block (skyLo)",
       "foreground": "skyGold",
       "background": "skyLo",
-      "ratio": 6.932332,
+      "ratio": 6.868595,
       "minimum": 4.5,
       "pass": true
     },
@@ -309,7 +309,7 @@
       "id": "skyGold on the open sky of the Today block (skyHi)",
       "foreground": "skyGold",
       "background": "skyHi",
-      "ratio": 7.727289,
+      "ratio": 7.545261,
       "minimum": 4.5,
       "pass": true
     },
@@ -318,7 +318,7 @@
       "id": "skyLink on the open sky of the Today block (skyLo)",
       "foreground": "skyLink",
       "background": "skyLo",
-      "ratio": 5.740214,
+      "ratio": 5.687438,
       "minimum": 4.5,
       "pass": true
     },
@@ -327,7 +327,7 @@
       "id": "skyLink on the open sky of the Today block (skyHi)",
       "foreground": "skyLink",
       "background": "skyHi",
-      "ratio": 6.398467,
+      "ratio": 6.247741,
       "minimum": 4.5,
       "pass": true
     },
@@ -336,7 +336,7 @@
       "id": "todayRed on the open sky of the Today block (skyLo)",
       "foreground": "todayRed",
       "background": "skyLo",
-      "ratio": 7.129959,
+      "ratio": 7.064406,
       "minimum": 4.5,
       "pass": true
     },
@@ -345,7 +345,7 @@
       "id": "todayRed on the open sky of the Today block (skyHi)",
       "foreground": "todayRed",
       "background": "skyHi",
-      "ratio": 7.947579,
+      "ratio": 7.760361,
       "minimum": 4.5,
       "pass": true
     },
@@ -354,7 +354,7 @@
       "id": "focus ring (outline of :focus-visible) on the open sky (skyLo)",
       "foreground": "skyFocus",
       "background": "skyLo",
-      "ratio": 14.953017,
+      "ratio": 14.815538,
       "minimum": 3.0,
       "pass": true
     },
@@ -363,7 +363,7 @@
       "id": "focus ring (outline of :focus-visible) on the open sky (skyHi)",
       "foreground": "skyFocus",
       "background": "skyHi",
-      "ratio": 16.667737,
+      "ratio": 16.275103,
       "minimum": 3.0,
       "pass": true
     },
@@ -399,7 +399,7 @@
       "id": "glassText on glass (glassHi)",
       "foreground": "glassText",
       "background": "glassHi",
-      "ratio": 16.643606,
+      "ratio": 16.653976,
       "minimum": 4.5,
       "pass": true
     },
@@ -417,7 +417,7 @@
       "id": "glassMuted on glass (glassHi)",
       "foreground": "glassMuted",
       "background": "glassHi",
-      "ratio": 7.987882,
+      "ratio": 7.992859,
       "minimum": 4.5,
       "pass": true
     },
@@ -435,7 +435,7 @@
       "id": "glassAccent on glass (glassHi)",
       "foreground": "glassAccent",
       "background": "glassHi",
-      "ratio": 9.013856,
+      "ratio": 9.019473,
       "minimum": 4.5,
       "pass": true
     },
@@ -453,7 +453,7 @@
       "id": "glassGold on glass (glassHi)",
       "foreground": "glassGold",
       "background": "glassHi",
-      "ratio": 8.218099,
+      "ratio": 8.223219,
       "minimum": 4.5,
       "pass": true
     },
@@ -471,7 +471,7 @@
       "id": "focus ring (outline of :focus-visible) on glass (glassHi)",
       "foreground": "focusRing",
       "background": "glassHi",
-      "ratio": 17.726412,
+      "ratio": 17.737457,
       "minimum": 3.0,
       "pass": true
     },
@@ -1142,6 +1142,6 @@
       "pass": true
     }
   ],
-  "inputSha256": "f28a620c8ad3a347e1bdbe47a6b6940bf2d1415e779f8cc93080d40d417056c8",
-  "calculatedAtUTC": "2026-12-20T10:36:23.635471+00:00"
+  "inputSha256": "9f37797a8bcc37e082d8ea0c3073e8352eb7aae82a102e9b81ec3cbc9a10138f",
+  "calculatedAtUTC": "2026-12-20T11:34:41.258675+00:00"
 }
