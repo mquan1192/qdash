@@ -82,6 +82,8 @@ test.describe("scenery mode", () => {
   test("without script there is no button", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const bare = await context.newPage();
+    // the <noscript> frames and images stay off the network
+    await guard(bare);
     await bare.goto(new URL("/", baseUrl()).href);
     await expect(bare.locator(".chip--scenery")).toBeHidden();
     // nor a row in the control sheet (it opens without script)
