@@ -710,7 +710,7 @@
   },
   {
    "id": "B1a",
-   "title": "Month grid with lunar days, month start \"1/11\", navigation, today marked, \"Mở lịch\"",
+   "title": "Month grid with lunar days, month start \"1/11\", navigation, today marked, \"Mở lịch\" (owner 20/12/2026: the day of the month large, the lunar day small in the cell corner)",
    "ships": "R1-10",
    "by": "B",
    "also": "C card-calendar; R: /api/calendar",
