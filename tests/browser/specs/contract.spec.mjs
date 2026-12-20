@@ -1,12 +1,15 @@
 // The contract (R1-PLAN § 2, R1-18). tests/contract.json maps every row id
-// (A1 to A17, B1 to B8a, C1 to C9, C icons, D1, D2, E, 404) to what must be
+// (A1 to A17, B1 to B8a, C1 to C9, C icons, D1, D2, E, 404) and of the R2
+// states (E1 to E5, F1 to F6, R2-19) to what must be
 // present on `/` and `/en/` at 390 and 1440 px. The page is the example config
 // (config/example/qdash.toml) with seeded data (tests/fixtures/seed/fresh) on a
 // private qdash, nothing fetched. One test per language and width loads the
 // page once, runs every row on it (a row that fails does not stop the next)
 // and stores the result for lib/contract-report.mjs, which writes
-// docs/reports/R1-contract.md when all four cells have run. Declarative checks
-// are run by lib/contract-engine.mjs; the behaviour checks are CUSTOM below.
+// docs/reports/R2-contract.md when all four cells have run. Declarative checks
+// are run by lib/contract-engine.mjs; the behaviour checks are CUSTOM below
+// and in lib/contract-r2.mjs (the R2 rows). QDASH_CONTRACT_ROWS=E1,F2 runs
+// only these rows and writes no report (to work on a row).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -14,15 +17,18 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { applies, localize, runCheck } from "../lib/contract-engine.mjs";
+import { r2Checks } from "../lib/contract-r2.mjs";
 import { writeIfComplete, saveCell } from "../lib/contract-report.mjs";
 import { BUDGETS, NOW, PAGES } from "../lib/fixture.mjs";
 import { animationsNow, glassInView, scrollStops } from "../lib/measure.mjs";
 import { nextFrames, settle } from "../lib/page.mjs";
+import { DAYS } from "../lib/r2-states.mjs";
 import { ROOT, startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 
 const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, "tests/contract.json"), "utf8"));
 const EXAMPLE = fs.readFileSync(path.join(ROOT, CONTRACT.config), "utf8");
+const ONLY = process.env.QDASH_CONTRACT_ROWS ? new Set(process.env.QDASH_CONTRACT_ROWS.split(",")) : null;
 const DONATE = {
   qr: /qr = "([^"]+)"/.exec(EXAMPLE)?.[1],
   beer: /beer = "([^"]+)"/.exec(EXAMPLE)?.[1],
@@ -580,6 +586,8 @@ const CUSTOM = {
 
 // ---------------------------------------------------------------- the test
 
+Object.assign(CUSTOM, r2Checks({ press, EXAMPLE }));
+
 for (const p of PAGES) {
   test(`contract ${p.path}`, async ({ browser }, testInfo) => {
     test.setTimeout(300_000);
@@ -597,8 +605,15 @@ for (const p of PAGES) {
       images: [],
     };
 
-    /** A new page on a new context (own storage), the project's viewport, a fixed clock. */
-    async function open({ clock = false, q: server = q, path: target = p.path, expect404 = false } = {}) {
+    /**
+     * A new page on a new context (own storage), the project's viewport.
+     * Clock: `clock` installs a fake one at `at`; otherwise the browser's
+     * clock is fixed at `at` (NOW; `null` leaves it alone, for a page that
+     * must not look old). `theme`, `hint` ("seen"), `effects` ("off") store
+     * the choice before the page starts, `reduced` asks for reduced motion,
+     * `init` runs in the page first.
+     */
+    async function open({ clock = false, q: server = q, path: target = p.path, expect404 = false, at = NOW, theme = null, hint = null, effects = null, reduced = false, init = null } = {}) {
       const context = await browser.newContext({
         viewport: use.viewport,
         isMobile: Boolean(use.isMobile),
@@ -606,16 +621,34 @@ for (const p of PAGES) {
         deviceScaleFactor: 1,
         locale: "vi-VN",
         timezoneId: "Asia/Ho_Chi_Minh",
+        reducedMotion: reduced ? "reduce" : "no-preference",
       });
       contexts.push(context);
       const page = await context.newPage();
       await guardOrigin(page, new URL(server.base).origin);
-      if (clock) await page.clock.install({ time: new Date(NOW) });
-      else await page.clock.setFixedTime(new Date(NOW));
+      await page.addInitScript(
+        ({ theme, hint, effects }) => {
+          if (theme) localStorage.setItem("qdash:theme", theme);
+          if (hint) localStorage.setItem("qdash:hint", hint);
+          if (effects) localStorage.setItem("qdash:effects", effects);
+        },
+        { theme, hint, effects },
+      );
+      if (init) await page.addInitScript(init);
+      if (clock) await page.clock.install({ time: new Date(at ?? NOW) });
+      else if (at) await page.clock.setFixedTime(new Date(at));
       const response = await page.goto(new URL(target, server.base).href, { waitUntil: "load" });
       if (!expect404 && !response.ok()) throw new Error(`${target}: status ${response.status()}`);
       return { page, context };
     }
+
+    /** A private server for a row, started once per key and stopped with the cell. */
+    const servers = new Map();
+    ctx.days = DAYS;
+    ctx.server = ({ key, now = NOW, env, seed = CONTRACT.seed }) => {
+      if (!servers.has(key)) servers.set(key, startQdash({ seed, configFile: CONTRACT.config, now, env }));
+      return servers.get(key);
+    };
 
     try {
       const main = await open();
@@ -638,12 +671,13 @@ for (const p of PAGES) {
       };
 
       const rows = {};
-      for (const row of CONTRACT.rows) {
+      for (const row of CONTRACT.rows.filter((r) => !ONLY || ONLY.has(r.id))) {
         const failures = [];
         let checks = 0;
         for (const check of row.checks) {
           if (!applies(check, p.lang, width)) continue;
           checks += 1;
+          const t0 = Date.now();
           try {
             const found = check.custom ? await CUSTOM[check.custom](ctx, check) : await runCheck(main.page, check, p.lang);
             failures.push(...found.map((m) => (check.custom ? `[${check.custom}] ${m}` : m)));
@@ -651,12 +685,16 @@ for (const p of PAGES) {
             failures.push(`${check.custom ? `[${check.custom}]` : check.sel}: ${String(e.message).split("\n")[0]}`);
           }
           if (check.custom) await ctx.reset().catch(() => {});
+          if (ONLY && check.custom) console.log(`${row.id} ${check.custom}${check.kind ? ` ${check.kind}` : ""}: ${Date.now() - t0} ms`);
         }
         rows[row.id] = { ok: failures.length === 0 && checks > 0, checks, failures };
+        if (ONLY) console.log(`${row.id} ${rows[row.id].ok ? "ok" : "FAIL"} (${checks})${failures.length ? `\n  ${failures.join("\n  ")}` : ""}`);
       }
 
-      saveCell(width, p.lang, { width, lang: p.lang, now: NOW, rows });
-      writeIfComplete();
+      if (!ONLY) {
+        saveCell(width, p.lang, { width, lang: p.lang, now: NOW, rows });
+        writeIfComplete();
+      }
       const failed = Object.entries(rows).filter(([, r]) => !r.ok);
       testInfo.annotations.push({ type: "contract", description: `${Object.keys(rows).length - failed.length} of ${Object.keys(rows).length} rows pass` });
       expect(
@@ -665,6 +703,7 @@ for (const p of PAGES) {
       ).toEqual([]);
     } finally {
       await Promise.all(contexts.map((c) => c.close().catch(() => {})));
+      await Promise.all([...servers.values()].map(async (s) => (await s.catch(() => null))?.stop()));
       await q.stop();
     }
   });
