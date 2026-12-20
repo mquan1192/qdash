@@ -118,10 +118,11 @@
   font-variant-numeric: tabular-nums;
 }
 /* the day of the month large and clear in the middle of its cell, the
-   lunar day small in the cell's bottom right corner (owner, 20/12/2026) */
+   lunar day small in the cell's bottom right corner (owner, 20/12/2026;
+   21:23 VN: 24 px and 13 px, both a step up) */
 .cal__s {
-  padding-bottom: 5px;
-  font-size: 18px;
+  padding-bottom: 4px;
+  font-size: 24px;
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -129,20 +130,16 @@
 .cal__l {
   position: absolute;
   right: 5px;
-  bottom: 3px;
-  font-size: 10.5px;
+  bottom: 2px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
   color: var(--muted);
 }
 @media (min-width: 760px) {
-  .cal__s {
-    font-size: 20px;
-  }
   .cal__l {
-    right: 7px;
-    bottom: 4px;
-    font-size: 11px;
+    right: 6px;
+    bottom: 3px;
   }
 }
 .cal__grid td.is-m1 .cal__l {

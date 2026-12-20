@@ -116,6 +116,41 @@ test.describe("first HTML", () => {
         expect(await today.textContent()).toContain(fill(words.lunar, { d: 9, m: 11 }));
         // 9/12 opens lunar month 11; 25/12 is a holiday with its name
         await expect(cell(page, "2026-12-09").locator(".cal__l")).toHaveText("1/11");
+        // numbers (owner, 20/12/2026 21:23 VN): the day 24 px, the lunar day
+        // 13 px in the cell's bottom right corner; every glyph inside its
+        // cell and the two never touch, in the widest case ("1/11", today)
+        const sizes = await page.evaluate(() => {
+          const px = (el) => getComputedStyle(el).fontSize;
+          const td = document.querySelector('[data-cal-grid] td[data-date="2026-12-09"]');
+          return [px(td.querySelector(".cal__s")), px(td.querySelector(".cal__l"))];
+        });
+        expect(sizes, "day and lunar day font sizes").toEqual(["24px", "13px"]);
+        const fit = await page.evaluate(() => {
+          const text = (el) => {
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            return r.getBoundingClientRect();
+          };
+          const out = [];
+          for (const date of ["2026-12-09", "2026-12-17", "2026-12-25", "2026-12-31"]) {
+            const td = document.querySelector(`[data-cal-grid] td[data-date="${date}"]`);
+            const c = td.getBoundingClientRect();
+            const s = text(td.querySelector(".cal__s"));
+            const l = text(td.querySelector(".cal__l"));
+            const inside = (r) => r.left >= c.left - 0.5 && r.right <= c.right + 0.5 && r.top >= c.top - 0.5 && r.bottom <= c.bottom + 0.5;
+            // (the boxes are the fonts' loose line boxes: a few px of overlap is empty ascender space)
+            const apart = l.left >= s.right - 0.5 || l.top >= s.bottom - 7;
+            const dy = Math.round((s.bottom - l.top) * 10) / 10;
+            out.push({ date, inside: inside(s) && inside(l), corner: l.right >= c.right - 12 && l.top + l.height / 2 > c.top + c.height / 2, apart, dy });
+          }
+          return out;
+        });
+        for (const f of fit) {
+          expect(f.inside, `${f.date}: both numbers inside the cell`).toBe(true);
+          expect(f.corner, `${f.date}: the lunar day in the bottom right`).toBe(true);
+          expect(f.apart, `${f.date}: the two numbers do not touch (overlap ${f.dy} px)`).toBe(true);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no horizontal overflow").toBe(true);
         await expect(cell(page, "2026-12-25")).toHaveClass(/is-hol/);
         expect(await cell(page, "2026-12-25").textContent()).toContain(words.hol["le-giang-sinh"][0]);
         // day details: the summary from the almanac, the "Mở lịch" link
