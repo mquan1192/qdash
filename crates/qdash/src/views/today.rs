@@ -126,6 +126,12 @@ pub struct Today {
     pub moon_key: &'static str,
     pub moon: String,
     pub moon_path: String,
+    /// The moon beside the date (owner, 20/12/2026): the button's name and
+    /// its tooltip's lines, the phase, the lit share and the next full moon.
+    pub moon_label: String,
+    pub moon_name: String,
+    pub moon_lit: String,
+    pub moon_full: String,
     pub season: String,
     pub almanac: Block,
     /// Seconds from render to the next local midnight: the almanac
@@ -263,6 +269,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
     let moon = moon_phase(now, offset_min);
     let moon_key = moon.name.key();
     let moon_line = moon_words(&cx, &moon);
+    let moon_full = full_moon_words(&cx, now, offset_min, t.date);
 
     let weather_src = weather_credit(&cx);
     let mut weather_live = Live::new(
@@ -454,6 +461,14 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         moon_key,
         moon: moon_line,
         moon_path: super::sky::moon_path(12.0, 12.0, 10.0, moon.illumination, waxing(&moon)),
+        moon_label: i18n.t(l, "today-moon-label"),
+        moon_name: i18n.t_args(l, "today-moon", &args(&[("name", Text(moon_key))])),
+        moon_lit: i18n.t_args(
+            l,
+            "today-moon-lit",
+            &args(&[("n", Num((moon.illumination * 100.0).round()))]),
+        ),
+        moon_full,
         season,
         almanac: Block {
             live: almanac_live,
@@ -1043,8 +1058,32 @@ fn moon_words(cx: &Cx<'_>, m: &MoonPhase) -> String {
     format!("{name} · {lit}")
 }
 
-/// The moon waxes until full, as the night scene draws it
-/// (`views::sky::Scene::at`): the lit side is then the right one.
+/// "Trăng tròn tiếp theo: 24/12", or "Hôm nay trăng tròn" when the full
+/// moon falls on the local `day`.
+fn full_moon_words(cx: &Cx<'_>, now: i64, offset_min: i32, day: SolarDate) -> String {
+    use qplat_astro::moon::{Principal, principal_phases_between};
+    let l = tag(cx.lang);
+    let next = principal_phases_between(now - 86_400, now + 32 * 86_400)
+        .into_iter()
+        .filter(|e| e.kind == Principal::FullMoon)
+        .map(|e| qplat_astro::LocalTime::from_unix(e.unix, offset_min).date)
+        .find(|d| d.jdn() >= day.jdn());
+    match next {
+        Some(d) if d == day => cx.i18n.t(l, "today-moon-full-today"),
+        Some(d) => {
+            let date = qfmt::Date::new(d.year(), d.month(), d.day())
+                .expect("a calendar date from qplat-astro");
+            cx.i18n.t_args(
+                l,
+                "today-moon-full",
+                &args(&[("date", Text(&qfmt::day_month(locale(cx.lang), date)))]),
+            )
+        }
+        None => String::new(),
+    }
+}
+
+/// The moon waxes until full: the lit side is then the right one.
 fn waxing(m: &MoonPhase) -> bool {
     use qplat_astro::moon::PhaseName;
     matches!(
@@ -1134,7 +1173,7 @@ mod tests {
     }
 
     #[test]
-    fn the_card_moon_is_the_night_scene_moon() {
+    fn the_card_moon_waxes_on_the_right() {
         use qplat_astro::moon::PhaseName;
         let m = |illumination, age_days, name| MoonPhase {
             age_days,
@@ -1150,6 +1189,66 @@ mod tests {
         );
         // waning gibbous: lit on the left
         assert!(!waxing(&m(0.75, 20.0, PhaseName::WaningGibbous)));
+    }
+
+    /// The four principal phases of December 2026 to January 2027, at the
+    /// instants qplat-astro computes, drawn on the card's moon (it took
+    /// over this check from the night scene's moon, owner 20/12/2026).
+    #[test]
+    fn the_card_moon_is_drawn_at_its_real_phase() {
+        use qplat_astro::moon::Principal;
+        let (cx, cy, r) = (12.0_f64, 12.0_f64, 10.0_f64);
+        let draw = |t: i64| {
+            let p = moon_phase(t, 7 * 60);
+            super::super::sky::moon_path(cx, cy, r, p.illumination, waxing(&p))
+        };
+        let top = format!("M{cx} {}", cy - r);
+        let bottom = cy + r;
+        // rx of the terminator: the second arc's first number
+        let terminator_rx = |p: &str| -> f64 {
+            let arc = p.split('A').nth(2).expect("two arcs");
+            arc.split(' ').next().unwrap().parse().unwrap()
+        };
+        let mut seen = Vec::new();
+        // 2026-12-17 00:00 +07:00, two weeks back
+        let mut t = 1_797_440_400 - 14 * 86_400;
+        while seen.len() < 4 {
+            let event = qplat_astro::next_principal_phase(t);
+            t = event.unix;
+            if seen.iter().any(|(k, _)| *k == event.kind) {
+                continue;
+            }
+            let p = draw(event.unix);
+            match event.kind {
+                Principal::NewMoon => assert_eq!(p, "", "new moon"),
+                Principal::FirstQuarter => {
+                    assert!(
+                        p.starts_with(&format!("{top}A{r} {r} 0 0 1 {cx} {bottom}A")),
+                        "{p}"
+                    );
+                    assert!(terminator_rx(&p) <= 1.0, "{p}");
+                }
+                Principal::FullMoon => {
+                    assert!(p.starts_with(&format!("{top}a{r} {r} 0 1 1 0 20")), "{p}");
+                }
+                Principal::LastQuarter => {
+                    assert!(
+                        p.starts_with(&format!("{top}A{r} {r} 0 0 0 {cx} {bottom}A")),
+                        "{p}"
+                    );
+                    assert!(terminator_rx(&p) <= 1.0, "{p}");
+                }
+            }
+            seen.push((event.kind, event.unix));
+        }
+        // a waxing crescent three days after new moon: a thin right sliver
+        let new = seen
+            .iter()
+            .find(|(k, _)| *k == Principal::NewMoon)
+            .unwrap()
+            .1;
+        let crescent = draw(new + 3 * 86_400);
+        assert!(crescent.contains(" 0 0 1 "), "{crescent}");
     }
 
     #[test]

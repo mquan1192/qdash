@@ -114,6 +114,11 @@ today-moon = { $name ->
 }
 # $n: illuminated share in %.
 today-moon-lit = sáng { $n }%
+# The moon beside the date (owner, 20/12/2026): its button's name and the
+# last line of its tooltip. $date: day and month ("24/12").
+today-moon-label = Trăng hôm nay
+today-moon-full = Trăng tròn tiếp theo: { $date }
+today-moon-full-today = Hôm nay trăng tròn
 today-season = { $name ->
     [rainy] Mùa mưa
    *[other] Mùa khô

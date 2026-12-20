@@ -1,7 +1,7 @@
 /* Day scene v2 (R2-PLAN § 2.1, § 3.1, task R2-03; drawing and contract in
    tools/art/day.py and tools/art/NOTES.md): the sky and the city, one
    still backdrop on every page (owner 19/12/2026). css/scene.css tints the
-   sky, sun, clouds, far blocks and trees per time slot; this file tints
+   sky, clouds, far blocks and trees per time slot; this file tints
    what the v2 drawing adds (landmarks, river, the boat) and places the day
    actors' start boxes. */
 
@@ -26,11 +26,8 @@
   --scene-ripple: #f2ebea;
   --scene-boat: #7aa799;
 }
-/* the light theme chosen at night: dark teal shapes, warm lit details,
-   the sun's disc dimmed to a moon */
+/* the light theme chosen at night: dark teal shapes, warm lit details */
 :root[data-theme="light"][data-sky="night"] {
-  --scene-sun: #e6e0cc;
-  --scene-sun-glow: #7d968f;
   --scene-mark: #263c3c;
   --scene-hi: #f2d9a0;
   --scene-river: #3b5854;

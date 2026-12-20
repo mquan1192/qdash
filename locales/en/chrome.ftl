@@ -21,8 +21,6 @@ theme-auto = Auto
 theme-auto-note = by the sun in { $place }
 theme-auto-join = ,
 
-scenery = Scenery
-
 controls = Controls
     .aria-label = Open the controls
 effects = Effects
@@ -48,8 +46,9 @@ search-day = Show on the calendar
 
 mascot = Mascot
 mascot-note = The animal of the year
-mascot-hi-ngo = Hi! I'm Ngọ, the foal of the year.
-mascot-hi-mui = Hi! I'm Mùi, the kid goat of the year.
+mascot-open = Mascot: greeting and tips
+mascot-hi-ngo = I'm Ngọ, the foal of the year.
+mascot-hi-mui = I'm Mùi, the kid goat of the year.
 mascot-tip-key = Press Ctrl K to search fast.
 mascot-tip-key-mac = Press ⌘K to search fast.
 mascot-tip-touch = Tap the magnifier to search fast.

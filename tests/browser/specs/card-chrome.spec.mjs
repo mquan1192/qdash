@@ -510,7 +510,9 @@ for (const platform of ["Win32", "MacIntel", "iPhone"]) {
     const hints = await page.evaluate(() => Array.from(document.querySelectorAll("kbd[data-k]"), (k) => getComputedStyle(k, "::after").content));
     expect(hints).toEqual([mac ? '"⌘K"' : '"Ctrl K"', mac ? '"⌘K"' : '"Ctrl K"']);
     if (testInfo.project.name === "1440") {
-      // first visit: the hello with its keyboard tip
+      // the mascot's tooltip (a tap opens it) with its keyboard tip
+      await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
+      await page.locator(".mascot").click();
       await page.locator(".mhint").waitFor({ state: "visible" });
       const tips = await page.locator(".mhint__tip").evaluateAll((els) => els.filter((el) => el.checkVisibility()).map((el) => el.textContent.trim()));
       const ctrl = await page.evaluate(() => document.querySelector(".mhint__tip--key").textContent.trim());

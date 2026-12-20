@@ -169,7 +169,7 @@ test.describe("first HTML", () => {
   test("about: tap, keyboard, Hợp and Kỵ in Vietnamese on the English page", async ({ page }, testInfo) => {
     await openToday(page, servers.fresh, PAGES[1]);
     const api = await page.evaluate(async () => (await fetch("/api/today?lang=en")).json());
-    const button = card(page).locator('.today__head [popovertarget="about-today"]');
+    const button = card(page).locator('.today__clock [popovertarget="about-today"]');
     const pop = page.locator("#about-today");
     const b = await button.boundingBox();
     expect(Math.min(b.width, b.height), "about target").toBeGreaterThanOrEqual(phone(testInfo) ? 44 : 24);

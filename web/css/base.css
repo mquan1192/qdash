@@ -88,10 +88,9 @@ svg {
   border-radius: 10px;
 }
 [data-theme="dark"] :focus-visible,
-/* the light theme's night sky is navy: the controls that sit on it (the
-   open-sky Today block, R2-S3, and the page headings) take the dark
-   theme's ring, light outside */
-:root[data-theme="light"][data-sky="night"] :is(.today :focus-visible:not(.pop *), .group__head:focus-visible) {
+/* the light theme's night sky is navy: the page headings that sit on it
+   take the dark theme's ring, light outside */
+:root[data-theme="light"][data-sky="night"] .group__head:focus-visible {
   outline-color: var(--focus);
   box-shadow: 0 0 0 4px var(--focus-halo);
 }

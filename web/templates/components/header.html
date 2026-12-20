@@ -3,9 +3,7 @@
     "Mở tìm kiếm" as its last button. The search dialog (A3) is
     components/search.html, the control sheet (A12) components/controls.html.
     Every popover opens without script (popovertarget). View: views/chrome.rs.
-    The scenery button (owner choice B, 19/12/2026) fades the cards out so
-    the whole scene shows; it works with script only (features/scenery.js)
-    and is not shown without script (css/header.css). Both QN marks are
+    Both QN marks are
     lazy: the hidden one (display: none) is then never fetched, whichever
     theme the reader stored (R2-20b: first-load requests ≤ 30). -#}
 <svg class="glyphs" aria-hidden="true" focusable="false">
@@ -35,7 +33,6 @@
 <a class="chip chip--svc" href="{{ page.chrome.apps_href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chrome.chip.state }}" aria-label="{{ page.chrome.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chrome.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chrome.chip.short }}</span></a>
 <a class="chip chip--lang" href="{{ page.chrome.other_lang_href }}" hreflang="{{ page.chrome.other_lang }}" lang="{{ page.chrome.other_lang }}" data-qd="lang" data-lang="{{ page.chrome.other_lang }}" aria-label="{{ i18n.t(lang, "lang-switch-short") }}, {{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
 <button class="chip chip--icon chip--theme" type="button" popovertarget="qd-theme" aria-label="{{ i18n.attr(lang, "theme-menu", "aria-label") }}"><svg class="ico ico--light" aria-hidden="true"><use href="#g-sun"/></svg><svg class="ico ico--dark" aria-hidden="true"><use href="#g-moon"/></svg></button>
-<button class="chip chip--icon chip--scenery" type="button" data-qd="scenery" aria-pressed="false" aria-label="{{ i18n.t(lang, "scenery") }}"><svg class="ico" aria-hidden="true"><use href="#g-scenery"/></svg></button>
 <button class="chip chip--icon" type="button" popovertarget="qd-controls" aria-label="{{ i18n.attr(lang, "controls", "aria-label") }}"><svg class="ico" aria-hidden="true"><use href="#g-sliders"/></svg></button>
 </div>
 </div>

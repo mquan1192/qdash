@@ -2,7 +2,8 @@
 // core/live.js (/api/today, one envelope per block), mirrors four keys of
 // the answer's `text` into attributes (weather glyph, day mark, AQI dot, the
 // rain strip's bar levels),
-// opens the phone's details, moves the sun arc once a minute, and at local
+// opens the phone's details, shows the moon's tooltip on a tap, moves the
+// sun arc once a minute, and at local
 // midnight reloads the page (the almanac and the dates change) or, offline,
 // marks the almanac expired. Nothing animates: attributes change in place.
 
@@ -51,6 +52,38 @@ export function init({ nodes }) {
   };
   more?.addEventListener("click", toggle);
 
+  // the moon beside the date: CSS shows its tooltip on hover and keyboard
+  // focus; a tap shows or hides it (data-tip), Escape hides it until the
+  // pointer or focus leaves (data-tip-hide, WCAG 1.4.13)
+  const moons = all(".tmoon", card);
+  const onMoon = (e) => {
+    const m = e.currentTarget;
+    const on = !m.hasAttribute("data-tip");
+    for (const o of moons) o.removeAttribute("data-tip");
+    m.removeAttribute("data-tip-hide");
+    if (on && e.pointerType !== "mouse") m.setAttribute("data-tip", "");
+  };
+  const onMoonKey = (e) => {
+    if (e.key !== "Escape") return;
+    for (const m of moons) {
+      if (m.hasAttribute("data-tip") || m.matches(":hover, :focus-visible")) {
+        m.removeAttribute("data-tip");
+        m.setAttribute("data-tip-hide", "");
+      }
+    }
+  };
+  const onMoonLeave = (e) => e.currentTarget.removeAttribute("data-tip-hide");
+  const onAway = (e) => {
+    for (const m of moons) if (!m.contains(e.target)) m.removeAttribute("data-tip");
+  };
+  for (const m of moons) {
+    m.addEventListener("click", onMoon);
+    m.addEventListener("pointerleave", onMoonLeave);
+    m.addEventListener("blur", onMoonLeave);
+  }
+  document.addEventListener("keydown", onMoonKey);
+  document.addEventListener("pointerdown", onAway, true);
+
   // the sun arc and its sentence, on the server's clock
   const clock = one('[data-qd="clock"]');
   const offset = Number(clock?.dataset.offset || 0);
@@ -95,6 +128,13 @@ export function init({ nodes }) {
     for (const stop of stops) stop();
     mo.disconnect();
     more?.removeEventListener("click", toggle);
+    for (const m of moons) {
+      m.removeEventListener("click", onMoon);
+      m.removeEventListener("pointerleave", onMoonLeave);
+      m.removeEventListener("blur", onMoonLeave);
+    }
+    document.removeEventListener("keydown", onMoonKey);
+    document.removeEventListener("pointerdown", onAway, true);
     clearInterval(timer);
     clearTimeout(midnight);
   };

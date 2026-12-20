@@ -8,9 +8,10 @@
 // occasion; never under effects off, reduced motion, an old page or a hidden
 // tab, and a change of motion or an opened popover ends it at once; it never
 // flies with a scene actor. The rain look has no effect and no module. The
-// decorations of a phone keep clear of the moon and the Today card. The
-// mascot: hello bubble on a first visit, its close remembered, the greeting
-// of an occasion once a day, a tap toggles the bubble and makes it hop.
+// decorations of a phone keep clear of the Today card. The
+// mascot (owner, 20/12/2026): its tooltip opens on a tap (it hops), beside
+// it and never over the clock; Escape or its close button closes it; an
+// occasion's greeting opens it once a day by itself, an ordinary day never.
 //
 // The server of each case runs at the day's instant (QDASH_TEST_NOW); the
 // browser keeps its real clock, so the page is never "old" (data-rendered is
@@ -23,7 +24,6 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { discState } from "../lib/disc.mjs";
 import { NOW } from "../lib/fixture.mjs";
 import { ROOT, startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
@@ -298,28 +298,10 @@ test("rain: the rain layer and the nón lá, no effect and no effect module", as
     await page.waitForTimeout(1500);
     expect(await page.evaluate(() => document.documentElement.dataset.qdReady)).not.toMatch(/\boccasion\b/);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-    // the rain parts around the moon (dark) or the sun (light): no point of
-    // the disc and its rim hits the rain layer; open sky beside it does
-    const hits = await page.evaluate((theme) => {
-      const disc = document.querySelector(theme === "dark" ? ".sn--sky circle[r='25']" : ".scene__sky circle[r='30']");
-      // only the rain's own drawing takes the probe (its clip-path clips the hits too)
-      document.querySelector(".deco--rain > svg").style.pointerEvents = "auto";
-      const r = disc.getBoundingClientRect();
-      const cx = r.x + r.width / 2;
-      const cy = r.y + r.height / 2;
-      const rain = (x, y) => document.elementsFromPoint(x, y).some((el) => el.closest(".deco--rain > svg"));
-      const disk = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]].map(([dx, dy]) => rain(cx + (dx * r.width) / 2, cy + (dy * r.height) / 2));
-      return { disk, beside: rain(cx - r.width * 2.2, cy + r.height * 1.2), onScreen: r.y > 0 && r.bottom < innerHeight };
-    }, theme);
-    if (hits.onScreen) {
-      expect(hits.disk.filter(Boolean), `${theme}: rain over the disc`).toEqual([]);
-      expect(hits.beside, `${theme}: rain beside the disc`).toBe(true);
-    }
-    if (testInfo.project.name === "390") expect(hits.onScreen, `${theme}: the disc shows on a phone`).toBe(true);
   }
 });
 
-test("phone: each decoration keeps clear of the moon, the sun and the Today card", async ({ context }, testInfo) => {
+test("phone: each decoration keeps clear of the Today card", async ({ context }, testInfo) => {
   test.skip(testInfo.project.name !== "390", "the garland hangs under 1100 px; the corner pieces stand under the cards");
   for (const fx of ["mai", "star", "lantern", "snow"]) {
     const q = await dayServer(fx);
@@ -332,11 +314,9 @@ test("phone: each decoration keeps clear of the moon, the sun and the Today card
           return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
         };
         const piece = document.querySelector(".deco > svg:first-child");
-        const disc = document.querySelector(theme === "dark" ? ".sn--sky circle[r='25']" : ".scene__sky circle[r='30']");
-        return { piece: rect(piece), disc: rect(disc), today: rect(document.querySelector(".today")), text: Array.from(document.querySelectorAll(".today :is(h2, p, b, span)")).filter((el) => el.getClientRects().length).map(rect) };
+        return { piece: rect(piece), today: rect(document.querySelector(".today")), text: Array.from(document.querySelectorAll(".today :is(h2, p, b, span)")).filter((el) => el.getClientRects().length).map(rect) };
       }, theme);
       const meets = (a, b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
-      expect(meets(box.piece, box.disc), `${fx} ${theme}: over the ${theme === "dark" ? "moon" : "sun"}`).toBe(false);
       expect(meets(box.piece, box.today), `${fx} ${theme}: behind the Today card`).toBe(false);
       expect(box.text.filter((t) => meets(box.piece, t)), `${fx} ${theme}: over Today's text`).toEqual([]);
       await page.close();
@@ -347,31 +327,46 @@ test("phone: each decoration keeps clear of the moon, the sun and the Today card
 test.describe("mascot", () => {
   const ordinary = () => server("plain", () => startQdash({ seed: "fresh", now: NOW }));
 
-  test("first visit: the hello; its close is remembered; a tap toggles it and the mascot hops", async ({ page }, testInfo) => {
+  test("an ordinary day: closed; a tap opens the tooltip beside the mascot, toggles it and the mascot hops", async ({ page }, testInfo) => {
     const q = await ordinary();
     await openDay(page, q);
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
     const hint = page.locator(".mhint");
+    await page.waitForTimeout(500);
+    await expect(hint, "nothing opens by itself on an ordinary day (owner, 20/12/2026)").toBeHidden();
+    await page.locator(".mascot #body").click();
     await expect(hint).toBeVisible();
+    await expect(hint.locator(".mhint__day")).toHaveText("Chào buổi sáng");
     await expect(hint.locator(".mhint__hi")).toBeVisible();
-    await expect(hint.locator(".mhint__greet")).toBeHidden();
+    await expect(hint.locator(".mhint__greet")).toHaveCount(0);
     // the search tip by input kind; none on a phone
     const tips = await hint.locator(".mhint__tip").evaluateAll((els) => els.filter((el) => el.checkVisibility()).map((el) => el.className));
     expect(tips).toEqual(testInfo.project.name === "390" ? [] : ["mhint__tip mhint__tip--key"]);
-    // it covers no text of the Today card and stays under the header
+    // it stays inside the Today card, under the header, and never covers
+    // the clock or its about button (owner, 20/12/2026: the mascot's
+    // tooltip on its left from 760 px, under it on a phone)
     const geo = await page.evaluate(() => {
-      const h = document.querySelector(".mhint").getBoundingClientRect();
-      const hdr = document.querySelector(".hdr").getBoundingClientRect();
-      const head = document.querySelector(".today__head .eyebrow").getBoundingClientRect();
-      return { top: h.top, bottom: h.bottom, hdr: hdr.bottom, head: head.top, left: h.left, right: h.right, vw: innerWidth };
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const h = box(".mhint");
+      const m = box(".mascot");
+      const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return {
+        top: h.top,
+        left: h.left,
+        right: h.right,
+        hdr: box(".hdr").bottom,
+        card: [box(".today").left, box(".today").right],
+        clock: meets(h, box(".clock")) || meets(h, box(".today__clock .about")),
+        leftOf: h.right <= m.left + 1,
+        below: h.top >= m.bottom - 1,
+        vw: innerWidth,
+      };
     });
     expect(geo.top).toBeGreaterThanOrEqual(geo.hdr);
-    expect(geo.bottom).toBeLessThanOrEqual(geo.head);
-    expect(geo.right).toBeLessThanOrEqual(geo.vw);
-    // and leaves the sun or the moon clear, its tail included
-    const disc = await page.evaluate(discState);
-    expect(disc.over, `nothing of the bubble over the disc: ${JSON.stringify(disc)}`).not.toContain("mhint");
-    const [dx, dy, dw] = disc.box;
-    expect(geo.right + 6 <= dx || geo.left >= dx + dw || geo.bottom <= dy || geo.top >= dy + dw, `the bubble ${JSON.stringify(geo)} beside the disc ${disc.box}`).toBe(true);
+    expect(geo.left).toBeGreaterThanOrEqual(geo.card[0]);
+    expect(geo.right).toBeLessThanOrEqual(Math.min(geo.card[1], geo.vw));
+    expect(geo.clock, "the tooltip covers the clock").toBe(false);
+    expect(testInfo.project.name === "390" ? geo.below : geo.leftOf, `the tooltip beside the mascot: ${JSON.stringify(geo)}`).toBe(true);
     // a tap on the animal hides it, the next one shows it, with a hop
     const animal = page.locator(".mascot #body");
     await animal.click();
@@ -379,10 +374,13 @@ test.describe("mascot", () => {
     await animal.click();
     await expect(hint).toBeVisible();
     expect(await page.evaluate(() => document.querySelector(".mascot").getAnimations().length + document.querySelector(".mascot #eyes").getAnimations().length)).toBeGreaterThan(0);
-    // close: remembered
+    // its close button and Escape close it; nothing opens it again by itself
     await hint.locator(".mhint__x").click();
     await expect(hint).toBeHidden();
-    expect(await page.evaluate(() => localStorage.getItem("qdash:hint"))).toBe("seen");
+    await animal.click();
+    await expect(hint).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(hint).toBeHidden();
     await page.reload({ waitUntil: "load" });
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
     await page.waitForTimeout(500);
@@ -408,7 +406,9 @@ test.describe("mascot", () => {
     const hint = page.locator(".mhint");
     await expect(hint).toBeVisible();
     await expect(hint.locator(".mhint__greet")).toHaveText("Chúc cả nhà năm mới an khang!");
-    await expect(hint.locator(".mhint__hi")).toBeHidden();
+    // the day's greeting first, the year's hello and tip after it (owner, 20/12/2026)
+    await expect(hint.locator(".mhint__day")).toHaveText(/^Chào buổi /);
+    await expect(hint.locator(".mhint__hi")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("qdash:greet"))).toBe("2027-02-06:tet");
     await page.evaluate(() => {
       document.documentElement.dataset.mascot = "off";
@@ -423,12 +423,14 @@ test.describe("mascot", () => {
     await expect(hint).toBeHidden();
   });
 
-  test("hints = false: no bubble on a first visit", async ({ page }) => {
+  test("hints = false: nothing opens by itself; a tap still does", async ({ page }) => {
     const q = await server("nohints", () => startQdash({ seed: "fresh", now: NOW, config: "[mascot]\nhints = false" }));
     await openDay(page, q);
     await expect(page.locator("html")).toHaveAttribute("data-hints", "off");
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
     await page.waitForTimeout(500);
     await expect(page.locator(".mhint")).toBeHidden();
+    await page.locator(".mascot #body").click();
+    await expect(page.locator(".mhint")).toBeVisible();
   });
 });

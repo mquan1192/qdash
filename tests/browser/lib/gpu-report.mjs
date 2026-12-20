@@ -46,7 +46,6 @@ export const SCENARIOS = [
   { id: "occasion", title: "Occasion effect (Tết, mai), one run", themes: ["light"], group: "r2", gate: ["flight"], needs: "data-fx and particles in .scene__fx (R2-05, R2-11)" },
   { id: "palette", title: "Command palette: open, type, close", themes: BOTH, group: "r2", gate: [], needs: "data-qd=palette markup (R2-16)" },
   { id: "idle-mode", title: "Idle mode entered (dim, motion off)", themes: BOTH, group: "r2", gate: [] },
-  { id: "scenery", title: "Scenery mode entered and left (cards fade out and back)", themes: BOTH, group: "r2", gate: [] },
 ];
 
 export const LIMITS = {
@@ -339,7 +338,7 @@ export function renderReport(soft, real) {
     "- Tile memory is cc's estimate, not a GPU memory counter; Chromium does not expose one to the page.",
     "- One browser context per row inside one browser process: memory of the browser is not comparable between rows.",
     "- A scenario whose feature is not built yet is reported \"not yet\" and never fails; it starts to be measured, and gated, as soon as its markup or hook exists.",
-    "- The pointer sweep needs a fine pointer with hover. The phone profile has none, so there the glow is not triggered and the row is a control (what the page costs while the pointer moves for nothing).",
+    "- The pointer sweep needs a fine pointer with hover. The phone profile has none, so there the tile hover and the large app tooltip are not triggered and the row is a control (what the page costs while the pointer moves for nothing).",
     "",
   );
   parts.push("## Software run (CI and local, no GPU)", "");

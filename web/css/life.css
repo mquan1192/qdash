@@ -29,11 +29,12 @@
   visibility: hidden;
 }
 /* a phone's sky frame shows only between the header and the Today card:
-   the plane flies low over it, the birds rise in it, the star falls left
-   of the moon */
+   the plane flies through its middle, clear of the header (the frame is
+   smaller since 20/12/2026), the birds rise in it, the star falls in its
+   left half */
 @media (max-width: 759.98px) {
   .act--plane {
-    --y: 56;
+    --y: 112;
   }
   .act--birds {
     --y: 150;

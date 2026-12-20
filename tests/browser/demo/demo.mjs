@@ -110,8 +110,8 @@ const CLIPS = [
       // the browser clock is the server's, so the page is not "old" and the idle timer can be moved
       await page.clock.install({ time: new Date("2026-12-17T14:30:00Z") });
       await page.goto(`${q.base}/`, { waitUntil: "load" });
-      await ready(page, "theme", "effects", "lang", "clock", "status", "scene", "idle", "scenery");
-      c.cue("Đêm 21:30: khối Hôm nay nằm trên bầu trời, không có khung; trăng và sao ở cạnh đồng hồ");
+      await ready(page, "theme", "effects", "lang", "clock", "status", "scene", "idle");
+      c.cue("Đêm 21:30: thẻ Hôm nay bằng kính trong, trăng nhỏ cạnh ngày");
       await c.still("night");
       await c.hold(3400);
       c.cue("Mở rộng khối Hôm nay: thời tiết đã quá giờ nên có nhãn \"cũ\" kèm tuổi dữ liệu");
@@ -126,10 +126,7 @@ const CLIPS = [
       await c.still("cards");
       await c.swipe(-520, { y: 200 });
       await c.hold(500);
-      c.cue("Nút Ngắm cảnh: thẻ mờ đi, hiện cả làng quê, sao băng rồi cá nhảy");
-      await c.tap(".chip--scenery");
-      await c.hold(1500);
-      await c.still("scenery");
+      c.cue("Sao băng rồi cá nhảy ở dải cảnh dưới chân trang");
       await page.waitForFunction(() => window.__life.some((l) => l.actor === "fish"), null, { timeout: 20_000 }).catch(() => {});
       await c.hold(2400);
       c.cue("Nghỉ 5 phút không chạm: chuyển động dừng và màn hình mờ đi; chạm một cái là thức dậy");

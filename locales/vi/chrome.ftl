@@ -22,10 +22,6 @@ theme-auto-note = theo mặt trời ở { $place }
 # Joins the label and the note for screen readers: "Tự động, theo mặt trời…".
 theme-auto-join = ,
 
-# Scenery mode (owner choice B, 19/12/2026): the header button that fades the
-# cards out so the whole scene shows; pressed again, or any input, brings them back.
-scenery = Ngắm cảnh
-
 controls = Điều khiển
     .aria-label = Mở bảng điều khiển
 effects = Hiệu ứng
@@ -52,9 +48,11 @@ search-day = Xem trên lịch
 # Control sheet (A12, A13).
 mascot = Linh vật
 mascot-note = Con giáp của năm
-# The mascot's hint bubble (R2-11): hello, a search tip by input kind, close.
-mascot-hi-ngo = Chào cả nhà! Em là bé Ngọ.
-mascot-hi-mui = Chào cả nhà! Em là bé Mùi.
+# The mascot's tooltip (R2-11; owner 20/12/2026: inside the Today card, a tap
+# opens it): the day's greeting, the hello, a search tip by input kind, close.
+mascot-open = Linh vật: lời chào và mẹo
+mascot-hi-ngo = Em là bé Ngọ, linh vật của năm.
+mascot-hi-mui = Em là bé Mùi, linh vật của năm.
 mascot-tip-key = Bấm Ctrl K để tìm nhanh.
 mascot-tip-key-mac = Bấm ⌘K để tìm nhanh.
 mascot-tip-touch = Chạm kính lúp để tìm nhanh.

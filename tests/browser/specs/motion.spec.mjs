@@ -197,12 +197,13 @@ for (const p of PAGES.filter((p) => p.lang === "vi")) {
   });
 }
 
-// Layout v3 (owner 18/12/2026; features/cardfx.js): the cards of a page rise
-// once when the user scrolls the page into view, transform and opacity only
-// (no layout shift), and leave nothing behind; a soft glow follows a fine
-// pointer over the glass cards. Neither runs under reduced motion; without
-// script every card is simply there.
-test.describe("card effects (layout v3)", () => {
+// Page change (owner 20/12/2026; features/cardfx.js): when the user scrolls
+// a page into view its cards appear one after another (Web Animations,
+// transform and opacity only, no layout shift) and leave nothing behind;
+// under reduced motion they only fade; without script every card is simply
+// there. The tiles highlight on hover with no layer that follows the
+// pointer (the R2 hover glow is gone).
+test.describe("card effects", () => {
   /** Layout shifts from now on (the page's own, not after input). */
   const watchShifts = (page) =>
     page.evaluate(() => {
@@ -211,8 +212,23 @@ test.describe("card effects (layout v3)", () => {
         for (const e of list.getEntries()) if (!e.hadRecentInput) window.__qdShifts.push(e.value);
       }).observe({ type: "layout-shift" });
     });
+  /** The page change's own animations on the cards of a page. */
+  const cardAnims = (page, id) =>
+    page.evaluate(
+      (id) =>
+        document
+          .getAnimations()
+          .filter((a) => !a.animationName && !a.transitionProperty && a.effect?.target?.parentElement?.closest?.(`#${id} .pg__grid`))
+          .map((a) => ({
+            delay: a.effect.getTiming().delay,
+            end: a.effect.getComputedTiming().endTime,
+            moves: a.effect.getKeyframes().some((k) => k.transform && k.transform !== "none"),
+            fades: a.effect.getKeyframes().some((k) => k.opacity === "0" || k.opacity === 0),
+          })),
+      id,
+    );
 
-  test("entrance: the second page's cards (Lịch & Thời tiết, owner 19/12/2026) rise once on a wheel scroll, then nothing is left", async ({ page }, testInfo) => {
+  test("page change: the second page's cards (Lịch & Thời tiết) appear one after another on a wheel scroll, then nothing is left", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "a wheel scroll on a desktop");
     await openSeeded(page, PAGES[0]);
     await settle(page);
@@ -220,19 +236,24 @@ test.describe("card effects (layout v3)", () => {
     const cards = page.locator("#calendar .pg__grid > *");
     const n = await cards.count();
     expect(n).toBeGreaterThan(1);
-    // off screen: waiting, transparent and a little lower
-    for (let i = 0; i < n; i++) await expect(cards.nth(i)).toHaveAttribute("data-rv", "wait");
-    expect(await cards.first().evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    // off screen nothing waits hidden: no attribute, fully opaque
+    expect(await page.locator("[data-rv]").count()).toBe(0);
+    expect(await cards.first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     await watchShifts(page);
     await page.mouse.move(700, 450);
     await page.mouse.wheel(0, 400);
-    await expect(cards.first()).toHaveAttribute("data-rv", "in");
-    // staggered: a later card starts later
-    const delays = await cards.evaluateAll((els) => els.map((el) => getComputedStyle(el).transitionDelay));
-    expect(delays[1], "staggered").not.toBe(delays[0]);
-    // done: no attribute, no index, nothing running, no shift
-    for (let i = 0; i < n; i++) await expect(cards.nth(i)).not.toHaveAttribute("data-rv", /.*/, { timeout: 4000 });
-    expect(await cards.first().evaluate((el) => el.style.getPropertyValue("--rv-i"))).toBe("");
+    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBe(n);
+    const anims = await cardAnims(page, "calendar");
+    // one after another, 40 to 60 ms apart, soft to sharp while rising, all within 600 ms
+    const delays = anims.map((a) => a.delay).sort((x, y) => x - y);
+    expect(delays[1] - delays[0], "staggered").toBeGreaterThanOrEqual(40);
+    expect(delays[1] - delays[0], "staggered").toBeLessThanOrEqual(60);
+    for (const a of anims) {
+      expect(a.moves && a.fades, "fades in while it rises").toBe(true);
+      expect(a.end, "ends within 600 ms").toBeLessThan(600);
+    }
+    // done: nothing running, nothing set, no shift
+    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length), { timeout: 4000 }).toBe(0);
     // (on the cards' page: the Đu đỉnh pulse of the overview, loaded at idle, is its own spec's)
     const left = await page.evaluate(() =>
       document
@@ -240,17 +261,21 @@ test.describe("card effects (layout v3)", () => {
         .filter((a) => a.effect?.target?.closest?.("#calendar"))
         .map((a) => `${a.animationName || a.transitionProperty || a.constructor.name} on ${a.effect.target.className}`),
     );
-    expect(left, "animations after the entrance").toEqual([]);
-    expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the entrance").toBe(0);
+    expect(left, "animations after the page change").toEqual([]);
+    expect(await cards.evaluateAll((els) => els.filter((el) => el.getAttribute("style")).length), "no style left").toBe(0);
+    expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the page change").toBe(0);
   });
 
-  test("entrance: none under reduced motion, none without script", async ({ page, browser }, testInfo) => {
+  test("page change: only fades under reduced motion; without script every card is there", async ({ page, browser }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "one width is enough");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openSeeded(page, PAGES[0]);
     await settle(page);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    expect(await page.locator("[data-rv]").count(), "nothing waits under reduced motion").toBe(0);
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBeGreaterThan(1);
+    for (const a of await cardAnims(page, "calendar")) expect(a.moves, "nothing rises under reduced motion").toBe(false);
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     const bare = await context.newPage();
     await bare.goto(new URL("/", seeded.base).href);
@@ -259,39 +284,24 @@ test.describe("card effects (layout v3)", () => {
     await context.close();
   });
 
-  test("glow: follows a mouse over a glass card, off under reduced motion and on touch", async ({ page }, testInfo) => {
+  test("hover: an app tile highlights whole, no layer follows the pointer", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === "390", "a mouse hover");
     await openSeeded(page, PAGES[0]);
     await settle(page);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    // the Today block is open sky (R2-S3): the glow lives on the cards
-    const today = page.locator(".door");
-    const b = await today.boundingBox();
-    if (testInfo.project.name === "390") {
-      // touch: no glow layer at all
-      await today.tap({ position: { x: 20, y: 20 } }).catch(() => {});
-      expect(await page.locator(".glow").count(), "no glow on touch").toBe(0);
-      return;
-    }
-    await page.mouse.move(b.x + 40, b.y + 40);
-    await page.mouse.move(b.x + 60, b.y + 50);
-    const layer = today.locator(":scope > .glow > span");
-    await expect(layer).toHaveCount(1);
-    const at = () => layer.evaluate((el) => [el.style.getPropertyValue("--gx"), el.style.getPropertyValue("--gy")]);
-    await expect.poll(at).toEqual(["60px", "50px"]);
-    await page.mouse.move(b.x + 160, b.y + 90);
-    await expect.poll(at).toEqual(["160px", "90px"]);
-    expect(await today.evaluate((el) => getComputedStyle(el.querySelector(":scope > .glow")).opacity)).not.toBe("0");
-    // the layer moves nothing: the card keeps its box
-    const after = await today.boundingBox();
-    expect([after.x, after.y, after.width, after.height]).toEqual([b.x, b.y, b.width, b.height]);
-    // reduced motion: the glow goes
-    await page.mouse.move(0, 0);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
-    await page.mouse.move(b.x + 40, b.y + 40);
-    await page.waitForTimeout(400);
-    const glow = today.locator(":scope > .glow");
-    expect(await glow.evaluate((el) => getComputedStyle(el).opacity), "no glow under reduced motion").toBe("0");
+    const link = page.locator(".door .tile__link").first();
+    const look = () => link.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, ring: getComputedStyle(el).boxShadow, kids: el.closest(".door").querySelectorAll("*").length }));
+    const rest = await look();
+    const b = await link.boundingBox();
+    await page.mouse.move(b.x + 10, b.y + 10);
+    await expect.poll(async () => (await look()).bg).not.toBe(rest.bg);
+    const hover = await look();
+    expect(hover.ring, "an accent ring").not.toBe("none");
+    // nothing follows the pointer: no new element in the card, the same look elsewhere on the tile
+    expect(hover.kids, "no layer added").toBe(rest.kids);
+    await page.mouse.move(b.x + b.width - 10, b.y + b.height - 10);
+    expect(await look()).toEqual(hover);
+    expect(await page.locator(".glow").count(), "no glow layer").toBe(0);
   });
 });
 
@@ -565,17 +575,18 @@ test.describe("pager (one notch, one page)", () => {
 });
 
 // The overview's entrance (R2-12; R2-PLAN § 2.5, css/motion.css,
-// features/cardfx.js): on the first load of the day the blocks of the
-// first screen lift into place and the apps lift and fade in; everything
-// ends within 600 ms, <html data-entrance> becomes "done", the largest
-// text (LCP) never starts transparent, nothing is left running, and
-// nothing plays again: not on a second load the same day, not when motion
-// comes back. Reduced motion: only fades. None with effects off or
-// without script.
+// features/cardfx.js; owner 20/12/2026): on the first load of the day the
+// cards of the first screen appear one after another, fading in while they
+// rise a little, the Today card (the clock, the LCP element) at once;
+// everything ends within 600 ms, <html data-entrance> becomes "done", the
+// LCP element is never animated, nothing is left running, and nothing
+// plays again: not on a second load the same day, not when motion comes
+// back. Reduced motion: only fades. None with effects off or without
+// script.
 test.describe("overview entrance", () => {
   // The entrance's own blocks (css/motion.css); a wordmark's fade when its
   // sprite arrives (css/door.css) is not the entrance.
-  const ENTRANCE = ".hero__body > *, .lz__grid > li, .lz";
+  const ENTRANCE = ".hero__body > *";
   /** Records every animation of the first second: its name, target, end and whether it fades. */
   const recordEntrance = (page) =>
     page.addInitScript(() => {
@@ -592,6 +603,7 @@ test.describe("overview entrance", () => {
             name: a.animationName,
             target: a.effect.target,
             end: a.effect.getComputedTiming().endTime,
+            delay: a.effect.getComputedTiming().delay,
             fades: a.effect.getKeyframes().some((k) => "opacity" in k),
           });
         }
@@ -604,8 +616,8 @@ test.describe("overview entrance", () => {
       const hero = document.querySelector(".hero__body");
       const lcp = window.__qdLcp;
       return [...window.__qdEnt.values()]
-        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-lift", "qd-fade"].includes(a.name))
-        .map((a) => ({ name: a.name, end: a.end, fades: a.fades, holdsLcp: Boolean(lcp && a.target.contains(lcp)) }));
+        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-card-in", "qd-card-soft"].includes(a.name))
+        .map((a) => ({ name: a.name, end: a.end, delay: a.delay, fades: a.fades, holdsLcp: Boolean(lcp && a.target.contains(lcp)), today: a.target.matches(".today-wrap") }));
     }, ENTRANCE);
 
   test("first load of the day: < 600 ms, done, LCP painted at once, nothing left, no replay", async ({ page }) => {
@@ -613,12 +625,15 @@ test.describe("overview entrance", () => {
     await openSeeded(page, PAGES[0]);
     await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
     const anims = await entranceOf(page);
-    expect(anims.filter((a) => a.name === "qd-lift").length, "the blocks lift").toBeGreaterThan(2);
-    expect(anims.filter((a) => a.name === "qd-fade").length, "the apps fade in").toBeGreaterThan(2);
+    expect(anims.filter((a) => a.name === "qd-card-in" && a.fades).length, "the cards fade in while they rise").toBeGreaterThan(2);
+    // one after another, 50 ms apart
+    const starts = anims.map((a) => a.delay).sort((x, y) => x - y);
+    expect(starts[1] - starts[0], "staggered").toBeGreaterThanOrEqual(40);
+    expect(starts[1] - starts[0], "staggered").toBeLessThanOrEqual(60);
     for (const a of anims) expect(a.end, `${a.name} ends within 600 ms`).toBeLessThan(600);
     expect(await page.evaluate(() => Boolean(window.__qdLcp)), "an LCP element").toBe(true);
-    expect(anims.filter((a) => a.holdsLcp && a.fades), "the LCP element never fades in").toEqual([]);
-    expect(anims.some((a) => a.holdsLcp), "the LCP element lifts with its block").toBe(true);
+    expect(anims.filter((a) => a.holdsLcp), "the LCP element is painted at once").toEqual([]);
+    expect(anims.filter((a) => a.today), "the Today card never moves").toEqual([]);
     await settle(page);
     // (the Đu đỉnh pulse, loaded at idle, may still run: its own spec)
     const left = await page.evaluate(
@@ -645,7 +660,7 @@ test.describe("overview entrance", () => {
     // (the Đu đỉnh pulse of a first visit may still be in its 2.4 s: its own spec)
     const again = await page.evaluate(
       (sel) =>
-        document.getAnimations().filter((a) => ["qd-lift", "qd-fade"].includes(a.animationName) && a.effect.target.matches(sel)).length,
+        document.getAnimations().filter((a) => ["qd-card-in", "qd-card-soft"].includes(a.animationName) && a.effect.target.matches(sel)).length,
       ENTRANCE,
     );
     expect(again, "no replay when motion comes back").toBe(0);
@@ -655,13 +670,14 @@ test.describe("overview entrance", () => {
     expect(await entranceOf(page), "no entrance on the second load").toEqual([]);
   });
 
-  test("reduced motion: the tile groups fade, nothing lifts; done", async ({ page }) => {
+  test("reduced motion: the cards fade, nothing rises; done", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await recordEntrance(page);
     await openSeeded(page, PAGES[0]);
     await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
     const anims = await entranceOf(page);
-    expect(anims.filter((a) => a.name === "qd-lift"), "nothing lifts").toEqual([]);
+    expect(anims.filter((a) => a.name === "qd-card-in"), "nothing rises").toEqual([]);
+    expect(anims.filter((a) => a.name === "qd-card-soft").length, "the cards fade").toBeGreaterThan(1);
     for (const a of anims) expect(a.end).toBeLessThan(600);
   });
 
@@ -969,8 +985,7 @@ test.describe("idle and effects off (R2-14)", () => {
 // occasion's effect plays for about three seconds, once) and 3 s without
 // input, document.getAnimations() is empty. Under reduced motion and with
 // effects off the occasion days play nothing at all (no effect layer, no
-// animation) and scenery mode still works, without the fade. The number roll
-// has its own tests above.
+// animation). The number roll has its own tests above.
 
 for (const mode of ["full", "reduced", "off"]) {
   test.describe(`R2 states at rest, ${mode} motion`, () => {
@@ -989,13 +1004,8 @@ for (const mode of ["full", "reduced", "off"]) {
       test(`${state.id}`, async ({ page }) => {
         const occasion = Boolean(state.theme);
         const quiet = mode !== "full";
-        // an occasion's effect and the scenery fade do not exist when quiet: enter by hand
-        await openState(page, servers, state, { effects: mode === "off" ? "off" : null, enter: !quiet || !(occasion || state.id === "scenery") });
-        if (quiet && state.id === "scenery") {
-          await ready(page, "scenery");
-          await page.locator('[data-qd="scenery"]').filter({ visible: true }).first().click();
-          await expect(page.locator("html")).toHaveAttribute("data-scenery", "");
-        }
+        // an occasion's effect does not exist when quiet: enter by hand
+        await openState(page, servers, state, { effects: mode === "off" ? "off" : null, enter: !quiet || !occasion });
         if (occasion && !quiet) {
           await expect
             .poll(() => page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), { message: "the effect ends", timeout: 30_000 })

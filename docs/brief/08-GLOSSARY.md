@@ -59,7 +59,7 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Bụi mịn | PM2.5 / PM10 | AQI words: Tốt, Trung bình, Kém, Xấu, Rất xấu, Nguy hại |
 | Trong nước / Thế giới | Domestic / World | news columns |
 | Linh vật | Mascot | switch in the control sheet; the animal of the zodiac year |
-| Ngắm cảnh | Scenery | header button: the cards fade out and the whole scene shows; any input brings them back |
+| Ngắm cảnh | Scenery | removed by the owner on 20/12/2026 (scenery mode, contract F2); not used on the page |
 | Mục / Ngày / Lệnh / Web | Sections / Dates / Commands / Web | groups of the command palette, after Ứng dụng and Lối tắt |
 | Xem lại hiệu ứng | Replay the effect | control row and palette command; plays the effect of today's occasion |
 | Bây giờ | Now | the current hour's bar in the rain chart |

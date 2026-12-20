@@ -15,8 +15,8 @@
   display: block;
 }
 /* the sky is a backdrop fixed to the screen (css/scene.css): on a phone
-   the garland hangs at the left of the strip, the sun or the moon in its
-   middle, the mascot at its right; it belongs to the overview */
+   the garland hangs at the left of the strip over the Today card; it
+   belongs to the overview */
 .deco > :first-child {
   top: 58px;
   left: 12px;
@@ -56,26 +56,15 @@
   transform: scaleX(-1);
 }
 /* the rain starts under the header row on phones: no stroke behind the
-   brand's name; it parts around the sun or the moon (an octagon of 68 art
-   units cut out of the layer, on the disc's centre, css/scene.css) */
+   brand's name (no sun or moon to part around since 20/12/2026) */
 .deco.deco--rain > svg {
   --rt: 54px;
-  --ox: var(--disc-x);
-  --oy: calc(var(--disc-y) - var(--rt));
-  --o1: calc(34 * var(--u));
-  --o2: calc(14 * var(--u));
   display: block;
   inset: var(--rt) 0 0;
   width: 100%;
   height: calc(100% - var(--rt));
-  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
-    calc(var(--ox) - var(--o2)) calc(var(--oy) - var(--o1)), calc(var(--ox) + var(--o2)) calc(var(--oy) - var(--o1)),
-    calc(var(--ox) + var(--o1)) calc(var(--oy) - var(--o2)), calc(var(--ox) + var(--o1)) calc(var(--oy) + var(--o2)),
-    calc(var(--ox) + var(--o2)) calc(var(--oy) + var(--o1)), calc(var(--ox) - var(--o2)) calc(var(--oy) + var(--o1)),
-    calc(var(--ox) - var(--o1)) calc(var(--oy) + var(--o2)), calc(var(--ox) - var(--o1)) calc(var(--oy) - var(--o2)),
-    calc(var(--ox) - var(--o2)) calc(var(--oy) - var(--o1)));
 }
-/* night: the snow and candle light stay below the moon and the window */
+/* night: the snow and candle light stay below the window's light */
 [data-theme="dark"] .deco {
   --deco-snow: #c4ccc8;
   --deco-candle: #e6cf8f;
@@ -99,10 +88,6 @@
   .deco > :nth-child(n + 2) {
     display: block;
   }
-}
-/* the page a worker kept from another day: no ring on the moon either */
-[data-shell="old"] .sn-ring {
-  display: none;
 }
 /* The effect (features/occasion.js): a layer over the page that takes no
    pointer and is not drawn while empty; while it plays it holds one

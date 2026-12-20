@@ -11,11 +11,10 @@
 // track lies behind a card is skipped; a change of motion ends a flight at
 // once. Without the hook nothing runs 3 s after load, and the first actor
 // comes 25 to 35 s after it (fake clock).
-// Disc (R2-S3, R2-art M2): the sun or the moon is either whole in view or
-// whole under a card on every page at 390, 1440 and 1920 (never a cut
-// stub), and on the overview it stands in the open sky, clear of every
-// word. Life on the 1440 overview (R2-art M3): at least one day actor and
-// one night actor play there.
+// Sky (owner, 20/12/2026): no sun or moon on any page at 390, 1440 and
+// 1920; the scene is small and low and its ground spans the screen. Life on
+// the 1440 overview (R2-art M3): at least one day actor and one night actor
+// play there.
 // Drawing (R2-01b): the first HTML draws the server's theme only; the other
 // drawing waits in <template id="qd-scene-alt">. The first frame shows the
 // theme's own drawing whichever side chose the theme (server, stored choice,
@@ -24,7 +23,6 @@
 
 import { expect, test } from "@playwright/test";
 
-import { discState } from "../lib/disc.mjs";
 import { NIGHT, NOW } from "../lib/fixture.mjs";
 import { baseUrl, guard, open, settle } from "../lib/page.mjs";
 import { startQdash } from "../lib/seed.mjs";
@@ -39,8 +37,6 @@ async function withLife(page, spec, { effects = "on", hidden = false, shell = ""
       window.__most = 0;
       window.__hidden = hidden;
       if (effects === "off") localStorage.setItem("qdash:effects", "off");
-      // the mascot's first-visit hello covers a corner of the phone sky
-      // (an actor then skips it, R2-11); these runs are past it
       localStorage.setItem("qdash:hint", "seen");
       Object.defineProperty(document, "visibilityState", { get: () => (window.__hidden ? "hidden" : "visible") });
       document.addEventListener("qd:life", (e) => window.__life.push(e.detail));
@@ -415,17 +411,19 @@ test.describe("the drawing of the theme", () => {
 
 // ------------------------------------------------------------------ R2-S3
 
-// discState (lib/disc.mjs) runs in the page: the drawn sun or moon and
-// what lies over it.
+// Owner, 20/12/2026: no sun or moon on the sky of any page (the moon of
+// the day is on the Today card), and a smaller, lower scene: the drawings
+// are 2160 units wide, so the art box is about two thirds of its R2 height
+// and still spans the screen.
 
-const DISC_MODES = [
+const SKY_MODES = [
   { name: "light by day", theme: "light", at: NOW },
   { name: "light at night", theme: "light", at: NIGHT },
   { name: "dark", theme: "dark", at: NOW },
 ];
 
-for (const mode of DISC_MODES) {
-  test(`the sun or the moon is whole or hidden on every page, never cut (${mode.name})`, async ({ browser }, testInfo) => {
+for (const mode of SKY_MODES) {
+  test(`no sun or moon on the sky of any page; the scene spans the screen, small and low (${mode.name})`, async ({ browser }, testInfo) => {
     const phone = testInfo.project.name === "390";
     // 1920 × 1080 rides along with the desktop project
     const sizes = phone ? [testInfo.project.use] : [testInfo.project.use, { viewport: { width: 1920, height: 1080 } }];
@@ -434,28 +432,31 @@ for (const mode of DISC_MODES) {
       const page = await context.newPage();
       try {
         await guard(page);
-        await page.addInitScript(() => localStorage.setItem("qdash:hint", "seen"));
         await open(page, "/", { theme: mode.theme, at: mode.at });
         await settle(page);
         const size = `${use.viewport.width}`;
         const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
         for (const id of ids) {
           await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant", block: "start" }), id);
-          await page.waitForTimeout(300);
-          const d = await page.evaluate(discState);
-          const where = `${size} ${id}: ${JSON.stringify(d)}`;
-          expect(d.open === 0 || d.covered === 0, `whole or hidden, ${where}`).toBe(true);
-          if (d.open) expect(d.outside, `not cut by the screen's edge, ${where}`).toBe(0);
-          expect(d.words, `no word over the disc, ${where}`).toEqual([]);
-          // the overview: in the open sky beside the clock
-          if (id === "overview") {
-            expect(d.covered, `in view on the overview, ${where}`).toBe(0);
-            if (!phone) {
-              const clock = await page.locator(".clock").boundingBox();
-              expect(d.box[1] < clock.y + clock.height && d.box[1] + d.box[2] > clock.y, `beside the clock, ${where}`).toBe(true);
-            }
-          }
+          await page.waitForTimeout(200);
+          const sky = await page.evaluate(() => ({
+            discs: document.querySelectorAll('.scene circle[r="30"], .scene circle[r="25"], .scene #qdn-lit, .scene #qd-dsun, .scene #qdn-halo, .scene .sn-ring').length,
+          }));
+          expect(sky.discs, `${size} ${id}: no sun or moon in the scene`).toBe(0);
         }
+        const art = await page.evaluate(() => {
+          const shown = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none" && !el.matches(".scene__sky, .sn--sky"));
+          const r = shown.getBoundingClientRect();
+          // the ground's widest shape: the river (day) or the field (night)
+          const ground = [...shown.querySelectorAll("path")].map((p) => p.getBoundingClientRect()).reduce((a, b) => (b.width > a.width ? b : a));
+          return { h: Math.round(r.height), vh: innerHeight, left: ground.left, right: ground.right, vw: innerWidth };
+        });
+        const want = phone ? 128 : Math.max(160, Math.min(268, use.viewport.width * 0.175));
+        expect(Math.abs(art.h - want), `${size}: the art box ${art.h} px, expected about ${want}`).toBeLessThanOrEqual(1);
+        expect(art.left <= 0 && art.right >= art.vw, `${size}: the ground spans the screen ${JSON.stringify(art)}`).toBe(true);
+        // the Today card's moon instead, beside the date
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(page.locator(".today .tmoon").filter({ visible: true }).first()).toBeVisible();
       } finally {
         await context.close();
       }

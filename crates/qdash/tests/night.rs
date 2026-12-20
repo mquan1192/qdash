@@ -1,7 +1,7 @@
 //! The night scene v2 (R2-PLAN § 2.1, task R2-04) as the pages print it:
-//! three layers in order (sky, far, near), the moon from the real phase
-//! with its glow, the Trung thu ring slot, no pure black, and the night
-//! actors in their inert template.
+//! three layers in order (sky, far, near), no moon in the sky (owner,
+//! 20/12/2026: the moon of the day is on the Today card), no pure black,
+//! and the night actors in their inert template.
 
 use std::sync::Arc;
 
@@ -64,7 +64,7 @@ fn night(body: &str) -> &str {
 }
 
 #[tokio::test]
-async fn the_night_scene_is_three_layers_with_the_real_moon() {
+async fn the_night_scene_is_three_layers_without_a_moon() {
     let app = app();
     for path in ["/", "/en/", "/khong-co-trang-nay"] {
         let (status, body) = get(&app, path).await;
@@ -76,28 +76,16 @@ async fn the_night_scene_is_three_layers_with_the_real_moon() {
         let (sky, far, near) = (at(art, "sn--sky"), at(art, "sn--far"), at(art, "sn--near"));
         assert!(sky < far && far < near, "{path}: layer order");
         assert_eq!(art.matches("scene__art--night").count(), 3, "{path}");
-        // the server filled the per-request moon; nothing left unrendered
+        // nothing left unrendered, and no moon, no halo, no moonlight
         assert!(!art.contains("{{") && !art.contains("}}"), "{path}");
-        let lit = at(art, "<path id=\"qdn-lit\" d=\"") + "<path id=\"qdn-lit\" d=\"".len();
-        let d = &art[lit..lit + art[lit..].find('"').unwrap()];
-        assert!(
-            d.is_empty() || d.starts_with("M860 57"),
-            "{path}: lit path {d}"
-        );
-        let glow = at(art, "fill=\"url(#qdn-halo)\" opacity=\"") + 32;
-        let glow: f64 = art[glow..glow + art[glow..].find('"').unwrap()]
-            .parse()
-            .expect("glow is a number");
-        assert!((0.0..=1.0).contains(&glow), "{path}: glow {glow}");
-        assert_eq!(d.is_empty(), glow == 0.0, "{path}: no lit part, no glow");
-        // the Trung thu ring slot sits on the moon, before its disc
-        let ring = at(
-            art,
-            "<use class=\"sn-ring\" href=\"#trungthu-ring\" x=\"795\" y=\"17\"",
-        );
-        assert!(
-            ring < at(art, "fill=\"url(#qdn-halo)\""),
-            "{path}: ring under the moon"
+        for moon in ["qdn-lit", "qdn-halo", "sn-ring", "trungthu-ring"] {
+            assert!(!art.contains(moon), "{path}: {moon}");
+        }
+        // the wide frame of the small, low scene
+        assert_eq!(
+            art.matches("viewBox=\"-360 0 2160 360\"").count(),
+            3,
+            "{path}"
         );
         // OLED: never pure black
         let lower = art.to_ascii_lowercase();

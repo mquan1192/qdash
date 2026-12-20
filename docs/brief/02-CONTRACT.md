@@ -13,7 +13,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | ID | Item | Today |
 |---|---|---|
 | A1 | Clock (seconds) and full date, Vietnamese locale | two datetime widgets |
-| A2 | Greeting / brand "QHome" with the QN logo (gold and silver) | greeting widget + brand layer |
+| A2 | Greeting / brand "QHome" with the QN logo (gold and silver). Owner change 20/12/2026: the greeting leaves the Today card for the mascot's tooltip | greeting widget + brand layer |
 | A3 | Web search (Google, new tab); the live widget also has a search-engine picker ("Công cụ tìm kiếm") | search widget |
 | A4 | Theme: Light / Dark / Auto, remembered. Clarification: on the live page Auto is labelled "Tự động, theo mặt trời" and follows sunrise/sunset in Ho Chi Minh City, not the system setting (see STATUS § Owner decisions) | control dock |
 | A5 | "Hiệu ứng" switch: all decorative motion on/off, remembered | control dock |
@@ -27,7 +27,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice) | dock `may` on/off |
 | A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form). Owner change 18/12/2026: it names the four pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức (en Overview, Markets, Calendar, News), and marks the current one without changing any item's width. Owner change 19/12/2026: order Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (en Overview, Calendar & Weather, Markets, News) | `qhome-jump` |
 | A15 | Group headers are buttons that collapse / expand their group | group header |
-| A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only. Owner change 18/12/2026: app tiles have no "i"; an app's about box opens from its row in the apps card's about box, and the tile shows the old site's hint as a tooltip on hover, keyboard focus and long press | `qhome-card-tooltip` |
+| A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only. Owner change 18/12/2026: app tiles have no "i"; an app's about box opens from its row in the apps card's about box, and the tile shows the old site's hint as a tooltip on hover, keyboard focus and long press. Owner change 20/12/2026: on hover (after 300 ms) and keyboard focus the tooltip is large and complete, as on the old site: the app's name, its full description and its address in dark smoked glass; a long press on a phone keeps the small tooltip | `qhome-card-tooltip` |
 | A17 | Head: favicon and apple-touch icon (QN mark), web app manifest, `description`; today the page sends `robots: noindex, nofollow` (keep unless the owner says otherwise) | `<head>` |
 
 ## B. Overview ("Tổng quan")
@@ -35,9 +35,9 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | ID | Item | Source (public) |
 |---|---|---|
 | B1 | "Lịch": lunar date, can chi, good/bad day, Vietnamese public holidays, upcoming events. Owner change 19/12/2026: on the Today card the good/bad day is a small mark beside the lunar date, a gold star "Ngày hoàng đạo" or an indigo crescent "Ngày hắc đạo", instead of the seal | `https://qhome.cloud/khk/api/lich-ngay` (QMystic), holiday ICS from the feed server |
-| B1a | Month grid: solar date with the lunar day under it ("1/11" on the first of a lunar month), previous / next month, "Hôm nay" button, today highlighted, "Mở lịch" link | calendar widget |
+| B1a | Month grid: solar date with the lunar day under it ("1/11" on the first of a lunar month; owner change 20/12/2026: the solar day large and clear, the lunar day small in the cell's corner), previous / next month, "Hôm nay" button, today highlighted, "Mở lịch" link | calendar widget |
 | B1b | Day details (about popover today; may become a panel): lunar year, can chi of day / month / year (by solar term), hoàng đạo / hắc đạo, "Hợp" and "Kỵ" activities, meaning, "Trực" of the day, directions (Hỷ thần, Tài thần, Phúc thần), ngũ hành and nạp âm, tomorrow's good/bad day, and the source note ("Thông tin tổng hợp từ KHK … chỉ để tham khảo văn hóa") | QMystic API |
-| B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase, season. Owner change 19/12/2026: the Today card also shows the chance of rain for the next six hours (a bar and the percentage under each hour), the day's high and low, and UV now and today's maximum beside the AQI | generated weather feed (see RQ-03); show the attribution link "Dữ liệu thời tiết: Open-Meteo.com" (CC BY 4.0 duty) |
+| B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase (owner change 20/12/2026: a small moon beside the date, its tooltip with the phase, the lit share and the next full moon), season. Owner change 19/12/2026: the Today card also shows the chance of rain for the next six hours (a bar and the percentage under each hour), the day's high and low, and UV now and today's maximum beside the AQI | generated weather feed (see RQ-03); show the attribution link "Dữ liệu thời tiết: Open-Meteo.com" (CC BY 4.0 duty) |
 | B2a | Header sky strip ("celestial strip"): sun or moon on a day arc with progress; next event ("Mặt trời lặn 17:34" / "Mặt trời mọc ngày mai 06:04"); moon phase and sky ("Trăng thượng huyền · Nhiều mây"); TP.HCM temperature, feels-like, humidity, wind; AQI with category ("AQI 74 Trung bình"); details on tap/focus | celestial strip |
 | B3 | "Dự báo mưa TP.HCM": Windy rain map (ECMWF) | iframe `https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`, link `https://www.windy.com/10.7769/106.7009` |
 | B3a | Native rain summary above the map: next-6-hours sentence ("Ít khả năng mưa trong 6 giờ tới"), 3 days with high / low / rain %, hourly rain bars, a screen-reader sentence for the whole forecast, "Mở Windy" link, "Thử lại" when the map fails | weather feed |
@@ -88,7 +88,7 @@ On the live page: a sky / celestial layer by real time (sun rays, moon), seasona
 | ID | Item | Today |
 |---|---|---|
 | E | At rest the sky and the glass are drawn, effects are on, nothing animates, at most three glass surfaces are in view | sky layer, dock glass |
-| E1 | Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene with its sun or moon; Auto follows the sun (A4) | celestial layer |
+| E1 | Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene; Auto follows the sun (A4). Owner change 20/12/2026: no sun or moon on the sky (the moon of the day is on the Today card, B2), and a smaller scene, low at the foot of the page | celestial layer |
 | E2 | Seasonal touches: an ordinary day has none; Tết, Trung thu and Noel bring a decoration, the mascot's outfit, a greeting and one effect; the rain look has the straw hat and no effect | seasonal touches |
 | E3 | Shooting star: in the night sky only, once, 0.9 s, leaving no node and no animation; not by day, not with effects off | shooting star |
 | E4 | Glass: a frosted header or phone bar, clear cards, a flat search palette; at most three glass surfaces on every page and with the palette open (owner choice 19/12/2026: clear glass cards without blur) | liquid-glass dock and phone bar |
@@ -102,8 +102,8 @@ New in qdash: the owner's choices of 19/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIG
 
 | ID | Item | Decided |
 |---|---|---|
-| F1 | Open-sky Today: the Today block has no card or frame of its own; the sun or the moon stands in the open beside the clock, with no word on it | owner choice A, 19/12/2026 |
-| F2 | Scenery mode "Ngắm cảnh": the header button (under 390 px a row of the control sheet) fades the cards out without moving anything, the header stays; any input brings them back; a minute without input starts it | owner choice B, 19/12/2026 |
+| F1 | Today card: a clear glass card of the cards' family (no blur), no heading or greeting; the mascot in its top right corner, its tooltip on a tap; the moon beside the date, its tooltip on hover or focus; no sun or moon on the sky (replaces the open-sky Today of owner choice A, 19/12/2026) | owner changes, 20/12/2026 |
+| F2 | ~~Scenery mode "Ngắm cảnh"~~: removed by the owner on 20/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner changes, 20/12/2026, item 8): no header button, no control-sheet row, no idle fade; idle mode (A6) is unchanged | owner choice B, 19/12/2026; removed 20/12/2026 |
 | F3 | Markets page: two columns from 900 px (Đu đỉnh and the prices on the left, the ticker on the right), one column on a phone, the ticker frame at least 352 px (B4, B7, B8) | owner, 19/12/2026 |
 | F4 | Section bands: the heading of each lower page is a tinted band with a collapse toggle of at least 40 px (A15) | R2-17 |
 | F5 | Number roll: a new value rolls in by transform only; its text is the new value; the rolling boxes are hidden from screen readers and gone afterwards | R2-12 |

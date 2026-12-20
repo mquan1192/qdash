@@ -20,56 +20,30 @@
 /* the overview's entrance, once a day: boot.js sets data-entrance="" on
    the first load of the day, features/cardfx.js sets "done" when the last
    of these has ended (at once without them), so a later change of motion
-   (waking from idle, effects back on) never plays it again. The blocks of
-   the first screen lift into place in reading order, then the tiles of
-   the apps card fade in, 20 ms apart; all has ended by 560 ms. The sky
-   stays still (owner 19/12/2026). A block only moves: it never starts
-   transparent, so the largest text (the clock, the LCP element) is
-   painted in the first frame (RQ-07 finding 7: an element that fades in
-   from 0 counts only when its fade ends); fill "backwards" only, nothing
-   left on an element after its end. Under "reduced" only the tile groups
-   fade; nothing without script, under "off" or in print. */
-[data-motion="full"][data-entrance=""] .hero__body > * {
-  animation: qd-lift 0.42s var(--ease-out) backwards;
+   (waking from idle, effects back on) never plays it again. Owner,
+   20/12/2026: the cards appear one after another, 50 ms apart, each
+   going from soft (opacity 0.3, never 0) to sharp while it rises a
+   little; all has ended by 510 ms. The Today card (the clock, the LCP
+   element on most screens) never moves and never fades: it is painted
+   in the first frame, and so is every other card. Transform and opacity
+   only, fill "backwards" only, nothing left on an element after its end.
+   Under "reduced" the cards only fade; nothing without script, under
+   "off" or in print. The sky stays still (owner 19/12/2026). */
+[data-motion="full"][data-entrance=""] .hero__body > :not(.today-wrap) {
+  animation: qd-card-in 0.36s var(--ease-out) var(--in-d, 0s) backwards;
 }
-[data-motion="full"][data-entrance=""] .hero__body > :nth-child(2) {
-  animation-delay: 0.04s;
+[data-motion="reduced"][data-entrance=""] .hero__body > :not(.today-wrap) {
+  animation: qd-card-soft 0.3s linear var(--in-d, 0s) backwards;
 }
-[data-motion="full"][data-entrance=""] .hero__body > :nth-child(3) {
-  animation-delay: 0.07s;
+/* the stagger: the first card after the Today card starts at once */
+.hero__body > :nth-child(3) {
+  --in-d: 0.05s;
 }
-[data-motion="full"][data-entrance=""] .hero__body > :nth-child(4) {
-  animation-delay: 0.1s;
+.hero__body > :nth-child(4) {
+  --in-d: 0.1s;
 }
-[data-motion="full"][data-entrance=""] .hero__body > :nth-child(n + 5) {
-  animation-delay: 0.12s;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li {
-  animation: qd-fade 0.24s linear 0.3s backwards;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(1) {
-  animation-delay: 0.16s;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(2) {
-  animation-delay: 0.18s;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(3) {
-  animation-delay: 0.2s;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(4) {
-  animation-delay: 0.22s;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(5) {
-  animation-delay: 0.24s;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(6) {
-  animation-delay: 0.26s;
-}
-[data-motion="full"][data-entrance=""] .door .lz__grid > li:nth-child(7) {
-  animation-delay: 0.28s;
-}
-[data-motion="reduced"][data-entrance=""] :is(.door, .sc) .lz {
-  animation: qd-fade 0.3s linear backwards;
+.hero__body > :nth-child(n + 5) {
+  --in-d: 0.15s;
 }
 /* a tooltip on hover fades in after a moment; on focus or long press at
    once */
@@ -81,75 +55,16 @@
 [data-motion] :is(.tile, .sc__i):is(:has(> a:focus-visible), [data-tip]) > .tip {
   animation: qd-fade 0.12s linear backwards;
 }
-/* the pages under the overview: each card rises once when its page first
-   appears (features/cardfx.js marks them; transform and opacity only, CLS
-   0), staggered by --rv-i; nothing without script or off "full" */
-[data-motion="full"] [data-rv="in"] {
-  transition:
-    opacity 0.5s var(--ease-out),
-    transform 0.6s var(--ease-out);
-  transition-delay: calc(var(--rv-i, 0) * 70ms);
-}
-/* waiting is instant: no fade-out off screen */
-[data-motion="full"] [data-rv="wait"] {
-  opacity: 0;
-  transform: translateY(22px);
-}
-/* the hover glow (features/cardfx.js): a soft light under the content that
-   follows a fine pointer; the layer is clipped to the card, composited only
-   while it shows or fades, never moves layout and fades away when the
-   pointer leaves. No blur in it (a radial gradient); its size is the area
-   each move redraws */
-.door,
-.sc,
-.card {
-  isolation: isolate;
-}
-.glow {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.22s linear;
-  --glow-d: 300px;
-  --glow-c: rgb(64 168 128 / 0.13);
-}
-[data-theme="dark"] .glow {
-  --glow-c: rgb(150 226 190 / 0.085);
-}
-.glow > span {
-  position: absolute;
-  left: calc(var(--glow-d) / -2);
-  top: calc(var(--glow-d) / -2);
-  width: var(--glow-d);
-  height: var(--glow-d);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--glow-c), transparent);
-  transform: translate(var(--gx, -999px), var(--gy, -999px));
-}
-[data-motion="full"] [data-glow] > .glow {
-  opacity: 1;
-}
-.glow[data-live] > span {
-  will-change: transform;
-}
+/* a page change: features/cardfx.js plays the same motion with Web
+   Animations; nothing waits hidden in CSS */
 [data-motion="off"] *,
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {
   transition-duration: 0s !important;
   animation: none !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .glow {
-    display: none;
-  }
-}
 [data-motion="reduced"] .press:active,
-[data-motion="reduced"] .tile:hover .tile__icon,
-[data-motion="reduced"] [data-rv] {
+[data-motion="reduced"] .tile:hover .tile__icon {
   transform: none;
 }
 @keyframes qd-pop {
@@ -163,8 +78,18 @@
     opacity: 0;
   }
 }
-@keyframes qd-lift {
+/* the entrance starts soft, never transparent: a card painted in the
+   first frame can be the LCP element (the Đu đỉnh card's words on a phone
+   in English), and one that starts at opacity 0 moves LCP to the end of
+   its fade (RQ-07 finding 7) */
+@keyframes qd-card-in {
   from {
-    transform: translateY(14px);
+    opacity: 0.3;
+    transform: translateY(12px);
+  }
+}
+@keyframes qd-card-soft {
+  from {
+    opacity: 0.3;
   }
 }

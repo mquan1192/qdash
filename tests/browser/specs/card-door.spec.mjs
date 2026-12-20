@@ -335,18 +335,33 @@ test.describe("tiles", () => {
       await expect(tip).toBeHidden();
       if (id === "law" || id === "photos") {
         await showTip(page, tile, touch);
-        await expect(tip).toBeVisible();
-        await expect(tip.locator(".tip__t")).toHaveText(app.hint.vi);
-        // the status line only when the app is slow or down
-        if (STATES[id] === "slow") await expect(tip.locator(".tip__st")).toContainText(strings.state.slow);
-        else await expect(tip.locator(".tip__st")).toBeHidden();
+        // a mouse: the page's one large tooltip (owner, 20/12/2026) with the
+        // name, the full hint, the address and the status when slow or
+        // down; the tile's own small one stays for a long press
+        const shown = touch ? tip : page.locator(".tipx");
+        await expect(shown).toBeVisible();
+        if (touch) {
+          await expect(tip.locator(".tip__t")).toHaveText(app.hint.vi);
+          if (STATES[id] === "slow") await expect(tip.locator(".tip__st")).toContainText(strings.state.slow);
+          else await expect(tip.locator(".tip__st")).toBeHidden();
+        } else {
+          await expect(tip).toBeHidden();
+          await expect(shown.locator(".tipx__h")).toHaveText(app.name.vi);
+          await expect(shown.locator(".tipx__d")).toHaveText(app.hint.vi);
+          const href = new URL(await link.getAttribute("href"));
+          await expect(shown.locator(".tipx__u")).toHaveText(href.host + (href.pathname === "/" ? "" : href.pathname));
+          if (STATES[id] === "slow") await expect(shown.locator(".tipx__st")).toContainText(strings.state.slow);
+          else await expect(shown.locator(".tipx__st")).toBeHidden();
+          const mw = await shown.evaluate((el) => parseFloat(getComputedStyle(el).maxWidth) / parseFloat(getComputedStyle(document.documentElement).fontSize));
+          expect(mw, "about 21 rem wide at most").toBeCloseTo(21, 0);
+        }
         // inside the window
-        const tb = await tip.boundingBox();
+        const tb = await shown.boundingBox();
         expect(tb.x).toBeGreaterThanOrEqual(0);
         expect(tb.x + tb.width).toBeLessThanOrEqual(testInfo.project.use.viewport.width);
         // Escape hides it (WCAG 1.4.13)
         await page.keyboard.press("Escape");
-        await expect(tip).toBeHidden();
+        await expect(shown).toBeHidden();
         if (!touch) await page.mouse.move(2, 2);
         if (id === "law") await shot(page, `card-door-tip-${testInfo.project.name}-vi`);
       }
@@ -383,10 +398,11 @@ test.describe("tiles", () => {
     await page.keyboard.press("Escape");
     await expect(box).toBeHidden();
     expect(await corner.evaluate((el) => el === document.activeElement)).toBe(true);
-    // keyboard focus on a tile shows its tooltip
+    // keyboard focus on a tile shows its large tooltip (owner, 20/12/2026)
     await page.locator('#apps .tile[data-svc="astrology"] .tile__link').focus();
     await page.keyboard.press("Tab");
-    await expect(page.locator('#apps .tile[data-svc="law"] .tip')).toBeVisible();
+    await expect(page.locator(".tipx")).toBeVisible();
+    await expect(page.locator(".tipx")).toHaveAttribute("data-for", "law");
   });
 
   test("B5, B6: Shortcut has the five AI links and the brokers named, the tools logo-only", async ({ page }, testInfo) => {

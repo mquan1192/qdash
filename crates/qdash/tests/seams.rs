@@ -121,12 +121,16 @@ async fn hero_ends_with_the_sky_and_its_slots() {
             last = t;
         }
         assert!(last < at(&body, "</body>"), "{path}");
-        // The mascot slot still draws the year's animal on the Today card.
+        // The mascot slot draws the year's animal inside the Today card
+        // (owner, 20/12/2026: its top right corner).
         let mascot = at(
             &body,
-            "<span class=\"mascot\" data-qd=\"mascot\" data-art=\"mascot-",
+            "<button class=\"mascot\" type=\"button\" data-qd=\"mascot\" data-art=\"mascot-",
         );
-        assert!(mascot < today, "{path}");
+        assert!(
+            today < mascot && mascot < at(&body, "<div class=\"today__top\""),
+            "{path}"
+        );
     }
 }
 

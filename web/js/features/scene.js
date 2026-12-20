@@ -126,8 +126,8 @@ function unit(life) {
   const u = parseFloat(getComputedStyle(life).getPropertyValue("--u"));
   if (u > 0) return u;
   const art = Array.from(document.querySelectorAll(".scene__art")).find((el) => el.getBoundingClientRect().height > 0);
-  const h = art ? art.getBoundingClientRect().height : 190;
-  return Math.max(h / 360, life.clientWidth / 1440);
+  const h = art ? art.getBoundingClientRect().height : 128;
+  return Math.max(h / 360, life.clientWidth / 2160);
 }
 
 /** Is every point the box crosses open sky (and some of it on screen)? */

@@ -4,7 +4,9 @@
 //! outfit merged into the mascot's `#acc`, and the animal of the year, which
 //! turns from the horse to the goat exactly at local midnight of Tết 2027.
 //! R2-11: the effect's particle, its layer and its replay row only on a day
-//! with an effect; the mascot's hint bubble with the year's hello.
+//! with an effect; the mascot's tooltip with the day's greeting and the
+//! year's hello (owner, 20/12/2026: the mascot is a button in the Today
+//! card).
 
 use askama::Template;
 use qdash::views::{self, Inputs, Moment};
@@ -84,10 +86,10 @@ fn html_tag(body: &str) -> &str {
     &body[start..start + body[start..].find('>').unwrap() + 1]
 }
 
-/// The mascot's markup, from its `<span>` to the end of its `<svg>`.
+/// The mascot's markup, from its `<button>` to the end of its `<svg>`.
 fn mascot_html(body: &str) -> &str {
-    let start = body.find("<span class=\"mascot\"").expect("mascot");
-    &body[start..start + body[start..].find("</svg></span>").unwrap()]
+    let start = body.find("<button class=\"mascot\"").expect("mascot");
+    &body[start..start + body[start..].find("</svg></button>").unwrap()]
 }
 
 #[test]
@@ -111,7 +113,7 @@ fn the_year_turns_at_tet_2027_local_midnight() {
     // The page draws the goat, the Tết accessory inside #acc, one <svg> root.
     let body = page("2027-02-05T17:00:00Z");
     let m = mascot_html(&body);
-    assert!(m.starts_with("<span class=\"mascot\" data-qd=\"mascot\" data-art=\"mascot-mui\" data-outfit=\"tet\" data-greeting=\"Chúc cả nhà năm mới an khang!\" aria-hidden=\"true\"><svg viewBox=\"0 0 120 120\" focusable=\"false\">"), "{m}");
+    assert!(m.starts_with("<button class=\"mascot\" type=\"button\" data-qd=\"mascot\" data-art=\"mascot-mui\" data-outfit=\"tet\" data-greeting=\"Chúc cả nhà năm mới an khang!\" aria-label=\"Linh vật: lời chào và mẹo\" aria-expanded=\"false\" aria-controls=\"mhint\"><svg viewBox=\"0 0 120 120\" aria-hidden=\"true\" focusable=\"false\">"), "{m}");
     let acc = m.find("<g id=\"acc\">").expect("#acc");
     assert!(
         m.find("<g id=\"eyes\">").unwrap() < acc,
@@ -119,16 +121,17 @@ fn the_year_turns_at_tet_2027_local_midnight() {
     );
     assert!(m[acc..].contains("<g id=\"acc-tet\""), "{m}");
     assert!(m.contains("var(--m-horn"), "the goat's horns");
-    // the hint bubble follows the mascot, hidden, with the goat's hello
+    // the tooltip follows the mascot, hidden: the day's greeting, the
+    // occasion's line, the goat's hello
     let after = &body[body.find(m).unwrap() + m.len()..];
     assert!(
-        after.starts_with("</svg></span>\n<div class=\"mhint\" role=\"status\" hidden>"),
+        after.starts_with("</svg></button>\n<div class=\"mhint\" id=\"mhint\" role=\"status\" hidden><p class=\"mhint__t\"><b class=\"mhint__day\">Chào buổi tối</b><span class=\"mhint__greet\">Chúc cả nhà năm mới an khang!</span>"),
         "{}",
-        &after[..80]
+        &after[..200]
     );
-    assert!(after.contains("<span class=\"mhint__hi\">Chào cả nhà! Em là bé Mùi."));
+    assert!(after.contains("<span class=\"mhint__hi\">Em là bé Mùi, linh vật của năm."));
     let eve = page("2027-02-05T16:59:59Z");
-    assert!(eve.contains("<span class=\"mhint__hi\">Chào cả nhà! Em là bé Ngọ."));
+    assert!(eve.contains("<span class=\"mhint__hi\">Em là bé Ngọ, linh vật của năm."));
 }
 
 #[test]
@@ -145,7 +148,7 @@ fn an_ordinary_day_adds_no_decoration_byte() {
     let m = mascot_html(&body);
     assert!(
         m.starts_with(
-            "<span class=\"mascot\" data-qd=\"mascot\" data-art=\"mascot-ngo\" aria-hidden=\"true\">"
+            "<button class=\"mascot\" type=\"button\" data-qd=\"mascot\" data-art=\"mascot-ngo\" aria-label="
         ),
         "{m}"
     );

@@ -22,7 +22,7 @@ mkdir -p "$dst"
 # clip, still name, width in the file name
 stills=(
   "1 entrance 390" "1 palette 390" "1 dark 390"
-  "2 night 390" "2 stale 390" "2 scenery 390"
+  "2 night 390" "2 stale 390"
   "3 entrance 1440" "3 markets 1440" "3 english 1440"
   "4 entrance 1440" "4 glass 1440" "4 offline 1440"
 )
@@ -36,7 +36,7 @@ done
 # clip, start (s), length (s), width: the piece that says most about the clip
 pieces=(
   "1 0.5 6 480"    # the Tết morning: mascot, greeting, mai
-  "2 19.5 9.5 480" # scenery mode: shooting star, fish
+  "2 19.5 9.5 480" # the night band: shooting star, fish
   "3 16 8 1200"     # markets page and a price rolling
   "4 21.5 8.5 1200" # the reload from the worker with the server gone
 )

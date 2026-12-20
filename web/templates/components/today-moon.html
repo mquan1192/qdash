@@ -1,0 +1,8 @@
+{#- The moon of the day beside the date (owner, 20/12/2026): its phase
+    drawn small, a button of 40 px (the glyph's hit area, css/today.css)
+    whose tooltip shows on hover and keyboard focus without script, and on
+    a tap: the phase, the lit share and the next full moon (views/today.rs).
+    Printed twice, beside the long date (from 760 px) and on the phone's
+    line, one of them hidden; `mid` keeps the ids apart. On Trung thu the
+    festival's ring circles it (components/deco.html defines the ring). -#}
+<button class="tmoon" type="button" aria-label="{{ today.moon_label }}" aria-describedby="tmoon-{{ mid }}"><svg class="tmoon__g" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{% if let Some(o) = page.occasion %}{% if o.id == "trung-thu" %}<use class="tmoon__ring" href="#trungthu-ring" x="-14" y="-14" width="52" height="52"/>{% endif %}{% endif %}<circle class="moon__dark" cx="12" cy="12" r="10"/><path class="moon__lit" d="{{ today.moon_path }}"/></svg><span class="tmoon__tip" id="tmoon-{{ mid }}" role="tooltip"><b>{{ today.moon_name }}</b><span>{{ today.moon_lit }}</span>{% if !today.moon_full.is_empty() %}<span>{{ today.moon_full }}</span>{% endif %}</span></button>

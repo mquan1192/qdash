@@ -86,6 +86,9 @@ today-moon = { $name ->
    *[other] Waning crescent
 }
 today-moon-lit = { $n }% lit
+today-moon-label = The moon today
+today-moon-full = Next full moon: { $date }
+today-moon-full-today = Full moon today
 today-season = { $name ->
     [rainy] Rainy season
    *[other] Dry season

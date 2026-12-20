@@ -48,7 +48,9 @@ export function build() {
   const failures = [];
   let pass = 0;
   let total = 0;
+  // a row the owner removed stays in the table, marked, and counts for nothing
   const rows = contract.rows.map((row) => {
+    if (row.removed) return { row, results: null };
     const results = cells.map((c) => c.data.rows[row.id]);
     for (const [i, r] of results.entries()) {
       total += 1;
@@ -57,6 +59,7 @@ export function build() {
     }
     return { row, results };
   });
+  const removed = contract.rows.filter((r) => r.removed).length;
   lines.push("# R2 contract: rows of R1-PLAN section 2 and of the R2 states");
   lines.push("");
   lines.push(
@@ -66,7 +69,8 @@ export function build() {
   );
   lines.push("");
   lines.push(
-    `Result: ${pass} of ${total} cells pass (${contract.rows.length} rows, 2 languages, widths 390 and 1440 px)` +
+    `Result: ${pass} of ${total} cells pass (${contract.rows.length - removed} rows, 2 languages, widths 390 and 1440 px` +
+      (removed ? `; ${removed} more row${removed > 1 ? "s" : ""} removed by the owner, not run)` : ")") +
       (failures.length ? `; ${failures.length} fail.` : "."),
   );
   lines.push("");
@@ -79,7 +83,7 @@ export function build() {
   lines.push("|---|---|---|---|---|---|---|---|");
   for (const { row, results } of rows) {
     lines.push(
-      `| ${row.id} | ${row.title.replace(/\|/g, "/")} | ${row.ships} | ${results.map(cellText).join(" | ")} | ${row.also || ""} |`,
+      `| ${row.id} | ${row.title.replace(/\|/g, "/")} | ${row.ships} | ${results ? results.map(cellText).join(" | ") : `removed ${row.removed} | | |`} | ${row.also || ""} |`,
     );
   }
   if (failures.length) {
