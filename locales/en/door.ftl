@@ -21,3 +21,4 @@ legend-down = no answer
 legend-unknown = not checked, or no result for { $s } seconds
 legend-every = Checked by the server every { $s } seconds
 legend-title = Status legend
+tip-sign-in = Needs sign-in

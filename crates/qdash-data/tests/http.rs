@@ -157,6 +157,35 @@ async fn get_sends_user_agent_and_returns_status_body_etag() {
 }
 
 #[tokio::test]
+async fn plain_http_only_for_a_local_request() {
+    let srv = Server::start(|_| Reply::ok(b"ok")).await;
+    // the production client: no loopback exception
+    let http = Http::with_roots(HttpOptions::default(), rustls::RootCertStore::empty());
+    let refused = http.get(&srv.url("/healthz")).await.unwrap_err();
+    assert_eq!(refused.kind(), ErrorKind::Url);
+    assert!(srv.requests().is_empty());
+    // a check marked local (QHOME_LOCAL_<ID>) may use plain http
+    let r = http
+        .send(Request::get(&srv.url("/healthz")).local(true))
+        .await
+        .unwrap();
+    assert_eq!(r.status, 200);
+    // still no credentials in the URL
+    let creds = srv.url("/healthz").replace("http://", "http://u:p@");
+    let err = http
+        .send(Request::get(&creds).local(true))
+        .await
+        .unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::Url);
+    // and never another scheme
+    let err = http
+        .send(Request::get("ftp://example.org/").local(true))
+        .await
+        .unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::Url);
+}
+
+#[tokio::test]
 async fn redirects_are_returned_never_followed() {
     let target = Server::start(|_| Reply::ok(b"should never be read")).await;
     let location = target.url("/plain-http");

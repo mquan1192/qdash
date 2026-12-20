@@ -15,6 +15,10 @@ default_lang = "vi"
 utc_offset = "+07:00"
 data_dir = "/var/lib/qdash"             # a change needs a restart
 trusted_proxies = ["127.0.0.1"]         # a change needs a restart
+# The host's site list (docs/ops/HOST.md): JSON, `version: 1`, read at start
+# and on every reload (SIGHUP after the file changes). Missing or broken: a
+# warning, and the apps below stay as they are.
+# sites_file = "/etc/qhome/sites.json"
 reserved_prefixes = ["/khk", "/luat", "/chung-khoan"]
 place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }
 health = { interval_s = 60, timeout_ms = 5000, slow_ms = 1000 }   # RQ-08; an app may override in `check`
@@ -68,10 +72,17 @@ credit = [
 # `subtitle` and `about` go to the about box; `hint` (default: `subtitle`)
 # is the tile's tooltip on hover and on a long press. Without `check` the
 # link itself is checked with the [health] defaults.
+# `site` names the app's entry in the host's site list. Its link is then
+# QHOME_URL_<ID> from the environment, else the list's url, else `href`
+# (<ID>: the site id in upper case, "-" as "_"); with either of the first two
+# the check asks that site's /healthz, and with QHOME_LOCAL_<ID> set it asks
+# <local>/healthz instead (never shown on the page). A public site of the list
+# that no app names is added after the own apps under its own name.
 
 [[apps]]
 id = "astrology"
 kind = "own"
+site = "khk"
 name = { vi = "Tử Vi", en = "Astrology" }
 subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
 about = { vi = "Lá số, chọn ngày, gieo quẻ, phong thủy, văn khấn, từ điển.", en = "Birth charts, choosing days, divination, feng shui, prayers, dictionary." }
@@ -83,6 +94,7 @@ check = { url = "https://qhome.cloud/khk/api/health", expect = [200] }
 [[apps]]
 id = "law"
 kind = "own"
+site = "qlaw"
 name = { vi = "Tra Luật", en = "Law" }
 subtitle = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
 hint = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
@@ -102,6 +114,7 @@ icon = "qtask-dark"
 [[apps]]
 id = "stocks"
 kind = "own"
+site = "qstock"
 name = { vi = "Chứng Khoán", en = "Stocks" }
 subtitle = { vi = "Báo cáo hằng ngày", en = "Daily report" }
 hint = { vi = "Báo cáo hằng ngày", en = "Daily market report" }

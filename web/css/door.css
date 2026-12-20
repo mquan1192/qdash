@@ -197,6 +197,10 @@
   --tip-bg: #e9efe9;
   --tip-ink: #111a17;
 }
+.tip__a {
+  font-size: 11.5px;
+  font-weight: 650;
+}
 .tip__st {
   display: none;
   font-weight: 650;
@@ -257,6 +261,10 @@
   color: var(--tipx-muted);
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+.tipx__a {
+  font-size: 12px;
+  font-weight: 600;
 }
 .tipx__st {
   font-weight: 600;

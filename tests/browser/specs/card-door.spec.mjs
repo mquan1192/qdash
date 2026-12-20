@@ -350,6 +350,7 @@ test.describe("tiles", () => {
           await expect(shown.locator(".tipx__d")).toHaveText(app.hint.vi);
           const href = new URL(await link.getAttribute("href"));
           await expect(shown.locator(".tipx__u")).toHaveText(href.host + (href.pathname === "/" ? "" : href.pathname));
+          await expect(shown.locator(".tipx__a"), "no sign-in line without the site list").toBeHidden();
           if (STATES[id] === "slow") await expect(shown.locator(".tipx__st")).toContainText(strings.state.slow);
           else await expect(shown.locator(".tipx__st")).toBeHidden();
           const mw = await shown.evaluate((el) => parseFloat(getComputedStyle(el).maxWidth) / parseFloat(getComputedStyle(document.documentElement).fontSize));
@@ -398,11 +399,20 @@ test.describe("tiles", () => {
     await page.keyboard.press("Escape");
     await expect(box).toBeHidden();
     expect(await corner.evaluate((el) => el === document.activeElement)).toBe(true);
+    // a site behind a sign-in (site list `access`, T-102): the tile's
+    // tooltip has the line the server writes, and the large one repeats it
+    await page.locator('#apps .tile[data-svc="law"] .tip__t').evaluate((t) => {
+      const line = document.createElement("span");
+      line.className = "tip__a";
+      line.textContent = "Cần đăng nhập";
+      t.after(line);
+    });
     // keyboard focus on a tile shows its large tooltip (owner, 20/12/2026)
     await page.locator('#apps .tile[data-svc="astrology"] .tile__link').focus();
     await page.keyboard.press("Tab");
     await expect(page.locator(".tipx")).toBeVisible();
     await expect(page.locator(".tipx")).toHaveAttribute("data-for", "law");
+    await expect(page.locator(".tipx .tipx__a")).toHaveText("Cần đăng nhập");
   });
 
   test("B5, B6: Shortcut has the five AI links and the brokers named, the tools logo-only", async ({ page }, testInfo) => {

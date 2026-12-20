@@ -53,6 +53,7 @@ fn target(id: &str, url: String) -> Target {
         interval: Duration::from_secs(60),
         timeout: Duration::from_secs(5),
         slow_ms: 1000,
+        local: false,
     }
 }
 

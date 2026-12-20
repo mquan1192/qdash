@@ -5,10 +5,10 @@
     colour, css/door.css); its status words stay in the link's accessible
     name. The hint (the old site's description) is a tooltip on hover,
     keyboard focus and long press (features/tips.js) and the link's
-    accessible description. An app keeps its about box (A16), opened from
+    accessible description; a site behind a sign-in adds a line saying so. An app keeps its about box (A16), opened from
     the apps card's about box. -#}
 <li class="tile tile--{{ tile.kind }}"{% if let Some(st) = tile.status %} data-svc="{{ tile.id }}" data-state="{{ st.state }}"{% endif %}>
-<a class="tile__link press" href="{{ tile.href }}"{% if tile.hint.is_some() %} aria-describedby="tip-{{ tile.id }}"{% endif %}>
+<a class="tile__link press" href="{{ tile.href }}"{% if tile.hint.is_some() || tile.sign_in.is_some() %} aria-describedby="tip-{{ tile.id }}"{% endif %}>
 <span class="tile__icon">
 {%- if let Some(icon) = tile.icon %}<img class="{{ tile.icon_class }}" src="{{ icon }}" width="32" height="32" alt="" loading="lazy" decoding="async"{% if tile.icon_class == "wordmark" %} fetchpriority="low"{% endif %}>{% else %}<span class="tile__initial" aria-hidden="true">{{ tile.initial }}</span>{% endif -%}
 {%- if tile.status.is_some() %}<span class="tile__badge mark" aria-hidden="true"></span>{% endif -%}
@@ -16,8 +16,8 @@
 <span class="tile__name">{{ tile.name }}</span>
 {%- if let Some(st) = tile.status %}<span class="sr" data-qd-text="state">{{ st.label }}</span>{% endif -%}
 </a>
-{%- if let Some(hint) = tile.hint %}
-<span class="tip" id="tip-{{ tile.id }}" role="tooltip"><span class="tip__t">{{ hint }}</span>{% if let Some(st) = tile.status %}<span class="tip__st" data-qd-text="detail">{{ st.title }}</span>{% endif %}</span>
+{%- if tile.hint.is_some() || tile.sign_in.is_some() %}
+<span class="tip" id="tip-{{ tile.id }}" role="tooltip">{% if let Some(hint) = tile.hint %}<span class="tip__t">{{ hint }}</span>{% endif %}{% if let Some(sign_in) = tile.sign_in %}<span class="tip__a">{{ sign_in }}</span>{% endif %}{% if let Some(st) = tile.status %}<span class="tip__st" data-qd-text="detail">{{ st.title }}</span>{% endif %}</span>
 {%- endif %}
 {%- if let Some(st) = tile.status %}
 <div class="pop" id="about-{{ tile.id }}" popover role="dialog" aria-labelledby="about-{{ tile.id }}-h">

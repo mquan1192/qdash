@@ -4,7 +4,7 @@
 
 Trang chủ mới của QHome, viết bằng Rust: một file chạy, nhẹ, nhanh, có hiệu ứng đẹp mà không tốn tài nguyên. Hai ngôn ngữ: tiếng Việt (chính) và tiếng Anh.
 
-Giai đoạn R0 đã xong: máy chủ chạy được (`qdash serve`), có thẻ Hôm nay, Cửa chính với trạng thái ứng dụng trực tiếp, giao diện sáng / tối và kiểm tra cấu hình (`qdash check-config`). Các phần Thị trường, Lịch và Tin tức đến ở R1. Cách chạy thử và các bước kiểm tra ở phần tiếng Anh bên dưới. Đọc [docs/brief/](docs/brief/00-PROMPT.md) để biết mục tiêu, kiến trúc và các bước.
+Giai đoạn R0 đã xong: máy chủ chạy được (`qdash serve`), có thẻ Hôm nay, Cửa chính với trạng thái ứng dụng trực tiếp, giao diện sáng / tối và kiểm tra cấu hình (`qdash check-config`). Các phần Thị trường, Lịch và Tin tức đến ở R1. Cách chạy thử và các bước kiểm tra ở phần tiếng Anh bên dưới; cách đặt trên máy chủ web ở [docs/ops/HOST.md](docs/ops/HOST.md) (tiếng Anh). Đọc [docs/brief/](docs/brief/00-PROMPT.md) để biết mục tiêu, kiến trúc và các bước.
 
 Giấy phép: [Apache-2.0](LICENSE). Bên thứ ba (biểu tượng, phông chữ): [NOTICE](NOTICE).
 
@@ -34,6 +34,10 @@ cargo run -p qdash -- serve --config /tmp/qdash.toml
 ```
 
 `QDASH_LISTEN=127.0.0.1:9000` changes the address. The example's apps point at public `https://*.qhome.cloud` URLs; without network access they read "Ngừng" / "Down".
+
+### On the web host
+
+Releases are installed under `/opt/dashboard/releases/<tag>` with a `current` symlink, configured from `/etc/qdash/qdash.toml` and the host's site list and addresses: [docs/ops/HOST.md](docs/ops/HOST.md) (layout, `qdash.service` example, site contract check).
 
 ### Checks
 

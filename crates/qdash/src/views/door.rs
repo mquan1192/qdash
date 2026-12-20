@@ -5,7 +5,9 @@
 //! the status legend and every app (each row opens that app's about box).
 //! Tiles show the short name; the hint (`hint`, else `subtitle`) is the
 //! tooltip on hover, keyboard focus and long press, and the link's
-//! accessible description (owner, 18/12/2026). The link tiles of the
+//! accessible description (owner, 18/12/2026). Apps of the host's site list
+//! (`qdash_config::sites`) come merged into the config; a site behind a
+//! sign-in adds "needs sign-in" to the tooltip. The link tiles of the
 //! Shortcut zone reuse [`Tile`] ([`link_tile`], `views/shortcut.rs`).
 //! Templates: `components/{door,app-card}.html`; strings: `door.ftl`;
 //! scripts: `features/status.js` (`/api/status`), `features/tips.js`.
@@ -72,8 +74,13 @@ pub struct Tile {
     pub subtitle: Option<String>,
     pub about: Option<String>,
     /// The tooltip and accessible description: an app's hint, a link's
-    /// description; `None` when it would only repeat the visible name.
+    /// description; `None` when it would only repeat the visible name, and
+    /// on English pages for an app the site list added (its description is
+    /// Vietnamese only; the large tooltip then shows name and address).
     pub hint: Option<String>,
+    /// "Needs sign-in" in the tooltip: the site list marks the app's site
+    /// as behind a sign-in (`access`).
+    pub sign_in: Option<String>,
     pub open_label: String,
     pub status: Option<TileStatus>,
 }
@@ -156,10 +163,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
             .map(|app| {
                 let name = app.name.get_ref().get(lang).to_owned();
                 let subtitle = app.subtitle.get_ref().get(lang).to_owned();
-                let hint = app
-                    .hint
-                    .as_ref()
-                    .map_or_else(|| subtitle.clone(), |h| h.get_ref().get(lang).to_owned());
+                let hint = app.hint_in(lang).map(str::to_owned);
                 Tile {
                     id: app.id.get_ref().clone(),
                     kind: "app",
@@ -168,7 +172,8 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
                     icon_class: icons::class(Some(app.icon.get_ref())),
                     initial: initial(&name),
                     about: app.about.as_ref().map(|t| t.get_ref().get(lang).to_owned()),
-                    hint: Some(hint),
+                    hint,
+                    sign_in: app.listed.access.then(|| i18n.t(l, "tip-sign-in")),
                     open_label: i18n.t_args(l, "open-link", &named(&name)),
                     status: Some(tile_status(inp, lang, app.id.get_ref())),
                     subtitle: Some(subtitle),
@@ -272,6 +277,7 @@ pub(crate) fn link_tile(
         initial: initial(&name),
         subtitle: None,
         hint: about.clone().filter(|a| *a != name),
+        sign_in: None,
         about,
         open_label: i18n.t_args(l, "open-link", &named),
         status: None,
