@@ -305,7 +305,8 @@ details.group__fold:not([open]) .group__chev::before,
 }
 
 /* A page the service worker stored, shown more than 120 s after it was
-   rendered (R2-06, R2-PLAN § 2.6; boot.js sets <html data-shell="old">).
+   stored or rendered (R2-06, R2-PLAN § 2.6; the worker or boot.js sets
+   <html data-shell="old">, R2-sec m1).
    Until core/live.js has aged a block from its own data (data-qd-aged),
    every live block shows its loading placeholder in its own box: an old
    value is never painted as fresh. The occasion's decoration, the outfit

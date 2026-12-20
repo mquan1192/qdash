@@ -4,12 +4,14 @@
 //
 // - install: the worker controls the page, stores the first-load set and
 //   both home pages, drops our other caches (old asset versions, old stored
-//   pages); the manifest is
-//   installable (Chromium's own check) with its icons and colours
+//   pages); the manifest is installable (Chromium's own check) with its
+//   icons and colours
 // - offline: with the server gone, / and /en/ open from the store with
 //   their ages and the offline banner, every feature started
 // - old page: a stored page 10 minutes old never paints a value without its
 //   placeholder or its age, in any frame
+// - clock behind: the worker's own age of a stored page makes it old when
+//   the device clock runs behind the server's
 // - install again: with /sw.js warm in the HTTP cache (a 304), a new
 //   registration still installs
 // - scope guard: /khk/…, /api/*, non-GET, query variants and other paths
@@ -17,7 +19,8 @@
 // - kill switch: [pwa] enabled = false removes the worker and its caches
 //   (ours by exact name, never another app's), and the page stops
 //   registering
-// - stored pages: only a page of ours is kept (the worker's code in Node)
+// - stored pages: only a page of ours is kept, and a stored copy carries
+//   the worker's own age (the worker's code in Node)
 // - CSP: clean with the worker active
 //
 // No page.route here: routing turns the HTTP cache off, which a real
@@ -420,6 +423,75 @@ test("stored pages: only a page of ours is kept offline (R2-sec n4)", async () =
     await ctx.store("/en/", res);
     expect(store.get("qd-pages").has("/en/"), what).toBe(false);
   }
+});
+
+test("stored pages: the worker marks a stored copy with its own age (R2-sec m1)", async () => {
+  const { ctx, store } = sandbox(TEMPLATE);
+  const html = '<!doctype html>\n<html lang="vi" data-pwa data-rendered="1">';
+  await ctx.store("/", answer(html));
+  const pages = store.get("qd-pages");
+  const at = Number(pages.get("/").headers.get("x-qd-stored"));
+  expect(Math.abs(at - Date.now())).toBeLessThan(5_000);
+  const tag = async (stamp) => {
+    const res = pages.get("/");
+    const headers = new Headers(res.headers);
+    if (stamp === null) headers.delete("x-qd-stored");
+    else headers.set("x-qd-stored", String(stamp));
+    pages.set("/", new Response(html, { headers }));
+    return /<html[^>]*>/.exec(await (await ctx.kept("/")).text())[0];
+  };
+  const now = Date.now();
+  // seconds old: its age, not old
+  expect(await tag(now - 5_000)).toMatch(/^<html data-stored-s="[5-9]" lang="vi" data-pwa/);
+  // 10 minutes old by this device's clock, whatever the server's clock said
+  expect(await tag(now - 600_000)).toMatch(/^<html data-stored-s="60\d" data-shell="old" lang/);
+  // unknown age (no stamp, or the clock went back since): old
+  expect(await tag(null)).toBe('<html data-shell="old" lang="vi" data-pwa data-rendered="1">');
+  expect(await tag(now + 3_600_000)).toBe('<html data-shell="old" lang="vi" data-pwa data-rendered="1">');
+  expect(await ctx.kept("/en/")).toBeUndefined();
+});
+
+test("clock behind: a page the worker stored 10 minutes ago is old though the device clock is an hour behind (R2-sec m1)", async ({ page }) => {
+  q = await startQdash({ seed: "fresh" });
+  await page.goto(`${q.base}/`);
+  await installed(page, "/");
+  await started(page);
+  const origin = q.base;
+  await q.stop();
+  q = null;
+  // Ten minutes pass for this device: the worker's stamp on the stored page
+  // moves back by 10 minutes (the worker's own clock is not shifted here).
+  await page.evaluate(async (ms) => {
+    const cache = await caches.open("qd-pages");
+    const res = await cache.match("/");
+    const headers = new Headers(res.headers);
+    headers.set("x-qd-stored", String(Number(headers.get("x-qd-stored")) - ms));
+    await cache.put("/", new Response(await res.text(), { headers }));
+  }, 10 * MIN);
+  // The page's clock runs 50 minutes behind the time the server rendered it.
+  await page.clock.setFixedTime(new Date(Date.now() - 50 * MIN));
+  const res = await page.goto(`${origin}/`);
+  expect(res.fromServiceWorker()).toBe(true);
+  await expect(page.locator("html")).toHaveAttribute("data-shell", "old");
+  const storedS = Number(await page.locator("html").getAttribute("data-stored-s"));
+  expect(storedS).toBeGreaterThanOrEqual(600);
+  expect(storedS).toBeLessThan(700);
+  await started(page);
+  const blocks = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-qd-src][data-qd-aged]")].map((n) => {
+      const foot = [...n.querySelectorAll("[data-qd-age]")].find((f) => f.closest("[data-qd-src]") === n);
+      return { src: n.dataset.qdSrc, state: n.dataset.state, age: foot?.dataset.ageS, stale: foot?.dataset.staleS };
+    }),
+  );
+  expect(blocks.length).toBeGreaterThan(3);
+  for (const b of blocks) {
+    if (b.age && b.stale && Number(b.age) + storedS > Number(b.stale)) expect(b.state, b.src).not.toBe("fresh");
+  }
+  // Ages count from the worker's stamp: the weather block says its stored
+  // age plus the 10 minutes, not the age it had when it was stored.
+  const wx = page.locator('.wxnow[data-qd-src="weather"]');
+  const mins = Math.floor((Number(await wx.locator("[data-qd-age]").first().getAttribute("data-age-s")) + storedS) / 60);
+  await expect(wx.locator(".live__age")).toHaveText(new RegExp(`\\b(${mins}|${mins + 1}) phút`));
 });
 
 test("csp: clean with the worker active", async ({ page }) => {
