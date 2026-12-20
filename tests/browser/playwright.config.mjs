@@ -8,15 +8,14 @@
 // R2 projects (R2-PLAN § 2.6, § 4.3, § 6): `raster-phone` and
 // `raster-desktop` run the GPU scenarios (gpu.spec.mjs) at the device scale
 // forced on the command line (RQ-04 trap 1); `pwa` runs pwa.spec.mjs, the
-// only spec with service workers allowed; QDASH_DEMO=1 runs only `demo`
-// (the clips in demo/, workers allowed). Every other project blocks service
-// workers, so timings and functional specs never meet one.
+// only spec with service workers allowed. Every other project blocks service
+// workers, so timings and functional specs never meet one. The demo clips are
+// a script, not a project: tests/browser/demo.sh.
 
 import { defineConfig } from "@playwright/test";
 
 const CI = Boolean(process.env.CI);
 const VITALS = process.env.QDASH_VITALS === "1";
-const DEMO = process.env.QDASH_DEMO === "1";
 // Specs that belong to one R2 project only.
 const OWN = ["vitals.spec.mjs", "gpu.spec.mjs", "pwa.spec.mjs"];
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
@@ -44,15 +43,7 @@ export default defineConfig({
     timezoneId: "Asia/Ho_Chi_Minh",
     serviceWorkers: "block",
   },
-  projects: DEMO
-    ? [
-        {
-          name: "demo",
-          testDir: "demo",
-          use: { ...PHONE, deviceScaleFactor: 2, serviceWorkers: "allow" },
-        },
-      ]
-    : VITALS
+  projects: VITALS
     ? [{ name: "vitals", testMatch: "vitals.spec.mjs" }]
     : [
         // 360 px, the common Android width: the front-door spec only (R0-1 m6)
