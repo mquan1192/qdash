@@ -3,10 +3,9 @@
 # Software rendering here: glass and moving parts can drop frames; a local run
 # on a machine with a GPU looks smoother.
 name: demo
+# By hand only (owner 20/12/2026: no more video for now).
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-fzj5tw]
 permissions:
   contents: read
 concurrency:
