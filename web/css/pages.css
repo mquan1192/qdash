@@ -38,7 +38,8 @@ html {
   scroll-snap-stop: always;
 }
 .pg:not(.pg--home) {
-  padding-block: 8px calc(var(--bar-h) + var(--safe-b) + 16px);
+  /* the foot of the page is the scene band (tokens.css --foot-band) */
+  padding-block: 8px calc(var(--bar-h) + var(--safe-b) + var(--foot-band));
   /* skipped until near the screen; the browser keeps the last real size */
   content-visibility: auto;
   contain-intrinsic-size: auto 1300px;
@@ -59,6 +60,7 @@ html {
 }
 .pg--home {
   min-height: 100svh;
+  padding-bottom: calc(var(--bar-h) + var(--safe-b) + var(--foot-band));
 }
 /* a collapsed page is its header only; it stays a snap point, so the
    header can always be reached to open it again */
@@ -134,12 +136,12 @@ html {
   }
 }
 /* the pager (1360 × 820 and up): the grid takes the snapport's height under
-   the group head (92 px = the page's top padding, the head and a 16 px
-   foot), at most 740 px, so the page fills its snapport and never passes it;
-   Đu đỉnh takes the height the prices leave */
+   the group head (76 px = the page's top padding and the head) less the
+   scene band, at most 740 px, so the page fills its snapport and never
+   passes it; Đu đỉnh takes the height the prices leave */
 @media (min-width: 1360px) and (min-height: 820px) {
   .pg__grid--markets:has(> .ddc):has(> .prices) {
-    height: min(calc(100svh - var(--hdr-h) - 92px), 740px);
+    height: min(calc(100svh - var(--hdr-h) - 76px - var(--foot-band)), 740px);
     grid-template-rows: minmax(min-content, 1fr) auto;
   }
   .pg__grid--markets:has(> .ticker) {
@@ -163,6 +165,18 @@ html {
 @media (min-width: 1000px) and (max-height: 879px) {
   .pg__grid--calendar .rain > .embed {
     --embed-h: 220px;
+  }
+}
+/* the pager: the month and the rain take the snapport's height under the
+   group head less the scene band, as the markets grid does; the rain map
+   takes what its card leaves, at least 180 px (300 px or more on a 1080 px
+   high screen) */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg__grid--calendar:has(> .cal + .rain) {
+    height: min(calc(100svh - var(--hdr-h) - 76px - var(--foot-band)), 740px);
+  }
+  .pg__grid--calendar .rain > .embed {
+    --embed-h: 180px;
   }
 }
 /* Tin tức: the lists side by side (news.css) */
@@ -256,12 +270,12 @@ html {
     grid-row: 1 / -1;
   }
 }
-/* a tall screen: the body stops at 820 px (the rows' spare height stays
-   modest) and the city shows under it; content taller than that still
-   grows the page */
+/* the scene band under the cards, and on a tall screen the body stops at
+   820 px (the rows' spare height stays modest) so more of the city shows;
+   content taller than that still grows the page */
 @media (min-width: 1100px) {
   .pg--home {
-    padding-bottom: max(28px, 100svh - var(--hdr-h) - 848px);
+    padding-bottom: max(var(--foot-band), 100svh - var(--hdr-h) - 848px);
   }
 }
 @media (min-width: 1360px) {
@@ -274,4 +288,20 @@ html {
     column-gap: 28px;
     row-gap: 22px;
   }
+}
+/* Scenery mode (owner choice B; features/scenery.js): the cards and the
+   words of every page fade out, the header stays, so the whole scene
+   shows. Opacity only, no layout; out in 0.6 s, back in 0.1 s; at once
+   without full motion. */
+.hero__body,
+.pg > .group {
+  transition: opacity 0.1s linear;
+}
+[data-scenery] :is(.hero__body, .pg > .group) {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.6s;
+}
+:root:not([data-motion="full"]) :is(.hero__body, .pg > .group) {
+  transition: none;
 }

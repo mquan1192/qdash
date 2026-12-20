@@ -858,6 +858,19 @@
     grid-template-columns: 340px minmax(0, 1fr);
   }
 }
+/* a pager screen under 960 px high keeps the scene band under the cards
+   (tokens.css --foot-band): the same rows with less air, so the drawn
+   Đu đỉnh panel keeps its 120 px at 1440 x 900 */
+@media (min-width: 1360px) and (min-height: 820px) and (max-height: 959px) {
+  .pg__grid--markets .prow {
+    padding-block: 4px;
+  }
+}
+@media (min-width: 1360px) and (min-height: 820px) and (max-height: 899px) {
+  .pg__grid--markets .ddc__body {
+    grid-template-rows: minmax(80px, 1fr);
+  }
+}
 
 /* ---- the small Đu đỉnh card of the overview (owner, 19/12/2026: under
    Shortcut, about three or four app tiles, modest): the drawn panel on the

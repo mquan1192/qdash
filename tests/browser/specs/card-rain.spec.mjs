@@ -227,6 +227,17 @@ test.describe("summary", () => {
   });
 });
 
+/**
+ * The least height of the map: 300 px, but 180 px on a pager screen under
+ * 960 px high, where the page keeps the scene band under its cards (R2-S3,
+ * owner choice A; tokens.css --foot-band) and the month and the rain take
+ * what is left (pages.css).
+ */
+const mapMin = (page) => {
+  const { width: w, height: h } = page.viewportSize();
+  return w >= 1360 && h >= 820 && h < 960 ? 180 : 300;
+};
+
 test.describe("layout", () => {
   test("beside the calendar from 1000 px, under it on phones", async ({ page }, testInfo) => {
     await openCase(page, "fresh");
@@ -248,7 +259,7 @@ test.describe("layout", () => {
       expect(cal.width / rain.width).toBeLessThan(1.5);
       // the frame takes the height the row leaves
       const e = await embed(page).boundingBox();
-      expect(e.height).toBeGreaterThanOrEqual(300);
+      expect(e.height).toBeGreaterThanOrEqual(mapMin(page));
     } else {
       expect(rain.y).toBeGreaterThanOrEqual(cal.y + cal.height);
       expect(rain.width).toBeCloseTo(cal.width, 0);
@@ -286,7 +297,7 @@ test.describe("Windy frame", () => {
     const { windy } = await openCase(page, "fresh");
     const e = embed(page);
     const ref = await box(e);
-    expect(ref.height, "sized placeholder").toBeGreaterThanOrEqual(300);
+    expect(ref.height, "sized placeholder").toBeGreaterThanOrEqual(mapMin(page));
     await expect(e).toHaveAttribute("data-src", WINDY);
     // at the top of the page the frame is far below: no frame, no request
     await page.evaluate(() => window.scrollTo(0, 0));

@@ -29,14 +29,25 @@
    "link": "#e0c27e",
    "accentInk": "#8fcfba",
    "goldInk": "#e0c27e",
+   "ink": "#ece6d6",
    "up": "#86c9a4",
    "slow": "#e0b86a",
    "down": "#ef9a8e",
+   "skyText": "#efe9da",
+   "skyMuted": "#c3c9bd",
+   "skyGold": "#e0c27e",
+   "skyLink": "#e3c682",
+   "todayRed": "#f3a497",
+   "skyFocus": "#ffd98a",
    "focusRing": "#ffd98a",
    "glassLo": "#212c28",
-   "glassHi": "#454f48",
-   "cardLo": "#232d28",
-   "cardHi": "#34433d"
+   "glassHi": "#444b46",
+   "cardLo": "#26332f",
+   "cardHi": "#34433e",
+   "skyLo": "#030706",
+   "skyHi": "#090f0d",
+   "headLo": "#141e17",
+   "headHi": "#1d2d21"
   }
  },
  "checks": [

@@ -35,4 +35,5 @@ export const features = [
   { id: "occasion", when: "idle", load: () => import("./features/occasion.js") },
   { id: "palette", when: "interaction", load: () => import("./features/palette.js") },
   { id: "pwa", when: "late", headless: true, load: () => import("./features/pwa.js") },
+  { id: "scenery", when: "late", load: () => import("./features/scenery.js") },
 ];

@@ -100,7 +100,6 @@
    while it shows or fades, never moves layout and fades away when the
    pointer leaves. No blur in it (a radial gradient); its size is the area
    each move redraws */
-.today,
 .door,
 .sc,
 .card {
@@ -118,14 +117,8 @@
   --glow-d: 300px;
   --glow-c: rgb(64 168 128 / 0.13);
 }
-.today > .glow {
-  --glow-c: rgb(255 255 255 / 0.42);
-}
 [data-theme="dark"] .glow {
   --glow-c: rgb(150 226 190 / 0.085);
-}
-[data-theme="dark"] .today > .glow {
-  --glow-c: rgb(190 240 215 / 0.12);
 }
 .glow > span {
   position: absolute;

@@ -405,6 +405,20 @@
     padding-bottom: 0;
   }
 }
+/* a screen under 900 px high keeps the scene band under the cards
+   (tokens.css --band): the same tiles with less air */
+@media (min-width: 1000px) and (max-height: 899px) {
+  .door,
+  .sc {
+    padding-block: 8px 10px;
+  }
+  .door__groups {
+    gap: 6px;
+  }
+  .tile__link {
+    padding-block: 4px;
+  }
+}
 @media (pointer: coarse) {
   .sc__a {
     width: 44px;

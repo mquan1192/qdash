@@ -17,7 +17,7 @@
   height: calc(var(--h) * var(--u));
 }
 .scene__life > :is(.act--plane, .act--birds, .na--star) {
-  --base: calc(100% - var(--sky-top) - var(--art-h));
+  --base: calc(100% - var(--disc-y) - 264 * var(--u));
 }
 /* during a flight only: the actors' own layer, so the drawing under them is
    not rastered again; gone with the last actor */
@@ -40,5 +40,38 @@
   }
   .na--star {
     --x: 500;
+  }
+}
+/* From 760 px the sky frame stands beside the Today block's clock, among
+   words, so the actors of the sky play where the cards always leave the
+   scene open (R2-art M3): the band at the foot of every page (tokens.css
+   --foot-band) and, on the overview, the sky right of the Đu đỉnh card. Their
+   boxes are then placed on the ground frame. The birds rise over the
+   river, the plane crosses the open corner low and short, the star falls
+   in that corner; the boat, the fish, the duck and the fireflies are in
+   the band already (the fireflies a little lower, clear of the cards). */
+@media (min-width: 760px) {
+  .scene__life > :is(.act--plane, .act--birds, .na--star) {
+    --base: var(--foot);
+  }
+  .act--plane {
+    --x: 1100;
+    --y: 196;
+    --dx: 300;
+    --dy: -16;
+    --ms: 3200;
+  }
+  .act--birds {
+    --x: 330;
+    --y: 318;
+    --dx: 420;
+    --dy: -24;
+  }
+  .na--star {
+    --x: 1240;
+    --y: 186;
+  }
+  .na--flies {
+    --y: 300;
   }
 }

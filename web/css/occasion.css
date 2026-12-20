@@ -1,8 +1,8 @@
 /* Occasions (R2-PLAN § 2.4): the decoration over the sky (components/deco.html,
    task R2-05) and the effect's particles (.scene__fx, task R2-11). Under 1100 px
-   the garland hangs in the strip between the header and the Today card,
-   clear of the mascot; from 1100 px the corner pieces stand in the band under
-   the cards, the second one mirrored. Nothing here moves. */
+   the garland hangs in the strip between the header and the Today block,
+   clear of the mascot; from 1100 px the corner pieces stand in the scene
+   band under the cards, the second one mirrored. Nothing here moves. */
 .deco,
 .deco > svg {
   position: absolute;
@@ -40,11 +40,13 @@
   height: 0;
   overflow: hidden;
 }
+/* the corner pieces stand in the scene band (tokens.css --foot-band), so no
+   card covers them (R2-art m4); a shorter band, a smaller piece */
 .deco > :nth-child(n + 2) {
   display: none;
   bottom: 0;
-  width: 280px;
-  height: 112px;
+  height: min(112px, var(--foot-band) + 8px);
+  aspect-ratio: 5 / 2;
 }
 .deco > :nth-child(2) {
   left: 0;
@@ -55,11 +57,11 @@
 }
 /* the rain starts under the header row on phones: no stroke behind the
    brand's name; it parts around the sun or the moon (an octagon of 68 art
-   units cut out of the layer, on the sky frame's place, css/scene.css) */
+   units cut out of the layer, on the disc's centre, css/scene.css) */
 .deco.deco--rain > svg {
   --rt: 54px;
-  --ox: calc(50% + (152 + var(--sky-dx)) * var(--u));
-  --oy: calc(var(--sky-top) + var(--art-h) - 264 * var(--u) - var(--rt));
+  --ox: var(--disc-x);
+  --oy: calc(var(--disc-y) - var(--rt));
   --o1: calc(34 * var(--u));
   --o2: calc(14 * var(--u));
   display: block;
@@ -72,11 +74,6 @@
     calc(var(--ox) + var(--o2)) calc(var(--oy) + var(--o1)), calc(var(--ox) - var(--o2)) calc(var(--oy) + var(--o1)),
     calc(var(--ox) - var(--o1)) calc(var(--oy) + var(--o2)), calc(var(--ox) - var(--o1)) calc(var(--oy) - var(--o2)),
     calc(var(--ox) - var(--o2)) calc(var(--oy) - var(--o1)));
-}
-/* the moon's centre (860, 82) instead of the sun's (872, 96) */
-[data-theme="dark"] .deco.deco--rain > svg {
-  --ox: calc(50% + (140 + var(--sky-dx)) * var(--u));
-  --oy: calc(var(--sky-top) + var(--art-h) - 278 * var(--u) - var(--rt));
 }
 /* night: the snow and candle light stay below the moon and the window */
 [data-theme="dark"] .deco {

@@ -260,7 +260,8 @@ test.describe("card effects (layout v3)", () => {
     await openSeeded(page, PAGES[0]);
     await settle(page);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    const today = page.locator(".today");
+    // the Today block is open sky (R2-S3): the glow lives on the cards
+    const today = page.locator(".door");
     const b = await today.boundingBox();
     if (testInfo.project.name === "390") {
       // touch: no glow layer at all

@@ -70,6 +70,10 @@
   --ink: #0f2a20; /* brand text over the sky on a phone */
   --hdr-h: 0px;
   --bar-h: 0px;
+  /* the scene band (owner choice A, 19/12/2026): the foot of every page
+     stays free of cards so the city or the village shows; about 120 px on
+     a 900 px high screen, less on a shorter one, 72 px on a phone */
+  --foot-band: 72px;
   --r-card: 20px;
   --r-tile: 16px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -132,6 +136,7 @@
 @media (min-width: 760px) {
   :root {
     --hdr-h: 64px;
+    --foot-band: clamp(56px, (100svh - 660px) * 0.5, 120px);
   }
 }
 @media (max-width: 759.98px) {

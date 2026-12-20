@@ -21,7 +21,7 @@
 // the index go, so nothing is left running.
 //
 // Hover glow: a soft light follows a fine pointer (mouse or pen) over the
-// glass Today card and the cards of the page. The light is a small layer
+// cards of the page (the Today block is open sky since R2-S3, no card). The light is a small layer
 // made on the card's first hover (css/motion.css .glow), composited only
 // while it shows or fades; the pointer moves it through two custom
 // properties set with setProperty on that layer only, once per frame (over
@@ -105,7 +105,7 @@ function reveal() {
   };
 }
 
-const CARDS = ".today, .door, .sc, .card";
+const CARDS = ".door, .sc, .card";
 // Over glass a frame of the glow is a frame of the lens's blur (the
 // compositor filters the whole lens again), so there the light moves at
 // most every GLASS_MS; a solid card follows every frame. A move smaller
