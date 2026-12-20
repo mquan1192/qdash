@@ -2,7 +2,8 @@
 // choice on revealing the scene): the cards fade out so the whole scene
 // shows, and the header stays. It comes after AFTER_MS without pointer,
 // key, touch, wheel or scroll, or at once from the header button
-// (data-qd="scenery", aria-pressed). Any input brings the cards back at
+// (data-qd="scenery", aria-pressed; under 390 px a row of the control
+// sheet, which closes the sheet). Any input brings the cards back at
 // once (css/pages.css: 0.1 s back, 0.6 s out); a press of the button again
 // does too. A small pointer drift after entering does not count, so a hand
 // resting on the mouse keeps the view. The press or tap that brings the
@@ -48,7 +49,8 @@ export function mayStart(state) {
 }
 
 export function init({ nodes }) {
-  const button = nodes[0];
+  const buttons = nodes;
+  const own = (target) => target instanceof Element && buttons.some((b) => b.contains(target));
   let on = false;
   let timer = 0;
   let from = null; // the pointer where the mode began
@@ -60,7 +62,7 @@ export function init({ nodes }) {
     on = value;
     from = null;
     root.toggleAttribute("data-scenery", value);
-    button.setAttribute("aria-pressed", String(value));
+    for (const b of buttons) if (b.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", String(value));
     clearTimeout(done);
     done = setTimeout(dropFinished, FADE_DONE_MS);
   };
@@ -68,12 +70,18 @@ export function init({ nodes }) {
   // A page that is off screen (content-visibility: auto) skips its style
   // work, so its finished fade is never removed from document.getAnimations()
   // by the engine and stays there for good (motion at rest, ARCHITECTURE-D0
-  // § 9). A finished transition holds its end value in the style, so it can
-  // go without a change on screen.
+  // § 9); and its fade only starts at the next full style update (any
+  // getAnimations() or getComputedStyle), however late. So the style of
+  // every faded part is brought up to date here, and a fade that is over or
+  // off screen ends: a transition holds its end value in the style, so it
+  // can go without a change on screen.
   const dropFinished = () => {
     done = 0;
     for (const el of document.querySelectorAll(FADED)) {
-      for (const a of el.getAnimations()) if (a.playState === "finished") a.cancel();
+      void getComputedStyle(el).opacity;
+      const r = el.getBoundingClientRect();
+      const away = r.bottom <= 0 || r.top >= innerHeight;
+      for (const a of el.getAnimations()) if (away || a.playState === "finished") a.cancel();
     }
   };
 
@@ -95,8 +103,8 @@ export function init({ nodes }) {
   }
 
   const onInput = (e) => {
-    // the button's own press (pointer, Enter, Space) is its click's business
-    if (e.target instanceof Element && button.contains(e.target)) {
+    // a button's own press (pointer, Enter, Space) is its click's business
+    if (own(e.target)) {
       if (e.type !== "keydown" || e.key === "Enter" || e.key === " ") return;
     }
     if (on && e.type === "pointermove") {
@@ -144,7 +152,7 @@ export function init({ nodes }) {
     else arm();
   };
 
-  button.addEventListener("click", onClick);
+  for (const b of buttons) b.addEventListener("click", onClick);
   window.addEventListener("click", onWakeClick, { capture: true });
   for (const type of EVENTS) window.addEventListener(type, onInput, { passive: true, capture: true });
   document.addEventListener("visibilitychange", onVisible);
@@ -157,7 +165,7 @@ export function init({ nodes }) {
     unsubscribe();
     set(false);
     clearTimeout(done);
-    button.removeEventListener("click", onClick);
+    for (const b of buttons) b.removeEventListener("click", onClick);
     window.removeEventListener("click", onWakeClick, { capture: true });
     for (const type of EVENTS) window.removeEventListener(type, onInput, { capture: true });
     document.removeEventListener("visibilitychange", onVisible);

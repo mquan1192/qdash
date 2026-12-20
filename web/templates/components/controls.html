@@ -4,7 +4,10 @@
     sliders button; closing it is the collapse. Without script the theme and
     switch buttons do nothing, search still opens and "Lên đầu trang" is a
     plain link. On a day with an occasion effect, "Xem lại hiệu ứng" plays
-    it again (features/occasion.js). The donate row opens the footer's donate popover (A9,
+    it again (features/occasion.js). Under 390 px, where the header has no
+    room for its scenery button, "Ngắm cảnh" is a row here: it closes the
+    sheet and starts scenery mode (features/scenery.js; with script only,
+    css/header.css). The donate row opens the footer's donate popover (A9,
     R1-17), with or without script. View: views/chrome.rs. -#}
 <div class="pop sheet" id="qd-controls" popover role="dialog" aria-labelledby="qd-controls-h" data-qd="controls">
 <div class="sheet__head"><h2 class="sheet__h" id="qd-controls-h">{{ i18n.t(lang, "controls") }}</h2><button class="sheet__x" type="button" popovertarget="qd-controls" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
@@ -21,12 +24,13 @@
 <button class="row" type="button" aria-pressed="true" data-qd="mascot"><svg class="ico" aria-hidden="true"><use href="#g-paw"/></svg><span class="row__t">{{ i18n.t(lang, "mascot") }}<small>{{ i18n.t(lang, "mascot-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
 <div class="sheet__acts">
 {%- if page.chrome.search.is_some() %}
-<button class="row row--act" type="button" popovertarget="qd-search" data-act="search" aria-keyshortcuts="Control+K Meta+K"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span class="row__t">{{ i18n.t(lang, "search") }}</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+<button class="row row--act" type="button" popovertarget="qd-search" data-act="search" aria-keyshortcuts="Control+K Meta+K"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span class="row__t">{{ i18n.t(lang, "search") }}</span><kbd aria-hidden="true" data-k="Ctrl K"></kbd></button>
 {%- endif %}
 <form class="sheet__form" action="{{ page.home }}" method="get" data-act="refresh"><button class="row row--act" type="submit"><svg class="ico" aria-hidden="true"><use href="#g-refresh"/></svg><span class="row__t">{{ i18n.t(lang, "refresh") }}</span></button></form>
 {%- if let Some(o) = page.occasion %}{% if o.fx.is_some() %}
 <button class="row row--act" type="button" data-qd="occasion"><svg class="ico" aria-hidden="true"><use href="#g-spark"/></svg><span class="row__t">{{ i18n.t(lang, "fx-replay") }}</span></button>
 {%- endif %}{% endif %}
+<button class="row row--act row--scenery" type="button" popovertarget="qd-controls" popovertargetaction="hide" data-qd="scenery"><svg class="ico" aria-hidden="true"><use href="#g-scenery"/></svg><span class="row__t">{{ i18n.t(lang, "scenery") }}</span></button>
 <a class="row row--act" href="#top" data-act="top"><svg class="ico" aria-hidden="true"><use href="#g-up"/></svg><span class="row__t">{{ i18n.t(lang, "to-top") }}</span></a>
 {%- if page.footer.donate.is_some() %}
 <button class="row row--act" type="button" popovertarget="qd-donate" data-act="donate"><svg class="ico" aria-hidden="true"><use href="#g-beer"/></svg><span class="row__t">{{ i18n.t(lang, "donate-title") }}</span></button>

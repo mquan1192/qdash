@@ -406,6 +406,28 @@ const DEFS = {
       return null;
     },
   },
+  scenery: {
+    // the header button (R2-S3, owner choice B): the cards fade out (0.6 s),
+    // the scene alone holds, a key brings them back (0.1 s)
+    prepare: async (c) => {
+      await openPage(c);
+      c.present = await c.page
+        .waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("scenery"), null, { polling: 100, timeout: 15_000 })
+        .then(() => true)
+        .catch(() => false);
+      await quiet(c.page, 300);
+    },
+    run: async (c) => {
+      if (!c.present) return "features/scenery.js never started";
+      await c.hold(500);
+      await c.page.evaluate(() => Array.from(document.querySelectorAll('[data-qd="scenery"]')).find((b) => b.checkVisibility()).click());
+      await c.hold(3000);
+      if (!(await c.page.evaluate(() => document.documentElement.hasAttribute("data-scenery")))) return "the button did not start scenery mode";
+      await c.page.keyboard.press("Shift");
+      await c.hold(3000);
+      return null;
+    },
+  },
 };
 
 // ------------------------------------------------------------------ one pass

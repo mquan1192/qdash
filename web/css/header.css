@@ -77,9 +77,14 @@
 .chip--search {
   display: none;
 }
-.chip kbd::after {
-  /* the key hint is drawn, not text: the chip's name stays "Mở tìm kiếm" */
+/* the key hint is drawn, not text: the chip's name stays "Mở tìm kiếm";
+   on Apple platforms (data-keys="mac", set by the bootstrap before the
+   first paint, so the hint never changes on screen) it is ⌘K */
+kbd[data-k]::after {
   content: attr(data-k);
+}
+[data-keys="mac"] kbd[data-k]::after {
+  content: "⌘K";
 }
 .chip kbd {
   padding: 1px 6px;
@@ -101,11 +106,19 @@
 :root:not([data-motion]) .chip--scenery {
   visibility: hidden;
 }
+:root:not([data-motion]) .row--scenery {
+  display: none;
+}
 /* under 390 px the header has no room for a fourth chip (the brand, the
-   status, the language and the controls fill a 360 px screen); scenery
-   mode still comes by itself */
+   status, the language and the controls fill a 360 px screen): the
+   control sheet has a "Ngắm cảnh" row instead (components/controls.html) */
 @media (max-width: 389.98px) {
   .chip--scenery {
+    display: none;
+  }
+}
+@media (min-width: 390px) {
+  .row.row--scenery {
     display: none;
   }
 }

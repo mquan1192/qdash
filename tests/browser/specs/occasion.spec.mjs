@@ -23,6 +23,7 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
+import { discState } from "../lib/disc.mjs";
 import { NOW } from "../lib/fixture.mjs";
 import { ROOT, startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
@@ -361,11 +362,16 @@ test.describe("mascot", () => {
       const h = document.querySelector(".mhint").getBoundingClientRect();
       const hdr = document.querySelector(".hdr").getBoundingClientRect();
       const head = document.querySelector(".today__head .eyebrow").getBoundingClientRect();
-      return { top: h.top, bottom: h.bottom, hdr: hdr.bottom, head: head.top, right: h.right, vw: innerWidth };
+      return { top: h.top, bottom: h.bottom, hdr: hdr.bottom, head: head.top, left: h.left, right: h.right, vw: innerWidth };
     });
     expect(geo.top).toBeGreaterThanOrEqual(geo.hdr);
     expect(geo.bottom).toBeLessThanOrEqual(geo.head);
     expect(geo.right).toBeLessThanOrEqual(geo.vw);
+    // and leaves the sun or the moon clear, its tail included
+    const disc = await page.evaluate(discState);
+    expect(disc.over, `nothing of the bubble over the disc: ${JSON.stringify(disc)}`).not.toContain("mhint");
+    const [dx, dy, dw] = disc.box;
+    expect(geo.right + 6 <= dx || geo.left >= dx + dw || geo.bottom <= dy || geo.top >= dy + dw, `the bubble ${JSON.stringify(geo)} beside the disc ${disc.box}`).toBe(true);
     // a tap on the animal hides it, the next one shows it, with a hop
     const animal = page.locator(".mascot #body");
     await animal.click();
