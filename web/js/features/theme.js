@@ -6,7 +6,6 @@
 // Auto and the sky slot right on an open page, and follows other tabs.
 
 import { all, root } from "../core/dom.js";
-import { allows } from "../core/motion.js";
 import { get, remove, set } from "../core/store.js";
 
 const DAY = 86400;
@@ -63,6 +62,14 @@ function drawing(theme) {
 
 function paint(theme) {
   drawing(theme);
+  if (root.dataset.theme !== theme) {
+    // The new theme gives every app icon a new plate shadow, and the icon's
+    // hover transition (door.css) would play it: each icon repainted and
+    // rastered for 0.2 s after the switch. data-theme-switch holds that
+    // transition off for the frame that draws the new theme.
+    root.dataset.themeSwitch = "";
+    requestAnimationFrame(() => setTimeout(() => delete root.dataset.themeSwitch));
+  }
   root.dataset.theme = theme;
   root.dataset.themePref = preference();
   const meta = document.querySelector("meta[data-qd-theme-color]");
@@ -87,23 +94,22 @@ function sync(nodes) {
   }
 }
 
-function apply(nodes, animate) {
-  const next = current();
+// The theme changes at once, in every motion state (R2-25b). The view
+// transition cross-fade it had rastered the screen about three times (the
+// capture of the old page, the new page, the page again after the fade) and
+// composited two screen-sized snapshots in every frame of the fade: in the
+// GPU scenario "theme switch" (two switches) that was 415 to 470 ms of raster
+// against 126 to 160, ten times the compositor work or more, and the new
+// theme showed at 137 to 209 ms after the click instead of 54 to 97 ms.
+function apply(nodes) {
   const sky = slot();
-  const change = () => {
-    paint(next);
-    if (root.dataset.sky !== sky) root.dataset.sky = sky;
-    sync(nodes);
-  };
-  if (animate && next !== root.dataset.theme && document.startViewTransition && allows("fade")) {
-    document.startViewTransition(change);
-  } else {
-    change();
-  }
+  paint(current());
+  if (root.dataset.sky !== sky) root.dataset.sky = sky;
+  sync(nodes);
 }
 
 export function init({ nodes }) {
-  apply(nodes, false);
+  apply(nodes);
   for (const node of nodes) {
     node.addEventListener("click", (event) => {
       const b = event.target.closest("[data-theme-set]");
@@ -113,21 +119,21 @@ export function init({ nodes }) {
       else set("theme", choice);
       // The press is answered in the next frame (the menu closes, the
       // buttons show the choice); the theme changes in the task after it.
-      // A theme change repaints the whole screen, and without a GPU the
-      // view transition's first frame costs about 60 ms to draw, so it must
-      // not be the frame that answers the press (INP).
+      // A theme change repaints the whole screen (without a GPU that frame
+      // costs 50 to 90 ms to draw), so it must not be the frame that
+      // answers the press (INP).
       sync(nodes);
       if (node.matches("[popover]") && node.hidePopover) node.hidePopover();
-      requestAnimationFrame(() => setTimeout(() => apply(nodes, true)));
+      requestAnimationFrame(() => setTimeout(() => apply(nodes)));
     });
   }
   window.addEventListener("storage", (event) => {
-    if (event.key === "qdash:theme") apply(nodes, true);
+    if (event.key === "qdash:theme") apply(nodes);
   });
   // Auto and the sky slot change at sunrise, sunset and the slot edges; a
   // check a minute is enough and changes nothing in between.
   const timer = setInterval(() => {
-    if (!document.hidden) apply(nodes, true);
+    if (!document.hidden) apply(nodes);
   }, 60000);
   return () => clearInterval(timer);
 }

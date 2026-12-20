@@ -100,12 +100,18 @@ export function loadRows(name = RUN_NAME) {
 
 const ok = (row) => row && row.status === "ok";
 
+/** "+12.3 %" for a against b. */
+const percent = (a, b) => (b ? `${a >= b ? "+" : ""}${Math.round(((a - b) / b) * 1000) / 10} %` : "n/a");
+
 /**
  * The gates of R2-PLAN § 4.3 over a set of rows. Each result:
  * { gate, profile, theme, scenario, pass: true | false | null, detail };
  * null is NOT CHECKED (the row it needs is missing or "not yet").
+ * `real`: the rows come from a real-GPU run (gpu-real.sh); the brief's own
+ * claim is then checked as written, on the busy time of the GPU process:
+ * idle within ± 5 % of effects off (06-BUDGETS, "Idle GPU").
  */
-export function evaluateGates(rows) {
+export function evaluateGates(rows, { real = false } = {}) {
   const out = [];
   const find = (profile, scenario, theme) => rows.find((r) => r.profile === profile && r.scenario === scenario && r.theme === theme);
   const add = (gate, row, pass, detail) => out.push({ gate, profile: row.profile, theme: row.theme, scenario: row.scenario, pass, detail });
@@ -148,6 +154,18 @@ export function evaluateGates(rows) {
           const small = a < LIMITS.prc_small_ms && b < LIMITS.prc_small_ms;
           add("idle work equals effects off", row, small || near, `paint + raster + composite ${a} ms against ${b} ms${small ? " (both under 1 ms)" : ""}; limit 5 %`);
         }
+        if (real) {
+          const g = t.gpuProcMs;
+          const h = off.timing.gpuProcMs;
+          const small = g < LIMITS.prc_small_ms && h < LIMITS.prc_small_ms;
+          const runs = (r) => (r.runs?.gpuProcMs || []).join(" / ") || "n/a";
+          add(
+            "idle GPU process within ± 5 % of effects off (real GPU)",
+            row,
+            small || Math.abs(g - h) <= LIMITS.prc_tolerance * h,
+            `GPU process ${g} ms against ${h} ms (${percent(g, h)})${small ? " (both under 1 ms)" : ""}; limit ± 5 %; runs ${runs(row)} against ${runs(off)}`,
+          );
+        }
       }
     }
     if (meta.gate.includes("flight")) {
@@ -159,7 +177,8 @@ export function evaluateGates(rows) {
     }
     if (meta.gate.includes("theme")) {
       const px = row.themeToPixelsMs || [];
-      add("theme switch to pixels", row, px.length > 0 && px.every((v) => v !== null && v < LIMITS.theme_pixels_ms), `${px.map((v) => (v === null ? "no frame" : `${v} ms`)).join(" and ")} (limit ${LIMITS.theme_pixels_ms})`);
+      const spread = row.themeToPixelsRuns && row.themeToPixelsRuns.length > 1 ? `; runs ${row.themeToPixelsRuns.map((r) => r.join(" and ")).join(" / ")}` : "";
+      add("theme switch to pixels", row, px.length > 0 && px.every((v) => v !== null && v < LIMITS.theme_pixels_ms), `${px.map((v) => (v === null ? "no frame" : `${v} ms`)).join(" and ")} (limit ${LIMITS.theme_pixels_ms})${spread}`);
     }
   }
   return out;
@@ -176,7 +195,7 @@ export function writeJson(name = RUN_NAME) {
     limits: LIMITS,
     environment,
     rows,
-    gates: evaluateGates(rows),
+    gates: evaluateGates(rows, { real: name === "gpu-real" }),
   };
   fs.mkdirSync(BUDGET_DIR, { recursive: true });
   const file = jsonFile(name);
@@ -257,7 +276,7 @@ function envBlock(env) {
   const g = env.gpu || {};
   return [
     `- Chromium ${env.chromium}, Playwright ${env.playwright}, Node ${env.node}; ${env.cpu} (${env.cores} cores); commit ${env.commit}; ${env.date}`,
-    `- Viewport ${env.viewport.width} × ${env.viewport.height} CSS px at device scale ${env.scale}; trace window ${env.windowS} s; timing runs per row ${env.runs}; Playwright workers ${env.workers}${env.workers > 1 ? " (**more than one: parallel runs disturb the timings; use --workers=1**)" : ""}`,
+    `- Viewport ${env.viewport.width} × ${env.viewport.height} CSS px at device scale ${env.scale}; trace window ${env.windowS} s; timing runs per row ${env.runs} (the theme switch at least 3); Playwright workers ${env.workers}${env.workers > 1 ? " (**more than one: parallel runs disturb the timings; use --workers=1**)" : ""}`,
     `- \`SystemInfo.getInfo\`: GL renderer \`${g.glRenderer}\`, GPU compositing \`${g.gpuCompositing}\`, rasterization \`${g.rasterization}\`, canvas 2D \`${g.canvas2d}\`; headless ${env.headless}; verdict: **${env.verdict}**`,
   ].join("\n");
 }
@@ -306,13 +325,13 @@ export function renderReport(soft, real) {
     "| Main busy ms | ms of thread time | everything on the renderer main thread (script, style, layout, paint, GC); not nested events counted twice |",
     "| Tile MiB | MiB | cc's own account of tile memory of all layers at the peak (an estimate of GPU memory; not a GPU counter) |",
     "| Anim. at end | count | `document.getAnimations()` at the end of the window; must be 0 |",
-    "| Theme to pixels | ms, wall | from the theme click to the first frame drawn after the first layer-tree activation (the definition of RQ-04; the gate). With a view transition that frame is the capture of the old page, not yet the new theme. *New theme*: from the click to the first frame drawn from a main-thread frame that began after `<html data-theme>` changed, when the new theme starts to show (R2-01d) |",
+    "| Theme to pixels | ms, wall | from the theme click to the first frame drawn after the first layer-tree activation (the definition of RQ-04; the gate). *New theme*: from the click to the first frame drawn from a main-thread frame that began after `<html data-theme>` changed, when the new theme shows (R2-01d). The two differ only when something draws first: the theme switch had a view transition until R2-25b, whose first frame was the capture of the old page |",
     "",
   );
   parts.push("## Limits of this run", "");
   parts.push(
     "- **A headless software GPU.** CI and this container have no GPU. Chromium rasterizes and composites in software (SwiftShader / the CPU), so absolute milliseconds are not those of a phone or a laptop with a GPU. What transfers is the structure: how many layers exist, whether a frame is drawn at rest, how much is rastered when something moves, whether a transform-only animation rasters nothing, and the ratio between a scenario and its baseline.",
-    "- The brief's \"± 5 % of effects off\" for idle GPU is a real-GPU claim. Here it is checked on CPU time inside the trace, and only structurally (frames, layers, thread time). The real-GPU section below is filled by `tests/browser/gpu-real.sh` on the owner's machine; without it the row says NOT CHECKED.",
+    "- The brief's \"± 5 % of effects off\" for idle GPU is a real-GPU claim. Here it is checked on CPU time inside the trace, and only structurally (frames, layers, thread time). The real-GPU section below is filled by `tests/browser/gpu-real.sh` (the owner's machine, or the macOS job `gpu-real.yml`); there the gate \"idle GPU process within ± 5 % of effects off\" checks the claim as written, on the busy time of the GPU process. Without that run the row says NOT CHECKED.",
     "- Thread time is summed over threads, so it can exceed the wall time of the window. It does not include idle waiting, and the trace itself adds a little overhead to every row alike.",
     "- Layers come from a second, shorter run of the same scenario, so \"layers\" and \"time\" are not from the same page view (snapshotting layers costs compositor time, which would otherwise be in the numbers). The scenarios are deterministic: fixed clock, no network, hook sequences at fixed seconds.",
     "- **The idle gate \"paint + raster + composite within 5 % of effects off\" is read structurally.** With no frame drawn in either run, the compositor and display-compositor threads still show 15 to 100 ms of scheduling and trace overhead in 10 s, and it differs by tens of percent between identical runs; a 5 % comparison of that is noise. So when both runs draw no frame, the gate requires zero raster in both and equal layer counts; the background time is printed, not compared. When a frame is drawn, the 5 % rule applies as written.",
@@ -339,7 +358,10 @@ export function renderReport(soft, real) {
     );
     parts.push(profileSection(real, "phone", "Phone, 390 × 844 CSS px, device scale 3 (real-GPU run)"));
     parts.push(profileSection(real, "desktop", "Desktop, 1440 × 900 CSS px, device scale 2 (real-GPU run)"));
-    parts.push("In the real-GPU run `Composite ms` includes the GPU process, and `gpuProcMs` of each row in `target/budget/gpu-real.json` is the busy time of every GPU-process thread.", "");
+    parts.push(
+      "In the real-GPU run `Composite ms` includes the GPU process, and `gpuProcMs` of each row in `target/budget/gpu-real.json` is the busy time of every GPU-process thread; the gate \"idle GPU process within ± 5 % of effects off\" compares it between idle top and effects off (medians of the timing runs, every run in the detail).",
+      "",
+    );
   }
   return `${parts.join("\n").replace(/\n{3,}/g, "\n\n")}\n`;
 }

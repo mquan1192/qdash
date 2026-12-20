@@ -6,7 +6,8 @@
 // docs/reports/R2-gpu.md is generated from it, see the header of that file).
 //
 //   tests/browser/run.sh --project=raster-phone --project=raster-desktop --workers=1
-//   QDASH_GPU_RUNS=3 ...        timing runs per row (the median is reported; default 1)
+//   QDASH_GPU_RUNS=3 ...        timing runs per row (the median is reported; default 1;
+//                               the theme switch, whose gate is a wall time, always runs 3 or more)
 //   QDASH_GPU_REPORT=1 ...      also write docs/reports/R2-gpu.md after the run
 //   QDASH_GPU_REAL=1 ...        real-GPU run (tests/browser/gpu-real.sh sets it)
 //
@@ -19,6 +20,13 @@
 // A scenario whose feature is not built yet (an actor box that never
 // appears, a missing markup) becomes a row "not yet", never a failure; so do
 // the hooks it needs (`QDASH_TEST_LIFE`, the occasion date).
+// Before the first row each profile opens the page once (both themes, the
+// four pages) and throws the numbers away: the first page a fresh browser
+// draws also compiles the GPU's shaders and writes its shader cache, which
+// would otherwise land in the first row (a real-GPU run measured 1231 ms of
+// GPU-process time in phone idle-top against 51 ms in the next row, R2-25b).
+// A pass whose trace lacks a window mark is run once more; the row keeps
+// the count (`harnessRetries`).
 // Gate failures are not thrown by the scenario tests; the last test of each
 // profile ("gates") evaluates every gate over the rows and fails with the list.
 
@@ -133,20 +141,42 @@ async function frames(page, n = 2) {
   );
 }
 
-/** Waits for the boot features, fonts, the end of every animation, then 1 s of quiet (the settle of § 4.3). */
-async function quiet(page, extra = 1000) {
+/**
+ * Waits for the boot features, fonts, the end of every animation, then 1 s
+ * of quiet (the settle of § 4.3). With `late` (the default) it first waits
+ * for the features main.js starts 3 s after load ("late" in registry.js):
+ * without it a window that opens early (effects off has no entrance to wait
+ * for) holds their start-up, and the baseline is not a page at rest.
+ */
+async function quiet(page, extra = 1000, { late = true } = {}) {
   await page.waitForFunction(() => {
     const ready = (document.documentElement.dataset.qdReady || "").split(" ");
     return ["theme", "effects", "lang", "clock", "status"].every((id) => ready.includes(id));
   });
+  if (late) {
+    await page.waitForFunction(
+      () => {
+        const root = document.documentElement;
+        const done = `${root.dataset.qdReady || ""} ${root.dataset.qdFailed || ""}`.split(" ");
+        // pwa needs no markup; scene and scenery start only where theirs exists
+        return ["pwa", "scene", "scenery"].every((id) => done.includes(id) || (id !== "pwa" && !document.querySelector(`[data-qd="${id}"]`)));
+      },
+      null,
+      { polling: 100, timeout: 20_000 },
+    );
+  }
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" && a.playState !== "pending"));
   await frames(page);
   await page.waitForTimeout(extra);
 }
 
-/** Opens `/` on `c.base` with a stored theme (and effects switch) and the clock of the test server. */
-async function openPage(c, { effects = "on", at = c.at, initScript = null, settle = true } = {}) {
+/**
+ * Opens `/` on `c.base` with a stored theme (and effects switch) and the
+ * clock of the test server. `startMark`: the window opens just before the
+ * navigation (a load window), marked from the page that is still showing.
+ */
+async function openPage(c, { effects = "on", at = c.at, initScript = null, settle = true, late = true, startMark = false } = {}) {
   const origin = new URL(c.base).origin;
   await guardOrigin(c.page, origin);
   await c.page.addInitScript(
@@ -163,8 +193,9 @@ async function openPage(c, { effects = "on", at = c.at, initScript = null, settl
   await c.page.clock.setFixedTime(new Date(at));
   // after the clock: its script replaces the timer functions, ours wraps them
   if (initScript) await c.page.addInitScript(initScript);
+  if (startMark) await c.mark("gpu-start");
   await c.page.goto(new URL("/", c.base).href, { waitUntil: "load" });
-  if (settle) await quiet(c.page);
+  if (settle) await quiet(c.page, 1000, { late });
 }
 
 async function toPage(page, index, behavior = "instant") {
@@ -295,6 +326,9 @@ const DEFS = {
       await c.hold(4500);
     },
     themeMarks: ["gpu-theme-1", "gpu-theme-2"],
+    // its gate is a wall time of one frame: one run of it moves by 30 ms on
+    // a shared machine, so the gate reads the median of three
+    minRuns: 3,
   },
   "effects-off": {
     prepare: (c) => openPage(c, { effects: "off" }),
@@ -318,10 +352,14 @@ const DEFS = {
   },
   entrance: {
     loadWindow: true,
-    prepare: async (c) => {
-      await c.page.addInitScript(() => console.timeStamp("gpu-start"));
-      await openPage(c, { settle: false });
-    },
+    // The window opens on a page of the same origin, so the page under test
+    // loads in a renderer that is already traced. From about:blank it loads
+    // in a new renderer process, and a mark written at its document start
+    // (an init script) came 5 to 26 ms after that process's first traced
+    // event; on the macOS runner it was missing in 4 of the 12 entrance rows
+    // of the first three runs (R2-25b), so the start mark is written here.
+    preTrace: (c) => c.page.goto(new URL("/healthz", c.base).href),
+    prepare: (c) => openPage(c, { settle: false, startMark: true }),
     run: async (c) => {
       await c.hold(3000);
       const state = await c.page.evaluate(() => document.documentElement.dataset.entrance ?? null);
@@ -392,8 +430,11 @@ const DEFS = {
     // idle.js arms a 5 minute timer; the harness shortens that one timer
     // (page script only, no product change) so the window sees the page
     // enter idle: dim, data-motion off.
+    // (no wait for the late features: the shortened timer could then fire
+    // before the window opens)
     prepare: async (c) => {
       await openPage(c, {
+        late: false,
         initScript: () => {
           const real = window.setTimeout.bind(window);
           window.setTimeout = (fn, ms, ...rest) => real(fn, ms === 300000 ? 6000 : ms, ...rest);
@@ -464,7 +505,11 @@ async function pass(kind, ctx, meta, def, theme) {
     };
     const categories = [...(census ? CENSUS_CATEGORIES : TIMING_CATEGORIES), ...(REAL && !census ? GPU_CATEGORIES : [])];
     let trace = null;
-    if (census || def.loadWindow) trace = await startTrace(cdp, categories);
+    if (def.preTrace) await def.preTrace(c);
+    if (census || def.loadWindow) {
+      trace = await startTrace(cdp, categories);
+      if (def.loadWindow) await page.waitForTimeout(400);
+    }
     await def.prepare(c);
     if (!trace) {
       trace = await startTrace(cdp, categories);
@@ -511,10 +556,15 @@ async function pass(kind, ctx, meta, def, theme) {
     const m = marks(events);
     const start = m.find((x) => x.name === "gpu-start");
     const end = m.find((x) => x.name === "gpu-end");
-    if (!start || !end) return { error: "the trace has no gpu-start / gpu-end mark" };
-    const pid = start.pid;
+    if (!start || !end) {
+      const missing = [start ? null : "gpu-start", end ? null : "gpu-end"].filter(Boolean).join(" and ");
+      return { error: `the trace has no ${missing} mark${trace.dataLoss ? " (Chromium reported lost trace data)" : ""}`, missingMark: true };
+    }
+    // the process of the page measured (a load window's start mark is
+    // written by the page it leaves, normally the same renderer)
+    const pid = end.pid;
     const window = { pid, from: start.ts, to: end.ts };
-    const out = { reason, note: c.note, animations, windowMs: round((end.ts - start.ts) / 1000, 0) };
+    const out = { reason, note: c.note, animations, windowMs: round((end.ts - start.ts) / 1000, 0), dataLoss: trace.dataLoss };
     if (census) {
       out.layers = layerCensus(events, window);
     } else {
@@ -549,22 +599,33 @@ function merge(timings) {
 async function measure(ctx, meta, theme) {
   const def = DEFS[meta.id];
   const base = { profile: ctx.profile, scenario: meta.id, theme, title: meta.title, startedAt: new Date().toISOString(), viewport: ctx.use.viewport, scale: ctx.use.deviceScaleFactor };
+  let harnessRetries = 0;
+  // a trace without its window marks is a harness miss, not a measurement:
+  // the pass runs once more, and the row says so
+  const once = async (kind) => {
+    const first = await pass(kind, ctx, meta, def, theme);
+    if (!first.missingMark) return first;
+    harnessRetries++;
+    return pass(kind, ctx, meta, def, theme);
+  };
   try {
     const timings = [];
-    for (let i = 0; i < RUNS; i++) {
-      const t = await pass("timing", ctx, meta, def, theme);
-      if (t.error) return { ...base, status: "error", reason: t.error };
+    const runs = Math.max(RUNS, def.minRuns || 1);
+    for (let i = 0; i < runs; i++) {
+      const t = await once("timing");
+      if (t.error) return { ...base, status: "error", reason: t.error, harnessRetries };
       if (t.reason) return { ...base, status: "not-yet", reason: t.reason };
       timings.push(t);
     }
-    const cen = await pass("census", ctx, meta, def, theme);
-    if (cen.error) return { ...base, status: "error", reason: `census: ${cen.error}` };
+    const cen = await once("census");
+    if (cen.error) return { ...base, status: "error", reason: `census: ${cen.error}`, harnessRetries };
     if (cen.reason) return { ...base, status: "not-yet", reason: cen.reason };
     const m = merge(timings);
     return {
       ...base,
       status: "ok",
       note: timings[0].note,
+      timingRuns: runs,
       windowMs: m.windowMs,
       timing: m.timing,
       runs: m.runs,
@@ -574,6 +635,8 @@ async function measure(ctx, meta, theme) {
       layers: cen.layers,
       memory: m.memory,
       animationsEnd: m.animations,
+      harnessRetries,
+      traceDataLoss: timings.some((t) => t.dataLoss) || cen.dataLoss,
     };
   } catch (error) {
     return { ...base, status: "error", reason: String(error.message || error).split("\n")[0] };
@@ -582,14 +645,37 @@ async function measure(ctx, meta, theme) {
 
 // ------------------------------------------------------------------ tests
 
+/** The page once in each theme, a theme switch and the four pages; nothing is recorded. */
+async function warmUp(browser, use) {
+  for (const theme of ["light", "dark"]) {
+    const context = await browser.newContext(contextOptions(use));
+    try {
+      const page = await context.newPage();
+      const c = { page, theme, base: baseUrl(), at: NOW, mark: async () => {} };
+      await openPage(c, { late: false });
+      for (let i = 1; i < 4; i++) {
+        await toPage(page, i);
+        await frames(page, 4);
+      }
+      await toPage(page, 0);
+      await page.evaluate((v) => document.querySelector(`[data-theme-set="${v}"]`).click(), theme === "light" ? "dark" : "light");
+      await page.waitForTimeout(800);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 let shared = null; // { browser, close, use, profile, environment }
 
 test.beforeAll(async ({ browser }, testInfo) => {
+  test.setTimeout(120_000);
   const use = testInfo.project.use;
   const profile = testInfo.project.name === "raster-phone" ? "phone" : "desktop";
   const opened = await openBrowser(browser, use);
   const environment = await environmentOf(opened.browser, use, profile, testInfo);
   saveEnvironment(profile, environment);
+  await warmUp(opened.browser, use);
   shared = { ...opened, use, profile, environment };
 });
 
@@ -616,7 +702,7 @@ test("gates (R2-PLAN § 4.3)", async () => {
   const { rows } = loadRows();
   const mine = rows.filter((r) => r.profile === shared.profile);
   expect(mine.length, "rows written by this run").toBeGreaterThan(0);
-  const gates = evaluateGates(mine);
+  const gates = evaluateGates(mine, { real: REAL });
   const failed = gates.filter((g) => g.pass === false);
   expect(
     failed.length,

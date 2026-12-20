@@ -136,12 +136,6 @@
 .glow[data-live] > span {
   will-change: transform;
 }
-/* theme change: a short cross-fade through a View Transition (theme.js asks
-   allows("fade") first) */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.24s;
-}
 [data-motion="off"] *,
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {

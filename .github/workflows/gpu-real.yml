@@ -4,6 +4,10 @@
 # this job adds GPU-process time. gpu-real.sh prints SystemInfo.getInfo and
 # marks a software renderer, so a software run cannot pass as a GPU run.
 # Runs by hand, and once when this file or the script changes.
+# Informational: a paravirtual GPU is noisy, so a failed gate does not fail
+# the job; the step that ran the gates is marked failed, every failed gate is
+# a warning on the run, and the summary lists every gate result with its
+# numbers (three timing runs per row, medians, every run in the detail).
 name: gpu-real
 on:
   workflow_dispatch:
@@ -17,7 +21,7 @@ permissions:
 jobs:
   gpu-real:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 80
     env:
       CARGO_INCREMENTAL: "0"
     steps:
@@ -36,10 +40,13 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install chromium
       - name: GPU scenarios
+        continue-on-error: true
         env:
           # report a software renderer instead of stopping, so the job says
           # what the runner exposes either way
           QDASH_GPU_ALLOW_SOFTWARE: "1"
+          # three timing runs per row; the row is their median
+          QDASH_GPU_RUNS: "3"
         run: tests/browser/gpu-real.sh
       - name: Job summary
         if: always()
@@ -48,12 +55,19 @@ jobs:
           [ -f "$f" ] || exit 0
           {
             echo "### Real-GPU run"
-            jq -r '.environment | to_entries[] | "- \(.key): renderer `\(.value.gpu.glRenderer)`, GPU compositing `\(.value.gpu.gpuCompositing)`, rasterization `\(.value.gpu.rasterization)`; \(.value.verdict)"' "$f"
+            jq -r '.environment | to_entries[] | "- \(.key): renderer `\(.value.gpu.glRenderer)`, GPU compositing `\(.value.gpu.gpuCompositing)`, rasterization `\(.value.gpu.rasterization)`; timing runs per row \(.value.runs); \(.value.verdict)"' "$f"
             echo
-            echo "| Profile | Scenario | Theme | Raster ms | Composite ms | GPU process ms | Theme to pixels ms |"
-            echo "|---|---|---|---|---|---|---|"
-            jq -r '.rows[] | "| \(.profile) | \(.scenario) | \(.theme) | \(.timing.rasterMs // .rasterMs // "") | \(.timing.compositeMs // .compositeMs // "") | \(.gpuProcMs // .timing.gpuProcMs // "") | \(.themeToPixelsMs // "" | tostring) |"' "$f"
+            jq -r '"Gates: \([.gates[] | select(.pass == true)] | length) pass, **\([.gates[] | select(.pass == false)] | length) FAIL**, \([.gates[] | select(.pass == null)] | length) not checked."' "$f"
+            echo
+            echo "| Result | Profile | Gate | Scenario | Theme | Value |"
+            echo "|---|---|---|---|---|---|"
+            jq -r '.gates | sort_by(if .pass == false then 0 elif .pass == null then 1 else 2 end)[] | "| \(if .pass == false then "**FAIL**" elif .pass == null then "NOT CHECKED" else "pass" end) | \(.profile) | \(.gate) | \(.scenario) | \(.theme) | \(.detail) |"' "$f"
+            echo
+            echo "| Profile | Scenario | Theme | Raster ms | Composite ms | GPU process ms (runs) | Theme to pixels ms | New theme ms | Harness retries |"
+            echo "|---|---|---|---|---|---|---|---|---|"
+            jq -r '.rows[] | if .status != "ok" then "| \(.profile) | \(.scenario) | \(.theme) | **\(.status)**: \(.reason) | | | | | \(.harnessRetries // 0) |" else "| \(.profile) | \(.scenario) | \(.theme) | \(.timing.rasterMs) | \(.timing.compositeMs) | \(.timing.gpuProcMs) (\((.runs.gpuProcMs // []) | map(tostring) | join(" / "))) | \(.themeToPixelsMs // "" | tostring) | \(.themeToNewThemeMs // "" | tostring) | \(.harnessRetries // 0) |" end' "$f"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '.gates[] | select(.pass == false) | "::warning title=GPU gate failed::\(.profile) \(.scenario) \(.theme): \(.gate): \(.detail)"' "$f"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
