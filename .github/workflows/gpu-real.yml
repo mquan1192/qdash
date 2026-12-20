@@ -1,5 +1,5 @@
 # GPU scenarios on a real GPU (R2-PLAN § 4.3, R2-08 / R2-20): the macOS
-# runner has an Apple GPU that Chromium reaches through ANGLE Metal. The
+# runner (macos-15; macos-14 is no longer offered) has an Apple GPU that Chromium reaches through ANGLE Metal. The
 # Linux CI jobs rasterize in software, so they check the gates structurally;
 # this job adds GPU-process time. gpu-real.sh prints SystemInfo.getInfo and
 # marks a software renderer, so a software run cannot pass as a GPU run.
@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   gpu-real:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       CARGO_INCREMENTAL: "0"

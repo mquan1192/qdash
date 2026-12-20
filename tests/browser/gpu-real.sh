@@ -29,14 +29,12 @@
 #   docs/reports/R2-gpu.md         regenerated: the software tables and, under "Real GPU", these rows
 # Send both files to the coordinator, or commit docs/reports/R2-gpu.md.
 #
-# A real-GPU job in CI (not enabled; needs the owner's agreement because it
-# adds a workflow): GitHub's macos-14 runners may or may not expose a GPU to
-# Chromium. To try it, a `workflow_dispatch` job on `macos-14` that runs
-# `npx playwright install chromium`, then this script with
-# QDASH_GPU_ALLOW_SOFTWARE=1, and uploads target/budget/gpu-real.json; the
-# verdict line in that file says whether it had a GPU. R2-PLAN § 4.3: if no
-# runner exposes a GPU the row stays NOT CHECKED and the owner watches the
-# page on a phone for one minute (§ 8 Q5).
+# CI: .github/workflows/gpu-real.yml runs this script on a macOS runner with
+# QDASH_GPU_ALLOW_SOFTWARE=1 (by hand, and when the workflow or this script
+# changes) and uploads target/budget/gpu-real.json; the verdict line in that
+# file says whether the runner exposed a GPU. R2-PLAN § 4.3: if no runner
+# exposes a GPU the row stays NOT CHECKED and the owner watches the page on a
+# phone for one minute (§ 8 Q5).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
