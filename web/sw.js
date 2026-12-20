@@ -48,25 +48,17 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      // A new release takes over at once: the asset caches of other
-      // versions go, so old and new files never mix.
-      for (const name of await caches.keys()) {
-        if (OURS.test(name) && name !== PAGES && name !== ASSETS) await caches.delete(name);
-      }
+      // A new release takes over at once. Our other caches go: asset
+      // versions, so old and new files never mix, and the stored pages,
+      // which name those files and carry the old policy (R2-sec m3).
+      for (const name of await caches.keys()) if (OURS.test(name) && name !== ASSETS) await caches.delete(name);
       await self.clients.claim();
-      // The home page open now was loaded before this worker: store it, so
-      // the very first visit already opens offline.
-      const open = new Set();
-      for (const client of await self.clients.matchAll({ type: "window" })) {
-        const url = new URL(client.url);
-        if (url.origin === self.location.origin && HOME.includes(url.pathname)) open.add(url.pathname);
-      }
-      for (const path of open) {
+      // Both home pages are stored again, so the first visit already opens
+      // offline; offline, a language waits for its next good navigation.
+      for (const path of HOME) {
         try {
           await store(path, await fetch(path));
-        } catch {
-          // offline: the next good navigation stores it
-        }
+        } catch {}
       }
     })(),
   );

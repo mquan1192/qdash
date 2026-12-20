@@ -3,7 +3,8 @@
 // "fresh" seed, so each has its own origin, registration and caches.
 //
 // - install: the worker controls the page, stores the first-load set and
-//   the open page, drops asset caches of other versions; the manifest is
+//   both home pages, drops our other caches (old asset versions, old stored
+//   pages); the manifest is
 //   installable (Chromium's own check) with its icons and colours
 // - offline: with the server gone, / and /en/ open from the store with
 //   their ages and the offline banner, every feature started
@@ -117,9 +118,12 @@ test.afterEach(async () => {
 
 test("install: the worker controls the page, stores the first-load set and the page; the manifest is installable", async ({ page }) => {
   q = await startQdash({ seed: "fresh" });
-  // An asset cache of an older release, there before the worker.
+  // An asset cache and a stored page of an older release, there before the worker.
   await page.goto(`${q.base}/healthz`);
-  await page.evaluate(async () => (await caches.open("qd-assets-0000000000000000")).put("/x", new Response("old")));
+  await page.evaluate(async () => {
+    await (await caches.open("qd-assets-0000000000000000")).put("/x", new Response("old"));
+    await (await caches.open("qd-pages")).put("/en/", new Response("old"));
+  });
 
   const first = await page.goto(`${q.base}/`);
   expect(first.fromServiceWorker()).toBe(false);
@@ -139,6 +143,15 @@ test("install: the worker controls the page, stores the first-load set and the p
   }, `qd-assets-${sw.version}`);
   expect(stored.keys.sort()).toEqual([`qd-assets-${sw.version}`, "qd-pages"]);
   for (const url of sw.precache) expect(stored.assets, url).toContain(url);
+  // Both home pages are stored by the new worker, the old copy of /en/
+  // (not open) replaced (R2-sec m3).
+  const lang = (p) =>
+    page.evaluate(async (p) => {
+      const hit = await (await caches.open("qd-pages")).match(p);
+      return hit ? (/<html lang="(\w+)"/.exec(await hit.text()) || [null, "old"])[1] : null;
+    }, p);
+  await expect.poll(() => lang("/en/")).toBe("en");
+  expect(await lang("/")).toBe("vi");
   // the first-load set is the page's: stylesheet, main.js, every modulepreload
   const own = await page.evaluate(() =>
     [
