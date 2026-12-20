@@ -12,6 +12,7 @@ pub const BRAND_ON_DARK: &str = "icons/qn-mark-dark.svg";
 
 /// Every embedded icon name and its file under `web/`.
 pub const ICONS: &[(&str, &str)] = &[
+    ("app", "icons/app.svg"),
     ("chung-khoan", "icons/chung-khoan.svg"),
     ("claude-ai", "icons/claude-ai.svg"),
     ("google-gemini", "icons/google-gemini.svg"),

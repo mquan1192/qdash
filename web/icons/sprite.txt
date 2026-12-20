@@ -7,6 +7,7 @@
 # Not listed: the QN marks (header, drawn before the tiles), beer.svg
 # (a fallback picture) and the brokers' wordmarks (logos.txt). sftpgo.svg
 # holds its picture as a WebP data URI (R2-20b: one request less).
+app.svg
 chung-khoan.svg
 claude-ai.svg
 google-gemini.svg

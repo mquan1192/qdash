@@ -8,7 +8,8 @@
 // - a tile (an app, a named link) gets one large tooltip for the whole page
 //   instead (owner, 20/12/2026): 300 ms after a mouse comes over it, at
 //   once on keyboard focus, with the tile's name, its full description,
-//   its address and, when slow or down, its status, placed above the tile
+//   its address, "needs sign-in" when its site asks for one and, when slow
+//   or down, its status, placed above the tile
 //   (below when there is no room) and inside the window. It is built once,
 //   filled with textContent, and read for its size only when it shows. The
 //   tile's own small tooltip stays for a long press and for screen readers
@@ -54,6 +55,7 @@ function bigBox() {
     ["b", "tipx__h"],
     ["span", "tipx__d"],
     ["span", "tipx__u"],
+    ["span", "tipx__a"],
     ["span", "tipx__st"],
   ]) {
     const el = document.createElement(tag);
@@ -77,7 +79,7 @@ function showBig(item) {
   clearTimeout(bigTimer);
   bigTimer = 0;
   const box = bigBox();
-  const [h, d, u, st] = box.children;
+  const [h, d, u, a, st] = box.children;
   const line = (el, text) => {
     el.textContent = text;
     el.hidden = !text;
@@ -85,6 +87,7 @@ function showBig(item) {
   line(h, item.querySelector(".tile__name")?.textContent.trim() || "");
   line(d, item.querySelector(".tip__t")?.textContent.trim() || "");
   line(u, address(item.querySelector("a")?.href || ""));
+  line(a, item.querySelector(".tip__a")?.textContent.trim() || "");
   const down = item.matches('[data-state="slow"], [data-state="down"]');
   line(st, down ? item.querySelector(".tip__st")?.textContent.trim() || "" : "");
   box.dataset.for = item.dataset.svc || "";

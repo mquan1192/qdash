@@ -5,6 +5,7 @@
 use std::sync::{Arc, RwLock};
 
 use qdash_config::Config;
+use qdash_config::sites::{self, LocalProbe};
 use qdash_data::clock::SharedClock;
 use qdash_data::health::{self, Health};
 use qdash_data::hub::Hub;
@@ -261,6 +262,11 @@ pub struct Shared {
     pub not_found: crate::routes::pages::PageCache,
     /// `/` and `/en/` (R1-21 m4).
     pub home: crate::routes::pages::PageCache,
+    /// `QHOME_URL_<ID>` and `QHOME_LOCAL_<ID>`, read once at start.
+    site_env: sites::Env,
+    /// Apps whose check asks a local address; swapped on reload. Read by the
+    /// health targets only: never by a view, an answer or a log line.
+    probes: RwLock<Vec<LocalProbe>>,
 }
 
 /// Cheap to clone; one per router.
@@ -279,17 +285,33 @@ impl AppState {
     /// Builds the state. Must run inside a Tokio runtime (the hub owns tasks);
     /// with `check` the health scheduler starts at once and the sources
     /// fetch. Without it (tests) nothing ever reaches the network: every
-    /// app stays `unknown` and every source holds its disk copy.
+    /// app stays `unknown` and every source holds its disk copy. No site
+    /// variables: see [`AppState::with_sites`].
     pub fn new(
+        config: Arc<Config>,
+        assets: Assets,
+        hub: Hub,
+        hooks: Hooks,
+        check: bool,
+    ) -> Result<Self, String> {
+        Self::with_sites(config, assets, hub, hooks, check, sites::Env::default())
+    }
+
+    /// [`AppState::new`] with the site variables (`serve` passes the
+    /// process environment); `config` is merged with its `sites_file` here
+    /// and on every [`AppState::apply`].
+    pub fn with_sites(
         config: Arc<Config>,
         assets: Assets,
         hub: Hub,
         mut hooks: Hooks,
         check: bool,
+        site_env: sites::Env,
     ) -> Result<Self, String> {
         if !check {
             hooks.sources.never = vec!["*".to_owned()];
         }
+        let (config, probes) = merge_sites(&config, &site_env);
         let i18n = i18n()?;
         let policy = PolicyHandle::new(policy(&assets, &config)?);
         let clock = hub.clock().clone();
@@ -306,6 +328,8 @@ impl AppState {
             hooks,
             not_found: Default::default(),
             home: Default::default(),
+            site_env,
+            probes: RwLock::new(probes),
         }));
         state.apply_health(&config, check);
         state.apply_sources(&config);
@@ -330,13 +354,16 @@ impl AppState {
             .clone()
     }
 
-    /// Swaps in a reloaded config: new policy, new health targets and source
-    /// jobs (unchanged services and sources keep their state).
+    /// Swaps in a reloaded config (merged with its site list, read again):
+    /// new policy, new health targets and source jobs (unchanged services
+    /// and sources keep their state).
     pub fn apply(&self, config: Arc<Config>) -> Result<(), String> {
+        let (config, probes) = merge_sites(&config, &self.site_env);
         let policy = policy(&self.assets, &config)?;
         log::info!("page CSP: {}", policy.page_csp());
         self.policy.replace(policy);
         *self.0.config.write().unwrap_or_else(|e| e.into_inner()) = config.clone();
+        *self.0.probes.write().unwrap_or_else(|e| e.into_inner()) = probes;
         self.apply_health(&config, true);
         self.apply_sources(&config);
         Ok(())
@@ -348,12 +375,10 @@ impl AppState {
     }
 
     fn apply_health(&self, config: &Config, check: bool) {
-        let mut targets = health::targets(config);
-        for t in &mut targets {
-            if let Some((_, url)) = self.hooks.checks.iter().find(|(id, _)| *id == t.id) {
-                t.url.clone_from(url);
-            }
-        }
+        let targets = {
+            let probes = self.0.probes.read().unwrap_or_else(|e| e.into_inner());
+            check_targets(config, &probes, &self.hooks)
+        };
         let interval =
             std::time::Duration::from_secs(u64::from(*config.health.interval_s.get_ref()));
         if check {
@@ -384,9 +409,91 @@ impl AppState {
     }
 }
 
+/// The config with its site list and the site variables merged in, and
+/// the local checks. Problems are logged as warnings (never with a local
+/// address) and leave the configured apps as they are.
+fn merge_sites(config: &Arc<Config>, env: &sites::Env) -> (Arc<Config>, Vec<LocalProbe>) {
+    let list = config.sites_file.as_ref().and_then(|file| {
+        match sites::read(std::path::Path::new(file.get_ref())) {
+            Ok((list, warnings)) => {
+                for w in &warnings {
+                    log::warn!("{w}");
+                }
+                Some(list)
+            }
+            Err(w) => {
+                log::warn!("{w}");
+                None
+            }
+        }
+    });
+    let resolved = sites::resolve(config, list.as_deref(), env);
+    for w in &resolved.warnings {
+        log::warn!("{w}");
+    }
+    (Arc::new(resolved.config), resolved.probes)
+}
+
+/// The check of every app: its link or `check.url`, a local address from
+/// `probes` (plain `http://` allowed), then the test hooks.
+fn check_targets(config: &Config, probes: &[LocalProbe], hooks: &Hooks) -> Vec<health::Target> {
+    let mut targets = health::targets(config);
+    for t in &mut targets {
+        if let Some(probe) = probes.iter().find(|p| p.app == t.id) {
+            t.url = probe.url().to_owned();
+            t.local = true;
+        }
+        if let Some((_, url)) = hooks.checks.iter().find(|(id, _)| *id == t.id) {
+            t.url.clone_from(url);
+            t.local = false;
+        }
+    }
+    targets
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_probes_replace_the_check_url_and_hooks_win() {
+        let config = qdash_config::load_str(
+            include_str!("../../../config/example/qdash.toml"),
+            "example.toml",
+        )
+        .expect("example loads")
+        .config;
+        let env = sites::Env::from_pairs([
+            ("QHOME_URL_KHK", "https://khk.qhome.cloud/"),
+            ("QHOME_LOCAL_KHK", "http://local-probe.invalid:8090"),
+            ("QHOME_LOCAL_QLAW", "http://local-probe.invalid:8092/"),
+        ]);
+        let (merged, probes) = merge_sites(&Arc::new(config), &env);
+        let targets = check_targets(&merged, &probes, &Hooks::default());
+        let astro = targets.iter().find(|t| t.id == "astrology").unwrap();
+        assert_eq!(astro.url, "http://local-probe.invalid:8090/healthz");
+        assert!(astro.local);
+        let law = targets.iter().find(|t| t.id == "law").unwrap();
+        assert_eq!(law.url, "http://local-probe.invalid:8092/healthz");
+        // no local address for stocks: its configured link is checked
+        let stocks = targets.iter().find(|t| t.id == "stocks").unwrap();
+        assert_eq!(stocks.url, "https://qhome.cloud/chung-khoan/");
+        assert!(!stocks.local);
+        // the page link is the public one
+        let app = merged.apps.iter().find(|a| a.id.get_ref() == "astrology");
+        assert_eq!(app.unwrap().href.get_ref(), "https://khk.qhome.cloud/");
+
+        let hooks = Hooks {
+            checks: vec![("astrology".into(), "http://127.0.0.1:9/x".into())],
+            ..Hooks::default()
+        };
+        let targets = check_targets(&merged, &probes, &hooks);
+        let astro = targets.iter().find(|t| t.id == "astrology").unwrap();
+        assert_eq!(
+            (astro.url.as_str(), astro.local),
+            ("http://127.0.0.1:9/x", false)
+        );
+    }
 
     #[test]
     fn every_locale_file_is_embedded() {

@@ -24,3 +24,5 @@ legend-unknown = chưa kiểm tra, hoặc quá { $s } giây không có kết qu�
 legend-every = Máy chủ kiểm tra mỗi { $s } giây
 # Title of the status legend in the apps card's about box.
 legend-title = Chú giải trạng thái
+# Line in an app's tooltip when its site asks for a sign-in first (site list `access`).
+tip-sign-in = Cần đăng nhập
