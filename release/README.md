@@ -4,6 +4,9 @@ A qdash release is built and published only by GitHub Actions
 (`.github/workflows/release.yml`) from a tag `vX.Y.Z` on `main`. No person or
 agent builds, signs or uploads a release by hand. Background and decisions:
 [RQ-11](../docs/research/RQ-11.md), [05-ARCHITECTURE § Release](../docs/brief/05-ARCHITECTURE.md).
+Where a release goes on the web host (`/opt/dashboard/releases/<tag>`, the
+`current` symlink, config, data, the `qdash.service` unit):
+[docs/ops/HOST.md](../docs/ops/HOST.md).
 
 ## What a release contains
 
