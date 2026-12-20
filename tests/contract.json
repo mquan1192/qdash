@@ -2173,7 +2173,7 @@
   },
   {
    "id": "F2",
-   "title": "Scenery mode: the header button, the cards fade without moving, any input brings them back, a minute of rest starts it",
+   "title": "Scenery mode: the header button (a controls-sheet row under 390 px), the cards fade without moving, any input brings them back, a minute of rest starts it",
    "ships": "R2-S3",
    "by": "B",
    "also": "scenery.spec",
