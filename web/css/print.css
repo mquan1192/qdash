@@ -16,6 +16,10 @@
     --card-rim: none;
     --card-shadow: none;
   }
+  /* the entrance and the page change leave every card whole on paper */
+  .hero__body > * {
+    animation: none !important;
+  }
   .jump,
   .mascot,
   .scene,

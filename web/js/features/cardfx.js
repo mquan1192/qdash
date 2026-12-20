@@ -4,18 +4,20 @@
 // "reduced" (fades only), move only transform and opacity (CLS 0), and the
 // content is whole without script.
 //
-// Overview entrance (R2-12): css/motion.css plays it on the first load of
-// the day (boot.js sets <html data-entrance="">): the cards appear one
-// after another, the Today card (the clock, the LCP element) at once. This
+// Overview entrance (R2-12; every page open since 20/12/2026 21:23 VN):
+// css/motion.css plays it on every load (boot.js sets <html
+// data-entrance="">): the cards appear one after another, the Today card
+// (the clock, the LCP element) never moves. This
 // module waits for its animations to end and sets data-entrance="done",
 // at once when none runs (motion off, or this module came late), so the
 // CSS no longer matches and a later change of motion never plays it
-// again. The scene's actors and the occasion effect wait for "done".
+// again within the same page view. The scene's actors and the occasion effect wait for "done".
 //
 // Page change: each time a page comes into view after the user's own
 // scrolling (wheel, touch, keys, a press on the jump bar), its cards appear
-// one after another (50 ms apart, 360 ms each: soft to sharp, rising a
-// little; under "reduced" one 180 ms fade), with Web Animations, as the
+// one after another (80 ms apart, 500 ms each: soft (opacity 0.3) to
+// sharp, rising 28 px while growing from 0.96; under "reduced" one 180 ms
+// fade), with Web Animations, as the
 // page's block of cards is about to come in after it had been wholly off
 // screen. A page brought into view by script, or by dragging the scroll
 // bar, shows its cards at once. Nothing waits hidden, nothing is left
@@ -25,20 +27,23 @@
 
 import { allows } from "../core/motion.js";
 
-const STEP_MS = 50;
-const CARD_MS = 360;
+const STEP_MS = 80;
+const CARD_MS = 500;
 const FADE_MS = 180;
-const STAGGER_MAX = 6;
-const INPUT_MS = 1500;
+// the last step that still adds delay: 5 x 80 + 500 = 900 ms in all
+const STAGGER_MAX = 5;
+// long enough for a fling's momentum and the snap that follows a wheel
+const INPUT_MS = 2000;
 // what scrolls a page: a wheel, a finger, a scroll key, a press on a link
 // to a page (the header, the jump bar); a press on anything else is not
 const INPUTS = ["wheel", "touchmove", "keydown", "pointerdown"];
 const KEYS = new Set(["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End", " "]);
 const FULL = [
-  { opacity: 0, transform: "translateY(12px)" },
+  { opacity: 0.3, transform: "translateY(28px) scale(0.96)" },
   { opacity: 1, transform: "none" },
 ];
-const FADE = [{ opacity: 0 }, { opacity: 1 }];
+// never from 0: a card that is the LCP element must count at its first paint
+const FADE = [{ opacity: 0.3 }, { opacity: 1 }];
 
 /** The cards of a page's block: the overview's body (not the Today card) or a page's grid. */
 function cards(block) {

@@ -126,12 +126,12 @@
   --card-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 6px 8px -6px rgb(0 0 0 / 0.9);
   /* rim light: a lit top edge and a faint edge all round */
   --card-rim: inset 0 1px 0 rgb(236 230 214 / 0.16), inset 0 0 0 1px rgb(236 230 214 / 0.05);
-  /* over the canvas the fill sits a little above --surface, over the
-     darkest pixel of the scene (and the Today card's shadow) still at the
-     1.35:1 step */
-  --card-fill: rgb(48 64 59 / 0.78);
+  /* the same family, darker and more see-through (owner, 20/12/2026
+     21:23 VN: about 55 % instead of 78 %); the text roles are measured on
+     the lightest pixel of the scene behind it (contrast-r2) */
+  --card-fill: rgb(30 42 38 / 0.55);
   --card-sheen: linear-gradient(rgb(236 230 214 / 0.05), rgb(236 230 214 / 0)) 0 0 / 100% 56px no-repeat;
-  --card-edge: rgb(236 230 214 / 0.14);
+  --card-edge: rgb(236 230 214 / 0.2);
   --tipx-bg: rgb(8 12 11 / 0.94);
   --tipx-shadow: inset 0 1px 0 rgb(236 230 214 / 0.2), inset 0 0 0 1px rgb(236 230 214 / 0.14), 0 14px 30px -12px rgb(0 0 0 / 0.8);
   --skel: #34443d;
