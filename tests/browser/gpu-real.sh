@@ -57,8 +57,12 @@ status=0
 QDASH_GPU_REAL=1 QDASH_GPU_OUT=gpu-real QDASH_VITALS=0 QDASH_BIN="$CARGO_TARGET_DIR/debug/qdash" \
   npx playwright test --project=raster-phone --project=raster-desktop --workers=1 || status=$?
 
-# Merge the rows (the spec does it too) and regenerate the report.
-QDASH_GPU_OUT=gpu-real node lib/gpu-report.mjs
+# Merge the rows (the spec does it too) and regenerate the report. The report
+# needs the software rows of a Linux run (target/budget/gpu.json); a machine
+# that has only the real-GPU rows (the macOS CI job) keeps them in
+# gpu-real.json and still prints the GPU it had below.
+QDASH_GPU_OUT=gpu-real node lib/gpu-report.mjs \
+  || echo "Report not regenerated here (no software rows); the rows are in target/budget/gpu-real.json." >&2
 
 echo
 echo "What Chromium reported about its GPU:"

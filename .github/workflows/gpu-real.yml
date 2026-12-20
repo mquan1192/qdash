@@ -41,6 +41,19 @@ jobs:
           # what the runner exposes either way
           QDASH_GPU_ALLOW_SOFTWARE: "1"
         run: tests/browser/gpu-real.sh
+      - name: Job summary
+        if: always()
+        run: |
+          f=target/budget/gpu-real.json
+          [ -f "$f" ] || exit 0
+          {
+            echo "### Real-GPU run"
+            jq -r '.environment | to_entries[] | "- \(.key): renderer `\(.value.gpu.glRenderer)`, GPU compositing `\(.value.gpu.gpuCompositing)`, rasterization `\(.value.gpu.rasterization)`; \(.value.verdict)"' "$f"
+            echo
+            echo "| Profile | Scenario | Theme | Raster ms | Composite ms | GPU process ms | Theme to pixels ms |"
+            echo "|---|---|---|---|---|---|---|"
+            jq -r '.rows[] | "| \(.profile) | \(.scenario) | \(.theme) | \(.timing.rasterMs // .rasterMs // "") | \(.timing.compositeMs // .compositeMs // "") | \(.gpuProcMs // .timing.gpuProcMs // "") | \(.themeToPixelsMs // "" | tostring) |"' "$f"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
