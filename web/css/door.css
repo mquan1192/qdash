@@ -90,6 +90,11 @@
     0 4px 5px -4px color-mix(in oklab, var(--accent) 70%, transparent);
   transition: box-shadow 0.2s var(--ease-out);
 }
+/* the hover's transition only: a theme switch changes the shadow at once
+   (theme.js sets data-theme-switch for that frame) */
+[data-theme-switch] .tile__icon {
+  transition: none;
+}
 .tile__icon img {
   width: var(--tile-img);
   height: var(--tile-img);

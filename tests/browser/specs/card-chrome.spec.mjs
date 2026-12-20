@@ -254,7 +254,7 @@ for (const p of PAGES) {
         await page.locator('[popovertarget="qd-theme"]').click();
         await expect(page.locator('#qd-theme [data-theme-set="auto"]')).toHaveAccessibleName(w.auto);
         // the switch: the handler's own time gates here (median of four);
-        // the full event time includes the view transition's paint, which
+        // the full event time includes the theme's repaint, which
         // vitals.spec gates on the release build without parallel tests
         const times = [];
         const full = [];
