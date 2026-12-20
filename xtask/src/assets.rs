@@ -7,6 +7,10 @@
 //!   ([`strip_css`]): they were a third of the stylesheet's gzip bytes, and
 //!   the stylesheet blocks the first paint (R2-01). Disk mode in `qplat-web`
 //!   concatenates the same way and keeps them.
+//! - Every script (`*.js`, `*.mjs`, the bootstrap and the worker template)
+//!   loses its comments, indentation and blank lines before anything else
+//!   reads it ([`strip_js`], R2-20b); line breaks between statements stay.
+//!   Disk mode serves `web/` as written.
 //! - `icons/sprite.svg` is built from the icons that `icons/sprite.txt`
 //!   lists ([`crate::sprite`]): one request for every tile (R2-01);
 //!   `icons/logos.svg` from `icons/logos.txt` (the brokers' wordmarks,
@@ -37,6 +41,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+
+use crate::jsstrip::strip_js;
 
 /// Kept in step with `qplat_web::assets::FIXED_NAMES` (the closed route list).
 const FIXED_NAMES: [&str; 7] = [
@@ -235,9 +241,9 @@ fn collect(web: &Path) -> Result<Collected, String> {
             }
             fixed.insert(name.to_owned(), read()?);
         } else if rel == BOOT_SCRIPT {
-            boot = Some(String::from_utf8(read()?).map_err(|_| format!("{rel}: not UTF-8"))?);
+            boot = Some(script(&rel, read()?)?);
         } else if rel == WORKER {
-            template = Some(String::from_utf8(read()?).map_err(|_| format!("{rel}: not UTF-8"))?);
+            template = Some(script(&rel, read()?)?);
         } else if rel.starts_with("css/") && ext == "css" {
             if rel == STYLESHEET || rel["css/".len()..].contains('/') {
                 return Err(format!(
@@ -246,18 +252,12 @@ fn collect(web: &Path) -> Result<Collected, String> {
             }
             css_files.push(rel);
         } else {
-            let kind = if matches!(ext, "js" | "mjs") {
-                Kind::Js
+            let (bytes, kind) = if matches!(ext, "js" | "mjs") {
+                (script(&rel, read()?)?.into_bytes(), Kind::Js)
             } else {
-                Kind::Other
+                (read()?, Kind::Other)
             };
-            sources.insert(
-                rel.clone(),
-                Source {
-                    bytes: read()?,
-                    kind,
-                },
-            );
+            sources.insert(rel.clone(), Source { bytes, kind });
         }
     }
     let boot = boot.ok_or_else(|| format!("{BOOT_SCRIPT}: missing"))?;
@@ -280,6 +280,12 @@ fn collect(web: &Path) -> Result<Collected, String> {
         );
     }
     Ok((sources, fixed, boot, template))
+}
+
+/// A script's text without comments and indentation ([`strip_js`]).
+fn script(rel: &str, bytes: Vec<u8>) -> Result<String, String> {
+    let text = String::from_utf8(bytes).map_err(|_| format!("{rel}: not UTF-8"))?;
+    strip_js(rel, &text)
 }
 
 /// The filled service worker.
