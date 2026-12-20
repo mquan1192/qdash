@@ -5,7 +5,7 @@
 
 group-apps = Apps
 
-door-about = The family's apps. The server checks their status every { $s } seconds; an app that is slow or down gets a small badge on its icon.
+door-about = The family's apps. The server checks their status every { $s } seconds. A slow or down app gets a small badge on its icon.
 door-apps = App status
 group-own = QHome
 group-selfhost = Utilities
