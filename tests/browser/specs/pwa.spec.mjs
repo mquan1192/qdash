@@ -286,6 +286,16 @@ test("scope guard: other apps, /api/* and non-GET requests pass through the work
   const css = await page.evaluate(() => new URL(document.querySelector('link[rel="stylesheet"]').href).pathname);
   expect(await through(css), css).toBe(true);
   expect(await through("/manifest.webmanifest"), "fixed name").toBe(true);
+  // R2-sec n1: a query variant of a file goes to the network and is not stored.
+  const entries = () => page.evaluate(async () => {
+    let n = 0;
+    for (const name of await caches.keys()) n += (await (await caches.open(name)).keys()).length;
+    return n;
+  });
+  const before = await entries();
+  for (let i = 0; i < 3; i++) expect(await through(`${css}?v=${i}`), `${css}?v=${i}`).toBe(false);
+  expect(await through("/manifest.webmanifest?x=1"), "fixed name with a query").toBe(false);
+  expect(await entries()).toBe(before);
 
   for (const p of ["/khk/", "/luat/x", "/chung-khoan/", "/no-such-page"]) {
     const res = await page.goto(`${q.base}${p}`);

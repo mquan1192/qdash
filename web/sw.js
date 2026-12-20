@@ -4,11 +4,11 @@
 // bytes change with every release; disk mode serves "dev" and an empty list.
 //
 // Scope guard: the origin also serves other apps (/khk, /luat, …), so
-// respondWith() is called only for a navigation to exactly / or /en/, a GET
-// of /assets/*, and the three fixed names. Every other request, every
-// non-GET and every cross-origin request passes through untouched; /api/*
-// is never handled (no-store: the stored page already carries the last
-// values with their times).
+// respondWith() is called only for a navigation to exactly / or /en/, and a
+// GET without a query of /assets/* or of the three fixed names. Every other
+// request, every non-GET and every cross-origin request passes through
+// untouched; /api/* is never handled (no-store: the stored page already
+// carries the last values with their times).
 
 const VERSION = "__QD_VERSION__";
 const PRECACHE = ["__QD_PRECACHE__"];
@@ -24,6 +24,8 @@ function route(request) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return "";
   if (request.mode === "navigate") return HOME.includes(url.pathname) ? "page" : "";
+  // Files are stored by their whole URL: a query variant would be a new entry.
+  if (url.search) return "";
   if (url.pathname.startsWith("/assets/")) return "asset";
   return FIXED.includes(url.pathname) ? "fixed" : "";
 }

@@ -125,7 +125,8 @@ mod tests {
     }
 
     /// The scope guard of R2-PLAN § 2.6: the worker answers the two home
-    /// pages, `/assets/*` and three fixed names, nothing else.
+    /// pages, `/assets/*` and three fixed names (files without a query,
+    /// R2-sec n1), nothing else.
     #[test]
     fn the_worker_answers_only_the_listed_requests() {
         assert_eq!(list("HOME"), ["/", "/en/"]);
@@ -151,12 +152,14 @@ mod tests {
             "if (request.method !== \"GET\") return \"\";",
             "if (url.origin !== self.location.origin) return \"\";",
             "if (request.mode === \"navigate\") return HOME.includes(url.pathname) ? \"page\" : \"\";",
+            // R2-sec n1: no query variant of a file fills the cache.
+            "if (url.search) return \"\";",
             "if (url.pathname.startsWith(\"/assets/\")) return \"asset\";",
             "return FIXED.includes(url.pathname) ? \"fixed\" : \"\";",
         ] {
             assert!(route.contains(needle), "route() lacks {needle}");
         }
-        assert_eq!(route.matches("return").count(), 5, "{route}");
+        assert_eq!(route.matches("return").count(), 6, "{route}");
         // /api/* is never named, so never handled.
         assert!(!TEMPLATE.contains("\"/api"), "the worker names /api");
         // respondWith only through route()'s three kinds.
