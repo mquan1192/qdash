@@ -8,15 +8,15 @@
    hero's sky was as tall as the overview). The sky's colour is one
    gradient on .scene; the drawings hold the shapes. Two frames, both --art-h high: the ground (regions, night
    fields, actors on land or water) stands on the screen's foot, above the
-   phone's section bar; the sky frame (sun or moon, stars, clouds) is
-   placed by where its sun or moon must stand: --disc-x and --disc-y, the
-   disc's centre on the screen. On a phone it hangs from the top, so the
-   disc shows between the header and the Today block; from 760 px on the
-   overview it stands in the open sky beside the clock (owner choice A,
-   19/12/2026), where the pages under the overview cover it whole (never a
-   cut stub; specs/scene.spec.mjs checks every page at 390, 1440 and
-   1920). The day's sun (872, 96) and the night's moon (860, 82) are
-   aimed at the same point. */
+   phone's section bar; the sky frame (clouds, stars) is placed by its
+   anchor, --disc-x and --disc-y on the screen (where the sun and the moon
+   stood until the owner's change of 20/12/2026: no sun or moon in the sky
+   any more, the moon of the day is on the Today card). On a phone it hangs
+   from the top, between the header and the Today card; from 760 px on the
+   overview it stands beside the clock. The scene is small and low (owner,
+   20/12/2026): the drawings are 2160 units wide (-360 to 1800), so --u
+   follows the art height rather than the screen's width, and --art-h is
+   about two thirds of what it was. */
 @property --u {
   syntax: "<length>";
   inherits: true;
@@ -40,14 +40,13 @@
   contain: strict;
   container-type: size;
   pointer-events: none;
-  --art-h: 190px;
+  --art-h: 128px;
   /* the ground's foot above the screen's foot, the sky frame's top: a
-     little lower than the ground frame, so the sun and the moon clear the
-     cards of the pages under the overview */
+     little lower than the ground frame */
   --foot: 0px;
   --sky-top: calc(100% - var(--foot) - var(--art-h) * 0.82);
-  /* the sky frame's sideways place in art units (a phone moves the sun and
-     the moon away from the mascot) */
+  /* the sky frame's sideways place in art units (a phone moves it away
+     from the mascot) */
   --sky-dx: 0;
   --g-top: calc(100% - var(--foot) - var(--art-h));
   --g-bot: calc(100% - var(--foot));
@@ -66,11 +65,11 @@
   --g-mid: var(--sn-sky-mid, #0a110f);
   --g-low: var(--sn-sky-bot, #122019);
 }
-/* one art unit in px: the slice scale of the 1440 × 360 drawing; and the
-   disc's centre: by default the sun's place in a frame at --sky-top moved
+/* one art unit in px: the slice scale of the 2160 × 360 drawing; and the
+   sky frame's anchor: by default (872, 96) of a frame at --sky-top moved
    --sky-dx art units sideways */
 .scene > * {
-  --u: max(var(--art-h) / 360, 100cqw / 1440);
+  --u: max(var(--art-h) / 360, 100cqw / 2160);
   --disc-x: calc(50cqw + (152 + var(--sky-dx)) * var(--u));
   --disc-y: calc(var(--sky-top) + var(--art-h) - 264 * var(--u));
 }
@@ -83,7 +82,7 @@
   height: var(--art-h);
 }
 /* the sky frame: its gradient is .scene's, so the frame can move; its
-   top and sideways place put the disc on (--disc-x, --disc-y) */
+   top and sideways place put its anchor on (--disc-x, --disc-y) */
 .scene__sky,
 .sn--sky {
   bottom: auto;
@@ -117,16 +116,12 @@
   --scene-sky-top: #cfe5e0;
   --scene-sky-mid: #e5efe9;
   --scene-sky-bot: #f3efe7;
-  --scene-sun: #ffebd2;
-  --scene-sun-glow: #ffe6cc;
 }
 :root[data-theme="light"][data-sky="golden"] {
   --scene-zenith: #c0dccc;
   --scene-sky-top: #cde6d7;
   --scene-sky-mid: #e8efdc;
   --scene-sky-bot: #f5eedd;
-  --scene-sun: #ffe9bc;
-  --scene-sun-glow: #ffe4b2;
   --scene-far: #bcd8c3;
   --scene-far-2: #d6e6d6;
   --scene-near: #93c2ab;
@@ -137,8 +132,6 @@
   --scene-sky-top: #afd0c9;
   --scene-sky-mid: #d3e2dc;
   --scene-sky-bot: #eee4e1;
-  --scene-sun: #ffdcc8;
-  --scene-sun-glow: #ffd6c2;
   --scene-cloud: #f5f1f0;
   --scene-far: #a9c9bf;
   --scene-far-2: #c4dbd3;
@@ -170,10 +163,10 @@
     padding-bottom: 40px;
   }
   .scene {
-    --art-h: clamp(240px, 26vw, 400px);
+    --art-h: clamp(160px, 17.5vw, 268px);
   }
-  /* the overview: the disc beside the clock, a little under its middle
-     (the cards of the other pages start higher, so they cover it whole).
+  /* the overview: the sky frame's anchor beside the clock, a little under
+     its middle (the cards of the other pages start higher).
      --hero-pt and --clock-fs follow .hero and css/today.css; keep them in
      step. One column (760 to 999 px): between the clock and the weather
      now, the middle of the screen. */
@@ -234,8 +227,7 @@
     --g-top: var(--sky-top);
   }
 }
-/* the 404 page: the sky frame hangs under the header, so the moon or the
-   sun shows above the card */
+/* the 404 page: the sky frame hangs under the header, above the card */
 .hero--nf .scene {
   --sky-top: calc(var(--hdr-h) + 8px);
   --g-top: var(--sky-top);

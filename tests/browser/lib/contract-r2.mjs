@@ -96,7 +96,7 @@ export function r2Checks(h) {
 
   return {
     // ------------------------------------------------------------ E1 sky
-    /** The sky follows the time: slot, theme of Auto, drawing, disc, theme colour, at five instants of the day. */
+    /** The sky follows the time: slot, theme of Auto, drawing, no disc, theme colour, at five instants of the day. */
     async "sky-slots"(ctx) {
       const html = await (await fetch(new URL(ctx.pathname, ctx.base))).text();
       const num = (n) => Number(new RegExp(`data-${n}="(\\d+)"`).exec(html)[1]);
@@ -121,15 +121,15 @@ export function r2Checks(h) {
           drawn: Array.from(document.querySelectorAll(".scene > .scene__art"))
             .filter((el) => getComputedStyle(el).display !== "none")
             .map((el) => (el.classList.contains("scene__art--night") ? "night" : "day")),
-          sun: Boolean(document.querySelector('.scene__sky circle[r="30"]')?.checkVisibility()),
-          moon: Boolean(document.querySelector('.sn--sky circle[r="25"]')?.checkVisibility()),
+          discs: document.querySelectorAll('.scene circle[r="30"], .scene circle[r="25"], .scene #qdn-lit, .scene #qd-dsun').length,
           color: document.querySelector('meta[name="theme-color"]').content,
         }));
         const kind = theme === "light" ? "day" : "night";
         if (got.sky !== slot) out.push(`${slot}: data-sky is "${got.sky}"`);
         if (got.theme !== theme) out.push(`${slot}: Auto gives "${got.theme}", expected "${theme}"`);
         if (!got.drawn.length || got.drawn.some((d) => d !== kind)) out.push(`${slot}: the sky draws ${JSON.stringify(got.drawn)}, expected ${kind}`);
-        if (got.sun !== (kind === "day") || got.moon !== (kind === "night")) out.push(`${slot}: sun ${got.sun}, moon ${got.moon}`);
+        // owner, 20/12/2026: no sun or moon on the sky (the moon of the day is on the Today card)
+        if (got.discs) out.push(`${slot}: ${got.discs} sun or moon shapes on the sky`);
         if (!/^#[0-9a-f]{6}$/i.test(got.color)) out.push(`${slot}: theme-color "${got.color}"`);
       }
       return out;

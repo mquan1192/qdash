@@ -1,11 +1,11 @@
 //! The sky of the hero (RQ-04): the time slot that tints the day scene, the
-//! theme colours for `<meta name="theme-color">`, and the moon of the night
-//! scene drawn from the real phase as SVG path data, and the places of the
-//! day scene's landmarks (per-request geometry goes into attributes, never
-//! into inline style).
+//! theme colours for `<meta name="theme-color">`, the places of the day
+//! scene's landmarks, and the SVG path of a moon's lit part at its real
+//! phase (the Today card's moon; the scene has had no moon since the
+//! owner's change of 20/12/2026). Per-request geometry goes into
+//! attributes, never into inline style.
 
 use qdash_config::model::{Landmark, Scene as SceneConfig};
-use qplat_astro::moon::PhaseName;
 
 /// `<meta name="theme-color">` of the light theme (the mint canvas).
 pub const THEME_COLOR_LIGHT: &str = "#eef6f2";
@@ -58,58 +58,20 @@ impl Slot {
     }
 }
 
-/// The night scene's moon (tools/art/night.py `MX`, `MY`, `MR`): centre and
-/// radius in art units of its sky layer.
-pub const MOON: (f64, f64, f64) = (860.0, 82.0, 25.0);
-
 /// What the scene partials print.
 pub struct Scene {
-    /// Lit part of the moon disc at [`MOON`] in the night scene.
-    pub moon_path: String,
-    /// Opacity of the moon's glow, its dark disc and its light on the water:
-    /// 0 at new moon, up to 1 at full moon.
-    pub moon_glow: String,
     /// The day scene's landmarks, left to right (`[scene] landmarks`).
     pub landmarks: Vec<PlacedLandmark>,
 }
 
 impl Scene {
     /// `config` is `[scene]`: the day scene's landmarks come from it.
-    pub fn new(now: i64, moment: &super::Moment, config: &SceneConfig) -> Self {
+    pub fn new(config: &SceneConfig) -> Self {
         let landmarks: Vec<Landmark> = config.landmarks.iter().map(|l| *l.get_ref()).collect();
         Self {
             landmarks: place(&landmarks),
-            ..Self::at(now, moment.offset_s / 60)
         }
     }
-
-    /// The night sky at `now` for a place `offset_min` minutes from UTC
-    /// (no landmarks).
-    pub fn at(now: i64, offset_min: i32) -> Self {
-        let phase = qplat_astro::moon_phase(now, offset_min);
-        let waxing = matches!(
-            phase.name,
-            PhaseName::NewMoon
-                | PhaseName::WaxingCrescent
-                | PhaseName::FirstQuarter
-                | PhaseName::WaxingGibbous
-        ) && phase.age_days < 14.77;
-        let (cx, cy, r) = MOON;
-        let path = moon_path(cx, cy, r, phase.illumination, waxing);
-        Self {
-            moon_glow: moon_glow(phase.illumination, path.is_empty()),
-            moon_path: path,
-            landmarks: Vec::new(),
-        }
-    }
-}
-
-/// The glow follows the lit fraction; none when nothing is lit.
-fn moon_glow(illumination: f64, dark: bool) -> String {
-    if dark {
-        return "0".to_owned();
-    }
-    format!("{:.2}", 0.3 + 0.7 * illumination.clamp(0.0, 1.0))
 }
 
 /// A landmark of the day scene where the page draws it: `id` picks the
@@ -213,79 +175,6 @@ mod tests {
         assert_eq!(Slot::at(at(2, 0), rise, set), Slot::Night);
         // A day later, with yesterday's times: still right by time of day.
         assert_eq!(Slot::at(at(24 + 11, 40), rise, set), Slot::Day);
-    }
-
-    /// The four principal phases of December 2026 to January 2027, at the
-    /// instants qplat-astro computes, drawn on the scene's moon.
-    #[test]
-    fn the_moon_is_drawn_at_its_real_phase() {
-        use qplat_astro::moon::Principal;
-        let (cx, cy, r) = MOON;
-        let top = format!("M{cx} {}", cy - r);
-        let bottom = cy + r;
-        // rx of the terminator: the second arc's first number
-        let terminator_rx = |p: &str| -> f64 {
-            let arc = p.split('A').nth(2).expect("two arcs");
-            arc.split(' ').next().unwrap().parse().unwrap()
-        };
-        let mut seen = Vec::new();
-        let mut t = at(0, 0) - 14 * 86_400;
-        while seen.len() < 4 {
-            let event = qplat_astro::next_principal_phase(t);
-            t = event.unix;
-            if seen.iter().any(|(k, _)| *k == event.kind) {
-                continue;
-            }
-            let scene = Scene::at(event.unix, 7 * 60);
-            let (p, glow) = (scene.moon_path.as_str(), scene.moon_glow.as_str());
-            match event.kind {
-                // nothing lit, no glow, no light on the water
-                Principal::NewMoon => {
-                    assert_eq!(p, "", "new moon");
-                    assert_eq!(glow, "0");
-                }
-                // the right half: limb round the right side, a straight
-                // terminator (rx about 0) back up
-                Principal::FirstQuarter => {
-                    assert!(
-                        p.starts_with(&format!("{top}A{r} {r} 0 0 1 {cx} {bottom}A")),
-                        "{p}"
-                    );
-                    let rx = terminator_rx(p);
-                    assert!(rx <= 1.0, "first quarter terminator rx {rx}");
-                }
-                // the whole disc, full glow
-                Principal::FullMoon => {
-                    assert!(p.starts_with(&format!("{top}a{r} {r} 0 1 1 0 50")), "{p}");
-                    assert!(glow.parse::<f64>().unwrap() > 0.98, "{glow}");
-                }
-                // the left half
-                Principal::LastQuarter => {
-                    assert!(
-                        p.starts_with(&format!("{top}A{r} {r} 0 0 0 {cx} {bottom}A")),
-                        "{p}"
-                    );
-                    let rx = terminator_rx(p);
-                    assert!(rx <= 1.0, "last quarter terminator rx {rx}");
-                }
-            }
-            if event.kind != Principal::NewMoon {
-                assert!(
-                    glow.parse::<f64>().unwrap() >= 0.3,
-                    "{:?} {glow}",
-                    event.kind
-                );
-            }
-            seen.push((event.kind, event.unix));
-        }
-        // a waxing crescent three days after new moon: a thin right sliver
-        let new = seen
-            .iter()
-            .find(|(k, _)| *k == Principal::NewMoon)
-            .unwrap()
-            .1;
-        let crescent = Scene::at(new + 3 * 86_400, 7 * 60).moon_path;
-        assert!(crescent.contains(" 0 0 1 "), "{crescent}");
     }
 
     #[test]

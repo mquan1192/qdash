@@ -16,7 +16,8 @@ Run from the repository root:
 Edit this script, never its output, then regenerate and re-measure.
 
 The scene partial is two <svg> boxes with the same art frame (viewBox
-0 0 1440 360, bottom-anchored, middle kept): the sky (gradient, sun, clouds)
+-360 0 2160 360, bottom-anchored, middle kept): the sky (gradient, clouds;
+no sun since the owner's change of 20/12/2026)
 and the city on its river (`.scene__city`), the one still backdrop of every
 page (owner 19/12/2026). The landmarks are per request: the server prints
 the ones `[scene] landmarks` lists, each in a `<g transform="translate(x 330)">`
@@ -80,7 +81,7 @@ def cloud(x, y, w, s=1.0):
 # Colours (custom property, fallback). Slot tints live in css/scene-day.css.
 C = {
     "sky-top": "#C3E5D6", "sky-mid": "#DDF1E8", "sky-bot": "#EEF6F2",
-    "sun": "#FFF5DA", "sun-glow": "#FFF7E0", "cloud": "#F7FCF9",
+    "cloud": "#F7FCF9",
     "far-2": "#D3EBE0", "far": "#BBDDCE", "mark": "#97C7B3", "hi": "#E4F3EC",
     "near": "#8DC4AF", "tree": "#7DB8A2", "river": "#D5ECE3", "ripple": "#F1F8F5",
     "canvas": "#EEF6F2", "boat": "#7FB49F", "hat": "#F1E2BC",
@@ -259,7 +260,11 @@ def landmark_svg(lid):
 
 # ---------------------------------------------------------------------------
 
-V = 'viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"'
+# The frame: the 1440 units of the overview's city and 360 more on each
+# side, so a wide screen can show the scene smaller than its width (owner,
+# 20/12/2026: a smaller, lower scene; css/scene.css --u).
+X0, XW = -360, 2160
+V = f'viewBox="{X0} 0 {XW} 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"'
 
 
 def sky():
@@ -268,26 +273,20 @@ def sky():
              f'<stop offset="0" stop-color="{c("sky-top")}"/>'
              f'<stop offset=".62" stop-color="{c("sky-mid")}"/>'
              f'<stop offset="1" stop-color="{c("sky-bot")}"/></linearGradient>')
-    o.append(f'<radialGradient id="qd-dsun"><stop offset=".22" stop-color="{c("sun-glow")}" stop-opacity=".75"/>'
-             f'<stop offset="1" stop-color="{c("sun-glow")}" stop-opacity="0"/></radialGradient>')
     o.append(f'<linearGradient id="qd-dmelt" x1="0" y1="0" x2="0" y2="1">'
              f'<stop offset="0" stop-color="{c("canvas")}" stop-opacity="0"/>'
              f'<stop offset="1" stop-color="{c("canvas")}"/></linearGradient>')
     o.append("</defs>")
-    o.append('<rect width="1440" height="360" fill="url(#qd-dsky)"/>')
-    sx, sy = 872, 96
-    o.append(f'<circle cx="{sx}" cy="{sy}" r="120" fill="url(#qd-dsun)"/>'
-             f'<circle cx="{sx}" cy="{sy}" r="44" fill="none" stroke="{c("sun")}" stroke-width="1.5" opacity=".5"/>'
-             f'<circle cx="{sx}" cy="{sy}" r="30" fill="{c("sun")}"/>')
-    cl = [(110, 96, 150, 1.0), (440, 150, 116, .8), (640, 66, 160, 1.05),
-          (1000, 160, 104, .72), (1200, 88, 150, .95)]
+    o.append(f'<rect x="{X0}" width="{XW}" height="360" fill="url(#qd-dsky)"/>')
+    cl = [(-270, 120, 130, .9), (110, 96, 150, 1.0), (440, 150, 116, .8), (640, 66, 160, 1.05),
+          (1000, 160, 104, .72), (1200, 88, 150, .95), (1560, 136, 120, .85)]
     o.append(f'<path fill="{c("cloud")}" opacity=".88" d="' + "".join(cloud(*x) for x in cl) + '"/>')
     o.append("</svg>")
     return "\n".join(o)
 
 
 def melt():
-    return '<rect y="340" width="1440" height="20" fill="url(#qd-dmelt)"/>'
+    return f'<rect x="{X0}" y="340" width="{XW}" height="20" fill="url(#qd-dmelt)"/>'
 
 
 def city(landmarks):
@@ -303,10 +302,20 @@ def city(landmarks):
         t = rnd.randint(262, 290)
         haze.append(rect(xx, t, w + 1, BANK - t))
         xx += w
+    # the sides of the wide frame: their own seed, so the middle is unchanged
+    side = random.Random(2160)
+    for a, b in ((X0, 0), (xx, X0 + XW)):
+        x = a
+        while x < b:
+            w = side.randint(60, 110)
+            t = side.randint(262, 290)
+            haze.append(rect(x, t, w + 1, BANK - t))
+            x += w
     # a few generic towers, sparse, between and behind the landmarks
     towers = []
     for x, w, t, k in ((24, 34, 214, 0), (300, 30, 236, 1), (412, 36, 222, 2), (590, 30, 240, 0),
-                       (760, 34, 228, 1), (1010, 38, 218, 2), (1172, 30, 238, 0), (1384, 40, 226, 1)):
+                       (760, 34, 228, 1), (1010, 38, 218, 2), (1172, 30, 238, 0), (1384, 40, 226, 1),
+                       (-300, 32, 232, 2), (-150, 30, 242, 0), (1540, 34, 228, 1), (1700, 36, 220, 2)):
         towers.append(rect(x, t, w, BANK - t))
         if k == 0:
             towers.append(rect(x + 4, t - 5, w - 8, 5))
@@ -329,6 +338,17 @@ def city(landmarks):
         if rnd.random() < .55:
             wins.append(rect(xx + w / 2 - 3, top + 7, 6, 7))
         xx += w + rnd.choice([0, 0, 2, 4])
+    for a, b in ((X0 - 6, -6), (xx, X0 + XW + 6)):
+        x = a
+        while x < b:
+            w = side.choice([24, 28, 30, 34, 40])
+            h = side.choice([26, 30, 36, 42, 48, 56])
+            houses.append(rect(x, BANK - h, w, h))
+            if side.random() < .3:
+                houses.append(poly((x - 2, BANK - h), (x + w / 2, BANK - h - 8), (x + w + 2, BANK - h)))
+            if side.random() < .55:
+                wins.append(rect(x + w / 2 - 3, BANK - h + 7, 6, 7))
+            x += w + side.choice([0, 0, 2, 4])
     o.append(path(c("far-2"), "".join(haze) + "".join(towers)))
     o.append(path(c("far"), "".join(houses)))
     o.append(path(c("hi"), "".join(wins), ' opacity=".6"'))
@@ -339,12 +359,20 @@ def city(landmarks):
         r = rnd.randint(5, 8)
         trees.append(circ(tx, BANK - r + 2, r) + circ(tx + r * .9, BANK - r * .6 + 2, r * .7))
         tx += rnd.randint(110, 190)
+    for a, b in ((X0 + 40, 0), (tx, X0 + XW)):
+        x = a
+        while x < b:
+            r = side.randint(5, 8)
+            trees.append(circ(x, BANK - r + 2, r) + circ(x + r * .9, BANK - r * .6 + 2, r * .7))
+            x += side.randint(110, 190)
     o.append(path(c("tree"), "".join(trees)))
     # the quay wall, the river, and a few light ripples
     rip = "".join(rect(x, BANK + 5 + (i % 3) * 3, rnd.randint(14, 36), 1.4)
                   for i, x in enumerate(range(40, 1440, 97)))
-    o.append(path(c("river"), rect(0, BANK, 1440, 360 - BANK)))
-    o.append(path(c("near"), rect(0, BANK - 1, 1440, 2.5)))
+    rip += "".join(rect(x, BANK + 5 + (i % 3) * 3, side.randint(14, 36), 1.4)
+                   for i, x in enumerate([*range(X0 + 20, 0, 97), *range(1480, X0 + XW, 97)]))
+    o.append(path(c("river"), rect(X0, BANK, XW, 360 - BANK)))
+    o.append(path(c("near"), rect(X0, BANK - 1, XW, 2.5)))
     o.append(path(c("ripple"), rip))
     o.append(melt())
     o.append("</svg>")
@@ -414,7 +442,7 @@ def scene_partial():
 def standalone():
     """a preview file: the sky and the city with the default landmarks"""
     body = city(static_landmarks(DEFAULT))
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 360">\n'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{X0} 0 {XW} 360">\n'
             + sky().replace(f"<svg class=\"scene__art scene__art--day scene__sky\" {V}>", "<g>").replace("</svg>", "</g>")
             + "\n" + body.split(">", 1)[1].rsplit("</svg>", 1)[0] + "\n</svg>\n")
 

@@ -8,7 +8,7 @@
 // occasion; never under effects off, reduced motion, an old page or a hidden
 // tab, and a change of motion or an opened popover ends it at once; it never
 // flies with a scene actor. The rain look has no effect and no module. The
-// decorations of a phone keep clear of the moon and the Today card. The
+// decorations of a phone keep clear of the Today card. The
 // mascot (owner, 20/12/2026): its tooltip opens on a tap (it hops), beside
 // it and never over the clock; Escape or its close button closes it; an
 // occasion's greeting opens it once a day by itself, an ordinary day never.
@@ -24,7 +24,6 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { discState } from "../lib/disc.mjs";
 import { NOW } from "../lib/fixture.mjs";
 import { ROOT, startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
@@ -299,28 +298,10 @@ test("rain: the rain layer and the nón lá, no effect and no effect module", as
     await page.waitForTimeout(1500);
     expect(await page.evaluate(() => document.documentElement.dataset.qdReady)).not.toMatch(/\boccasion\b/);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-    // the rain parts around the moon (dark) or the sun (light): no point of
-    // the disc and its rim hits the rain layer; open sky beside it does
-    const hits = await page.evaluate((theme) => {
-      const disc = document.querySelector(theme === "dark" ? ".sn--sky circle[r='25']" : ".scene__sky circle[r='30']");
-      // only the rain's own drawing takes the probe (its clip-path clips the hits too)
-      document.querySelector(".deco--rain > svg").style.pointerEvents = "auto";
-      const r = disc.getBoundingClientRect();
-      const cx = r.x + r.width / 2;
-      const cy = r.y + r.height / 2;
-      const rain = (x, y) => document.elementsFromPoint(x, y).some((el) => el.closest(".deco--rain > svg"));
-      const disk = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]].map(([dx, dy]) => rain(cx + (dx * r.width) / 2, cy + (dy * r.height) / 2));
-      return { disk, beside: rain(cx - r.width * 2.2, cy + r.height * 1.2), onScreen: r.y > 0 && r.bottom < innerHeight };
-    }, theme);
-    if (hits.onScreen) {
-      expect(hits.disk.filter(Boolean), `${theme}: rain over the disc`).toEqual([]);
-      expect(hits.beside, `${theme}: rain beside the disc`).toBe(true);
-    }
-    if (testInfo.project.name === "390") expect(hits.onScreen, `${theme}: the disc shows on a phone`).toBe(true);
   }
 });
 
-test("phone: each decoration keeps clear of the moon, the sun and the Today card", async ({ context }, testInfo) => {
+test("phone: each decoration keeps clear of the Today card", async ({ context }, testInfo) => {
   test.skip(testInfo.project.name !== "390", "the garland hangs under 1100 px; the corner pieces stand under the cards");
   for (const fx of ["mai", "star", "lantern", "snow"]) {
     const q = await dayServer(fx);
@@ -333,11 +314,9 @@ test("phone: each decoration keeps clear of the moon, the sun and the Today card
           return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
         };
         const piece = document.querySelector(".deco > svg:first-child");
-        const disc = document.querySelector(theme === "dark" ? ".sn--sky circle[r='25']" : ".scene__sky circle[r='30']");
-        return { piece: rect(piece), disc: rect(disc), today: rect(document.querySelector(".today")), text: Array.from(document.querySelectorAll(".today :is(h2, p, b, span)")).filter((el) => el.getClientRects().length).map(rect) };
+        return { piece: rect(piece), today: rect(document.querySelector(".today")), text: Array.from(document.querySelectorAll(".today :is(h2, p, b, span)")).filter((el) => el.getClientRects().length).map(rect) };
       }, theme);
       const meets = (a, b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
-      expect(meets(box.piece, box.disc), `${fx} ${theme}: over the ${theme === "dark" ? "moon" : "sun"}`).toBe(false);
       expect(meets(box.piece, box.today), `${fx} ${theme}: behind the Today card`).toBe(false);
       expect(box.text.filter((t) => meets(box.piece, t)), `${fx} ${theme}: over Today's text`).toEqual([]);
       await page.close();

@@ -17,7 +17,8 @@
 </div>
 {%- endif %}{% endif %}
 {#- Trung thu: the moon's ring (web/art/deco-moon-ring.svg, symbol
-    #trungthu-ring), drawn by the <use> on the night moon. -#}
+    #trungthu-ring), drawn by the <use> on the Today card's moon
+    (components/today-moon.html). -#}
 {%- if let Some(o) = page.occasion %}{% if o.id == "trung-thu" %}
 <div class="deco-defs">{% include "art/deco-moon-ring.svg" %}</div>
 {%- endif %}{% endif %}

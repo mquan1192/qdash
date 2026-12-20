@@ -26,11 +26,8 @@
   --scene-ripple: #f2ebea;
   --scene-boat: #7aa799;
 }
-/* the light theme chosen at night: dark teal shapes, warm lit details,
-   the sun's disc dimmed to a moon */
+/* the light theme chosen at night: dark teal shapes, warm lit details */
 :root[data-theme="light"][data-sky="night"] {
-  --scene-sun: #e6e0cc;
-  --scene-sun-glow: #7d968f;
   --scene-mark: #263c3c;
   --scene-hi: #f2d9a0;
   --scene-river: #3b5854;

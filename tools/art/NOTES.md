@@ -28,17 +28,17 @@ All stand on the far bank (y 330 of the 1440 × 360 drawing) in one colour, `--s
 
 ### Layout of the overview
 
-From back to front: low haze blocks (`--scene-far-2`), eight sparse generic towers (same colour), one row of low shophouses (nhà ống) with a few light windows (`--scene-far`), the landmarks, small round trees on the quay (`--scene-tree`), the quay wall (`--scene-near`), the river band (`--scene-river`, y 330 to 360) with light ripples (`--scene-ripple`), and the melt into the page canvas (y 340 to 360). The sun (centre 872, 96) and five flat clouds are in the sky box.
+From back to front: low haze blocks (`--scene-far-2`), eight sparse generic towers (same colour), one row of low shophouses (nhà ống) with a few light windows (`--scene-far`), the landmarks, small round trees on the quay (`--scene-tree`), the quay wall (`--scene-near`), the river band (`--scene-river`, y 330 to 360) with light ripples (`--scene-ripple`), and the melt into the page canvas (y 340 to 360). Seven flat clouds are in the sky box. Owner, 20/12/2026: no sun any more, and the frame is 360 units wider on each side (x −360 to 1800, the sides drawn from their own seed so the middle is unchanged), so a wide screen shows the scene smaller than its width (css/scene.css `--u` = max(art height / 360, width / 2160), `--art-h` about two thirds of R2's).
 
-Placement (`views/sky.rs` `place`, the same rule in `day.py`): in the configured order, the row is centred on x 720; the gaps share what is left of 1300 units (x 70 to 1370), at most 150 each. Default centres: 186, 394, 534, 688, 898, 1110, 1294. A phone at the art height of 190 px keeps x ≈ 350 to 1090: the sun, Big Ben, the Eiffel Tower, Landmark 81 and Cầu Rồng.
+Placement (`views/sky.rs` `place`, the same rule in `day.py`): in the configured order, the row is centred on x 720; the gaps share what is left of 1300 units (x 70 to 1370), at most 150 each. Default centres: 186, 394, 534, 688, 898, 1110, 1294. A phone at the art height of 128 px keeps x ≈ 170 to 1270: the Golden Gate's tower, Big Ben, the Eiffel Tower, Landmark 81 and Cầu Rồng.
 
 ### Slot contract (R2-PLAN § 3.1; R2-10, R2-01b)
 
-`components/scene-day.html` prints two `<svg>` boxes, both with the class `scene__art scene__art--day`, the same art frame (viewBox `0 0 1440 360`, `xMidYMax slice`, the box of `.scene__art`: full width, `--art-h` high, bottom-anchored) and nothing animated inside:
+`components/scene-day.html` prints two `<svg>` boxes, both with the class `scene__art scene__art--day`, the same art frame (viewBox `-360 0 2160 360`, `xMidYMax slice`, the box of `.scene__art`: full width, `--art-h` high, bottom-anchored) and nothing animated inside:
 
 | Box | Class | Shows |
 |---|---|---|
-| sky | `.scene__sky` | gradient, sun, clouds |
+| sky | `.scene__sky` | gradient, clouds |
 | city | `.scene__city` | haze, towers, houses, landmarks, river band |
 
 - Owner 19/12/2026: the background stays still; on a scroll only the cards change. The city is the one ground of every page. R2-03 drew three more regions, one per later page (a riverside for Thị trường, rice fields for Lịch & Trời, an open sky with kites for Tin tức); R2-10 hid them and R2-01b dropped them from `day.py` (the day scene went from 6.3 to 3.5 KB gzip in every first HTML). `git show c58dde6^:tools/art/day.py` still draws them.
@@ -88,7 +88,7 @@ Day scene (sky and city): 3.5 KB, budget 7 KB (five boxes before R2-01b: 6.3 KB)
 
 ### Layers
 
-Three `<svg class="scene__art scene__art--night sn sn--LAYER">` elements, in this order, all with `viewBox="0 0 1440 360"`, `preserveAspectRatio="xMidYMax slice"` and the box of `.scene__art`. They paint their overflow (`.sn { overflow: visible }`); `.scene` clips.
+Three `<svg class="scene__art scene__art--night sn sn--LAYER">` elements, in this order, all with `viewBox="-360 0 2160 360"` (owner, 20/12/2026: the wide frame; no moon, no moonlight on the water since then), `preserveAspectRatio="xMidYMax slice"` and the box of `.scene__art`. They paint their overflow (`.sn { overflow: visible }`); `.scene` clips.
 
 | Layer | Holds | Width drawn (art units) |
 |---|---|---|
@@ -119,20 +119,13 @@ What each page shows (near-layer x of the window centre; a 390 phone sees about 
 | calendar | 1920 | paddies with dikes running to a point on the horizon, young rice as dashed rows, a field hut on stilts, a scarecrow in a nón lá |
 | news | 2520 | the ground drops, the sky opens: Milky Way band and more stars (far layer), a lone banyan and a palm |
 
-The moon stays in view on every page (sky layer, screen x 860, 770, 680, 590). Its light on the water is drawn where it falls with these offsets: pond x 860, river 1370, paddies 1880 and 2390. Other factors or steps keep the regions but move the reflections off the moon.
+Owner, 20/12/2026: the night sky has no moon and the water no moonlight; the moon of the day is on the Today card (see Moon below).
 
 Under `reduced` and `off` nothing moves; the layers stay at page 0 (or jump without a transition).
 
 ### Moon
 
-Centre (860, 82), radius 25, in the sky layer (`views/sky.rs` `MOON`; the generator's `MX`, `MY`, `MR`). Per request the server prints:
-
-- `scene.moon_path`: the lit part (`moon_path`, waxing lights the right side), in `<path id="qdn-lit">`; the disc, a `<use>` of it, and the maria clipped to it;
-- `scene.moon_glow`: `0` at new moon, else `0.3 + 0.7 × lit fraction`; it is the opacity of the halo, of the dark disc and of every moonlight glint on the water, so a new moon leaves no glow and no light on the pond.
-
-The Rust test `views::sky::tests::the_moon_is_drawn_at_its_real_phase` checks new moon, first quarter, full moon and last quarter at the instants qplat-astro computes for December 2026 to January 2027.
-
-**Trung thu ring slot**: `<use class="sn-ring" href="#trungthu-ring" x="795" y="17" width="130" height="130"/>`, centred on the moon (side 2.6 × its diameter), under the glow and the disc. It draws only while the page holds the symbol `#trungthu-ring` (viewBox `-50 -50 100 100`) of the Trung thu decoration (`tools/art/decos.py`, R2-05); on other days the reference is empty and draws nothing.
+Removed from the sky by the owner on 20/12/2026: the moon of the day is drawn small beside the date on the Today card (`components/today-moon.html`, `views/today.rs`), its lit part from `views::sky::moon_path` at the real phase, with a tooltip of its phase, lit share and next full moon. The Rust test `views::today::tests::the_card_moon_is_drawn_at_its_real_phase` checks new moon, first quarter, full moon and last quarter at the instants qplat-astro computes for December 2026 to January 2027. On Trung thu the card's moon wears the ring (`<use class="tmoon__ring" href="#trungthu-ring">`, the symbol printed by `components/deco.html`).
 
 ### Actors (`actors-night.html`)
 

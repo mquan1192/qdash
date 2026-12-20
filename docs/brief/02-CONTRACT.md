@@ -88,7 +88,7 @@ On the live page: a sky / celestial layer by real time (sun rays, moon), seasona
 | ID | Item | Today |
 |---|---|---|
 | E | At rest the sky and the glass are drawn, effects are on, nothing animates, at most three glass surfaces are in view | sky layer, dock glass |
-| E1 | Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene with its sun or moon; Auto follows the sun (A4) | celestial layer |
+| E1 | Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene; Auto follows the sun (A4). Owner change 20/12/2026: no sun or moon on the sky (the moon of the day is on the Today card, B2), and a smaller scene, low at the foot of the page | celestial layer |
 | E2 | Seasonal touches: an ordinary day has none; Tết, Trung thu and Noel bring a decoration, the mascot's outfit, a greeting and one effect; the rain look has the straw hat and no effect | seasonal touches |
 | E3 | Shooting star: in the night sky only, once, 0.9 s, leaving no node and no animation; not by day, not with effects off | shooting star |
 | E4 | Glass: a frosted header or phone bar, clear cards, a flat search palette; at most three glass surfaces on every page and with the palette open (owner choice 19/12/2026: clear glass cards without blur) | liquid-glass dock and phone bar |

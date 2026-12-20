@@ -78,9 +78,10 @@
   --hdr-h: 0px;
   --bar-h: 0px;
   /* the scene band (owner choice A, 19/12/2026): the foot of every page
-     stays free of cards so the city or the village shows; about 120 px on
-     a 900 px high screen, less on a shorter one, 72 px on a phone */
-  --foot-band: 72px;
+     stays free of cards so the city or the village shows; owner,
+     20/12/2026: a smaller, lower scene, about 80 px on a 900 px high
+     screen, less on a shorter one, 48 px on a phone */
+  --foot-band: 48px;
   --r-card: 20px;
   --r-tile: 16px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -145,7 +146,7 @@
 @media (min-width: 760px) {
   :root {
     --hdr-h: 64px;
-    --foot-band: clamp(56px, (100svh - 660px) * 0.5, 120px);
+    --foot-band: clamp(40px, (100svh - 660px) / 3, 80px);
   }
 }
 @media (max-width: 759.98px) {

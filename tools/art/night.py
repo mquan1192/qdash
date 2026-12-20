@@ -10,7 +10,7 @@ Run from the repository root:
                                         and web/templates/components/actors-night.html
   python3 tools/art/night.py --svg DIR  also writes DIR/scene-night-country.svg,
                                         the overview's view as one standalone
-                                        drawing (full moon, layer ids kept)
+                                        drawing (layer ids kept)
   python3 tools/art/night.py --check    writes nothing; exits 1 when a partial
                                         differs from the committed one
 
@@ -21,9 +21,11 @@ near), so a page change can move each one with a transform and nothing inside
 an SVG is ever animated. The overview's view is the viewBox (x 0 to 1440);
 the far and near layers go on to the right (overflow shown) with the parts of
 the other pages: markets the river, calendar the rice fields, news the open
-sky. The moon is per-request geometry: the lit part is a path the server
-draws from the real phase (`scene.moon_path`, crates/qdash/src/views/sky.rs)
-over a dark disc, and its glow follows the lit fraction (`scene.moon_glow`).
+sky. The frame is x -360 to 1800 (360 units more on each side of the
+overview's view), so a wide screen can show the scene smaller than its width
+(owner, 20/12/2026). No moon in the sky and no moonlight on the water since
+that change: the moon of the day is on the Today card
+(components/today-moon.html).
 """
 import os
 import random
@@ -36,16 +38,16 @@ PARTIAL = os.path.join(COMPONENTS, "scene-night.html")
 ACTORS = os.path.join(COMPONENTS, "actors-night.html")
 SVG_NAME = "scene-night-country.svg"
 
-# The page regions (NOTES.md): page k shows the near layer moved left by
-# STEP * k art units, the far layer by FAR * STEP * k and the sky layer by
-# SKY * STEP * k. Things that must line up with the moon (its reflections)
-# are placed for these numbers.
+# The page regions (NOTES.md): the layers were drawn for a page k that
+# showed the near layer moved left by STEP * k art units, the far layer by
+# FAR * STEP * k and the sky layer by SKY * STEP * k; their widths keep
+# these numbers.
 STEP = 600
 FAR = 0.5
 SKY = 0.15
 PAGES = 4
-# Moon centre and radius, art units (sky.rs MOON_X, MOON_Y, MOON_R).
-MX, MY, MR = 860, 82, 25
+# The wide frame: the left edge and the width (see the docstring).
+X0, XW = -360, 2160
 # The near-layer width the four pages need: 1440 + 3 * STEP.
 NEAR_W = 1440 + (PAGES - 1) * STEP
 FAR_W = 1440 + round((PAGES - 1) * STEP * FAR)
@@ -76,20 +78,13 @@ def var(name, default):
     return f"var(--sn-{name}, {default})"
 
 
-def moon_x(page, factor):
-    """x, in a layer moved by `factor`, that sits under the moon on `page`."""
-    return MX + (factor - SKY) * STEP * page
-
-
 # Colours (fallbacks; every one can be set as --sn-<name> in CSS). All low
-# saturation and dark; the moon is the brightest thing, the window next.
+# saturation and dark; the window is the brightest thing.
 C = {
     "sky-top": "#070A09",  # shared with .scene's gradient as --scene-sky-top
     "sky-mid": "#0A110F",
     "sky-bot": "#122019",
     "star": "#CFC8B3",
-    "moon": "#EDE5CF",
-    "moon-shade": "#CFC5A8",
     "far-2": "#101A17",
     "far": "#0C1512",
     "field": "#0B1411",
@@ -115,7 +110,7 @@ def col(name):
     return var(name, C[name])
 
 
-V = 'viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"'
+V = f'viewBox="{X0} 0 {XW} 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"'
 
 
 def svg_open(layer):
@@ -155,7 +150,7 @@ def star_paths(pts, classes):
 
 
 # ---------------------------------------------------------------- sky layer
-def sky_layer(full_moon):
+def sky_layer():
     rnd = random.Random(2026)
     o = [svg_open("sky")]
     o.append("<defs>")
@@ -163,33 +158,15 @@ def sky_layer(full_moon):
              f'<stop offset="0" stop-color="var(--scene-sky-top, {C["sky-top"]})"/>'
              f'<stop offset=".62" stop-color="{col("sky-mid")}"/>'
              f'<stop offset="1" stop-color="{col("sky-bot")}"/></linearGradient>')
-    o.append(f'<radialGradient id="qdn-halo"><stop offset=".22" stop-color="{col("moon")}" stop-opacity=".24"/>'
-             f'<stop offset=".5" stop-color="{col("moon")}" stop-opacity=".07"/>'
-             f'<stop offset="1" stop-color="{col("moon")}" stop-opacity="0"/></radialGradient>')
-    if not full_moon:
-        o.append('<path id="qdn-lit" d="{{ scene.moon_path }}"/>')
-        o.append('<clipPath id="qdn-litc"><use href="#qdn-lit"/></clipPath>')
     o.append("</defs>")
-    o.append(f'<rect width="{SKY_W}" height="360" fill="url(#qdn-sky)"/>')
+    o.append(f'<rect x="{X0}" width="{SKY_W - X0}" height="360" fill="url(#qdn-sky)"/>')
     # about seventy stars over the width the sky layer can show, three
-    # brightness steps; none near the moon or below the hills
-    pts = stars(rnd, 72, 6, SKY_W - 6, 8, 232, 46, [(MX, MY, 112)])
+    # brightness steps, none below the hills; a dozen more on the wide
+    # frame's left side (their own seed, so the others keep their places)
+    pts = stars(rnd, 72, 6, SKY_W - 6, 8, 232, 46, [])
+    pts += stars(random.Random(2160), 12, X0 + 6, -6, 8, 232, 46, [])
     o.append(f'<g fill="none" stroke="{col("star")}" stroke-linecap="round">'
              + star_paths(pts, [(6, "2.4", ".85"), (2, "1.8", ".55"), (1, "1.3", ".36")]) + "</g>")
-    # the moon: the Trung thu ring slot (R2-05's symbol, drawn only while the
-    # page holds it), the glow, the dark disc, the lit part, the maria
-    side = 130
-    o.append(f'<use class="sn-ring" href="#trungthu-ring" x="{MX - side // 2}" y="{MY - side // 2}" width="{side}" height="{side}"/>')
-    glow = "" if full_moon else ' opacity="{{ scene.moon_glow }}"'
-    o.append(f'<circle cx="{MX}" cy="{MY}" r="104" fill="url(#qdn-halo)"{glow}/>')
-    maria = circ(MX - 8, MY - 5, 6) + circ(MX + 7, MY + 7, 4.5) + circ(MX + 9, MY - 9, 2.5) + circ(MX - 10, MY + 9, 3)
-    if full_moon:
-        o.append(f'<circle cx="{MX}" cy="{MY}" r="{MR}" fill="{col("moon")}"/>')
-        o.append(f'<path fill="{col("moon-shade")}" opacity=".5" d="{maria}"/>')
-    else:
-        o.append(f'<circle cx="{MX}" cy="{MY}" r="{MR}" fill="{col("sky-mid")}" opacity="{{{{ scene.moon_glow }}}}"/>')
-        o.append(f'<use href="#qdn-lit" fill="{col("moon")}"/>')
-        o.append(f'<path clip-path="url(#qdn-litc)" fill="{col("moon-shade")}" opacity=".5" d="{maria}"/>')
     o.append("</svg>")
     return o
 
@@ -252,32 +229,13 @@ def use(sym, x, y, s=1.0, mirror=False, extra=""):
     return f'<use href="#{sym}" transform="{t}"{extra}/>'
 
 
-def glints(cx, ys_ws, opacity, seed=1):
-    """Moonlight on water: short horizontal dashes under the moon, wider
-    towards the viewer, each nudged sideways and the long ones broken."""
-    r = random.Random(seed)
-    d = ""
-    for y, w in ys_ws:
-        x0 = cx - w / 2 + r.uniform(-4, 4)
-        if w > 22:
-            cut = w * r.uniform(.35, .6)
-            d += f"M{f(x0)} {f(y)}h{f(cut - 3)}m6 0h{f(w - cut - 3)}"
-        else:
-            d += f"M{f(x0)} {f(y)}h{f(w)}"
-    path = (f'<path fill="none" stroke="{col("glint")}" stroke-width="1.6" stroke-linecap="round" '
-            f'opacity="{opacity}" d="{d}"/>')
-    # no moon, no moonlight: the server's glow (0 at new moon) dims them
-    return path if FULL_MOON[0] else f'<g opacity="{{{{ scene.moon_glow }}}}">{path}</g>'
-
-
 # ---------------------------------------------------------------- far layer
 def far_layer():
     rnd = random.Random(1408)
     o = [svg_open("far")]
     # the news page's sky: a faint band of the Milky Way and more stars, far
-    # right in this layer (the overview never shows it); none where the moon
-    # stands while the calendar and news pages are on screen
-    keep = [(moon_x(k, FAR), MY, 100) for k in (2, 3)]
+    # right in this layer (the overview never shows it)
+    keep = []
     o.append(f'<radialGradient id="qdn-mw"><stop offset="0" stop-color="{col("star")}" stop-opacity=".075"/>'
              f'<stop offset=".55" stop-color="{col("star")}" stop-opacity=".03"/>'
              f'<stop offset="1" stop-color="{col("star")}" stop-opacity="0"/></radialGradient>')
@@ -305,9 +263,19 @@ def far_layer():
             return 300
         return 276 + 24 * (x - 1400) / 460
 
-    hills = ("M0 360V262C140 236 260 250 380 244S620 230 760 246S1010 238 1150 250S1340 236 1440 250"
+    hills = (f"M{X0} 360V256C-250 244-120 264 0 262"
+             "C140 236 260 250 380 244S620 230 760 246S1010 238 1150 250S1340 236 1440 250"
              f"S1700 284 1860 292S2200 290 {FAR_W} 294V360z")
-    tl = [f"M0 360V{base(0)}"]
+    # the tree line of the wide frame's left side, its own seed
+    side = random.Random(2161)
+    tl = [f"M{X0} 360V{base(0)}"]
+    x = X0
+    while x < 0:
+        w = side.randint(16, 34)
+        h = side.randint(4, 14)
+        tl.append(f"q{f(w / 2)} {f(-h)} {w} 0")
+        x += w
+    tl.append(f"H0")
     x = 0
     while x < FAR_W:
         w = rnd.randint(16, 34)
@@ -319,7 +287,8 @@ def far_layer():
     o.append(f'<path fill="{col("far-2")}" d="{hills}"/>')
     o.append(f'<path fill="{col("far")}" d="{"".join(tl)}"/>')
     palms = "".join(use("qdn-palm", px, base(px) - 2, s) for px, s in
-                    [(150, .46), (176, .38), (440, .42), (1010, .48), (1034, .4), (1290, .44), (1980, .34), (2230, .3)])
+                    [(-250, .42), (-226, .34), (150, .46), (176, .38), (440, .42), (1010, .48), (1034, .4), (1290, .44),
+                     (1980, .34), (2230, .3)])
     o.append(f'<g fill="{col("far")}" stroke="{col("far")}">{palms}</g>')
     o.append("</svg>")
     return o
@@ -331,7 +300,7 @@ def near_layer():
     o.append("<defs>" + win_gradient() + bamboo_symbol() + palm_symbol() + duck_symbol() + "</defs>")
 
     # the ground: level fields, lower under the news page's open sky
-    ground = ("M0 360V292C300 284 600 288 760 290S1200 284 1440 290S2000 286 2240 292"
+    ground = (f"M{X0} 360V290C-240 288-120 292 0 292C300 284 600 288 760 290S1200 284 1440 290S2000 286 2240 292"
               f"C2330 296 2400 316 2520 318S2900 316 {NEAR_W} 318V360z")
     o.append(f'<path fill="{col("field")}" d="{ground}"/>')
     # rice rows in gentle perspective (overview to calendar), then the low
@@ -339,7 +308,8 @@ def near_layer():
     rows = ""
     for i, y in enumerate([300, 309, 319, 330, 342, 355]):
         a = 2 + i
-        rows += f"M0 {y}C360 {y - a} 720 {y + a} 1080 {y - a / 2}S1800 {y + a / 2} {2160 + 20 * i} {y}"
+        rows += (f"M{X0} {y}C-240 {y + a / 2}-120 {y - a / 2} 0 {y}"
+                 f"C360 {y - a} 720 {y + a} 1080 {y - a / 2}S1800 {y + a / 2} {2160 + 20 * i} {y}")
     for i, y in enumerate([326, 336, 348]):
         rows += f"M{2330 - 40 * i} {y + 4 - 2 * i}C2500 {y} 2800 {y + 2} {NEAR_W} {y}"
     # dikes: the overview's, the paddy grid of the calendar page that runs
@@ -355,13 +325,10 @@ def near_layer():
     tufts = "".join(f"M{x0} {y}C{x0 + 200} {y - 1} {x1 - 200} {y - 1} {x1} {y}" for x0, x1, y in
                     [(1600, 2200, 307), (1560, 2230, 324), (1520, 2260, 345), (1500, 2280, 353)])
     o.append(f'<path fill="none" stroke="{col("plant")}" stroke-width="2.6" stroke-dasharray="1.6 5" stroke-linecap="round" d="{tufts}"/>')
-    # moonlight on the paddy water, under the moon on the calendar and news pages
-    o.append(glints(moon_x(2, 1), [(310, 16), (318, 26), (328, 20), (338, 34), (350, 28)], ".12", 5))
-    o.append(glints(moon_x(3, 1), [(330, 14), (340, 26), (352, 20)], ".1", 6))
 
     # -- overview: lũy tre, haystack, house with the warm window, palm, pond,
     # bamboo bridge, ducks
-    bam = "".join([use("qdn-bamboo", 104, 296, 1.1), use("qdn-bamboo", 214, 298, .78, True), use("qdn-bamboo", 470, 294, .98),
+    bam = "".join([use("qdn-bamboo", -290, 294, .86), use("qdn-bamboo", -150, 296, .7, True), use("qdn-bamboo", 104, 296, 1.1), use("qdn-bamboo", 214, 298, .78, True), use("qdn-bamboo", 470, 294, .98),
                    use("qdn-bamboo", 530, 297, .7, True), use("qdn-bamboo", 1072, 292, .82), use("qdn-bamboo", 1210, 290, .6, True),
                    use("qdn-bamboo", 1640, 292, .7), use("qdn-bamboo", 2390, 300, .62, True)])
     o.append(f'<g fill="{col("plant")}" stroke="{col("plant")}">{bam}</g>')
@@ -386,11 +353,10 @@ def near_layer():
     # coconut palm leaning over the pond, a second one by the river
     o.append(f'<g fill="{col("plant")}" stroke="{col("plant")}">'
              + use("qdn-palm", 716, 300) + use("qdn-palm", 1292, 291, .78, True) + use("qdn-palm", 2706, 318, .7) + "</g>")
-    # the pond, its moonlit far edge and the moon in it
+    # the pond and its far edge
     pond = "M742 300C790 292 900 293 1004 300C1022 312 1006 334 962 339C880 345 792 343 752 335C726 327 728 307 742 300z"
     o.append(f'<path fill="{col("water")}" d="{pond}"/>')
     o.append(f'<path fill="none" stroke="{col("bank")}" stroke-width="1.4" d="M744 300C790 292 900 293 1003 300"/>')
-    o.append(glints(moon_x(0, 1), [(303, 26), (309, 16), (315, 34), (322, 20), (330, 30)], ".2", 3))
     # bamboo bridge (cầu tre) across the pond: deck, handrail, posts, crossed legs
     deck = "M736 320Q782 311 830 316"
     rail = "M740 307Q782 298 826 303"
@@ -407,7 +373,6 @@ def near_layer():
     right = "M1376 291C1364 300 1396 310 1412 318S1520 344 1592 360"
     o.append(f'<path fill="{col("water")}" d="{left}H1592C1520 344 1428 326 1412 318S1364 300 1376 291z"/>')
     o.append(f'<path fill="none" stroke="{col("bank")}" stroke-width="1.4" d="{left}{right}"/>')
-    o.append(glints(moon_x(1, 1), [(297, 8), (304, 12), (312, 18), (321, 14), (331, 30), (343, 24), (354, 40)], ".16", 4))
     hull = "M1196 335q5 8 18 9h40q12-1 18-9z"
     mui = "M1212 335q1-11 18-12q17 1 18 12z"
     o.append(f'<path fill="{col("house")}" d="{hull}"/><path fill="{col("roof")}" d="{mui}"/>')
@@ -443,7 +408,7 @@ def near_layer():
              f'd="M{bx - 18} {bb - 88}q14-6 26 0M{bx + 26} {bb - 80}q12 2 16 12"/>')
 
     # fireflies by the bamboo, the pond, the river and the banyan
-    ff = [(452, 250), (508, 232), (526, 276), (420, 262), (152, 236), (218, 262), (1060, 256), (1110, 272),
+    ff = [(-260, 246), (-178, 268), (452, 250), (508, 232), (526, 276), (420, 262), (152, 236), (218, 262), (1060, 256), (1110, 272),
           (1196, 300), (1530, 318), (1660, 262), (2110, 284), (2830, 290), (2900, 300), (2780, 270)]
     halo = "".join(dot(x, y) for x, y in ff)
     o.append(f'<g fill="none" stroke="{col("firefly")}" stroke-linecap="round">'
@@ -457,12 +422,8 @@ def win_gradient():
             f'<stop offset="1" stop-color="{col("window")}" stop-opacity="0"/></radialGradient>')
 
 
-FULL_MOON = [False]
-
-
-def scene(full_moon):
-    FULL_MOON[0] = full_moon
-    return sky_layer(full_moon), far_layer(), near_layer()
+def scene():
+    return sky_layer(), far_layer(), near_layer()
 
 
 # ---------------------------------------------------------------- actors
@@ -506,8 +467,8 @@ COMMENT = (
     "{#- Night scene, inlined (RQ-04): the countryside of the dark theme, drawn for qdash, Apache-2.0 "
     "(docs/mockups/h1v2/art/README.md). Generated by tools/art/night.py: edit the script, never this file. "
     "Three layers (sky, far, near) with the same box; the far and near layers go on to the right with the "
-    "other pages' parts (tools/art/NOTES.md, night). Colours are --sn-* properties with fallbacks; the "
-    "server writes the moon's lit part and glow from the real phase (views/sky.rs). -#}\n"
+    "other pages' parts (tools/art/NOTES.md, night). Colours are --sn-* properties with fallbacks. No moon "
+    "since the owner's change of 20/12/2026: the moon of the day is on the Today card. -#}\n"
 )
 
 ACTORS_COMMENT = (
@@ -518,18 +479,18 @@ ACTORS_COMMENT = (
 
 
 def partial():
-    return COMMENT + "\n".join(line for layer in scene(False) for line in layer) + "\n"
+    return COMMENT + "\n".join(line for layer in scene() for line in layer) + "\n"
 
 
 def standalone():
-    """The overview's view as one drawing, full moon, layer ids kept."""
-    sky, far, near = scene(True)
+    """The overview's view as one drawing, layer ids kept."""
+    sky, far, near = scene()
 
     def body(layer, name):
         inner = "\n".join(layer[1:-1])
         return f'<g id="{name}">\n{inner}\n</g>'
 
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" '
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{X0} 0 {XW} 360" preserveAspectRatio="xMidYMax slice" '
             'aria-hidden="true" focusable="false">\n' + body(sky, "sky") + "\n" + body(far, "far") + "\n"
             + body(near, "near") + "\n</svg>\n")
 
