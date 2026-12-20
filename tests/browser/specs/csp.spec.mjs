@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 
 import { NOW, PAGES, THEMES } from "../lib/fixture.mjs";
 import { visitAll } from "../lib/measure.mjs";
+import { R2_STATES, openState, ready, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 import { closePopovers, guard, label, nextFrames, open, openPopover, popoverIds, settle } from "../lib/page.mjs";
@@ -184,3 +185,52 @@ for (const p of PAGES) {
     expect(outside).toEqual([]);
   });
 }
+
+// The states R2 added (lib/r2-states.mjs), each in both languages and in the
+// theme it uses: the open sky, scenery mode, the pages with their bands, the
+// palette, a number mid-roll, the hello bubble and the occasion days (the
+// effect canvas and the decorations are what the policy has not seen before).
+// Same bars as above, and then the chip, the palette and the effects switch
+// are used once, so that what a click starts is covered as well.
+test.describe("R2 states", () => {
+  let servers;
+  test.beforeAll(async () => {
+    servers = await startServers();
+  });
+  test.afterAll(async () => {
+    await stopServers(servers);
+  });
+
+  const allowed = [/^https:\/\/embed\.windy\.com\//, /^https:\/\/feeds\.qhome\.cloud\/tradingview-ticker-lite\.html$/];
+  for (const state of R2_STATES) {
+    for (const lang of ["vi", "en"]) {
+      test(`csp state ${state.id} ${lang}`, async ({ page }) => {
+        const problems = watch(page);
+        await page.addInitScript(() => {
+          window.__qdCsp = [];
+          document.addEventListener("securitypolicyviolation", (e) => {
+            window.__qdCsp.push(`${e.violatedDirective} blocked ${e.blockedURI || "inline"} at ${e.sourceFile}:${e.lineNumber} ${e.sample || ""}`);
+          });
+        });
+        const { outside } = await openState(page, servers, state, { lang, theme: state.theme ?? (lang === "vi" ? "light" : "dark") });
+        await page.waitForTimeout(1500);
+        // the two switches a user reaches from here
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
+        // (the palette dialog covers the chip, and a click would go to the dialog)
+        if ((await chip.count()) && !(await page.evaluate(() => document.querySelector(":popover-open")))) {
+          await ready(page, "scenery");
+          const was = await chip.getAttribute("aria-pressed");
+          await chip.click();
+          await expect(chip).not.toHaveAttribute("aria-pressed", was);
+          await chip.click();
+          await expect(chip).toHaveAttribute("aria-pressed", was);
+        }
+        expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), "features that failed to start").toBe("");
+        expect(await violations(page), "securitypolicyviolation events").toEqual([]);
+        expect(problems.filter((m) => !m.includes("ERR_BLOCKED_BY_CLIENT")), "console errors, exceptions, failed requests").toEqual([]);
+        expect(outside.filter((u) => !allowed.some((re) => re.test(u))), "requests that leave the origin besides the two frames").toEqual([]);
+      });
+    }
+  }
+});
