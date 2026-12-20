@@ -348,21 +348,25 @@ async fn home_is_rendered_once_per_second_until_the_data_changes() {
         }
     }
     // A finished check changes the status: rendered again at once, with it.
-    loop {
+    // Each round brings another app up: a retry (the second turned) must not
+    // record a status the page already shows.
+    for id in ["astrology", "law", "plans", "stocks", "passwords", "files"] {
         let second = state.now();
         let before = call(&app, Method::GET, "/en/", None).await.body;
         let renders = state.home.renders();
-        assert!(state.health.record(
-            "astrology",
-            qdash_data::health::Outcome::Ok { latency_ms: 20 }
-        ));
+        assert!(
+            state
+                .health
+                .record(id, qdash_data::health::Outcome::Ok { latency_ms: 20 })
+        );
         let after = call(&app, Method::GET, "/en/", None).await.body;
         if state.now() == second {
             assert_eq!(state.home.renders(), renders + 1);
             assert_ne!(before, after, "the new status is on the page");
-            break;
+            return;
         }
     }
+    panic!("the second turned in every round");
 }
 
 #[tokio::test]
