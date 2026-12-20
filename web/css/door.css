@@ -299,7 +299,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tile__link:hover,
+  /* a hover lights the whole tile (owner, 20/12/2026: stronger, no light
+     that follows the pointer): a tinted plate and a ring, paint only */
+  .tile__link:hover {
+    background: color-mix(in oklab, var(--accent) 15%, var(--surface-2));
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 45%, transparent);
+  }
   .sc__a:hover {
     background: var(--surface-2);
   }

@@ -338,7 +338,7 @@ export function renderReport(soft, real) {
     "- Tile memory is cc's estimate, not a GPU memory counter; Chromium does not expose one to the page.",
     "- One browser context per row inside one browser process: memory of the browser is not comparable between rows.",
     "- A scenario whose feature is not built yet is reported \"not yet\" and never fails; it starts to be measured, and gated, as soon as its markup or hook exists.",
-    "- The pointer sweep needs a fine pointer with hover. The phone profile has none, so there the glow is not triggered and the row is a control (what the page costs while the pointer moves for nothing).",
+    "- The pointer sweep needs a fine pointer with hover. The phone profile has none, so there the tile hover and the large app tooltip are not triggered and the row is a control (what the page costs while the pointer moves for nothing).",
     "",
   );
   parts.push("## Software run (CI and local, no GPU)", "");
