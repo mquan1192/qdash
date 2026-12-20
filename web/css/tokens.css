@@ -57,9 +57,10 @@
      the top and a light edge; no blur, so the fill alone carries the text
      contrast (contrast-r2 card roles). The sheen is a 56 px band: a
      gradient over the whole card made scrolling raster four times as much
-     (R2-G2), a flat fill does not */
-  --card-fill: rgb(248 252 250 / 0.74);
-  --card-sheen: linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0)) 0 0 / 100% 56px no-repeat;
+     (R2-G2), a flat fill does not. Owner, 20/12/2026: by day a little
+     clearer and a little less white */
+  --card-fill: rgb(234 243 238 / 0.66);
+  --card-sheen: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(255 255 255 / 0.6);
   /* the large tooltips (owner, 20/12/2026: the app tiles, the moon, the
      mascot): dark smoked glass in both themes, a dense fill with a light
