@@ -106,10 +106,6 @@
 :root:not([data-theme="dark"]) .scene__art--night {
   display: none;
 }
-.moon-dark {
-  fill: var(--scene-sky-mid, #0b1311);
-  opacity: 0.86;
-}
 /* light theme: the city, tinted per time slot ("day" is the drawing's own) */
 :root {
   --scene-canvas: var(--canvas);
@@ -148,7 +144,6 @@
   --scene-far-2: #c4dbd3;
   --scene-near: #86b3a5;
   --scene-tree: #76a897;
-  --scene-window: #f6e6cf;
 }
 :root[data-theme="light"][data-sky="night"] {
   --scene-zenith: #182b36;
@@ -158,11 +153,8 @@
   --scene-cloud: #3f5a5c;
   --scene-far: #2f4a4a;
   --scene-far-2: #385553;
-  --scene-far-hi: #3d5b58;
   --scene-near: #426660;
   --scene-tree: #3a5c56;
-  --scene-wire: #2c4744;
-  --scene-window: #f2d9a0;
 }
 /* dark theme: the night countryside with its own low-saturation colours */
 [data-theme="dark"] {
@@ -170,8 +162,6 @@
   --scene-sky-top: #070a09;
   --scene-sky-mid: #0b1311;
   --scene-sky-bot: #14211e;
-  --scene-star: #b9b4a5;
-  --scene-firefly: #cdb65a;
 }
 @media (min-width: 760px) {
   .hero {

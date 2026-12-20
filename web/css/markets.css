@@ -566,8 +566,7 @@
 [data-motion="full"] .dd--pulse .dd__dot::after {
   animation: qd-dd-pulse 1.1s var(--ease-out) 2;
 }
-[data-motion="reduced"] .dd--pulse .dd__chip,
-[data-motion="reduced"] .dd--pulse .dd__line {
+[data-motion="reduced"] .dd--pulse .dd__chip {
   animation: qd-dd-glow 1.2s linear 1;
 }
 @keyframes qd-dd-pulse {
