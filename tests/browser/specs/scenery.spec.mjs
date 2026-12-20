@@ -21,8 +21,9 @@ async function openClocked(page, { path = "/" } = {}) {
   await page.clock.install({ time: new Date(NOW) });
   await page.goto(new URL(path, baseUrl()).href, { waitUntil: "load" });
   const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
-  // invisible until the module runs (it loads late: no first-load request)
-  expect(await page.locator('[data-qd="scenery"]').first().evaluate((el) => getComputedStyle(el).visibility)).toBe("hidden");
+  // drawn from the first paint, before the module (it loads late: no
+  // first-load request), so its arrival repaints nothing
+  await expect(chip).toBeVisible();
   await page.clock.runFor(4000);
   await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("scenery"));
   return chip;
@@ -76,6 +77,14 @@ test.describe("scenery mode", () => {
     await page.waitForTimeout(150);
     const back = (await page.evaluate(faded, FADED)).filter((b) => b.inView);
     for (const b of back) expect(b.opacity, "opaque again within 150 ms").toBe(1);
+  });
+
+  test("without script there is no button", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const bare = await context.newPage();
+    await bare.goto(new URL("/", baseUrl()).href);
+    await expect(bare.locator('[data-qd="scenery"]')).toBeHidden();
+    await context.close();
   });
 
   test("English: the button is named Scenery", async ({ page }) => {

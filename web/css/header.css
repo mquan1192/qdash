@@ -94,9 +94,11 @@
 .chip--search kbd {
   display: none;
 }
-/* the scenery button works with its module only (features/scenery.js):
-   invisible, but in its place, until the module runs */
-:root:not([data-qd-ready~="scenery"]) .chip--scenery {
+/* the scenery button works with script only (features/scenery.js, loaded
+   late): without script (no data-motion from the bootstrap) it is not
+   shown, in its place, so nothing moves; with script it shows from boot,
+   so the module's late arrival repaints nothing (GPU idle gates) */
+:root:not([data-motion]) .chip--scenery {
   visibility: hidden;
 }
 .chip--scenery[aria-pressed="true"] {

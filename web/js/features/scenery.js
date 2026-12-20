@@ -14,7 +14,8 @@
 // and effects off keep the cards (the button still works, without the fade;
 // css/pages.css). Only <html data-scenery> changes: opacity and
 // pointer-events, no layout. Loaded late (registry.js), so the first load
-// makes no request for it; the button stays invisible until this runs.
+// makes no request for it; the button is drawn from the first paint (a
+// press in the first seconds, before this runs, does nothing).
 
 import { allows } from "../core/motion.js";
 
