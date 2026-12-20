@@ -39,7 +39,11 @@ export const round = (value, digits = 2) => {
   return Math.round(value * k) / k;
 };
 
-/** Starts a trace on a CDP session; `stop()` resolves with every event. */
+/**
+ * Starts a trace on a CDP session; `stop()` resolves with every event, and
+ * `dataLoss` is then true when Chromium reports that events were dropped
+ * (a full buffer, or a process that did not flush in time).
+ */
 export async function startTrace(session, categories) {
   const events = [];
   const collect = (chunk) => {
@@ -50,15 +54,18 @@ export async function startTrace(session, categories) {
     transferMode: "ReportEvents",
     traceConfig: { includedCategories: categories, excludedCategories: ["*"] },
   });
-  return {
+  const trace = {
+    dataLoss: false,
     async stop() {
       const complete = new Promise((resolve) => session.once("Tracing.tracingComplete", resolve));
       await session.send("Tracing.end");
-      await complete;
+      const done = await complete;
+      trace.dataLoss = Boolean(done?.dataLossOccurred);
       session.off("Tracing.dataCollected", collect);
       return events;
     },
   };
+  return trace;
 }
 
 /** Sum of the complete events of one thread that are not nested in another one. */
