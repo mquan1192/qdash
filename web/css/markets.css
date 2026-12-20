@@ -489,8 +489,11 @@
    dashboard's frame, h-88, was 352 px); the frame keeps that height on every
    screen so no symbol is cut. A 44 px strip under it keeps the "Mở
    TradingView" link in view once the frame is in (the transparent frame
-   would show the loading words through it otherwise). The ticker card is as
-   tall as its panel needs and sits at the top of its column (pages.css). */
+   would show the loading words through it otherwise). The strip is there in
+   every state, so the frame turning ready moves no box (R2-20b: it was a
+   layout shift of 0.018 on a phone): the words above it go, its line shows.
+   The ticker card is as tall as its panel needs and sits at the top of its
+   column (pages.css). */
 .ticker .embed {
   --tk-strip: 44px;
   --embed-h: calc(352px + var(--tk-strip) + 2px);
@@ -498,14 +501,28 @@
 .ticker .embed__frame {
   height: calc(100% - var(--tk-strip));
 }
-.ticker .embed[data-state="ready"] .embed__ph {
-  inset: auto 0 0;
-  height: var(--tk-strip);
-  padding-block: 0;
-  border-top: 1px solid var(--line);
+.ticker .embed__ph {
+  display: grid;
+  grid-template: minmax(0, 1fr) var(--tk-strip) / minmax(0, 1fr);
+  justify-items: center;
+  padding: 0;
+}
+.ticker .embed__msg {
+  align-self: center;
+  padding-inline: 14px;
+}
+.ticker .embed__acts {
+  align-self: stretch;
+  justify-self: stretch;
+  justify-content: center;
+  padding-inline: 14px;
+  border-top: 1px solid transparent;
+}
+.ticker .embed[data-state="ready"] .embed__acts {
+  border-top-color: var(--line);
 }
 .ticker .embed[data-state="ready"] .embed__msg {
-  display: none;
+  visibility: hidden;
 }
 
 /* ---- Đu đỉnh: age classes (shape: a dot that fills less as it ages) ---- */

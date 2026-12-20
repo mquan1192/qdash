@@ -180,6 +180,16 @@ for (const [name, lang, theme] of [
         await page.route(TICKER, () => {});
       }
       await page.addInitScript((theme) => localStorage.setItem("qdash:theme", theme), theme);
+      // layout shifts inside the ticker card (R2-20b: the frame turning ready moved nothing)
+      await page.addInitScript(() => {
+        window.__tickerShifts = [];
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) {
+            const inside = (e.sources || []).filter((s) => s.node && (s.node.nodeType === 1 ? s.node : s.node.parentElement)?.closest(".ticker"));
+            if (!e.hadRecentInput && inside.length) window.__tickerShifts.push(e.value);
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
       await page.clock.install({ time: new Date(NOW) });
       await page.goto(new URL(lang === "vi" ? "/" : "/en/", q.base).href, { waitUntil: "load" });
       await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("status"), null, { polling: 100 });
@@ -201,6 +211,9 @@ for (const [name, lang, theme] of [
         await page.clock.runFor(1000);
         await wait("ready");
         await expect(embed.locator("iframe")).toHaveAttribute("src", TICKER);
+        // the shift entries of the frames painted since the state changed
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => window.__tickerShifts), "no layout shift in the ticker card when its frame turns ready").toEqual([]);
       } else if (name === "error") {
         await wait("pending");
         await page.clock.runFor(13_000);
