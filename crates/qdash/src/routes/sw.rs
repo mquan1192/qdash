@@ -199,7 +199,10 @@ mod tests {
     fn kill_worker_deletes_our_caches_and_unregisters() {
         assert!(KILL.contains("skipWaiting()"));
         assert!(KILL.contains(&format!("if({OUR_CACHES}.test(k))")));
-        assert!(!KILL.contains("startsWith"), "a prefix would reach other apps");
+        assert!(
+            !KILL.contains("startsWith"),
+            "a prefix would reach other apps"
+        );
         assert!(KILL.contains("self.registration.unregister()"));
         assert!(
             !KILL.contains("fetch"),
