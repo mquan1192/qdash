@@ -30,7 +30,7 @@
 # Send both files to the coordinator, or commit docs/reports/R2-gpu.md.
 #
 # CI: .github/workflows/gpu-real.yml runs this script on a macOS runner with
-# QDASH_GPU_ALLOW_SOFTWARE=1 (by hand, and when the workflow or this script
+# QDASH_GPU_ALLOW_SOFTWARE=1 and QDASH_GPU_RUNS=3 (by hand, and when the workflow or this script
 # changes) and uploads target/budget/gpu-real.json; the verdict line in that
 # file says whether the runner exposed a GPU. R2-PLAN § 4.3: if no runner
 # exposes a GPU the row stays NOT CHECKED and the owner watches the page on a
