@@ -7,12 +7,15 @@
 // walk through every section; interactions (popovers, theme, groups, search)
 // that leave nothing running under reduced motion and, at once, under effects
 // off; and idle mode (dimmed, motion off, polling paused, woken by input).
+// R2-19 adds the states R2 added (lib/r2-states.mjs) at rest, in full motion,
+// under reduced motion and with effects off.
 
 import { expect, test } from "@playwright/test";
 
 import { BUDGETS, NOW, PAGES, THEMES } from "../lib/fixture.mjs";
 import { animationsNow, scrollStops, visitAll } from "../lib/measure.mjs";
 import { closePopovers, guard, label, nextFrames, open, openPopover, settle } from "../lib/page.mjs";
+import { R2_STATES, openState, ready, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 
@@ -960,3 +963,52 @@ test.describe("idle and effects off (R2-14)", () => {
     await expect.poll(() => api.slice(before)).toContain("/api/markets");
   });
 });
+
+// ---------------------------------------------------------------------------
+// The states R2 added at rest: after the state's own motion is over (an
+// occasion's effect plays for about three seconds, once) and 3 s without
+// input, document.getAnimations() is empty. Under reduced motion and with
+// effects off the occasion days play nothing at all (no effect layer, no
+// animation) and scenery mode still works, without the fade. The number roll
+// has its own tests above.
+
+for (const mode of ["full", "reduced", "off"]) {
+  test.describe(`R2 states at rest, ${mode} motion`, () => {
+    test.describe.configure({ timeout: 120_000 });
+    test.use({ reducedMotion: mode === "reduced" ? "reduce" : "no-preference" });
+    let servers;
+    test.beforeAll(async () => {
+      servers = await startServers();
+    });
+    test.afterAll(async () => {
+      await stopServers(servers);
+    });
+
+    // animations do not depend on the language: Vietnamese alone
+    for (const state of R2_STATES.filter((s) => s.id !== "roll")) {
+      test(`${state.id}`, async ({ page }) => {
+        const occasion = Boolean(state.theme);
+        const quiet = mode !== "full";
+        // an occasion's effect and the scenery fade do not exist when quiet: enter by hand
+        await openState(page, servers, state, { effects: mode === "off" ? "off" : null, enter: !quiet || !(occasion || state.id === "scenery") });
+        if (quiet && state.id === "scenery") {
+          await ready(page, "scenery");
+          await page.locator('[data-qd="scenery"]').filter({ visible: true }).first().click();
+          await expect(page.locator("html")).toHaveAttribute("data-scenery", "");
+        }
+        if (occasion && !quiet) {
+          await expect
+            .poll(() => page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), { message: "the effect ends", timeout: 30_000 })
+            .toBe(0);
+        }
+        // no pointer, key, scroll or wheel from here on
+        await page.waitForTimeout(3000);
+        if (quiet && occasion) {
+          expect(await page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), "no effect layer when motion is reduced or off").toBe(0);
+        }
+        const running = await page.evaluate(animationsNow);
+        expect(running.length, `animations at rest in the state ${state.id}:\n${running.join("\n")}`).toBeLessThanOrEqual(BUDGETS.animations_idle);
+      });
+    }
+  });
+}

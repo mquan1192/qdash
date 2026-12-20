@@ -13,6 +13,7 @@ import { expect, test } from "@playwright/test";
 
 import { NOW, PAGES, STATES, THEMES } from "../lib/fixture.mjs";
 import { guard, island, label, open, settle, shot } from "../lib/page.mjs";
+import { R2_STATES, openState, ready, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { box, boxDiff, guardOrigin } from "../lib/states.mjs";
 
@@ -272,3 +273,66 @@ for (const p of PAGES) {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// The states R2 added (lib/r2-states.mjs): the open sky, scenery mode, the
+// three other pages with their bands, the palette, a number mid-roll, the
+// hello bubble and the occasion days. Each is taken at the width of the
+// project, in Vietnamese on the light theme and in English on the dark one
+// (an occasion day keeps its own theme): shots/states-r2-<state>-<width>-
+// <lang>-<theme>.png, for the report and for a reader of the CI artifact. What
+// is asserted is what a picture hides: the page holds still, nothing
+// overflows sideways, no feature failed, and scenery mode moves nothing.
+
+test.describe("R2 states", () => {
+  test.describe.configure({ timeout: 120_000 });
+  let servers;
+  test.beforeAll(async () => {
+    servers = await startServers();
+  });
+  test.afterAll(async () => {
+    await stopServers(servers);
+  });
+
+  for (const state of R2_STATES) {
+    const cells = state.theme
+      ? [["vi", state.theme], ["en", state.theme]]
+      : [["vi", "light"], ["en", "dark"]];
+    for (const [lang, theme] of cells) {
+      test(`state ${state.id} ${lang} ${theme}`, async ({ page }, testInfo) => {
+        await openState(page, servers, state, { lang, theme });
+        await page.waitForTimeout(300);
+        const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+        expect(width.scroll, "no sideways overflow").toBeLessThanOrEqual(width.inner);
+        expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), "features that failed to start").toBe("");
+        expect(await page.evaluate(() => document.documentElement.lang), "the page language").toBe(lang);
+        await shot(page, `states-r2-${state.id}-${testInfo.project.name}-${lang}-${theme}`);
+      });
+    }
+  }
+
+  // Scenery mode changes opacity and pointer events only: no box moves, and
+  // the open sky (Today with no frame) keeps its place.
+  for (const lang of ["vi", "en"]) {
+    test(`scenery moves nothing ${lang}`, async ({ page }, testInfo) => {
+      const state = R2_STATES.find((s) => s.id === "open-sky");
+      await openState(page, servers, state, { lang, theme: "light" });
+      const sel = ".today, .hero__body, main > .pg > .group, .jump, header";
+      const boxes = () =>
+        page.evaluate((sel) => Array.from(document.querySelectorAll(sel), (el) => {
+          const r = el.getBoundingClientRect();
+          return [el.className.toString().slice(0, 24), Math.round(r.x), Math.round(r.y + scrollY), Math.round(r.width), Math.round(r.height)].join(" ");
+        }), sel);
+      const before = await boxes();
+      const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
+      await ready(page, "scenery");
+      await chip.click();
+      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await page.waitForTimeout(800);
+      expect(await boxes(), "every box stays where it was in scenery mode").toEqual(before);
+      await shot(page, `states-r2-scenery-moves-${testInfo.project.name}-${lang}`);
+      await chip.click();
+      await expect(chip).toHaveAttribute("aria-pressed", "false");
+    });
+  }
+});

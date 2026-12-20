@@ -26,6 +26,8 @@ const DRIFT = 24;
 const EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"];
 // the parts that fade (css/pages.css)
 const FADED = ".hero__body, main > .pg > .group";
+// a little more than the longest fade (0.6 s)
+const FADE_DONE_MS = 700;
 
 function overlayOpen() {
   try {
@@ -51,6 +53,7 @@ export function init({ nodes }) {
   let timer = 0;
   let from = null; // the pointer where the mode began
   let swallow = 0; // timer while the waking press's click is still to come
+  let done = 0; // timer: the fade is over, drop what it left in the animation list
 
   const set = (value) => {
     if (on === value) return;
@@ -58,6 +61,20 @@ export function init({ nodes }) {
     from = null;
     root.toggleAttribute("data-scenery", value);
     button.setAttribute("aria-pressed", String(value));
+    clearTimeout(done);
+    done = setTimeout(dropFinished, FADE_DONE_MS);
+  };
+
+  // A page that is off screen (content-visibility: auto) skips its style
+  // work, so its finished fade is never removed from document.getAnimations()
+  // by the engine and stays there for good (motion at rest, ARCHITECTURE-D0
+  // § 9). A finished transition holds its end value in the style, so it can
+  // go without a change on screen.
+  const dropFinished = () => {
+    done = 0;
+    for (const el of document.querySelectorAll(FADED)) {
+      for (const a of el.getAnimations()) if (a.playState === "finished") a.cancel();
+    }
   };
 
   const auto = () => {
@@ -139,6 +156,7 @@ export function init({ nodes }) {
     clearTimeout(swallow);
     unsubscribe();
     set(false);
+    clearTimeout(done);
     button.removeEventListener("click", onClick);
     window.removeEventListener("click", onWakeClick, { capture: true });
     for (const type of EVENTS) window.removeEventListener(type, onInput, { capture: true });

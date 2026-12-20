@@ -7,6 +7,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGES, THEMES } from "../lib/fixture.mjs";
+import { R2_STATES, openState, ready, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 import { NOW } from "../lib/fixture.mjs";
@@ -71,6 +72,18 @@ async function focused(page) {
   });
 }
 
+/**
+ * Waits until the phone's bottom bar is back after a sheet closed. The bar
+ * steps aside (`visibility: hidden`, features/jump.js `data-covered`) while a
+ * sheet is open and comes back in the `toggle` event of the closing, which
+ * is a task of its own: a popover that reads hidden does not yet mean the
+ * bar can take focus, and `focus()` on a hidden element does nothing, so
+ * the next Enter went nowhere (the "jump hash" flake at 390 under load, R2-19).
+ */
+async function barBack(page) {
+  await expect(page.locator(".jump")).not.toHaveAttribute("data-covered");
+}
+
 /** One full Tab cycle from the top of the document: every control, in order, each with a focus mark. */
 async function checkTabCycle(page) {
   const controls = await page.evaluate(markTabbables);
@@ -126,6 +139,7 @@ for (const p of PAGES) {
       //    returns focus to the invoker.
       for (const id of await popoverIds(page)) {
         const invoker = page.locator(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`).first();
+        await barBack(page);
         if (!(await invoker.isVisible())) continue;
         await invoker.focus();
         await page.keyboard.press("Enter");
@@ -173,6 +187,7 @@ for (const p of PAGES) {
       await expect(page.locator("#qd-controls")).toBeHidden();
 
       // 6. A section link moves to its section.
+      await barBack(page);
       const jump = page.locator(".jump a").nth(1);
       const target = new URL((await jump.getAttribute("href")) || "", page.url()).hash;
       await jump.focus();
@@ -285,3 +300,84 @@ for (const p of PAGES) {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// The states R2 added (lib/r2-states.mjs), from the keyboard alone: the
+// scenery chip (Enter and Space press it, focus stays, any key brings the
+// cards back), the hello bubble's close button, and a full Tab cycle on a
+// day with decorations, an outfit, a greeting and an effect (Tết) and on
+// the open sky.
+
+test.describe("R2 states", () => {
+  test.describe.configure({ timeout: 120_000 });
+  let servers;
+  test.beforeAll(async () => {
+    servers = await startServers(["plain", "tet"]);
+  });
+  test.afterAll(async () => {
+    await stopServers(servers);
+  });
+  const state = (id) => R2_STATES.find((s) => s.id === id);
+
+  for (const lang of ["vi", "en"]) {
+    test(`scenery chip from the keyboard ${lang}`, async ({ page }) => {
+      await openState(page, servers, state("open-sky"), { lang, theme: "light" });
+      await ready(page, "scenery");
+      const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
+      const root = page.locator("html");
+      const onChip = () => chip.evaluate((el) => el === document.activeElement);
+      await chip.focus();
+      expect(await chip.evaluate((el) => el.matches(":focus-visible")), "the chip shows its focus mark").toBe(true);
+      expect(await chip.getAttribute("aria-label"), "the chip has a name").toBeTruthy();
+
+      await page.keyboard.press("Enter");
+      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await expect(root).toHaveAttribute("data-scenery", "");
+      expect(await onChip(), "focus stays on the chip after Enter").toBe(true);
+      // the cards are out of reach: they take no pointer and their links
+      // are not tabbed into while they are faded (the first key wakes them)
+      await page.keyboard.press("Space");
+      await expect(chip).toHaveAttribute("aria-pressed", "false");
+      await expect(root).not.toHaveAttribute("data-scenery");
+      expect(await onChip(), "focus stays on the chip after Space").toBe(true);
+
+      // any key brings the cards back, and the key does its own work: Tab
+      // moves on to the next control
+      await page.keyboard.press("Enter");
+      await expect(root).toHaveAttribute("data-scenery", "");
+      await page.keyboard.press("Tab");
+      await expect(root).not.toHaveAttribute("data-scenery");
+      await expect(chip).toHaveAttribute("aria-pressed", "false");
+      expect(await onChip(), "Tab moved focus off the chip").toBe(false);
+      expect(await page.evaluate(() => document.activeElement && document.activeElement !== document.body), "focus is on a control").toBe(true);
+    });
+
+    test(`hello bubble from the keyboard ${lang}`, async ({ page }) => {
+      await openState(page, servers, state("hello"), { lang, theme: "light" });
+      const close = page.locator(".mhint .mhint__x");
+      await expect(close).toBeVisible();
+      await close.focus();
+      expect(await close.evaluate((el) => el.matches(":focus-visible")), "the close button shows its focus mark").toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".mhint")).toBeHidden();
+      expect(await page.evaluate(() => localStorage.getItem("qdash:hint")), "the bubble stays closed on the next visit").toBe("seen");
+      // focus is not left on a hidden control: Tab goes on from the top of the page or the mascot
+      await page.keyboard.press("Tab");
+      const f = await page.evaluate(focusState);
+      expect(f.kb === null ? "body" : "control", "Tab reaches a control after the bubble closed").toBe("control");
+    });
+
+    // (one cycle walks every page, so the pages need no cycle of their own)
+    for (const id of ["tet", "open-sky"]) {
+      test(`tab cycle in the state ${id} ${lang}`, async ({ page }) => {
+        await openState(page, servers, state(id), { lang, theme: state(id).theme ?? "light" });
+        await loadAll(page);
+        // the page of the state first, then the whole cycle: the decorations,
+        // the effect and the outfit hold no control
+        const inside = await page.evaluate(() => document.querySelectorAll(".scene a, .scene button, .deco a, .deco button, .scene [tabindex]:not([tabindex='-1'])").length);
+        expect(inside, "no control inside the scene or the decorations").toBe(0);
+        await checkTabCycle(page);
+      });
+    }
+  }
+});

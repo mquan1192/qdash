@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "about": "Contract rows of R1-PLAN section 2 (what must be present on / and /en/ at 390 and 1440 px). Run by tests/browser/specs/contract.spec.mjs against config/example/qdash.toml with seed tests/fixtures/seed/fresh; the table in docs/reports/R1-contract.md is generated from the results. Check kinds: tests/browser/lib/contract-engine.mjs; custom checks: contract.spec.mjs.",
+ "about": "Contract rows of R1-PLAN section 2 and of the R2 states (E1 to E5, F1 to F6, R2-19): what must be present on / and /en/ at 390 and 1440 px. Run by tests/browser/specs/contract.spec.mjs against config/example/qdash.toml with seed tests/fixtures/seed/fresh; the table in docs/reports/R2-contract.md is generated from the results. Check kinds: tests/browser/lib/contract-engine.mjs (a value may be {vi, en} or {fluent: key}, a message of locales/<lang>/*.ftl); custom checks: contract.spec.mjs and lib/contract-r2.mjs.",
  "config": "config/example/qdash.toml",
  "seed": "fresh",
  "widths": [
@@ -238,10 +238,10 @@
   },
   {
    "id": "A5",
-   "title": "Effects switch, state survives reload",
-   "ships": "R1-15",
+   "title": "Effects switch, state survives reload; the palette runs the same command",
+   "ships": "R1-15, R2-07",
    "by": "B",
-   "also": "motion.spec",
+   "also": "motion.spec; card-palette.spec",
    "checks": [
     {
      "sel": "[data-qd=\"effects\"]",
@@ -259,16 +259,24 @@
     },
     {
      "custom": "effects-persist"
+    },
+    {
+     "custom": "effects-palette"
     }
    ]
   },
   {
    "id": "A6",
-   "title": "Idle mode started (dim, pause and wake in the card spec)",
-   "ships": "R1-15",
+   "title": "Idle mode: after the idle minutes motion stops, the page dims, polling pauses, any key wakes it",
+   "ships": "R1-15, R2-14",
    "by": "B",
-   "also": "C card-chrome: after the idle delay motion is off, polling paused, any input wakes",
+   "also": "C card-chrome, motion.spec (idle windows at top, middle and bottom)",
    "checks": [
+    {
+     "sel": "html",
+     "attr": "data-idle-min",
+     "eq": "5"
+    },
     {
      "sel": "html",
      "attr": "data-qd-ready",
@@ -278,6 +286,9 @@
      "sel": "html",
      "attr": "data-qd-failed",
      "eq": ""
+    },
+    {
+     "custom": "idle-wake"
     }
    ]
   },
@@ -414,10 +425,10 @@
   },
   {
    "id": "A12",
-   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate",
-   "ships": "R1-15",
+   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate; every command is a row of the palette",
+   "ships": "R1-15, R2-07",
    "by": "B",
-   "also": "C card-chrome",
+   "also": "C card-chrome, card-palette",
    "checks": [
     {
      "sel": "#qd-controls [data-qd=\"effects\"]",
@@ -458,16 +469,23 @@
      }
     },
     {
+     "sel": "#qd-search [data-qd=\"palette\"]",
+     "count": 1
+    },
+    {
      "custom": "controls-open"
+    },
+    {
+     "custom": "palette-commands"
     }
    ]
   },
   {
    "id": "A13",
-   "title": "Mascot of the year, hidden by its switch, remembered",
-   "ships": "R1-15",
+   "title": "Mascot of the year, hidden by its switch, remembered; the hello on a first visit",
+   "ships": "R1-15, R2-11",
    "by": "B",
-   "also": "R: mascot follows the lunar year",
+   "also": "R: mascot follows the lunar year; occasion.spec",
    "checks": [
     {
      "sel": ".today-wrap > .mascot svg",
@@ -486,7 +504,17 @@
      "eq": "true"
     },
     {
+     "sel": ".mhint .mhint__x",
+     "attr": "aria-label",
+     "eq": {
+      "fluent": "mascot-hint-close"
+     }
+    },
+    {
      "custom": "mascot-switch"
+    },
+    {
+     "custom": "mascot-hello"
     }
    ]
   },
@@ -1981,6 +2009,292 @@
     },
     {
      "custom": "layers"
+    }
+   ]
+  },
+  {
+   "id": "E1",
+   "title": "Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene with its sun or moon, and Auto follows the sun",
+   "ships": "R0, R2-03, R2-04",
+   "by": "B",
+   "also": "scene.spec (drawing of the theme), theme.spec",
+   "checks": [
+    {
+     "sel": ".scene",
+     "count": 1
+    },
+    {
+     "sel": "html",
+     "attr": "data-sky",
+     "re": "^(dawn|day|golden|dusk|night)$"
+    },
+    {
+     "sel": "html",
+     "attr": "data-sunrise",
+     "re": "^\\d+$"
+    },
+    {
+     "sel": "html",
+     "attr": "data-sunset",
+     "re": "^\\d+$"
+    },
+    {
+     "sel": "meta[name=\"theme-color\"]",
+     "attr": "content",
+     "re": "^#[0-9a-f]{6}$"
+    },
+    {
+     "custom": "sky-slots"
+    }
+   ]
+  },
+  {
+   "id": "E2",
+   "title": "Seasonal touches: an ordinary day has none; Tết, Trung thu and Noel bring decoration, outfit, greeting and one effect; the rain look has the straw hat and no effect",
+   "ships": "R2-05, R2-11",
+   "by": "B",
+   "also": "occasion.spec; R: occasions 2026 to 2030",
+   "checks": [
+    {
+     "sel": "html[data-occasion]",
+     "absent": true
+    },
+    {
+     "sel": ".deco",
+     "absent": true
+    },
+    {
+     "sel": ".mascot[data-outfit]",
+     "absent": true
+    },
+    {
+     "sel": ".scene__life",
+     "count": 1
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "tet"
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "trung-thu"
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "noel"
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "rain"
+    }
+   ]
+  },
+  {
+   "id": "E3",
+   "title": "Shooting star: in the night sky only, once, 0.9 s, leaves no node and no animation; not by day, not with effects off",
+   "ships": "R2-04, R2-10",
+   "by": "B",
+   "also": "scene.spec",
+   "checks": [
+    {
+     "sel": "template#qd-actors-night",
+     "count": 1
+    },
+    {
+     "sel": "template#qd-actors-day",
+     "count": 1
+    },
+    {
+     "sel": ".scene__life",
+     "count": 1
+    },
+    {
+     "custom": "shooting-star"
+    }
+   ]
+  },
+  {
+   "id": "E4",
+   "title": "Glass: frosted header or bar, clear cards, a flat palette, at most three glass surfaces at every page and with the palette open",
+   "ships": "R2-00, R2-13, R2-G2",
+   "by": "B",
+   "also": "glass.spec at every scroll position, contrast.spec",
+   "checks": [
+    {
+     "sel": ".hdr > .lg__lens, .jump > .lg__lens",
+     "min": 1
+    },
+    {
+     "sel": "#qd-search.lg",
+     "count": 1
+    },
+    {
+     "custom": "glass"
+    }
+   ]
+  },
+  {
+   "id": "E5",
+   "title": "The layers stop under effects off and reduced motion: no animation, no actor, no effect, the still decoration stays",
+   "ships": "R0, R2-14",
+   "by": "B",
+   "also": "motion.spec (idle and effects off), occasion.spec",
+   "checks": [
+    {
+     "sel": "html",
+     "attr": "data-motion",
+     "eq": "full"
+    },
+    {
+     "custom": "quiet"
+    }
+   ]
+  },
+  {
+   "id": "F1",
+   "title": "Open-sky Today: no card or frame of its own, the sun or moon in the open beside the clock, no word on it",
+   "ships": "R2-S3",
+   "by": "B",
+   "also": "scene.spec (disc), contrast receipts",
+   "checks": [
+    {
+     "sel": ".today",
+     "visible": true,
+     "inView": true
+    },
+    {
+     "sel": ".today .clock",
+     "visible": true
+    },
+    {
+     "custom": "open-sky"
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "title": "Scenery mode: the header button, the cards fade without moving, any input brings them back, a minute of rest starts it",
+   "ships": "R2-S3",
+   "by": "B",
+   "also": "scenery.spec",
+   "checks": [
+    {
+     "sel": "[data-qd=\"scenery\"]",
+     "visible": true
+    },
+    {
+     "sel": "[data-qd=\"scenery\"]",
+     "attr": "aria-pressed",
+     "eq": "false"
+    },
+    {
+     "sel": "[data-qd=\"scenery\"]",
+     "attr": "aria-label",
+     "eq": {
+      "fluent": "scenery"
+     }
+    },
+    {
+     "custom": "scenery-mode"
+    }
+   ]
+  },
+  {
+   "id": "F3",
+   "title": "Markets page: two columns from 900 px (Đu đỉnh and prices left, ticker right), one column on a phone, the ticker frame at least 352 px",
+   "ships": "R2-M2",
+   "by": "B",
+   "also": "card-markets.spec",
+   "checks": [
+    {
+     "sel": ".pg__grid--markets > .card",
+     "count": 3
+    },
+    {
+     "sel": ".pg__grid--markets > .ddc",
+     "count": 1
+    },
+    {
+     "sel": ".pg__grid--markets > .prices",
+     "count": 1
+    },
+    {
+     "sel": ".pg__grid--markets > .ticker",
+     "count": 1
+    },
+    {
+     "custom": "markets-grid"
+    }
+   ]
+  },
+  {
+   "id": "F4",
+   "title": "Section bands: the heading of each lower page is a tinted band with a toggle of at least 40 px",
+   "ships": "R2-17",
+   "by": "B",
+   "also": "targets.spec, kit.spec",
+   "checks": [
+    {
+     "sel": ".group__head",
+     "count": 3
+    },
+    {
+     "sel": ".group__head h2",
+     "texts": [
+      {
+       "fluent": "nav-calendar"
+      },
+      {
+       "fluent": "nav-markets"
+      },
+      {
+       "fluent": "nav-news"
+      }
+     ]
+    },
+    {
+     "custom": "bands"
+    }
+   ]
+  },
+  {
+   "id": "F5",
+   "title": "Number roll: a new value rolls in transform only, its text is the new value, the rolling boxes are hidden from readers and gone after",
+   "ships": "R2-12",
+   "by": "B",
+   "also": "motion.spec (number roll)",
+   "checks": [
+    {
+     "sel": ".pstrip__i[data-k=\"usd\"] [data-qd-text=\"strip\"]",
+     "count": 1
+    },
+    {
+     "custom": "number-roll"
+    }
+   ]
+  },
+  {
+   "id": "F6",
+   "title": "Command palette: Ctrl K or the header chip opens a combobox over a listbox of labelled groups, Google is the last row, Escape gives focus back",
+   "ships": "R2-07",
+   "by": "B",
+   "also": "card-palette.spec",
+   "checks": [
+    {
+     "sel": "#qd-search input[type=\"search\"]",
+     "count": 1
+    },
+    {
+     "sel": "#qd-search [data-qd=\"palette\"]",
+     "count": 1
+    },
+    {
+     "sel": "#qd-search",
+     "attr": "role",
+     "eq": "dialog"
+    },
+    {
+     "custom": "palette-roles"
     }
    ]
   },

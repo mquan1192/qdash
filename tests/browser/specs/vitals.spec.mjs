@@ -132,8 +132,8 @@ for (const profile of ["phone", "desktop"]) {
         const clsNodes = new Set();
         const after = [];
         const afterNodes = new Set();
-        const inp = { theme: [], press: [], search: [], typing: [], jump: [], group: [], more: [], calendar: [] };
-        const procs = { theme: [], press: [], search: [], typing: [], jump: [], group: [], more: [], calendar: [] };
+        const inp = { theme: [], press: [], search: [], typing: [], jump: [], scenery: [], group: [], more: [], calendar: [] };
+        const procs = { theme: [], press: [], search: [], typing: [], jump: [], scenery: [], group: [], more: [], calendar: [] };
         for (let run = 0; run <= RUNS; run++) {
           const { context, page, requests: count } = await fresh(browser, profile, theme);
           try {
@@ -208,6 +208,13 @@ for (const profile of ["phone", "desktop"]) {
             procs.typing.push(typed.processing);
             await page.keyboard.press("Escape");
             await frames(page);
+            // Scenery mode (R2-S3): the header chip fades every card out, and a second press brings them back.
+            await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("scenery"));
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
+            await record("scenery", chip);
+            await record("scenery", chip);
+            await expect(page.locator("html")).not.toHaveAttribute("data-scenery");
             await record("jump", page.locator(".jump a").nth(2));
             await frames(page);
             const toggle = page.locator("#markets .group__toggle");

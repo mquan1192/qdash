@@ -19,11 +19,15 @@
 // count stays three; under reduced transparency, more contrast and forced
 // colours, and in print, every card is opaque again; without
 // backdrop-filter the cards keep their clear look (they never needed it).
+// R2-19 walks the states R2 added (lib/r2-states.mjs): in each, at most three
+// glass surfaces, the cards in view clear and never blurred, and the palette
+// without a filter.
 
 import { expect, test } from "@playwright/test";
 
 import { BUDGETS, NOW, PAGES, THEMES } from "../lib/fixture.mjs";
 import { glassInView, scrollStops, visitAll } from "../lib/measure.mjs";
+import { R2_STATES, openState, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 import { closePopovers, guard, label, nextFrames, open, openPopover, popoverIds, settle, shot } from "../lib/page.mjs";
@@ -350,6 +354,50 @@ test.describe("R2-13 glass", () => {
         await page.keyboard.type("tet");
         await check("palette open");
         await shot(page, `glass-fallback-${fb.name}-${width}-${theme}-palette`);
+      });
+    }
+  }
+});
+
+// The states R2 added: open sky, scenery mode, the other pages, the palette,
+// a number mid-roll, the hello bubble and the occasion days.
+test.describe("R2 states", () => {
+  test.describe.configure({ timeout: 120_000 });
+  let servers;
+  test.beforeAll(async () => {
+    servers = await startServers();
+  });
+  test.afterAll(async () => {
+    await stopServers(servers);
+  });
+
+  for (const state of R2_STATES) {
+    for (const [lang, theme] of state.theme
+      ? [["vi", state.theme]]
+      : [
+          ["vi", "light"],
+          ["en", "dark"],
+        ]) {
+      test(`glass state ${state.id} ${lang} ${theme}`, async ({ page }) => {
+        await openState(page, servers, state, { lang, theme });
+        const found = await count(page, `the state ${state.id}`);
+        // the cards of the screen: clear glass, never blurred (scenery mode
+        // only fades them, their paint is the same)
+        const cards = await page.evaluate(cardsInView, CARDS);
+        for (const c of cards) {
+          expect(c.alpha, `${c.sel} see-through: ${c.bg}`).toBeLessThan(1);
+          expect(c.blur, `${c.sel} not blurred`).toBe("none");
+        }
+        if (state.id === "palette") {
+          const dialog = await page.evaluate(() => {
+            const cs = getComputedStyle(document.getElementById("qd-search"));
+            return { filter: cs.backdropFilter, bg: cs.backgroundColor };
+          });
+          expect(dialog.filter, "the palette is solid: no backdrop filter").toBe("none");
+          expect(found.length, "glass surfaces with the palette open").toBeLessThanOrEqual(BUDGETS.glass_per_view);
+        }
+        // the open sky has no frame: Today paints no glass
+        if (state.id === "open-sky") expect(found.join(" "), "Today on the open sky is not a glass surface").not.toMatch(/today/);
       });
     }
   }
