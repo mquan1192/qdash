@@ -296,7 +296,7 @@ test.describe("R2-13 glass", () => {
       expect(cards.length, "cards found on the four pages").toBeGreaterThanOrEqual(6);
       for (const c of cards) {
         expect(c.alpha, `${c.sel} see-through: ${c.bg}`).toBeLessThan(1);
-        expect(c.alpha, `${c.sel} still carries its text: ${c.bg}`).toBeGreaterThanOrEqual(0.7);
+        expect(c.alpha, `${c.sel} still carries its text (dark 0.55 since 20/12/2026 21:23 VN; the contrast receipts hold the text): ${c.bg}`).toBeGreaterThanOrEqual(0.5);
         expect(c.blur, `${c.sel} not blurred`).toBe("none");
       }
     });
