@@ -216,9 +216,43 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         }
     }
 
+    if let Some(file) = &cfg.sites_file
+        && !file.get_ref().starts_with('/')
+    {
+        r.error(
+            file.span(),
+            format!("`sites_file` is not an absolute path: {:?}", file.get_ref()),
+            Some("write the full path, like \"/etc/qhome/sites.json\""),
+        );
+    }
+    let mut sites: HashMap<&str, &str> = HashMap::new();
     for app in &cfg.apps {
         ids.claim(r, &app.id);
         check_app(r, &cfg.health, app);
+        let Some(site) = &app.site else {
+            continue;
+        };
+        if !crate::sites::valid_id(site.get_ref()) {
+            r.error(
+                site.span(),
+                format!(
+                    "app `{}`: site {:?} is not a site id",
+                    app.id.get_ref(),
+                    site.get_ref()
+                ),
+                Some("use the id of the site list, like \"khk\""),
+            );
+        } else if let Some(first) = sites.insert(site.get_ref(), app.id.get_ref()) {
+            r.error(
+                site.span(),
+                format!(
+                    "app `{}`: site `{}` is already named by app `{first}`",
+                    app.id.get_ref(),
+                    site.get_ref()
+                ),
+                Some("one app per site"),
+            );
+        }
     }
 
     for group in &cfg.bookmarks {

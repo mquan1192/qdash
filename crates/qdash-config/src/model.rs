@@ -30,6 +30,10 @@ pub struct Config {
     pub utc_offset: Spanned<String>,
     #[serde(default = "default_data_dir")]
     pub data_dir: PathBuf,
+    /// The host's site list (`version: 1` JSON, see [`crate::sites`]): read
+    /// at start and on every reload; a missing or broken file is a warning.
+    #[serde(default)]
+    pub sites_file: Option<Spanned<String>>,
     /// `X-Forwarded-*` is honoured only from these IP addresses.
     #[serde(default)]
     pub trusted_proxies: Vec<Spanned<String>>,
@@ -110,6 +114,11 @@ pub struct Text {
 }
 
 impl Text {
+    /// A text built in code (the site list): `en: None` falls back to `vi`.
+    pub fn new(vi: impl Into<String>, en: Option<String>) -> Self {
+        Self { vi: vi.into(), en }
+    }
+
     /// The text in `lang`; English falls back to Vietnamese.
     pub fn get(&self, lang: Lang) -> &str {
         match lang {
@@ -401,10 +410,45 @@ pub struct App {
     /// Without `check`, the link itself is checked with the `[health]` defaults.
     #[serde(default)]
     pub check: Option<Check>,
+    /// Id of the app's entry in the host's site list (`khk`, `qlaw`, …): its
+    /// address comes from `QHOME_URL_<ID>`, else the list, else `href`
+    /// ([`crate::sites`]).
+    #[serde(default)]
+    pub site: Option<Spanned<String>>,
+    /// Set from the site list, never from the file.
+    #[serde(skip)]
+    pub listed: Listed,
+}
+
+/// What the site list adds to an app (see [`crate::sites::resolve`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Listed {
+    /// The site sits behind a sign-in (the tooltip says so).
+    pub access: bool,
+    /// The app is not in the file: the list added it. Its description is
+    /// Vietnamese only, so English pages show no hint for it.
+    pub added: bool,
+}
+
+impl App {
+    /// The tile's hint in `lang` (`hint`, else `subtitle`); `None` on English
+    /// pages for an app the site list added (its text is Vietnamese only).
+    pub fn hint_in(&self, lang: Lang) -> Option<&str> {
+        if self.listed.added && lang == Lang::En {
+            return None;
+        }
+        Some(
+            self.hint
+                .as_ref()
+                .unwrap_or(&self.subtitle)
+                .get_ref()
+                .get(lang),
+        )
+    }
 }
 
 /// Per-app health check overrides.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
     /// Defaults to the app's `href`.
