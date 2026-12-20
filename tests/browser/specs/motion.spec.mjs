@@ -984,34 +984,31 @@ for (const mode of ["full", "reduced", "off"]) {
       await stopServers(servers);
     });
 
+    // animations do not depend on the language: Vietnamese alone
     for (const state of R2_STATES.filter((s) => s.id !== "roll")) {
-      for (const lang of ["vi", "en"]) {
-        // one language is enough for the modes that only take things away
-        if (mode !== "full" && lang === "en") continue;
-        test(`${state.id} ${lang}`, async ({ page }) => {
-          const occasion = Boolean(state.theme);
-          const quiet = mode !== "full";
-          // an occasion's effect and the scenery fade do not exist when quiet: enter by hand
-          await openState(page, servers, state, { lang, effects: mode === "off" ? "off" : null, enter: !quiet || !(occasion || state.id === "scenery") });
-          if (quiet && state.id === "scenery") {
-            await ready(page, "scenery");
-            await page.locator('[data-qd="scenery"]').filter({ visible: true }).first().click();
-            await expect(page.locator("html")).toHaveAttribute("data-scenery", "");
-          }
-          if (occasion && !quiet) {
-            await expect
-              .poll(() => page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), { message: "the effect ends", timeout: 30_000 })
-              .toBe(0);
-          }
-          // no pointer, key, scroll or wheel from here on
-          await page.waitForTimeout(3000);
-          if (quiet && occasion) {
-            expect(await page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), "no effect layer when motion is reduced or off").toBe(0);
-          }
-          const running = await page.evaluate(animationsNow);
-          expect(running.length, `animations at rest in the state ${state.id}:\n${running.join("\n")}`).toBeLessThanOrEqual(BUDGETS.animations_idle);
-        });
-      }
+      test(`${state.id}`, async ({ page }) => {
+        const occasion = Boolean(state.theme);
+        const quiet = mode !== "full";
+        // an occasion's effect and the scenery fade do not exist when quiet: enter by hand
+        await openState(page, servers, state, { effects: mode === "off" ? "off" : null, enter: !quiet || !(occasion || state.id === "scenery") });
+        if (quiet && state.id === "scenery") {
+          await ready(page, "scenery");
+          await page.locator('[data-qd="scenery"]').filter({ visible: true }).first().click();
+          await expect(page.locator("html")).toHaveAttribute("data-scenery", "");
+        }
+        if (occasion && !quiet) {
+          await expect
+            .poll(() => page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), { message: "the effect ends", timeout: 30_000 })
+            .toBe(0);
+        }
+        // no pointer, key, scroll or wheel from here on
+        await page.waitForTimeout(3000);
+        if (quiet && occasion) {
+          expect(await page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), "no effect layer when motion is reduced or off").toBe(0);
+        }
+        const running = await page.evaluate(animationsNow);
+        expect(running.length, `animations at rest in the state ${state.id}:\n${running.join("\n")}`).toBeLessThanOrEqual(BUDGETS.animations_idle);
+      });
     }
   });
 }
