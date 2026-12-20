@@ -33,6 +33,8 @@ pub struct Limits {
     pub rss_peak: f64,
     pub p95_ms: f64,
     pub binary_bytes: f64,
+    /// Every shipped script, lazy ones too (R2-PLAN § 4.1 tripwire).
+    pub js_total_bytes: f64,
     pub runs: usize,
     pub connections: usize,
     pub rate: f64,
@@ -69,6 +71,7 @@ impl Limits {
             rss_peak: num("budgets", "rss_peak_bytes")?,
             p95_ms: num("budgets", "p95_ms")?,
             binary_bytes: num("tripwires", "binary_bytes")?,
+            js_total_bytes: num("tripwires", "js_total_bytes")?,
             runs: num("method", "runs")? as usize,
             connections: load("connections")? as usize,
             rate: load("rate")?,
@@ -652,6 +655,7 @@ mod tests {
         assert_eq!(l.rss_steady, 40_000_000.0);
         assert_eq!(l.rss_peak, 80_000_000.0);
         assert_eq!(l.p95_ms, 20.0);
+        assert_eq!(l.js_total_bytes, 50000.0);
         assert_eq!((l.runs, l.connections), (5, 8));
     }
 

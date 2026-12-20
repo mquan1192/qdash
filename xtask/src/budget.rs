@@ -1,6 +1,7 @@
 //! `cargo xtask budget [--binary PATH] [--json PATH] [--require]`: the size
 //! gates of 06-BUDGETS from `dist/manifest.json` and from `/` and `/en/` as
-//! served by the release binary (ARCHITECTURE-D0 § 9, RQ-07 D2).
+//! served by the release binary (ARCHITECTURE-D0 § 9, RQ-07 D2), and the
+//! JS total tripwire of R2-PLAN § 4.1 (every script, lazy ones too).
 //!
 //! First-load set of a page: module scripts, `modulepreload` links and the
 //! static-import closure of both (read from `dist/`); inline scripts count by
@@ -445,6 +446,42 @@ pub fn analyze(
     Ok(fl)
 }
 
+// ---------------------------------------------------------------- JS total
+
+/// Every script the site ships, gzip: the modules of the manifest (lazy
+/// ones too), the service worker and the inline bootstrap. Lazy code is
+/// late, not free (R2-PLAN § 4.1 tripwire).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct JsTotal {
+    pub files: usize,
+    pub gzip: u64,
+    pub br: u64,
+}
+
+/// [`JsTotal`] from `dist/manifest.json`; `boot` is the bootstrap's text.
+pub fn js_total(manifest_text: &str, boot: &str) -> Result<JsTotal, String> {
+    let v: Value = serde_json::from_str(manifest_text).map_err(|e| e.to_string())?;
+    let mut scripts: Vec<Asset> = parse_manifest(manifest_text)?
+        .into_values()
+        .filter(|a| a.file.ends_with(".js") || a.file.ends_with(".mjs"))
+        .collect();
+    if let Some(w) = v.get("worker").filter(|w| !w.is_null()) {
+        let w = parse_manifest(&json!({ "files": [w] }).to_string())?;
+        scripts.extend(w.into_values());
+    }
+    let mut total = JsTotal::default();
+    for a in &scripts {
+        total.files += 1;
+        total.gzip += a.wire();
+        total.br += a.br.unwrap_or_else(|| a.wire());
+    }
+    let g = gzip_len(boot);
+    total.files += 1;
+    total.gzip += g;
+    total.br += g;
+    Ok(total)
+}
+
 // ---------------------------------------------------------------- command
 
 /// One page: path, first-load sizes, HTML gzip and brotli wire bytes.
@@ -485,8 +522,20 @@ pub fn run(args: &[String]) -> Result<(), String> {
     server.stop();
     drop(server);
 
+    let boot_file = serde_json::from_str::<Value>(&manifest_text)
+        .ok()
+        .and_then(|v| {
+            v.pointer("/boot/file")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .ok_or("manifest.json has no boot.file")?;
+    let boot = fs::read_to_string(dist.join(&boot_file))
+        .map_err(|e| format!("{}: {e}", dist.join(&boot_file).display()))?;
+    let total = js_total(&manifest_text, &boot)?;
+
     let binary_bytes = fs::metadata(&binary).map_or(0, |m| m.len());
-    let gates = build_gates(&limits, &pages, binary_bytes);
+    let gates = build_gates(&limits, &pages, &total, binary_bytes);
     let report = json!({
         "binary": binary.display().to_string(),
         "binary_is_musl": musl,
@@ -499,6 +548,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "inline_css_gzip": f.inline_css_gzip,
             "font_files": f.font_files, "font_bytes": f.font_bytes,
         })).collect::<Vec<_>>(),
+        "js_total": { "files": total.files, "gzip": total.gzip, "br": total.br },
     });
     if !musl {
         println!(
@@ -541,7 +591,12 @@ fn fetch_html(server: &Server, path: &str) -> Result<(u64, u64, Vec<u8>), String
     Ok((wire_gz, wire_br, plain.body))
 }
 
-pub fn build_gates(limits: &Limits, pages: &[Page<'_>], binary_bytes: u64) -> Vec<Gate> {
+pub fn build_gates(
+    limits: &Limits,
+    pages: &[Page<'_>],
+    total: &JsTotal,
+    binary_bytes: u64,
+) -> Vec<Gate> {
     let worst = |f: &dyn Fn(&Page<'_>) -> u64| -> u64 { pages.iter().map(f).max().unwrap_or(0) };
     let per_page = |f: &dyn Fn(&Page<'_>) -> String| -> String {
         pages
@@ -606,6 +661,18 @@ pub fn build_gates(limits: &Limits, pages: &[Page<'_>], binary_bytes: u64) -> Ve
             format!("{}; br {}", per_page(&|p| kb(p.2)), kb(worst(&|p| p.3))),
         ),
     ];
+    gates.push(Gate::new(
+        "JS total (gzip, tripwire)",
+        total.gzip as f64,
+        limits.js_total_bytes,
+        Unit::Bytes,
+        Cmp::AtMost,
+        format!(
+            "{} scripts: modules, lazy ones, worker, bootstrap; br {}",
+            total.files,
+            kb(total.br)
+        ),
+    ));
     gates.push(Gate::new(
         "Binary size (tripwire)",
         binary_bytes as f64,
@@ -757,6 +824,22 @@ obj.import("./no.js");
     }
 
     #[test]
+    fn js_total_counts_every_script_the_worker_and_the_bootstrap() {
+        let m = r#"{"boot":{"file":"boot.js"},"files":[
+            {"url":"/assets/js/a.1.js","file":"js/a.1.js","raw":100,"gzip":60,"br":50},
+            {"url":"/assets/js/lazy.2.js","file":"js/lazy.2.js","raw":90,"gzip":null,"br":null},
+            {"url":"/assets/css/app.3.css","file":"css/app.3.css","raw":900,"gzip":300,"br":250}],
+            "worker":{"url":"/sw.js","file":"sw.js","raw":400,"gzip":200,"br":180}}"#;
+        let boot = "(function(){})();\n";
+        let t = js_total(m, boot).unwrap();
+        assert_eq!(t.files, 4, "two modules, the worker, the bootstrap");
+        assert_eq!(t.gzip, 60 + 90 + 200 + gzip_len(boot));
+        assert_eq!(t.br, 50 + 90 + 180 + gzip_len(boot));
+        let none = js_total(r#"{"files":[],"worker":null}"#, "").unwrap();
+        assert_eq!(none.files, 1);
+    }
+
+    #[test]
     fn unknown_url_fails_the_run() {
         let refs = scan_html(r#"<script type="module" src="/assets/js/ghost.js"></script>"#);
         let read = |_: &Asset| -> Result<String, String> { Ok(String::new()) };
@@ -779,9 +862,15 @@ obj.import("./no.js");
             ..FirstLoad::default()
         };
         let pages = vec![("/", small, 20_000, 15_000), ("/en/", big, 61_000, 15_000)];
-        let gates = build_gates(&limits, &pages, 6_000_000);
+        let total = JsTotal {
+            files: 3,
+            gzip: 50_001,
+            br: 40_000,
+        };
+        let gates = build_gates(&limits, &pages, &total, 6_000_000);
         let by = |n: &str| gates.iter().find(|g| g.name.starts_with(n)).unwrap();
-        assert!(!by("JS").pass());
+        assert!(!by("JS first").pass());
+        assert!(!by("JS total").pass());
         assert!(by("CSS").pass());
         assert!(by("Font files").pass());
         assert!(!by("HTML").pass());
