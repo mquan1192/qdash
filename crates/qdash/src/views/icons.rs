@@ -25,7 +25,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("qmystic", "icons/qmystic.svg"),
     ("qtask", "icons/qtask.svg"),
     ("qtask-dark", "icons/qtask-dark.svg"),
-    ("sftpgo", "icons/sftpgo.png"),
+    ("sftpgo", "icons/sftpgo.svg"),
     ("vaultwarden", "icons/vaultwarden.svg"),
     ("vcbs", "icons/vcbs.svg"),
     ("vpbs", "icons/vpbs.svg"),
@@ -177,11 +177,11 @@ mod tests {
         let assets = crate::assets::load().expect("assets");
         let openai = url(&assets, "openai").unwrap();
         let perplexity = url(&assets, "perplexity").unwrap();
-        let png = url(&assets, "sftpgo").unwrap();
+        let sftpgo = url(&assets, "sftpgo").unwrap();
         if !crate::assets::EMBEDDED {
             // disk mode has no sprite
             assert_eq!(openai, "/assets/icons/openai.svg");
-            assert_eq!(png, "/assets/icons/sftpgo.png");
+            assert_eq!(sftpgo, "/assets/icons/sftpgo.svg");
             return;
         }
         let sprite = assets.url(SPRITE);
@@ -191,7 +191,7 @@ mod tests {
         let logos = assets.url(LOGOS);
         assert!(logos.starts_with("/assets/icons/logos."), "{logos}");
         assert_eq!(url(&assets, "vps").unwrap(), format!("{logos}#vps"));
-        // not SVG, not in the sprite
-        assert!(png.starts_with("/assets/icons/sftpgo."), "{png}");
+        // a raster picture inside an SVG: in the sprite too (R2-20b)
+        assert_eq!(sftpgo, format!("{sprite}#sftpgo"));
     }
 }

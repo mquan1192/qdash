@@ -17,7 +17,7 @@
 // written when it starts), only under full motion (not reduced, not off,
 // not idle), on a visible tab, with no dialog or popover open, on the fresh
 // page (data-shell is not "old"), after the entrance, and never with a
-// scene actor in the air (core/stage.js; the scene waits for it too). A
+// scene actor in the air (core/motion.js free(); the scene waits for it too). A
 // rule that may pass soon (the entrance, an actor, an overlay) is tried
 // again for a few seconds and a hidden tab until it shows; otherwise the
 // effect waits for the next load. A change of motion, a hidden tab or an
@@ -29,8 +29,7 @@
 // as a "qd:fx" event on document ({ played, why, n, ms }: n particles, the
 // last one done after ms) and the end as { ended: true }.
 
-import { allows, subscribe } from "../core/motion.js";
-import { free } from "../core/stage.js";
+import { allows, free, subscribe } from "../core/motion.js";
 import { get, set } from "../core/store.js";
 
 const root = document.documentElement;

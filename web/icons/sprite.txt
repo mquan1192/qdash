@@ -5,8 +5,8 @@
 # sprite.<hash>.svg#<stem>. A <style> in an icon applies to the whole
 # sprite, so its class names must not be used by another icon.
 # Not listed: the QN marks (header, drawn before the tiles), beer.svg
-# (a fallback picture) and the brokers' wordmarks (logos.txt); sftpgo.png
-# is not SVG.
+# (a fallback picture) and the brokers' wordmarks (logos.txt). sftpgo.svg
+# holds its picture as a WebP data URI (R2-20b: one request less).
 chung-khoan.svg
 claude-ai.svg
 google-gemini.svg
@@ -20,6 +20,7 @@ qlaw.svg
 qmystic.svg
 qtask.svg
 qtask-dark.svg
+sftpgo.svg
 vaultwarden.svg
 youtube.svg
 bookmarks/github.svg
