@@ -11,9 +11,10 @@ Third-party material shipped in the qdash binary and the release archive:
 - Service icons in web/icons/ from homarr-labs/dashboard-icons
   (https://github.com/homarr-labs/dashboard-icons), Apache License 2.0:
   immich.svg, jellyfin.svg, navidrome.svg, openai.svg, google-gemini.svg,
-  microsoft-copilot.svg, claude-ai.svg, grok.svg, youtube.svg, sftpgo.png, and
+  microsoft-copilot.svg, claude-ai.svg, grok.svg, youtube.svg, sftpgo.svg, and
   vaultwarden.svg (upstream bitwarden.svg).
-  Modified: navidrome.svg (spin animation removed), sftpgo.png (scaled down).
+  Modified: navidrome.svg (spin animation removed), sftpgo.svg (scaled down,
+  re-encoded as WebP inside an SVG).
   The marks belong to their owners and are used only to link to the services.
   File-by-file sources: web/icons/SOURCES.md.
 - Be Vietnam Pro (web/fonts/): Copyright 2021 The Be Vietnam Pro Project Authors, SIL Open Font

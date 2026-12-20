@@ -7,7 +7,7 @@ Copied from the mockup kit (`docs/mockups/shared/icons/SOURCES.md`, `docs/mockup
 | immich.svg, jellyfin.svg, openai.svg, google-gemini.svg, microsoft-copilot.svg, claude-ai.svg, grok.svg, youtube.svg | [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) `svg/<same name>`, fetched 2026-12-17; byte-identical to upstream (SHA-256 compared 2026-12-18) | Apache-2.0 |
 | vaultwarden.svg | homarr-labs/dashboard-icons `svg/bitwarden.svg` (the Bitwarden shield; upstream also has its own `vaultwarden.svg`), fetched 2026-12-17; byte-identical to upstream (SHA-256 compared 2026-12-18) | Apache-2.0 |
 | navidrome.svg | homarr-labs/dashboard-icons `svg/navidrome.svg`, fetched 2026-12-17. **Modified:** the `<animateTransform>` spin animation removed (no motion at rest) | Apache-2.0 |
-| sftpgo.png | homarr-labs/dashboard-icons `png/sftpgo.png`, fetched 2026-12-17. **Modified:** scaled from 448×464 to 124×128 px | Apache-2.0 |
+| sftpgo.svg | homarr-labs/dashboard-icons `png/sftpgo.png`, fetched 2026-12-17. **Modified:** scaled from 448×464 to 124×128 px, then (R2-20b) re-encoded as WebP (quality 90, Pillow `method=6`) and wrapped in an SVG as a data URI, so the tile sprite can hold it | Apache-2.0 |
 | chung-khoan.svg | QHome stocks logo, owner's own | owner's |
 | qmystic.svg | owner's repository mquan1192/khao-huyen-kinh `web/static/yinyang.svg` (commit 507084b). **Modified** (layout v3, owner 18/12/2026): the static yin-yang core of the QMystic brand (`web/static/am-duong.svg`, same commit; silver and indigo) added at the centre, still at rest (no rotation) | Apache-2.0 (owner's) |
 | qlaw.svg | owner's repository mquan1192/luat-vietnam `src/web/icons/favicon.svg` (commit 112b7305) | Apache-2.0 (owner's) |

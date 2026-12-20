@@ -13,6 +13,12 @@
 // INP note (RQ-07 Risks): CI has no GPU, so an event's duration includes
 // SwiftShader paint time. The gate uses the full duration; the processing
 // time is reported beside it.
+//
+// Two more fixtures (R2-PLAN § 4.2), phone and `/` only, both themes, gated
+// like the rows above (see DAYS): an occasion day (Tết, the largest page,
+// its effect pending) and night. The release build has no clock hook, so
+// the config moves to the real clock instead: each starts its own release
+// server from a copy of its config.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -20,8 +26,10 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { BUDGETS, METHOD, PAGES, THEMES, TRIPWIRES } from "../lib/fixture.mjs";
-import { baseUrl, guard } from "../lib/page.mjs";
-import { ROOT } from "../lib/server.mjs";
+import { baseUrl } from "../lib/page.mjs";
+import { startQdash } from "../lib/seed.mjs";
+import { ROOT, vitalsConfig } from "../lib/server.mjs";
+import { guardOrigin } from "../lib/states.mjs";
 
 test.describe.configure({ retries: 0 });
 
@@ -64,7 +72,7 @@ function observers() {
   }).observe({ type: "event", durationThreshold: 16, buffered: true });
 }
 
-async function fresh(browser, profile, theme) {
+async function fresh(browser, profile, theme, origin) {
   const phone = profile === "phone";
   const m = METHOD[profile];
   const context = await browser.newContext({
@@ -77,7 +85,7 @@ async function fresh(browser, profile, theme) {
   await context.addInitScript((theme) => localStorage.setItem("qdash:theme", theme), theme);
   await context.addInitScript(observers);
   const page = await context.newPage();
-  await guard(page);
+  await guardOrigin(page, origin);
   const cdp = await context.newCDPSession(page);
   // Request count: finish times and the load event, on the same CDP clock (s).
   const finished = [];
@@ -120,154 +128,248 @@ async function interact(page, phone, locator) {
   };
 }
 
+const DAY_MS = 86_400_000;
+/** `MM-DD` of the instant `ms` at `offsetMin` minutes from UTC. */
+const monthDay = (ms, offsetMin) => new Date(ms + offsetMin * 60_000).toISOString().slice(5, 10);
+
+/** Replaces `from` in `text` once, or fails: the spec must follow its config. */
+function swap(text, from, to, file) {
+  if (!(typeof from === "string" ? text.includes(from) : from.test(text))) {
+    throw new Error(`${file}: ${from} not found; update DAYS in vitals.spec.mjs`);
+  }
+  return text.replace(from, to);
+}
+
+/**
+ * The extra fixtures, each with its config (built when its server starts)
+ * and the marker its page must show on every run.
+ *
+ * - tet: config/example/qdash.toml (the largest page: every card, the Tết
+ *   decoration, outfit and greeting) with Tết on today's solar date in its
+ *   time zone (+07:00), the window a day either side so a run across
+ *   midnight keeps it. A fresh context has never seen the mai effect, so it
+ *   is pending at load and plays inside the measured run.
+ * - night: tests/fixtures/qdash.toml with the place moved to the longitude
+ *   where it is 01:00 solar time now, and the UTC offset to match: the
+ *   server's theme is dark and the sky slot night, so the night scene is
+ *   the one drawn in the page (the stored light theme swaps the day one in).
+ */
+const DAYS = {
+  tet: {
+    config() {
+      const file = "config/example/qdash.toml";
+      const now = Date.now();
+      return vitalsConfig(file, (text) => {
+        text = swap(text, /^utc_offset = "\+07:00"/m, 'utc_offset = "+07:00"', file);
+        const day = (d) => monthDay(now + d * DAY_MS, 420);
+        return swap(
+          text,
+          'lunar = "01-01"\nfrom = "12-23"\nto = "01-07"\n',
+          `solar = "${day(0)}"\nfrom = "${day(-1)}"\nto = "${day(1)}"\n`,
+          file,
+        );
+      });
+    },
+    async check(page) {
+      const html = page.locator("html");
+      await expect(html, "the occasion of the day").toHaveAttribute("data-occasion", "tet");
+      await expect(html).toHaveAttribute("data-fx", "mai");
+      await expect(page.locator(".deco--tet"), "the Tết decoration").toHaveCount(1);
+      // The effect was pending and played in this load; then it is gone.
+      await page.waitForFunction(() => (localStorage.getItem("qdash:fx") || "").endsWith(":tet"), null, { timeout: 15_000 });
+      await page.waitForFunction(() => !document.querySelector(".scene__fx")?.childElementCount, null, { timeout: 15_000 });
+    },
+  },
+  night: {
+    config() {
+      const file = "tests/fixtures/qdash.toml";
+      const utcHour = (Date.now() / 3_600_000) % 24;
+      let hours = (((1 - utcHour) % 24) + 24) % 24; // solar time 01:00
+      if (hours >= 12) hours -= 24;
+      const h = Math.round(hours);
+      const offset = `${h < 0 ? "-" : "+"}${String(Math.abs(h)).padStart(2, "0")}:00`;
+      return vitalsConfig(file, (text) => {
+        text = swap(text, /^utc_offset = .*$/m, `utc_offset = "${offset}"`, file);
+        return swap(text, /lat = 10\.7769, lon = 106\.7009/, `lat = 10.7769, lon = ${(hours * 15).toFixed(4)}`, file);
+      });
+    },
+    async check(page, theme) {
+      const html = page.locator("html");
+      await expect(html, "the server's sky").toHaveAttribute("data-sky", "night");
+      await expect(html).toHaveAttribute("data-theme-auto", "dark");
+      const art = page.locator(".scene__art--night").first();
+      await expect(art, "the night scene in the page").toBeAttached();
+      if (theme === "dark") await expect(art).toBeVisible();
+    },
+  },
+};
+
+// one release server per extra fixture, started by its first test
+const servers = new Map();
+function dayServer(day) {
+  if (!servers.has(day)) servers.set(day, startQdash({ configFile: DAYS[day].config() }));
+  return servers.get(day);
+}
+test.afterAll(async () => {
+  for (const s of servers.values()) await (await s).stop();
+  servers.clear();
+});
+
+const ROWS = [];
 for (const profile of ["phone", "desktop"]) {
+  for (const p of PAGES) for (const theme of THEMES) ROWS.push({ profile, path: p.path, theme, day: null });
+}
+for (const day of Object.keys(DAYS)) {
+  for (const theme of THEMES) ROWS.push({ profile: "phone", path: "/", theme, day });
+}
+
+for (const { profile, path: pagePath, theme, day } of ROWS) {
   const phone = profile === "phone";
-  for (const p of PAGES) {
-    for (const theme of THEMES) {
-      test(`vitals ${profile} ${p.path} ${theme}`, async ({ browser }, testInfo) => {
-        const lcp = [];
-        const lcpEls = new Set();
-        const requests = [];
-        const cls = [];
-        const clsNodes = new Set();
-        const after = [];
-        const afterNodes = new Set();
-        const inp = { theme: [], press: [], search: [], typing: [], jump: [], scenery: [], group: [], more: [], calendar: [] };
-        const procs = { theme: [], press: [], search: [], typing: [], jump: [], scenery: [], group: [], more: [], calendar: [] };
-        for (let run = 0; run <= RUNS; run++) {
-          const { context, page, requests: count } = await fresh(browser, profile, theme);
-          try {
-            await page.goto(new URL(p.path, baseUrl()).href, { waitUntil: "load" });
-            await page.waitForTimeout(3000);
-            const v = await page.evaluate(() => window.__qdVitals);
-            if (run === 0) continue; // warm-up
-            lcp.push(v.lcp);
-            lcpEls.add(v.lcpEl);
-            requests.push(count());
-            cls.push(v.shifts.reduce((s, e) => s + e.value, 0));
-            for (const e of v.shifts) for (const n of e.nodes) clsNodes.add(`${n} @${Math.round(e.at)}ms`);
+  test(`vitals ${profile} ${pagePath} ${theme}${day ? ` ${day}` : ""}`, async ({ browser }, testInfo) => {
+    const base = day ? (await dayServer(day)).base : baseUrl();
+    const lcp = [];
+    const lcpEls = new Set();
+    const requests = [];
+    const cls = [];
+    const clsNodes = new Set();
+    const after = [];
+    const afterNodes = new Set();
+    const inp = { theme: [], press: [], search: [], typing: [], jump: [], scenery: [], group: [], more: [], calendar: [] };
+    const procs = { theme: [], press: [], search: [], typing: [], jump: [], scenery: [], group: [], more: [], calendar: [] };
+    for (let run = 0; run <= RUNS; run++) {
+      const { context, page, requests: count } = await fresh(browser, profile, theme, new URL(base).origin);
+      try {
+        await page.goto(new URL(pagePath, base).href, { waitUntil: "load" });
+        await page.waitForTimeout(3000);
+        const v = await page.evaluate(() => window.__qdVitals);
+        if (day) await DAYS[day].check(page, theme);
+        if (run === 0) continue; // warm-up
+        lcp.push(v.lcp);
+        lcpEls.add(v.lcpEl);
+        requests.push(count());
+        cls.push(v.shifts.reduce((s, e) => s + e.value, 0));
+        for (const e of v.shifts) for (const n of e.nodes) clsNodes.add(`${n} @${Math.round(e.at)}ms`);
 
-            // After the entrance: scroll, theme switch, overlays, back; no shift at all.
-            await page.waitForFunction(() => document.getAnimations().length === 0);
-            const mark = await page.evaluate(() => window.__qdVitals.shifts.length);
-            // Every screen from the top to the bottom (the lazy features start on the
-            // way), then back: no shift at any scroll position.
-            const stops = await page.evaluate(() => {
-              const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-              const step = Math.max(1, Math.round(window.innerHeight * 0.9));
-              const out = [];
-              for (let y = 0; y < max; y += step) out.push(y);
-              out.push(max);
-              return out;
-            });
-            for (const y of [...stops, ...[...stops].reverse()]) {
-              await page.evaluate((y) => window.scrollTo(0, y), y);
-              await frames(page);
-            }
+        // After the entrance: scroll, theme switch, overlays, back; no shift at all.
+        await page.waitForFunction(() => document.getAnimations().length === 0);
+        const mark = await page.evaluate(() => window.__qdVitals.shifts.length);
+        // Every screen from the top to the bottom (the lazy features start on the
+        // way), then back: no shift at any scroll position.
+        const stops = await page.evaluate(() => {
+          const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const step = Math.max(1, Math.round(window.innerHeight * 0.9));
+          const out = [];
+          for (let y = 0; y < max; y += step) out.push(y);
+          out.push(max);
+          return out;
+        });
+        for (const y of [...stops, ...[...stops].reverse()]) {
+          await page.evaluate((y) => window.scrollTo(0, y), y);
+          await frames(page);
+        }
 
-            // INP: theme switch (menu from 760 px, sheet on a phone), then a card press.
-            const other = theme === "light" ? "dark" : "light";
-            const opener = page.locator(phone ? '[popovertarget="qd-controls"]' : '[popovertarget="qd-theme"]').first();
-            await interact(page, phone, opener);
-            const choice = page.locator(`${phone ? "#qd-controls" : "#qd-theme"} [data-theme-set="${other}"]`);
-            const t = await interact(page, phone, choice);
-            inp.theme.push(t.duration);
-            procs.theme.push(t.processing);
-            await page.keyboard.press("Escape");
-            await frames(page);
-            const about = page.locator("button.about:visible").first();
-            await about.scrollIntoViewIfNeeded();
-            const a = await interact(page, phone, about);
-            inp.press.push(a.duration);
-            procs.press.push(a.processing);
-            await page.keyboard.press("Escape");
-            await frames(page);
+        // INP: theme switch (menu from 760 px, sheet on a phone), then a card press.
+        const other = theme === "light" ? "dark" : "light";
+        const opener = page.locator(phone ? '[popovertarget="qd-controls"]' : '[popovertarget="qd-theme"]').first();
+        await interact(page, phone, opener);
+        const choice = page.locator(`${phone ? "#qd-controls" : "#qd-theme"} [data-theme-set="${other}"]`);
+        const t = await interact(page, phone, choice);
+        inp.theme.push(t.duration);
+        procs.theme.push(t.processing);
+        await page.keyboard.press("Escape");
+        await frames(page);
+        const about = page.locator("button.about:visible").first();
+        await about.scrollIntoViewIfNeeded();
+        const a = await interact(page, phone, about);
+        inp.press.push(a.duration);
+        procs.press.push(a.processing);
+        await page.keyboard.press("Escape");
+        await frames(page);
 
-            // The other interactions of the page: the search dialog, a jump link,
-            // a group header, the Today details, the next calendar month.
-            const record = async (key, locator) => {
-              await locator.scrollIntoViewIfNeeded();
-              const r = await interact(page, phone, locator);
-              inp[key].push(r.duration);
-              procs[key].push(r.processing);
-            };
-            await page.evaluate(() => window.scrollTo(0, 0));
-            await record("search", page.locator(phone ? ".jump__search" : ".hdr__end .chip--search"));
-            // Typing in the command palette (R2-07): a key at a time, the slowest key counts.
-            const typed = { duration: 0, processing: 0 };
-            for (const key of "tet") {
-              const n = await page.evaluate(() => window.__qdVitals.events.length);
-              await page.keyboard.press(key);
-              await frames(page);
-              for (const e of await page.evaluate((n) => window.__qdVitals.events.slice(n), n)) {
-                typed.duration = Math.max(typed.duration, e.duration);
-                typed.processing = Math.max(typed.processing, e.processing);
-              }
-            }
-            inp.typing.push(typed.duration);
-            procs.typing.push(typed.processing);
-            await page.keyboard.press("Escape");
-            await frames(page);
-            // Scenery mode (R2-S3): the header chip fades every card out, and a second press brings them back.
-            await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("scenery"));
-            await page.evaluate(() => window.scrollTo(0, 0));
-            const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
-            await record("scenery", chip);
-            await record("scenery", chip);
-            await expect(page.locator("html")).not.toHaveAttribute("data-scenery");
-            await record("jump", page.locator(".jump a").nth(2));
-            await frames(page);
-            const toggle = page.locator("#markets .group__toggle");
-            await record("group", toggle);
-            await record("group", toggle); // and open again: the page is as it was
-            const more = page.locator(".today__more").filter({ visible: true }).first();
-            if (await more.count()) {
-              await record("more", more);
-              await record("more", more);
-            } else {
-              inp.more.push(0);
-              procs.more.push(0);
-            }
-            await record("calendar", page.locator(".cal__btn--next"));
-            await frames(page);
-            const later = await page.evaluate((n) => window.__qdVitals.shifts.slice(n), mark);
-            after.push(later.reduce((s, e) => s + e.value, 0));
-            for (const e of later) for (const n of e.nodes) afterNodes.add(n);
-          } finally {
-            await context.close();
+        // The other interactions of the page: the search dialog, a jump link,
+        // a group header, the Today details, the next calendar month.
+        const record = async (key, locator) => {
+          await locator.scrollIntoViewIfNeeded();
+          const r = await interact(page, phone, locator);
+          inp[key].push(r.duration);
+          procs[key].push(r.processing);
+        };
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await record("search", page.locator(phone ? ".jump__search" : ".hdr__end .chip--search"));
+        // Typing in the command palette (R2-07): a key at a time, the slowest key counts.
+        const typed = { duration: 0, processing: 0 };
+        for (const key of "tet") {
+          const n = await page.evaluate(() => window.__qdVitals.events.length);
+          await page.keyboard.press(key);
+          await frames(page);
+          for (const e of await page.evaluate((n) => window.__qdVitals.events.slice(n), n)) {
+            typed.duration = Math.max(typed.duration, e.duration);
+            typed.processing = Math.max(typed.processing, e.processing);
           }
         }
-        const limit = phone ? BUDGETS.lcp_phone_ms : BUDGETS.lcp_desktop_ms;
-        const reserve = phone ? TRIPWIRES.lcp_phone_reserve_ms : null;
-        const row = {
-          profile,
-          path: p.path,
-          theme,
-          lcp_ms: { median: median(lcp), runs: lcp.map(Math.round), element: [...lcpEls], limit, reserve },
-          requests: { max: Math.max(...requests), runs: requests, limit: TRIPWIRES.first_load_requests },
-          cls_load: { max: Math.max(...cls), runs: cls, limit: BUDGETS.cls_load, sources: [...clsNodes] },
-          cls_after_entrance: { max: Math.max(...after), runs: after, limit: BUDGETS.cls_after_entrance, sources: [...afterNodes] },
-          inp_ms: Object.fromEntries(
-            Object.keys(inp).map((k) => [k, { median: median(inp[k]), runs: inp[k], processing_median: median(procs[k]), limit: BUDGETS.inp_ms }]),
-          ),
-        };
-        const out = path.join(ROOT, "target/budget/browser.jsonl");
-        fs.mkdirSync(path.dirname(out), { recursive: true });
-        fs.appendFileSync(out, `${JSON.stringify(row)}\n`);
-        testInfo.annotations.push({ type: "vitals", description: JSON.stringify(row) });
-        expect.soft(row.lcp_ms.median, `LCP median, runs ${lcp.map(Math.round).join(" ")}`).toBeLessThan(limit);
-        if (reserve !== null) {
-          expect.soft(row.lcp_ms.median, `LCP median within the reserve tripwire, runs ${lcp.map(Math.round).join(" ")}`).toBeLessThanOrEqual(reserve);
+        inp.typing.push(typed.duration);
+        procs.typing.push(typed.processing);
+        await page.keyboard.press("Escape");
+        await frames(page);
+        // Scenery mode (R2-S3): the header chip fades every card out, and a second press brings them back.
+        await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("scenery"));
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
+        await record("scenery", chip);
+        await record("scenery", chip);
+        await expect(page.locator("html")).not.toHaveAttribute("data-scenery");
+        await record("jump", page.locator(".jump a").nth(2));
+        await frames(page);
+        const toggle = page.locator("#markets .group__toggle");
+        await record("group", toggle);
+        await record("group", toggle); // and open again: the page is as it was
+        const more = page.locator(".today__more").filter({ visible: true }).first();
+        if (await more.count()) {
+          await record("more", more);
+          await record("more", more);
+        } else {
+          inp.more.push(0);
+          procs.more.push(0);
         }
-        expect.soft(row.requests.max, `requests by load + 1 s, every run: ${requests.join(" ")}`).toBeLessThanOrEqual(TRIPWIRES.first_load_requests);
-        expect.soft(row.cls_load.max, `CLS to load + 3 s, every run; moved: ${row.cls_load.sources.join(", ")}`).toBeLessThan(BUDGETS.cls_load);
-        expect.soft(row.cls_after_entrance.max, `CLS after the entrance, every run; moved: ${row.cls_after_entrance.sources.join(", ")}`).toBeLessThanOrEqual(BUDGETS.cls_after_entrance);
-        for (const k of Object.keys(inp)) {
-          expect.soft(row.inp_ms[k].median, `INP median of ${k}, runs ${inp[k].join(" ")}`).toBeLessThan(BUDGETS.inp_ms);
-        }
-      });
+        await record("calendar", page.locator(".cal__btn--next"));
+        await frames(page);
+        const later = await page.evaluate((n) => window.__qdVitals.shifts.slice(n), mark);
+        after.push(later.reduce((s, e) => s + e.value, 0));
+        for (const e of later) for (const n of e.nodes) afterNodes.add(n);
+      } finally {
+        await context.close();
+      }
     }
-  }
+    const limit = phone ? BUDGETS.lcp_phone_ms : BUDGETS.lcp_desktop_ms;
+    const reserve = phone ? TRIPWIRES.lcp_phone_reserve_ms : null;
+    const row = {
+      profile,
+      path: pagePath,
+      theme,
+      ...(day ? { day } : {}),
+      lcp_ms: { median: median(lcp), runs: lcp.map(Math.round), element: [...lcpEls], limit, reserve },
+      requests: { max: Math.max(...requests), runs: requests, limit: TRIPWIRES.first_load_requests },
+      cls_load: { max: Math.max(...cls), runs: cls, limit: BUDGETS.cls_load, sources: [...clsNodes] },
+      cls_after_entrance: { max: Math.max(...after), runs: after, limit: BUDGETS.cls_after_entrance, sources: [...afterNodes] },
+      inp_ms: Object.fromEntries(
+        Object.keys(inp).map((k) => [k, { median: median(inp[k]), runs: inp[k], processing_median: median(procs[k]), limit: BUDGETS.inp_ms }]),
+      ),
+    };
+    const out = path.join(ROOT, "target/budget/browser.jsonl");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.appendFileSync(out, `${JSON.stringify(row)}\n`);
+    testInfo.annotations.push({ type: "vitals", description: JSON.stringify(row) });
+    expect.soft(row.lcp_ms.median, `LCP median, runs ${lcp.map(Math.round).join(" ")}`).toBeLessThan(limit);
+    if (reserve !== null) {
+      expect.soft(row.lcp_ms.median, `LCP median within the reserve tripwire, runs ${lcp.map(Math.round).join(" ")}`).toBeLessThanOrEqual(reserve);
+    }
+    expect.soft(row.requests.max, `requests by load + 1 s, every run: ${requests.join(" ")}`).toBeLessThanOrEqual(TRIPWIRES.first_load_requests);
+    expect.soft(row.cls_load.max, `CLS to load + 3 s, every run; moved: ${row.cls_load.sources.join(", ")}`).toBeLessThan(BUDGETS.cls_load);
+    expect.soft(row.cls_after_entrance.max, `CLS after the entrance, every run; moved: ${row.cls_after_entrance.sources.join(", ")}`).toBeLessThanOrEqual(BUDGETS.cls_after_entrance);
+    for (const k of Object.keys(inp)) {
+      expect.soft(row.inp_ms[k].median, `INP median of ${k}, runs ${inp[k].join(" ")}`).toBeLessThan(BUDGETS.inp_ms);
+    }
+  });
 }
 
 // Cross-card case of R1-PLAN § 5: with every source failing (the release build

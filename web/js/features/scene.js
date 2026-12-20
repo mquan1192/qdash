@@ -16,7 +16,7 @@
 // is left: 0 nodes, 0 animations. It plays only under full motion (not
 // reduced, not off, not idle), on a visible tab, with no dialog or popover
 // open, while the page is the fresh one (data-shell is not "old"), never
-// while the occasion effect plays (core/stage.js), and only where its
+// while the occasion effect plays (core/motion.js free()), and only where its
 // whole track is open sky: every point it crosses is sampled with
 // elementFromPoint, and a card, a bar, text or anything but the empty
 // boxes of the layout (and the small mascot, tappable since R2-11) hides
@@ -29,8 +29,7 @@
 // above), and every decision is announced as a "qd:life" event on document
 // ({ actor, played, why }), so the specs need no clock.
 
-import { allows, subscribe } from "../core/motion.js";
-import { free } from "../core/stage.js";
+import { allows, free, subscribe } from "../core/motion.js";
 
 const root = document.documentElement;
 const MAX_RUN = 12;

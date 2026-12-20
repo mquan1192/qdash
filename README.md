@@ -54,7 +54,7 @@ Budgets (`tests/budgets.json`, 06-BUDGETS) on a release build:
 ```sh
 cargo xtask assets
 cargo build --release --locked --target x86_64-unknown-linux-musl -p qdash
-cargo xtask budget --require     # JS, CSS, font, HTML and binary sizes
+cargo xtask budget --require     # JS (first load, total), CSS, font, HTML, binary
 cargo xtask loadtest --require   # p95 latency, RSS, clean shutdown
 ```
 
