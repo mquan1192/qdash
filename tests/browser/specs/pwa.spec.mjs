@@ -28,15 +28,20 @@ import { shot } from "../lib/page.mjs";
 
 const MIN = 60_000;
 
+/**
+ * Polls `fn` (an async page function) until it returns true. Not
+ * page.waitForFunction: that takes the promise an async function returns as
+ * a truthy answer at once.
+ */
+async function until(page, fn, arg = null, timeout = 15_000) {
+  await expect.poll(() => page.evaluate(fn, arg), { timeout, intervals: [100] }).toBe(true);
+}
+
 /** Waits until a worker controls the page and `pathname` is in qd-pages. */
 async function installed(page, pathname) {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  await page.waitForFunction(
-    async (p) => Boolean(await (await caches.open("qd-pages")).match(p)),
-    pathname,
-    { polling: 100 },
-  );
+  await until(page, async (p) => Boolean(await (await caches.open("qd-pages")).match(p)), pathname);
 }
 
 /** Waits for the features that show the data to start. */
@@ -278,12 +283,11 @@ test("kill switch: [pwa] enabled = false removes the worker and its caches", asy
 
   // The browser's own update check gets the worker that removes itself.
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
-  await page.waitForFunction(
+  await until(
+    page,
     async () =>
       (await navigator.serviceWorker.getRegistrations()).length === 0 &&
       !(await caches.keys()).some((k) => k.startsWith("qd-")),
-    null,
-    { polling: 100 },
   );
   // and the page no longer registers one
   await page.reload();
