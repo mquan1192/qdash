@@ -17,13 +17,15 @@
 // makes no request for it; the button is drawn from the first paint (a
 // press in the first seconds, before this runs, does nothing).
 
-import { allows } from "../core/motion.js";
+import { allows, subscribe } from "../core/motion.js";
 
 const root = document.documentElement;
 const AFTER_MS = 60000;
 // pointer drift (px) from where the mode began that still keeps it
 const DRIFT = 24;
 const EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"];
+// the parts that fade (css/pages.css)
+const FADED = ".hero__body, main > .pg > .group";
 
 function overlayOpen() {
   try {
@@ -110,6 +112,16 @@ export function init({ nodes }) {
     arm();
   };
 
+  // motion stops (idle, effects off, reduced): the fade's transitions end
+  // here, a finished one included, so nothing is left in the page's
+  // animation list (motion at rest, ARCHITECTURE-D0 § 9)
+  const onMotion = () => {
+    if (allows("decorative")) return;
+    for (const el of document.querySelectorAll(FADED)) {
+      for (const a of el.getAnimations()) a.cancel();
+    }
+  };
+
   const onVisible = () => {
     if (document.hidden) clearTimeout(timer);
     else arm();
@@ -119,11 +131,13 @@ export function init({ nodes }) {
   window.addEventListener("click", onWakeClick, { capture: true });
   for (const type of EVENTS) window.addEventListener(type, onInput, { passive: true, capture: true });
   document.addEventListener("visibilitychange", onVisible);
+  const unsubscribe = subscribe(onMotion);
   arm();
 
   return () => {
     clearTimeout(timer);
     clearTimeout(swallow);
+    unsubscribe();
     set(false);
     button.removeEventListener("click", onClick);
     window.removeEventListener("click", onWakeClick, { capture: true });

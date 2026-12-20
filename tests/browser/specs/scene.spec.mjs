@@ -230,7 +230,11 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
   await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("scene"));
   await goTo(page, "markets");
   const seen = () => page.evaluate(() => window.__actors);
-  await page.clock.runFor(24_000);
+  // the page's own clock is past 3 s here (the scene loads late): run it
+  // to 24.5 s after load, not 24 s from now: since R2-S3 an actor
+  // can fly on the markets page (the scene band)
+  const t0 = await page.evaluate(() => performance.now());
+  await page.clock.runFor(Math.max(0, Math.round(24_500 - t0)));
   expect(await seen(), "before 25 s").toBe(0);
   await page.clock.runFor(12_000);
   await expect.poll(seen, { timeout: 3000 }).toBeGreaterThan(0);
