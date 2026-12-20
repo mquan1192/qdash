@@ -101,6 +101,14 @@
 :root:not([data-motion]) .chip--scenery {
   visibility: hidden;
 }
+/* under 390 px the header has no room for a fourth chip (the brand, the
+   status, the language and the controls fill a 360 px screen); scenery
+   mode still comes by itself */
+@media (max-width: 389.98px) {
+  .chip--scenery {
+    display: none;
+  }
+}
 .chip--scenery[aria-pressed="true"] {
   color: var(--accent-ink);
   box-shadow: inset 0 0 0 2px var(--accent);

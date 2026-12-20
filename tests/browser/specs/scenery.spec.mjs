@@ -87,6 +87,15 @@ test.describe("scenery mode", () => {
     await context.close();
   });
 
+  test("a 360 px phone: no room for the button, the header does not overflow", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+    const small = await context.newPage();
+    await small.goto(new URL("/en/", baseUrl()).href, { waitUntil: "load" });
+    await expect(small.locator('[data-qd="scenery"]')).toBeHidden();
+    expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await context.close();
+  });
+
   test("English: the button is named Scenery", async ({ page }) => {
     const chip = await openClocked(page, { path: "/en/" });
     await expect(chip).toHaveAttribute("aria-label", "Scenery");
