@@ -106,3 +106,21 @@ The cards covered about 90 % of the scene at 1440 px and hid the moon at night. 
 - A, open sky: the Today block on the overview has no card frame. Clock, date and weather sit on the sky with a soft local scrim for contrast (receipts must pass over the scene); the sun or moon sits beside the clock; the mascot may stand in front of the clock digits for depth. A band of about 120 px at the bottom of every page stays free of cards so the city or the village shows. Other pages keep the top of the sky free.
 - B, scenery mode: after about one minute without input, or on a small button, the cards fade out and the whole scene shows; any pointer, key or touch brings them back at once. Off under reduced motion (cards stay), never while a field has focus or a popover is open.
 - C (scene in side gutters, wide screens only) was not chosen.
+
+## Owner changes, 20/12/2026 (16:01 and 16:05 VN)
+
+Approved as a 12-item plan, with the sun dropped. This replaces the open-sky Today and scenery mode of 19/12:
+
+1. No "Hôm nay" heading and no greeting line in the Today card.
+2. Today is a glass card again (text was hard to read on the sky).
+3. The mascot sits in the Today card, top right; a tap shows its tooltip to its left (replaces the hello bubble).
+4. The Today "i" button is larger, clearer and next to the clock.
+5. No sun anywhere. The moon is shown inside the Today card next to the date; hovering or focusing it shows a moon tooltip (phase, illuminated %, rise and set when known). No sun or moon on the sky.
+6. The scene is smaller and lower: the free band drops from about 120 px to about 80 px, landmarks and trees scale down.
+7. Day cards stay clear but a little darker (contrast receipts kept).
+8. Scenery mode (Ngắm cảnh) is removed: header chip, controls-sheet row and the idle fade.
+9. Tile hover: the whole tile highlights more strongly; no pointer-following glow.
+10. App hover: a large, complete tooltip like the old qhome.cloud (name, full description, address); keyboard focus shows it too; phones keep the i button.
+11. Calendar: large clear day numbers; the lunar date small in a corner of the cell.
+12. New page-change and first-open effect: cards appear one after another (fade from soft to sharp, rising slightly); the clock shows at once so loading is not slower; reduced motion gets fades only.
+The owner asked for no more demo video for now.
