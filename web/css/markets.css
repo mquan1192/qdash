@@ -918,10 +918,12 @@
   font-size: 12.5px;
   color: var(--muted);
 }
-/* one line in every state: the name and the age give way (ellipsis), the
-   "Mới" mark and the stale badge keep their width */
+/* one line in every state: the "Mới" mark and the stale badge keep their
+   width, the age gives way (ellipsis; R2-art m6: never the name first), and
+   the name only once the age is gone. A stale card shows its badge in
+   place of the age. */
 .ddz__head h2 {
-  flex: 0 1 auto;
+  flex: 0 0.001 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -983,6 +985,9 @@
 }
 .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
   visibility: hidden;
+}
+.ddc--zone[data-state="stale"] .ddz__ago {
+  display: none;
 }
 .ddc--zone .ddc__age {
   margin-left: auto;

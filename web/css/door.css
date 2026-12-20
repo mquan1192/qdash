@@ -95,7 +95,7 @@
   height: var(--tile-img);
 }
 /* a broker's wordmark spans the plate; the night plate stays light (as
-   the tools' links below), so the marks read as drawn */
+   every logo of Shortcut, below), so the marks read as drawn */
 .tile__icon > .wordmark {
   width: calc(var(--tile-icon) - 5px);
   height: calc(var(--tile-icon) - 5px);
@@ -110,10 +110,6 @@
 }
 [data-motion="full"][data-logos] .tile__icon > .wordmark {
   animation: qd-fade 0.3s var(--ease-out) backwards;
-}
-[data-theme="dark"] .tile__icon:has(> .wordmark) {
-  background: #ded8cb;
-  box-shadow: inset 0 0 0 1px rgb(236 230 214 / 0.35);
 }
 .tile__initial {
   font-size: 18px;
@@ -275,15 +271,17 @@
   width: 22px;
   height: 22px;
 }
-/* the night plate stays light, so dark and black marks read */
-[data-theme="dark"] .sc__a {
-  background: #ded8cb;
-  box-shadow: inset 0 0 0 1px rgb(236 230 214 / 0.35);
+/* one night plate for every logo of Shortcut (AI, brokers, tools; R2-art
+   m2): light, so dark and black marks read as drawn, and dimmed to about
+   luminance 0.45, so the row is not the brightest part of the night page */
+[data-theme="dark"] :is(.sc .tile__icon, .sc__a, .tile__icon:has(> .wordmark)) {
+  background: #b9b3a6;
+  box-shadow: inset 0 0 0 1px rgb(236 230 214 / 0.3);
 }
-[data-theme="dark"] .sc__initial {
-  color: #07503f;
+[data-theme="dark"] .sc :is(.tile__initial, .sc__initial) {
+  color: #05382c;
 }
-[data-theme="dark"] .sc__a .invert-dark {
+[data-theme="dark"] .sc .invert-dark {
   filter: none;
 }
 .sc__initial {
@@ -302,6 +300,9 @@
   }
   .sc__a:hover {
     box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+  [data-theme="dark"] .sc__a:hover {
+    background: #c9c3b6;
   }
   /* a hover lights the icon's plate (paint only): a lift is a transform,
      and a sweep over twenty tiles would give each its own layer (R2-13's
@@ -388,6 +389,12 @@
   .door {
     display: flex;
     flex-direction: column;
+  }
+  /* five columns across the card's width (R2-art m5: tiles bunched on the
+     left left most of the card empty at 1440 and 1920); a sixth app of a
+     group wraps to a new row, and both groups keep one column rhythm */
+  .door .lz__grid {
+    grid-template-columns: repeat(auto-fill, minmax(max(var(--tile-w), (100% - 24px) / 5), 1fr));
   }
   .door__groups {
     flex: 1 1 auto;

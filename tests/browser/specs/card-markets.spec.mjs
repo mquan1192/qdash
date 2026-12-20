@@ -297,6 +297,11 @@ test.describe("states (R1-PLAN § 5)", () => {
       const young = /^h(12|24)$/.test((await zone.getAttribute("data-age")) || "");
       if ((c.dd === "fresh" || c.dd === "stale") && young) await expect(zone.locator(".ddz__new")).toBeVisible();
       else await expect(zone.locator(".ddz__new")).toBeHidden();
+      // the zone's name is never cut (R2-art m6): the age gives way first,
+      // and a stale card shows its badge in place of the age
+      const name = await zone.locator("#ddz-h").evaluate((h) => ({ shown: h.getBoundingClientRect().width, full: h.firstElementChild.getBoundingClientRect().width }));
+      expect(name.full, `the name whole in ${run.name}: ${JSON.stringify(name)}`).toBeLessThanOrEqual(name.shown + 0.5);
+      if (c.dd === "stale") await expect(zone.locator(".ddz__ago")).toBeHidden();
       expect(await axe(page, [".pstrip", "#markets"]), "serious or critical axe violations").toEqual([]);
       if (run.name !== "loading") expect(await contrast(page), "rendered contrast").toEqual([]);
       await page.evaluate(() => window.scrollTo(0, 0));

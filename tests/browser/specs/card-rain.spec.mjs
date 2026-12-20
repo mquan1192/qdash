@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 
 import { NOW, PAGES } from "../lib/fixture.mjs";
+import { decodePng } from "../lib/png.mjs";
 import { nextFrames, open, settle, shot } from "../lib/page.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { box, boxDiff, guardOrigin } from "../lib/states.mjs";
@@ -345,6 +346,26 @@ test.describe("Windy frame", () => {
     await retry.click();
     await expect(e).toHaveAttribute("data-state", "ready");
     await expect(e.locator("iframe")).toHaveCount(1);
+  });
+
+  test("a blocked host: the frame shows the dark panel, never a white box (R2-art m7)", async ({ page }) => {
+    for (const theme of ["light", "dark"]) {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      const q = await server("fresh");
+      await guardOrigin(page, new URL(q.base).origin);
+      await page.route((url) => url.hostname === "embed.windy.com", (route) => route.abort("blockedbyclient"));
+      await open(page, new URL("/", q.base).href, { theme, at: NOW });
+      await settle(page);
+      const e = embed(page);
+      await e.scrollIntoViewIfNeeded();
+      // the error page fires load: the frame counts as ready and covers the placeholder
+      await expect(e).toHaveAttribute("data-state", "ready");
+      await page.waitForTimeout(500);
+      const png = decodePng(await e.screenshot({ animations: "disabled" }));
+      let bright = 0;
+      for (let i = 0; i < png.rgb.length; i += 3) if (png.rgb[i] + png.rgb[i + 1] + png.rgb[i + 2] > 600) bright++;
+      expect(bright / (png.width * png.height), `${theme}: share of near-white pixels in the frame`).toBeLessThan(0.02);
+    }
   });
 
   test("an expired summary keeps the map", async ({ page }) => {
