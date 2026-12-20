@@ -14,7 +14,7 @@
    heading and no greeting line; the mascot in the top right corner
    (css/mascot.css), the about button beside the clock, the moon of the
    day beside the date. The --sky-* names stay the card's inks (the
-   calendar's day mark reads --sky-gold); contrast receipts over the real
+   day mark shares --glass-gold with the calendar); contrast receipts over the real
    scenes: tests/browser/tools/contrast-r2.mjs. */
 .today-wrap {
   position: relative;
@@ -31,7 +31,7 @@
   --sky-text: var(--text);
   --sky-muted: var(--muted);
   /* the day-quality ink of the calendar's day mark too (calendar.css) */
-  --sky-gold: var(--gold-ink);
+  --sky-gold: var(--glass-gold);
   --sky-link: var(--link);
   --sky-press: var(--glass-press);
   position: relative;
