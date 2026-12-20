@@ -12,7 +12,7 @@
       "id": "glassText on glass (glassLo)",
       "foreground": "glassText",
       "background": "glassLo",
-      "ratio": 10.689173,
+      "ratio": 10.694796,
       "minimum": 4.5,
       "pass": true
     },
@@ -30,7 +30,7 @@
       "id": "glassMuted on glass (glassLo)",
       "foreground": "glassMuted",
       "background": "glassLo",
-      "ratio": 5.130129,
+      "ratio": 5.132828,
       "minimum": 4.5,
       "pass": true
     },
@@ -48,7 +48,7 @@
       "id": "glassAccent on glass (glassLo)",
       "foreground": "glassAccent",
       "background": "glassLo",
-      "ratio": 5.789051,
+      "ratio": 5.792096,
       "minimum": 4.5,
       "pass": true
     },
@@ -66,7 +66,7 @@
       "id": "glassGold on glass (glassLo)",
       "foreground": "glassGold",
       "background": "glassLo",
-      "ratio": 5.277984,
+      "ratio": 5.28076,
       "minimum": 4.5,
       "pass": true
     },
@@ -84,7 +84,7 @@
       "id": "focus ring (outline of :focus-visible) on glass (glassLo)",
       "foreground": "focusRing",
       "background": "glassLo",
-      "ratio": 11.384594,
+      "ratio": 11.390583,
       "minimum": 3.0,
       "pass": true
     },
@@ -1142,6 +1142,6 @@
       "pass": true
     }
   ],
-  "inputSha256": "ffbe90a9a2213ff5b34e0a35e9b0c0c13770567ce2ae3754a9ba9232c244c432",
-  "calculatedAtUTC": "2026-12-19T22:58:39.742434+00:00"
+  "inputSha256": "49685d6b7108b1f172da100f92981fccefc773c2f4382a0762940c2abba1272f",
+  "calculatedAtUTC": "2026-12-20T00:36:02.468594+00:00"
 }
