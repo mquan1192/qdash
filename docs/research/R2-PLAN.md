@@ -118,7 +118,7 @@ R1 has one motion state (`<html data-motion="full | reduced | off">`, `core/moti
 | Scroll reveal | opacity 0 → 1 and 12 px rise, 320 ms, 40 ms stagger within a group (cap 4), once | **none** (owner, 04 feedback 7) | none |
 | Actors, shooting star, occasion effect, mascot blink | on | none | none |
 | Press, hover light, number roll, status pulse | on | press and roll become 160 ms fades; no hover light | none |
-| Theme and language change | View Transition cross-fade | same, 160 ms | instant |
+| Theme and language change | instant (was View Transition cross-fade; changed 20/12/2026, 06-BUDGETS note) | instant | instant |
 | Popover and palette open | opacity and 4 px rise, origin at the opener | fade | instant |
 | Glass | frosted, refraction where RQ-05 allows | frosted | frosted (glass is not motion) |
 

@@ -23,6 +23,7 @@ These are merge gates from R0 on. A PR that breaks one does not merge; raising a
 
 - Animate `transform` and `opacity` only; no layout-triggering properties in animations.
 - Scroll effects use CSS scroll-driven animations; View Transitions for theme and language changes; both behind `@supports`, with a complete page without them.
+  - Coordinator decision 20/12/2026 (R2-25b, T-096; owner may reverse): the theme and language change is instant, without a View Transition. On the first real-GPU run the cross-fade kept theme-to-pixels at 96–116 ms on desktop against the < 100 ms budget below, and an empty transition alone cost 100–146 ms of raster; without it the switch draws in 2–3 frames. Restoring the fade (for example on wide viewports only) is one function in `web/js/features/theme.js`.
 - No `will-change` left on permanently; no `backdrop-filter` over moving content.
 - `prefers-reduced-motion: reduce` → fades only; effects switch off → no decorative motion at all; idle mode → everything stops.
 
