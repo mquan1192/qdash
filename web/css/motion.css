@@ -22,9 +22,10 @@
    of these has ended (at once without them), so a later change of motion
    (waking from idle, effects back on) never plays it again. Owner,
    20/12/2026: the cards appear one after another, 50 ms apart, each
-   fading in from soft to sharp while it rises a little; all has ended by
-   510 ms. The Today card (the clock, the LCP element) never moves and
-   never fades: it is painted in the first frame. Transform and opacity
+   going from soft (opacity 0.3, never 0) to sharp while it rises a
+   little; all has ended by 510 ms. The Today card (the clock, the LCP
+   element on most screens) never moves and never fades: it is painted
+   in the first frame, and so is every other card. Transform and opacity
    only, fill "backwards" only, nothing left on an element after its end.
    Under "reduced" the cards only fade; nothing without script, under
    "off" or in print. The sky stays still (owner 19/12/2026). */
@@ -32,7 +33,7 @@
   animation: qd-card-in 0.36s var(--ease-out) var(--in-d, 0s) backwards;
 }
 [data-motion="reduced"][data-entrance=""] .hero__body > :not(.today-wrap) {
-  animation: qd-fade 0.3s linear var(--in-d, 0s) backwards;
+  animation: qd-card-soft 0.3s linear var(--in-d, 0s) backwards;
 }
 /* the stagger: the first card after the Today card starts at once */
 .hero__body > :nth-child(3) {
@@ -77,9 +78,18 @@
     opacity: 0;
   }
 }
+/* the entrance starts soft, never transparent: a card painted in the
+   first frame can be the LCP element (the Đu đỉnh card's words on a phone
+   in English), and one that starts at opacity 0 moves LCP to the end of
+   its fade (RQ-07 finding 7) */
 @keyframes qd-card-in {
   from {
-    opacity: 0;
+    opacity: 0.3;
     transform: translateY(12px);
+  }
+}
+@keyframes qd-card-soft {
+  from {
+    opacity: 0.3;
   }
 }

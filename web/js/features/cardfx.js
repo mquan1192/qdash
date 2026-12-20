@@ -108,7 +108,7 @@ function pageChange() {
   };
 }
 
-const ENTRANCE = new Set(["qd-card-in", "qd-fade"]);
+const ENTRANCE = new Set(["qd-card-in", "qd-card-soft"]);
 const ENTRANCE_MAX_MS = 1500;
 
 function entrance() {

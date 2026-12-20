@@ -616,7 +616,7 @@ test.describe("overview entrance", () => {
       const hero = document.querySelector(".hero__body");
       const lcp = window.__qdLcp;
       return [...window.__qdEnt.values()]
-        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-card-in", "qd-fade"].includes(a.name))
+        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-card-in", "qd-card-soft"].includes(a.name))
         .map((a) => ({ name: a.name, end: a.end, delay: a.delay, fades: a.fades, holdsLcp: Boolean(lcp && a.target.contains(lcp)), today: a.target.matches(".today-wrap") }));
     }, ENTRANCE);
 
@@ -660,7 +660,7 @@ test.describe("overview entrance", () => {
     // (the Đu đỉnh pulse of a first visit may still be in its 2.4 s: its own spec)
     const again = await page.evaluate(
       (sel) =>
-        document.getAnimations().filter((a) => ["qd-card-in", "qd-fade"].includes(a.animationName) && a.effect.target.matches(sel)).length,
+        document.getAnimations().filter((a) => ["qd-card-in", "qd-card-soft"].includes(a.animationName) && a.effect.target.matches(sel)).length,
       ENTRANCE,
     );
     expect(again, "no replay when motion comes back").toBe(0);
@@ -677,7 +677,7 @@ test.describe("overview entrance", () => {
     await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
     const anims = await entranceOf(page);
     expect(anims.filter((a) => a.name === "qd-card-in"), "nothing rises").toEqual([]);
-    expect(anims.filter((a) => a.name === "qd-fade").length, "the cards fade").toBeGreaterThan(1);
+    expect(anims.filter((a) => a.name === "qd-card-soft").length, "the cards fade").toBeGreaterThan(1);
     for (const a of anims) expect(a.end).toBeLessThan(600);
   });
 
