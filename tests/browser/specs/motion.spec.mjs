@@ -722,7 +722,7 @@ test.describe("number roll", () => {
         document.getAnimations().every((a) => a.playState !== "running" || !hero.contains(a.effect?.target ?? null))
       );
     });
-    await page.waitForFunction(() => document.fonts.ready.then(() => true));
+    await page.evaluate(() => document.fonts.ready.then(() => true));
   }
 
   /** Re-reads every endpoint now (features/offline.js on "online") and records what the value does. */
