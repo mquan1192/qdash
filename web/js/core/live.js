@@ -14,15 +14,19 @@ import { poll, readNow } from "./api.js";
 import { change, fill, island, root, text } from "./dom.js";
 
 const TICK_MS = 15_000;
-// A page the service worker stored and showed later: boot.js set
-// <html data-shell="old"> (more than 120 s past data-rendered, R2-PLAN
-// § 2.6) and the CSS shows every block as loading. Its ages are as old as
-// the page, so each block adds the page's age at navigation start (the
-// one place the browser clock meets a server time), gets its state from
-// the rule, is marked data-qd-aged (the CSS then shows that state) and is
-// read again at once.
+// A page the service worker stored and showed later: <html data-shell="old">
+// (R2-PLAN § 2.6), set by the worker when it kept the page more than 120 s
+// (data-stored-s, measured by this device's clock alone, R2-sec m1) or by
+// boot.js when the page is more than 120 s past data-rendered; the CSS
+// shows every block as loading. Its ages are as old as the page, so each
+// block adds the page's age (the larger of the two: the worker's holds
+// when the device clock runs behind the server's), gets its state from the
+// rule, is marked data-qd-aged (the CSS then shows that state) and is read
+// again at once.
 const OLD = root.dataset.shell === "old";
-export const SHELL_S = OLD ? Math.max(0, (Date.now() - performance.now()) / 1000 - Number(root.dataset.rendered || 0)) : 0;
+const RENDERED = Number(root.dataset.rendered) || 0;
+const CLOCK_S = RENDERED ? (Date.now() - performance.now()) / 1000 - RENDERED : 0;
+export const SHELL_S = OLD ? Math.max(0, Number(root.dataset.storedS) || 0, CLOCK_S) : 0;
 /** node → { env, at (performance.now() of the answer), url } */
 const cards = new Map();
 let ticker = 0;

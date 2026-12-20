@@ -1,14 +1,11 @@
-// The qdash service worker (R2-PLAN § 2.6, RQ-09), served at /sw.js with
-// scope "/". A template: `cargo xtask assets` writes the release version and
-// the precache list (the first-load set) over the two markers below, so the
-// bytes change with every release; disk mode serves "dev" and an empty list.
+// The qdash service worker (R2-PLAN § 2.6), at /sw.js with scope "/".
+// `cargo xtask assets` writes the release version and the precache list
+// (the first-load set) over the two markers; disk mode: "dev", none.
 //
 // Scope guard: the origin also serves other apps (/khk, /luat, …), so
-// respondWith() is called only for a navigation to exactly / or /en/, a GET
-// of /assets/*, and the three fixed names. Every other request, every
-// non-GET and every cross-origin request passes through untouched; /api/*
-// is never handled (no-store: the stored page already carries the last
-// values with their times).
+// respondWith() runs only for a navigation to exactly / or /en/ and a GET
+// without a query of /assets/* or a fixed name. Everything else, /api/*
+// included, passes through untouched.
 
 const VERSION = "__QD_VERSION__";
 const PRECACHE = ["__QD_PRECACHE__"];
@@ -17,6 +14,8 @@ const PAGES = "qd-pages";
 const HOME = ["/", "/en/"];
 const FIXED = ["/favicon.ico", "/apple-touch-icon.png", "/manifest.webmanifest"];
 const PAGE_WAIT_MS = 3000;
+// Our caches, by exact name: the other apps share Cache Storage (R2-sec n4).
+const OURS = /^qd-(pages|assets-([0-9a-f]{16}|dev))$/;
 
 /** What this worker answers for `request`: "page", "asset", "fixed" or "". */
 function route(request) {
@@ -24,11 +23,13 @@ function route(request) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return "";
   if (request.mode === "navigate") return HOME.includes(url.pathname) ? "page" : "";
+  // Files are kept by their whole URL; no query variants (R2-sec n1).
+  if (url.search) return "";
   if (url.pathname.startsWith("/assets/")) return "asset";
   return FIXED.includes(url.pathname) ? "fixed" : "";
 }
 
-// A good answer is a whole 200 from this origin that was not redirected.
+// A whole 200 from this origin, not redirected.
 const good = (res) => res.status === 200 && res.type === "basic" && !res.redirected;
 
 self.addEventListener("install", (event) => {
@@ -43,27 +44,15 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      // A new release takes over at once: the asset caches of other
-      // versions go, so old and new files never mix.
-      for (const name of await caches.keys()) {
-        if (name.startsWith("qd-assets-") && name !== ASSETS) await caches.delete(name);
-      }
+      // A release takes over at once. Our other caches go: old files, and
+      // stored pages that name them under an old policy (R2-sec m3); both
+      // home pages are stored again, so the first visit opens offline.
+      for (const name of await caches.keys()) if (OURS.test(name) && name !== ASSETS) await caches.delete(name);
       await self.clients.claim();
-      // The home page open now was loaded before this worker: store it, so
-      // the very first visit already opens offline.
-      const pages = await caches.open(PAGES);
-      const open = new Set();
-      for (const client of await self.clients.matchAll({ type: "window" })) {
-        const url = new URL(client.url);
-        if (url.origin === self.location.origin && HOME.includes(url.pathname)) open.add(url.pathname);
-      }
-      for (const path of open) {
+      for (const path of HOME) {
         try {
-          const res = await fetch(path);
-          if (good(res)) await pages.put(path, res);
-        } catch {
-          // offline: the next good navigation stores it
-        }
+          await store(path, await fetch(path));
+        } catch {}
       }
     })(),
   );
@@ -76,21 +65,12 @@ self.addEventListener("fetch", (event) => {
   else if (kind === "fixed") event.respondWith(fixed(event));
 });
 
-/**
- * Network first: a fresh page when the server answers within 3 s; else the
- * stored copy of that language (each good 200 replaces it). The page knows
- * its own render time (<html data-rendered>), so an old copy is never shown
- * as fresh (boot.js, core/live.js).
- */
+/** Network first; after 3 s or on failure, the stored copy (kept()). */
 function page(event) {
   const path = new URL(event.request.url).pathname;
-  const stored = () => caches.open(PAGES).then((cache) => cache.match(path, { ignoreSearch: true, ignoreVary: true }));
   let keep = null;
   const net = fetch(event.request).then((res) => {
-    if (good(res)) {
-      const copy = res.clone();
-      keep = caches.open(PAGES).then((cache) => cache.put(path, copy));
-    }
+    keep = store(path, res.clone());
     return res;
   });
   // A late answer (after the stored copy was shown) still replaces it.
@@ -103,7 +83,7 @@ function page(event) {
         resolve(res);
       }
     };
-    const timer = setTimeout(() => stored().then((hit) => hit && answer(hit)), PAGE_WAIT_MS);
+    const timer = setTimeout(() => kept(path).then((hit) => hit && answer(hit)), PAGE_WAIT_MS);
     net.then(
       (res) => {
         clearTimeout(timer);
@@ -111,7 +91,7 @@ function page(event) {
       },
       async (error) => {
         clearTimeout(timer);
-        const hit = await stored();
+        const hit = await kept(path);
         if (hit) answer(hit);
         else if (!done) {
           done = true;
@@ -122,7 +102,35 @@ function page(event) {
   });
 }
 
-/** Cache first: hashed names never change; lazy modules are kept on first use. */
+/**
+ * Keeps `res` as the offline copy of `path` if it is a page of ours: HTML
+ * whose <html> has data-pwa, never another program's page (R2-sec n4).
+ */
+async function store(path, res) {
+  if (!good(res) || !/^text\/html/i.test(res.headers.get("content-type"))) return;
+  const body = await res.text();
+  if (!/\sdata-pwa[\s>]/.test(/<html\b[^>]*>/i.exec(body)?.[0])) return;
+  const headers = new Headers(res.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.set("x-qd-stored", Date.now());
+  await (await caches.open(PAGES)).put(path, new Response(body, { headers }));
+}
+
+/**
+ * The stored copy, marked (R2-sec m1): data-stored-s is its age by this
+ * device's clock alone; past 120 s, or unknown, data-shell="old" too.
+ */
+async function kept(path) {
+  const hit = await (await caches.open(PAGES)).match(path, { ignoreSearch: true, ignoreVary: true });
+  if (!hit) return hit;
+  const at = +hit.headers.get("x-qd-stored");
+  const s = Math.round((Date.now() - at) / 1000);
+  const mark = at && s >= 0 ? ` data-stored-s="${s}"${s > 120 ? ' data-shell="old"' : ""}` : ' data-shell="old"';
+  return new Response((await hit.text()).replace(/<html\b/i, "$&" + mark), { headers: hit.headers });
+}
+
+/** Cache first: hashed names never change; lazy modules kept on first use. */
 async function asset(event) {
   const cache = await caches.open(ASSETS);
   const hit = await cache.match(event.request);

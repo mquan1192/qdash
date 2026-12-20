@@ -216,6 +216,11 @@ impl Policy {
     }
 
     fn apply(&self, service_worker_path: bool, response: &mut Response) {
+        // A 304 carries no Content-Type, and the browser merges its headers
+        // into the copy it keeps: at the worker's path it must name the
+        // worker's policy, or the next install from that copy is refused
+        // its fetches (R2-sec M1).
+        let not_modified = response.status() == StatusCode::NOT_MODIFIED;
         let headers = response.headers_mut();
         let media = headers
             .get(CONTENT_TYPE)
@@ -225,7 +230,8 @@ impl Policy {
         let is_html = media.starts_with("text/html");
         let service_worker = service_worker_path
             && (media.starts_with("text/javascript")
-                || media.starts_with("application/javascript"));
+                || media.starts_with("application/javascript")
+                || (not_modified && media.is_empty()));
         if is_html {
             for (name, value) in &self.page {
                 headers.insert(name.clone(), value.clone());
@@ -960,8 +966,25 @@ mod tests {
                 "/other.js",
                 get(|| async { ([(CONTENT_TYPE, "text/javascript; charset=utf-8")], "1") }),
             )
-            .layer(layer(handle));
+            .layer(layer(handle.clone()));
         assert_eq!(headers_of(script, "/other.js").await, other);
+        // R2-sec M1: a 304 at /sw.js revalidates the stored worker; the
+        // browser merges these headers into that copy, so they are the
+        // worker's. A 304 anywhere else keeps the ordinary set.
+        let worker = owned(&[
+            (
+                "content-security-policy",
+                "default-src 'none'; connect-src 'self'; frame-ancestors 'none'",
+            ),
+            ("x-content-type-options", "nosniff"),
+        ]);
+        let not_modified = || async { StatusCode::NOT_MODIFIED };
+        let revalidated = Router::new()
+            .route("/sw.js", get(not_modified))
+            .route("/other.js", get(not_modified))
+            .layer(layer(handle));
+        assert_eq!(headers_of(revalidated.clone(), "/sw.js").await, worker);
+        assert_eq!(headers_of(revalidated, "/other.js").await, other);
     }
 
     #[tokio::test]

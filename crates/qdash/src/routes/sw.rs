@@ -1,6 +1,8 @@
 //! `GET /sw.js`, the service worker script (R2-PLAN § 2.6, RQ-09). Its
 //! response takes the worker's own small policy by path and content type
-//! (`qplat_web::security::SERVICE_WORKER_PATH`, R0-sec n3).
+//! (`qplat_web::security::SERVICE_WORKER_PATH`, R0-sec n3); its `304` by
+//! path and status, since the browser merges those headers into the copy it
+//! installs from (R2-sec M1).
 //!
 //! `[pwa] enabled = true`: the worker `cargo xtask assets` filled from
 //! `web/sw.js` (disk mode: the template with version `dev` and an empty
@@ -28,13 +30,18 @@ pub const JS_TYPE: &str = "text/javascript; charset=utf-8";
 pub const WORKER_CACHE: &str = "no-cache";
 
 /// The worker served while `[pwa] enabled = false`: it takes over at once,
-/// deletes every cache whose name starts with `qd-`, and unregisters. Open
+/// deletes our caches by their exact names ([`OUR_CACHES`]; the origin's
+/// other apps share Cache Storage, R2-sec n4), and unregisters. Open
 /// pages keep working from the network; nothing reloads them.
 pub const KILL: &str = "// qdash: the installable app is switched off ([pwa] enabled = false).\n\
 self.addEventListener(\"install\",()=>self.skipWaiting());\n\
 self.addEventListener(\"activate\",(e)=>e.waitUntil((async()=>{\
-for(const k of await caches.keys())if(k.startsWith(\"qd-\"))await caches.delete(k);\
+for(const k of await caches.keys())if(/^qd-(pages|assets-([0-9a-f]{16}|dev))$/.test(k))await caches.delete(k);\
 await self.registration.unregister();})()));\n";
+
+/// Our cache names, exactly, as the worker, the kill worker and
+/// `features/pwa.js` write them: `qd-pages` and `qd-assets-<version>`.
+pub const OUR_CACHES: &str = "/^qd-(pages|assets-([0-9a-f]{16}|dev))$/";
 
 /// The template markers `cargo xtask assets` replaces; disk mode fills them
 /// here.
@@ -123,7 +130,8 @@ mod tests {
     }
 
     /// The scope guard of R2-PLAN § 2.6: the worker answers the two home
-    /// pages, `/assets/*` and three fixed names, nothing else.
+    /// pages, `/assets/*` and three fixed names (files without a query,
+    /// R2-sec n1), nothing else.
     #[test]
     fn the_worker_answers_only_the_listed_requests() {
         assert_eq!(list("HOME"), ["/", "/en/"]);
@@ -149,16 +157,31 @@ mod tests {
             "if (request.method !== \"GET\") return \"\";",
             "if (url.origin !== self.location.origin) return \"\";",
             "if (request.mode === \"navigate\") return HOME.includes(url.pathname) ? \"page\" : \"\";",
+            // R2-sec n1: no query variant of a file fills the cache.
+            "if (url.search) return \"\";",
             "if (url.pathname.startsWith(\"/assets/\")) return \"asset\";",
             "return FIXED.includes(url.pathname) ? \"fixed\" : \"\";",
         ] {
             assert!(route.contains(needle), "route() lacks {needle}");
         }
-        assert_eq!(route.matches("return").count(), 5, "{route}");
+        assert_eq!(route.matches("return").count(), 6, "{route}");
         // /api/* is never named, so never handled.
         assert!(!TEMPLATE.contains("\"/api"), "the worker names /api");
         // respondWith only through route()'s three kinds.
         assert_eq!(TEMPLATE.matches(".respondWith(").count(), 3);
+    }
+
+    /// R2-sec n4: one exact list of our cache names wherever caches are
+    /// deleted; the dev version is the one disk mode fills in.
+    #[test]
+    fn caches_are_deleted_by_their_exact_names() {
+        let pwa = include_str!("../../../../web/js/features/pwa.js");
+        assert!(TEMPLATE.contains(&format!("const OURS = {OUR_CACHES};")));
+        assert!(pwa.contains(&format!("const OURS = {OUR_CACHES};")));
+        for script in [TEMPLATE, pwa, KILL] {
+            assert!(!script.contains("startsWith(\"qd-"), "{script}");
+        }
+        assert!(fill_dev(Cow::Borrowed(TEMPLATE)).contains("const VERSION = \"dev\";"));
     }
 
     #[test]
@@ -175,7 +198,11 @@ mod tests {
     #[test]
     fn kill_worker_deletes_our_caches_and_unregisters() {
         assert!(KILL.contains("skipWaiting()"));
-        assert!(KILL.contains("k.startsWith(\"qd-\")"));
+        assert!(KILL.contains(&format!("if({OUR_CACHES}.test(k))")));
+        assert!(
+            !KILL.contains("startsWith"),
+            "a prefix would reach other apps"
+        );
         assert!(KILL.contains("self.registration.unregister()"));
         assert!(
             !KILL.contains("fetch"),
