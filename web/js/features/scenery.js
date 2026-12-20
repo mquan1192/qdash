@@ -70,12 +70,18 @@ export function init({ nodes }) {
   // A page that is off screen (content-visibility: auto) skips its style
   // work, so its finished fade is never removed from document.getAnimations()
   // by the engine and stays there for good (motion at rest, ARCHITECTURE-D0
-  // § 9). A finished transition holds its end value in the style, so it can
-  // go without a change on screen.
+  // § 9); and its fade only starts at the next full style update (any
+  // getAnimations() or getComputedStyle), however late. So the style of
+  // every faded part is brought up to date here, and a fade that is over or
+  // off screen ends: a transition holds its end value in the style, so it
+  // can go without a change on screen.
   const dropFinished = () => {
     done = 0;
     for (const el of document.querySelectorAll(FADED)) {
-      for (const a of el.getAnimations()) if (a.playState === "finished") a.cancel();
+      void getComputedStyle(el).opacity;
+      const r = el.getBoundingClientRect();
+      const away = r.bottom <= 0 || r.top >= innerHeight;
+      for (const a of el.getAnimations()) if (away || a.playState === "finished") a.cancel();
     }
   };
 
