@@ -217,6 +217,58 @@
 :is(.tile, .sc__i)[data-tip] > .tip {
   display: grid;
 }
+/* The large tooltip of a tile (owner, 20/12/2026, in the manner of the old
+   site's card tooltip): one element for the page (features/tips.js, which
+   sets <html data-tipx>), shown 300 ms after a mouse comes over a tile and
+   at once on keyboard focus: the name, the full description, the address
+   and, when slow or down, the status. Dark smoked glass without blur, kept
+   inside the window. The tile's own small tooltip stays for a long press,
+   for screen readers (aria-describedby) and without script. */
+[data-tipx] :is(.door, .sc) .tile:not([data-tip]) > .tip {
+  display: none;
+}
+.tipx {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(21rem, calc(100vw - 16px));
+  padding: 10px 14px 11px;
+  border-radius: 14px;
+  background: var(--tipx-bg);
+  box-shadow: var(--tipx-shadow);
+  color: var(--tipx-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+  translate: var(--tx, 0) var(--ty, 0);
+}
+.tipx[hidden] {
+  display: none;
+}
+.tipx__h {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.tipx__u {
+  color: var(--tipx-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.tipx__st {
+  font-weight: 600;
+}
+[data-motion="full"] .tipx:not([hidden]) {
+  animation: qd-fade 0.12s linear;
+}
+@media print {
+  .tipx {
+    display: none;
+  }
+}
 
 /* ---- Shortcut ----
    the named groups across the zone; the logo-only categories side by side,

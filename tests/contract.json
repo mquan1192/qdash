@@ -617,7 +617,7 @@
      "custom": "about-controls"
     }
    ],
-   "note": "owner change 18/12/2026 (layout v3): the tiles' dot and \"i\" are gone; a tile shows its hint as a tooltip"
+   "note": "owner change 18/12/2026 (layout v3): the tiles' dot and \"i\" are gone; a tile shows its hint as a tooltip; owner change 20/12/2026: a mouse (after 300 ms) or keyboard focus on a tile shows one large tooltip with the name, the full hint, the address and the status when slow or down; a long press keeps the tile's own tooltip"
   },
   {
    "id": "A17",
