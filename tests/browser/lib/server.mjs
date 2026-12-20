@@ -54,16 +54,24 @@ let stop = null;
 /**
  * The config to serve. Functional runs: tests/fixtures/qdash.toml (the test
  * hooks keep every source and app check local). Timings: the release build
- * has no hooks, so a copy with every `url` (sources and checks) on a closed
- * loopback port and an empty data directory: nothing leaves the machine, and
- * every run sees the same page (every source failing, every app down).
+ * has no hooks, so a copy (vitalsConfig) with every `url` (sources and checks)
+ * on a closed loopback port and an empty data directory: nothing leaves the
+ * machine, and every run sees the same page (every source failing, every app
+ * down).
  */
 function configFor(vitals) {
   const fixture = "tests/fixtures/qdash.toml";
-  if (!vitals) return fixture;
+  return vitals ? vitalsConfig(fixture) : fixture;
+}
+
+/**
+ * A copy of `fixture` (relative to the repository) for the release build, as
+ * above; `edit` changes its text first (the occasion and night rows of the
+ * vitals spec move a date or the place). Returns the file's absolute path.
+ */
+export function vitalsConfig(fixture, edit = (text) => text) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qdash-vitals-"));
-  const text = fs
-    .readFileSync(path.join(ROOT, fixture), "utf8")
+  const text = edit(fs.readFileSync(path.join(ROOT, fixture), "utf8"))
     .replace(/^data_dir = .*$/m, `data_dir = ${JSON.stringify(path.join(dir, "data"))}`)
     .replace(/\burl = "https:\/\/[^"]*"/g, 'url = "https://127.0.0.1:9/"');
   const file = path.join(dir, "qdash.toml");
