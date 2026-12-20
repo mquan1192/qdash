@@ -228,6 +228,13 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
   await page.goto(new URL("/", process.env.QDASH_BASE_URL).href, { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-life", /^\d+ \d+$/);
   await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("scene"));
+  // Stop the clock here. After install() it flows with real time, so the
+  // 0.5 s between 24.5 s and the earliest actor (25 s) shrank by every
+  // stall of a loaded runner, and the actor's moment is a random draw in
+  // 25 to 35 s: a stall of a second failed the test one run in ten
+  // (the flake of R2-S3, root cause fixed in R2-19). Paused, only runFor
+  // moves it.
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 20));
   await goTo(page, "markets");
   const seen = () => page.evaluate(() => window.__actors);
   // the page's own clock is past 3 s here (the scene loads late): run it

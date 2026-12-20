@@ -71,6 +71,18 @@ async function focused(page) {
   });
 }
 
+/**
+ * Waits until the phone's bottom bar is back after a sheet closed. The bar
+ * steps aside (`visibility: hidden`, features/jump.js `data-covered`) while a
+ * sheet is open and comes back in the `toggle` event of the closing, which
+ * is a task of its own: a popover that reads hidden does not yet mean the
+ * bar can take focus, and `focus()` on a hidden element does nothing, so
+ * the next Enter went nowhere (the "jump hash" flake at 390 under load, R2-19).
+ */
+async function barBack(page) {
+  await expect(page.locator(".jump")).not.toHaveAttribute("data-covered");
+}
+
 /** One full Tab cycle from the top of the document: every control, in order, each with a focus mark. */
 async function checkTabCycle(page) {
   const controls = await page.evaluate(markTabbables);
@@ -126,6 +138,7 @@ for (const p of PAGES) {
       //    returns focus to the invoker.
       for (const id of await popoverIds(page)) {
         const invoker = page.locator(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`).first();
+        await barBack(page);
         if (!(await invoker.isVisible())) continue;
         await invoker.focus();
         await page.keyboard.press("Enter");
@@ -173,6 +186,7 @@ for (const p of PAGES) {
       await expect(page.locator("#qd-controls")).toBeHidden();
 
       // 6. A section link moves to its section.
+      await barBack(page);
       const jump = page.locator(".jump a").nth(1);
       const target = new URL((await jump.getAttribute("href")) || "", page.url()).hash;
       await jump.focus();
