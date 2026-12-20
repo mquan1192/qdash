@@ -6,7 +6,8 @@
    the compositor slides the pages over it, so a scroll repaints and
    rasters nothing of the art, and the layer is one screen large (the
    hero's sky was as tall as the overview). The sky's colour is one
-   gradient on .scene; the drawings hold the shapes. Two frames, both --art-h high: the ground (regions, night
+   gradient on .scene (its ::before and ::after); the drawings hold the
+   shapes. Two frames, both --art-h high: the ground (regions, night
    fields, actors on land or water) stands on the screen's foot, above the
    phone's section bar; the sky frame (clouds, stars) is placed by its
    anchor, --disc-x and --disc-y on the screen (where the sun and the moon
@@ -49,17 +50,39 @@
      from the mascot) */
   --sky-dx: 0;
   --g-top: calc(100% - var(--foot) - var(--art-h));
-  --g-bot: calc(100% - var(--foot));
-  background: linear-gradient(
-    180deg,
-    var(--scene-zenith) 0,
-    var(--scene-sky-top) var(--g-top),
-    var(--g-mid) calc(var(--g-top) + (var(--g-bot) - var(--g-top)) * 0.62),
-    var(--g-low) var(--g-bot),
-    var(--g-low)
-  );
+  background: var(--g-low);
   --g-mid: var(--scene-sky-mid, #ddf1e8);
   --g-low: var(--scene-sky-bot, #eef6f2);
+}
+/* The sky's gradient: zenith → sky-top down to --g-top, then sky-top → mid
+   (62 % of the band) → low down to the ground's foot, then low. It is drawn
+   as three two-stop pieces rather than one five-stop gradient over the
+   whole screen: the same colours (within one level), but a theme switch
+   rasters every pixel of this layer again, and without a GPU a five-stop
+   gradient costs about twice as much per pixel as a two-stop one (R2-25c,
+   1440 desktop in software: the sky layer's raster on a switch 22–35 →
+   15–28 ms of CPU). The band's two halves lie on its middle colour, so
+   their rounded seam shows no line. */
+.scene::before,
+.scene::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+}
+.scene::before {
+  top: 0;
+  height: var(--g-top);
+  background: linear-gradient(var(--scene-zenith), var(--scene-sky-top));
+}
+.scene::after {
+  top: var(--g-top);
+  bottom: var(--foot);
+  background:
+    linear-gradient(var(--scene-sky-top), var(--g-mid)) 0 0 / 100% 62% no-repeat,
+    linear-gradient(var(--g-mid), var(--g-low)) 0 100% / 100% 38% no-repeat,
+    var(--g-mid);
 }
 [data-theme="dark"] .scene {
   --g-mid: var(--sn-sky-mid, #0a110f);
