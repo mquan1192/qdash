@@ -1,7 +1,7 @@
 /* Day scene v2 (R2-PLAN § 2.1, § 3.1, task R2-03; drawing and contract in
    tools/art/day.py and tools/art/NOTES.md): the sky and the city, one
    still backdrop on every page (owner 19/12/2026). css/scene.css tints the
-   sky, sun, clouds, far blocks and trees per time slot; this file tints
+   sky, clouds, far blocks and trees per time slot; this file tints
    what the v2 drawing adds (landmarks, river, the boat) and places the day
    actors' start boxes. */
 

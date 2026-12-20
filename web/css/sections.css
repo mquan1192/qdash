@@ -57,9 +57,10 @@
   border-radius: 11px;
   background-color: var(--echo-2);
 }
+/* the hills of Lịch & Thời tiết, without the small sun (owner, 20/12/2026:
+   no sun anywhere) */
 #calendar .group__rule {
   background-image:
-    radial-gradient(circle 5px at 76% 32%, color-mix(in oklab, var(--gold) 80%, transparent) 95%, transparent),
     radial-gradient(ellipse 70px 20px at 60% 100%, var(--echo) 96%, transparent),
     radial-gradient(ellipse 60px 16px at 95% 100%, var(--echo) 96%, transparent),
     radial-gradient(ellipse 50px 13px at 18% 100%, var(--echo) 96%, transparent);
