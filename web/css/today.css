@@ -226,6 +226,13 @@
     overflow: hidden;
     visibility: hidden;
   }
+  /* ...but not in the first frame (pages.css, boot.js): the closed rest
+     is about 140 boxes nobody sees, and its style and layout there held
+     back the first paint (phone LCP). The next frame lays it out, before
+     any tap can open it. */
+  [data-first-frame] .today:not(.is-open) .today__full {
+    content-visibility: hidden;
+  }
 }
 
 /* --- source blocks: one cell for value, placeholder and message --- */
