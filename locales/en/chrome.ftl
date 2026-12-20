@@ -21,8 +21,6 @@ theme-auto = Auto
 theme-auto-note = by the sun in { $place }
 theme-auto-join = ,
 
-scenery = Scenery
-
 controls = Controls
     .aria-label = Open the controls
 effects = Effects

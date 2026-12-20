@@ -3,7 +3,7 @@
 // locale files cannot break a check (R2-19; R2-18 rewords the hints,
 // greetings, palette and PWA lines at the same time).
 //
-//   fluent("vi", "scenery")            -> "Ngắm cảnh"
+//   fluent("vi", "mascot")             -> "Linh vật"
 //   fluent("en", "mascot-hi-ngo")      -> the English line
 //
 // Only single-line `key = value` messages and the `.attr = value` lines under

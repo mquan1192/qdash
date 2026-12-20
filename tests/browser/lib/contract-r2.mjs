@@ -1,6 +1,6 @@
 // The custom checks of the R2 rows of tests/contract.json (R2-19): the sky by
 // the real time, the seasonal touches, the shooting star, the glass, the
-// layers that stop, the open-sky Today, scenery mode, the markets page, the
+// layers that stop, the Today card, the markets page, the
 // section bands, the number roll, the command palette, the mascot's hello,
 // idle mode and the effects switch through the palette. contract.spec.mjs
 // merges them into its CUSTOM table; each returns the failures of the row's
@@ -439,49 +439,6 @@ export function r2Checks(h) {
         const clock = await page.locator(".clock").boundingBox();
         if (!(d.box[1] < clock.y + clock.height && d.box[1] + d.box[2] > clock.y)) out.push(`the disc (${d.box}) is not beside the clock`);
       }
-      return out;
-    },
-
-    /** Scenery mode: the button, the cards fade without moving, the header stays, a key wakes, a minute of rest starts it. */
-    async "scenery-mode"(ctx) {
-      const out = [];
-      const { page } = await ctx.isolated({ clock: true });
-      const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
-      await chip.waitFor({ state: "visible" });
-      await page.clock.runFor(4000);
-      await ready(page, "scenery");
-      // stop the clock: the minute below is page time, not a stall of the runner
-      await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 20));
-      const FADED = ".hero__body, main > .pg > .group";
-      const parts = () =>
-        page.evaluate((sel) =>
-          Array.from(document.querySelectorAll(sel))
-            .filter((el) => el.checkVisibility())
-            .map((el) => {
-              const r = el.getBoundingClientRect();
-              const cs = getComputedStyle(el);
-              return { opacity: Number(cs.opacity), events: cs.pointerEvents, inView: r.bottom > 0 && r.top < innerHeight, box: [r.x, r.y, r.width, r.height].map(Math.round).join(",") };
-            }), FADED);
-      const on = () => page.evaluate(() => document.documentElement.hasAttribute("data-scenery"));
-      const before = await parts();
-      if ((await chip.getAttribute("aria-pressed")) !== "false") out.push("the button starts pressed");
-      await chip.click();
-      if ((await chip.getAttribute("aria-pressed")) !== "true" || !(await on())) out.push("the button does not start scenery mode");
-      await page.waitForTimeout(700);
-      const faded = await parts();
-      for (const f of faded.filter((x) => x.inView)) if (f.opacity !== 0) out.push(`a card is still at opacity ${f.opacity}`);
-      for (const f of faded) if (f.events !== "none") out.push(`a faded card takes the pointer (${f.events})`);
-      if (JSON.stringify(faded.map((f) => f.box)) !== JSON.stringify(before.map((b) => b.box))) out.push("the cards moved when they faded");
-      const hdr = await page.evaluate(() => getComputedStyle(document.querySelector(".hdr")).opacity);
-      if (hdr !== "1") out.push(`the header faded (${hdr})`);
-      await page.keyboard.press("Shift");
-      if (await on()) out.push("a key does not bring the cards back");
-      if ((await chip.getAttribute("aria-pressed")) !== "false") out.push("the button stays pressed after the wake");
-      // by itself after a minute without input
-      await page.clock.runFor(55_000);
-      if (await on()) out.push("scenery started before the minute");
-      await page.clock.runFor(6000);
-      if (!(await on())) out.push("scenery did not start after a minute without input");
       return out;
     },
 

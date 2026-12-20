@@ -2176,28 +2176,9 @@
    "title": "Scenery mode: the header button (a controls-sheet row under 390 px), the cards fade without moving, any input brings them back, a minute of rest starts it",
    "ships": "R2-S3",
    "by": "B",
-   "also": "scenery.spec",
-   "checks": [
-    {
-     "sel": "[data-qd=\"scenery\"]",
-     "visible": true
-    },
-    {
-     "sel": "[data-qd=\"scenery\"]",
-     "attr": "aria-pressed",
-     "eq": "false"
-    },
-    {
-     "sel": "[data-qd=\"scenery\"]",
-     "attr": "aria-label",
-     "eq": {
-      "fluent": "scenery"
-     }
-    },
-    {
-     "custom": "scenery-mode"
-    }
-   ]
+   "removed": "by the owner on 20/12/2026",
+   "note": "04-DESIGN-DIRECTIONS § Owner changes, 20/12/2026, item 8: the header button, the controls-sheet row and the idle fade are gone; idle mode (A6) is unchanged",
+   "checks": []
   },
   {
    "id": "F3",

@@ -103,7 +103,7 @@ New in qdash: the owner's choices of 19/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIG
 | ID | Item | Decided |
 |---|---|---|
 | F1 | Open-sky Today: the Today block has no card or frame of its own; the sun or the moon stands in the open beside the clock, with no word on it | owner choice A, 19/12/2026 |
-| F2 | Scenery mode "Ngắm cảnh": the header button (under 390 px a row of the control sheet) fades the cards out without moving anything, the header stays; any input brings them back; a minute without input starts it | owner choice B, 19/12/2026 |
+| F2 | ~~Scenery mode "Ngắm cảnh"~~: removed by the owner on 20/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner changes, 20/12/2026, item 8): no header button, no control-sheet row, no idle fade; idle mode (A6) is unchanged | owner choice B, 19/12/2026; removed 20/12/2026 |
 | F3 | Markets page: two columns from 900 px (Đu đỉnh and the prices on the left, the ticker on the right), one column on a phone, the ticker frame at least 352 px (B4, B7, B8) | owner, 19/12/2026 |
 | F4 | Section bands: the heading of each lower page is a tinted band with a collapse toggle of at least 40 px (A15) | R2-17 |
 | F5 | Number roll: a new value rolls in by transform only; its text is the new value; the rolling boxes are hidden from screen readers and gone afterwards | R2-12 |

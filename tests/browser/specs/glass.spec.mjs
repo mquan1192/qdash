@@ -359,7 +359,7 @@ test.describe("R2-13 glass", () => {
   }
 });
 
-// The states R2 added: open sky, scenery mode, the other pages, the palette,
+// The states R2 added: the Today card, the other pages, the palette,
 // a number mid-roll, the hello bubble and the occasion days.
 test.describe("R2 states", () => {
   test.describe.configure({ timeout: 120_000 });
@@ -381,8 +381,7 @@ test.describe("R2 states", () => {
       test(`glass state ${state.id} ${lang} ${theme}`, async ({ page }) => {
         await openState(page, servers, state, { lang, theme });
         const found = await count(page, `the state ${state.id}`);
-        // the cards of the screen: clear glass, never blurred (scenery mode
-        // only fades them, their paint is the same)
+        // the cards of the screen: clear glass, never blurred
         const cards = await page.evaluate(cardsInView, CARDS);
         for (const c of cards) {
           expect(c.alpha, `${c.sel} see-through: ${c.bg}`).toBeLessThan(1);

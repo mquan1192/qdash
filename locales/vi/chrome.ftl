@@ -22,10 +22,6 @@ theme-auto-note = theo mặt trời ở { $place }
 # Joins the label and the note for screen readers: "Tự động, theo mặt trời…".
 theme-auto-join = ,
 
-# Scenery mode (owner choice B, 19/12/2026): the header button that fades the
-# cards out so the whole scene shows; pressed again, or any input, brings them back.
-scenery = Ngắm cảnh
-
 controls = Điều khiển
     .aria-label = Mở bảng điều khiển
 effects = Hiệu ứng

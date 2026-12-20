@@ -158,8 +158,8 @@ async function quiet(page, extra = 1000, { late = true } = {}) {
       () => {
         const root = document.documentElement;
         const done = `${root.dataset.qdReady || ""} ${root.dataset.qdFailed || ""}`.split(" ");
-        // pwa needs no markup; scene and scenery start only where theirs exists
-        return ["pwa", "scene", "scenery"].every((id) => done.includes(id) || (id !== "pwa" && !document.querySelector(`[data-qd="${id}"]`)));
+        // pwa needs no markup; scene starts only where its markup exists
+        return ["pwa", "scene"].every((id) => done.includes(id) || (id !== "pwa" && !document.querySelector(`[data-qd="${id}"]`)));
       },
       null,
       { polling: 100, timeout: 20_000 },
@@ -443,28 +443,6 @@ const DEFS = {
     },
     run: async (c) => {
       await c.page.waitForFunction(() => document.documentElement.hasAttribute("data-idle"), null, { polling: 100, timeout: 20_000 });
-      await c.hold(3000);
-      return null;
-    },
-  },
-  scenery: {
-    // the header button (R2-S3, owner choice B): the cards fade out (0.6 s),
-    // the scene alone holds, a key brings them back (0.1 s)
-    prepare: async (c) => {
-      await openPage(c);
-      c.present = await c.page
-        .waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("scenery"), null, { polling: 100, timeout: 15_000 })
-        .then(() => true)
-        .catch(() => false);
-      await quiet(c.page, 300);
-    },
-    run: async (c) => {
-      if (!c.present) return "features/scenery.js never started";
-      await c.hold(500);
-      await c.page.evaluate(() => Array.from(document.querySelectorAll('[data-qd="scenery"]')).find((b) => b.checkVisibility()).click());
-      await c.hold(3000);
-      if (!(await c.page.evaluate(() => document.documentElement.hasAttribute("data-scenery")))) return "the button did not start scenery mode";
-      await c.page.keyboard.press("Shift");
       await c.hold(3000);
       return null;
     },

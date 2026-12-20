@@ -46,7 +46,6 @@ export const SCENARIOS = [
   { id: "occasion", title: "Occasion effect (Tết, mai), one run", themes: ["light"], group: "r2", gate: ["flight"], needs: "data-fx and particles in .scene__fx (R2-05, R2-11)" },
   { id: "palette", title: "Command palette: open, type, close", themes: BOTH, group: "r2", gate: [], needs: "data-qd=palette markup (R2-16)" },
   { id: "idle-mode", title: "Idle mode entered (dim, motion off)", themes: BOTH, group: "r2", gate: [] },
-  { id: "scenery", title: "Scenery mode entered and left (cards fade out and back)", themes: BOTH, group: "r2", gate: [] },
 ];
 
 export const LIMITS = {

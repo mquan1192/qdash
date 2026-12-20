@@ -156,7 +156,7 @@ for (const p of PAGES) {
   }
 }
 
-// The states R2 added (lib/r2-states.mjs): the open sky, scenery mode, the
+// The states R2 added (lib/r2-states.mjs): the Today card, the
 // three other pages with their bands, the palette, a number mid-roll, the
 // hello bubble and the three occasion days. One light Vietnamese and one dark
 // English run each; the occasion days keep their own theme.

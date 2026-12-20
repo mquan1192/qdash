@@ -969,8 +969,7 @@ test.describe("idle and effects off (R2-14)", () => {
 // occasion's effect plays for about three seconds, once) and 3 s without
 // input, document.getAnimations() is empty. Under reduced motion and with
 // effects off the occasion days play nothing at all (no effect layer, no
-// animation) and scenery mode still works, without the fade. The number roll
-// has its own tests above.
+// animation). The number roll has its own tests above.
 
 for (const mode of ["full", "reduced", "off"]) {
   test.describe(`R2 states at rest, ${mode} motion`, () => {
@@ -989,13 +988,8 @@ for (const mode of ["full", "reduced", "off"]) {
       test(`${state.id}`, async ({ page }) => {
         const occasion = Boolean(state.theme);
         const quiet = mode !== "full";
-        // an occasion's effect and the scenery fade do not exist when quiet: enter by hand
-        await openState(page, servers, state, { effects: mode === "off" ? "off" : null, enter: !quiet || !(occasion || state.id === "scenery") });
-        if (quiet && state.id === "scenery") {
-          await ready(page, "scenery");
-          await page.locator('[data-qd="scenery"]').filter({ visible: true }).first().click();
-          await expect(page.locator("html")).toHaveAttribute("data-scenery", "");
-        }
+        // an occasion's effect does not exist when quiet: enter by hand
+        await openState(page, servers, state, { effects: mode === "off" ? "off" : null, enter: !quiet || !occasion });
         if (occasion && !quiet) {
           await expect
             .poll(() => page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), { message: "the effect ends", timeout: 30_000 })

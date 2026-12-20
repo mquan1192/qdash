@@ -3,8 +3,8 @@
 // state is covered by every suite or by none, and a new state is one more
 // entry here.
 //
-//   open-sky     the overview at rest: Today on the open sky, no card (R2-S3)
-//   scenery      scenery mode on: the cards faded out, the header chip pressed
+//   today        the overview at rest: the Today glass card with the mascot
+//                and the moon (owner, 20/12/2026)
 //   calendar     page 2 with its section band
 //   markets      page 3: the two-column markets page and its band
 //   news         page 4 with its band
@@ -110,29 +110,12 @@ export function rainSeed(at) {
  */
 export const R2_STATES = [
   {
-    id: "open-sky",
+    id: "today",
     server: "plain",
     hint: true,
     async enter(page) {
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.locator(".today").waitFor({ state: "visible" });
-    },
-  },
-  {
-    id: "scenery",
-    server: "plain",
-    hint: true,
-    async enter(page) {
-      const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
-      await ready(page, "scenery");
-      await chip.click();
-      await page.waitForFunction(() => document.documentElement.hasAttribute("data-scenery"));
-      // the fade is a CSS transition of 0.4 s or so
-      await page.waitForFunction(() =>
-        Array.from(document.querySelectorAll(".hero__body, main > .pg > .group"))
-          .filter((el) => el.checkVisibility())
-          .every((el) => getComputedStyle(el).opacity === "0" || el.getBoundingClientRect().bottom <= 0 || el.getBoundingClientRect().top >= innerHeight),
-      );
     },
   },
   { id: "calendar", server: "plain", hint: true, enter: (page) => pageIn(page, "calendar") },

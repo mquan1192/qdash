@@ -671,7 +671,7 @@ for (const p of PAGES) {
       };
 
       const rows = {};
-      for (const row of CONTRACT.rows.filter((r) => !ONLY || ONLY.has(r.id))) {
+      for (const row of CONTRACT.rows.filter((r) => !r.removed && (!ONLY || ONLY.has(r.id)))) {
         const failures = [];
         let checks = 0;
         for (const check of row.checks) {

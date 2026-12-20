@@ -7,7 +7,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGES, THEMES } from "../lib/fixture.mjs";
-import { R2_STATES, openState, ready, startServers, stopServers } from "../lib/r2-states.mjs";
+import { R2_STATES, openState, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 import { NOW } from "../lib/fixture.mjs";
@@ -303,10 +303,9 @@ for (const p of PAGES) {
 
 // ---------------------------------------------------------------------------
 // The states R2 added (lib/r2-states.mjs), from the keyboard alone: the
-// scenery chip (Enter and Space press it, focus stays, any key brings the
-// cards back), the hello bubble's close button, and a full Tab cycle on a
-// day with decorations, an outfit, a greeting and an effect (Tết) and on
-// the open sky.
+// hello bubble's close button, and a full Tab cycle on a day with
+// decorations, an outfit, a greeting and an effect (Tết) and on an
+// ordinary day (the Today card).
 
 test.describe("R2 states", () => {
   test.describe.configure({ timeout: 120_000 });
@@ -320,38 +319,6 @@ test.describe("R2 states", () => {
   const state = (id) => R2_STATES.find((s) => s.id === id);
 
   for (const lang of ["vi", "en"]) {
-    test(`scenery chip from the keyboard ${lang}`, async ({ page }) => {
-      await openState(page, servers, state("open-sky"), { lang, theme: "light" });
-      await ready(page, "scenery");
-      const chip = page.locator('[data-qd="scenery"]').filter({ visible: true }).first();
-      const root = page.locator("html");
-      const onChip = () => chip.evaluate((el) => el === document.activeElement);
-      await chip.focus();
-      expect(await chip.evaluate((el) => el.matches(":focus-visible")), "the chip shows its focus mark").toBe(true);
-      expect(await chip.getAttribute("aria-label"), "the chip has a name").toBeTruthy();
-
-      await page.keyboard.press("Enter");
-      await expect(chip).toHaveAttribute("aria-pressed", "true");
-      await expect(root).toHaveAttribute("data-scenery", "");
-      expect(await onChip(), "focus stays on the chip after Enter").toBe(true);
-      // the cards are out of reach: they take no pointer and their links
-      // are not tabbed into while they are faded (the first key wakes them)
-      await page.keyboard.press("Space");
-      await expect(chip).toHaveAttribute("aria-pressed", "false");
-      await expect(root).not.toHaveAttribute("data-scenery");
-      expect(await onChip(), "focus stays on the chip after Space").toBe(true);
-
-      // any key brings the cards back, and the key does its own work: Tab
-      // moves on to the next control
-      await page.keyboard.press("Enter");
-      await expect(root).toHaveAttribute("data-scenery", "");
-      await page.keyboard.press("Tab");
-      await expect(root).not.toHaveAttribute("data-scenery");
-      await expect(chip).toHaveAttribute("aria-pressed", "false");
-      expect(await onChip(), "Tab moved focus off the chip").toBe(false);
-      expect(await page.evaluate(() => document.activeElement && document.activeElement !== document.body), "focus is on a control").toBe(true);
-    });
-
     test(`hello bubble from the keyboard ${lang}`, async ({ page }) => {
       await openState(page, servers, state("hello"), { lang, theme: "light" });
       const close = page.locator(".mhint .mhint__x");
@@ -368,7 +335,7 @@ test.describe("R2 states", () => {
     });
 
     // (one cycle walks every page, so the pages need no cycle of their own)
-    for (const id of ["tet", "open-sky"]) {
+    for (const id of ["tet", "today"]) {
       test(`tab cycle in the state ${id} ${lang}`, async ({ page }) => {
         await openState(page, servers, state(id), { lang, theme: state(id).theme ?? "light" });
         await loadAll(page);
