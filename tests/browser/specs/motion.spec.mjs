@@ -236,9 +236,9 @@ test.describe("card effects", () => {
     const cards = page.locator("#calendar .pg__grid > *");
     const n = await cards.count();
     expect(n).toBeGreaterThan(1);
-    // off screen: waiting, transparent and a little lower
-    for (let i = 0; i < n; i++) await expect(cards.nth(i)).toHaveAttribute("data-rv", "wait");
-    expect(await cards.first().evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    // off screen nothing waits hidden: no attribute, fully opaque
+    expect(await page.locator("[data-rv]").count()).toBe(0);
+    expect(await cards.first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     await watchShifts(page);
     await page.mouse.move(700, 450);
     await page.mouse.wheel(0, 400);
@@ -252,8 +252,7 @@ test.describe("card effects", () => {
       expect(a.moves && a.fades, "fades in while it rises").toBe(true);
       expect(a.end, "ends within 600 ms").toBeLessThan(600);
     }
-    // done: no attribute, nothing running, no shift
-    for (let i = 0; i < n; i++) await expect(cards.nth(i)).not.toHaveAttribute("data-rv", /.*/, { timeout: 4000 });
+    // done: nothing running, nothing set, no shift
     await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length), { timeout: 4000 }).toBe(0);
     // (on the cards' page: the Đu đỉnh pulse of the overview, loaded at idle, is its own spec's)
     const left = await page.evaluate(() =>
@@ -263,6 +262,7 @@ test.describe("card effects", () => {
         .map((a) => `${a.animationName || a.transitionProperty || a.constructor.name} on ${a.effect.target.className}`),
     );
     expect(left, "animations after the page change").toEqual([]);
+    expect(await cards.evaluateAll((els) => els.filter((el) => el.getAttribute("style")).length), "no style left").toBe(0);
     expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the page change").toBe(0);
   });
 
@@ -272,7 +272,6 @@ test.describe("card effects", () => {
     await openSeeded(page, PAGES[0]);
     await settle(page);
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    await expect(page.locator("#calendar .pg__grid > *").first()).toHaveAttribute("data-rv", "wait");
     await page.mouse.move(700, 450);
     await page.mouse.wheel(0, 400);
     await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBeGreaterThan(1);

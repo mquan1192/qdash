@@ -54,18 +54,8 @@
 [data-motion] :is(.tile, .sc__i):is(:has(> a:focus-visible), [data-tip]) > .tip {
   animation: qd-fade 0.12s linear backwards;
 }
-/* a page change (features/cardfx.js): the cards of a page that comes into
-   view after the user's own scroll appear one after another with the same
-   motion as the entrance (Web Animations, transform and opacity only, CLS
-   0); off screen they wait transparent and a little lower; nothing
-   without script or under "off" */
-[data-motion="full"] [data-rv="wait"] {
-  opacity: 0;
-  transform: translateY(12px);
-}
-[data-motion="reduced"] [data-rv="wait"] {
-  opacity: 0;
-}
+/* a page change: features/cardfx.js plays the same motion with Web
+   Animations; nothing waits hidden in CSS */
 [data-motion="off"] *,
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {

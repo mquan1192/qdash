@@ -15,11 +15,11 @@
 // Page change: each time a page comes into view after the user's own
 // scrolling (wheel, touch, keys, a press on the jump bar), its cards appear
 // one after another (50 ms apart, 360 ms each: soft to sharp, rising a
-// little; under "reduced" one 180 ms fade), with Web Animations. A page that
-// leaves the screen whole waits for its next entry (data-rv="wait": CSS
-// keeps its cards transparent off screen); a page brought into view by
-// script, or by dragging the scroll bar, shows its cards at once. Nothing
-// is left running or set after a card's animation. The Today card never
+// little; under "reduced" one 180 ms fade), with Web Animations, as the
+// page's block of cards is about to come in after it had been wholly off
+// screen. A page brought into view by script, or by dragging the scroll
+// bar, shows its cards at once. Nothing waits hidden, nothing is left
+// running or set after a card's animation. The Today card never
 // takes part. The R2 hover glow is gone (owner, 20/12/2026: the tile's own
 // hover highlight is stronger instead, css/door.css).
 
@@ -30,7 +30,10 @@ const CARD_MS = 360;
 const FADE_MS = 180;
 const STAGGER_MAX = 6;
 const INPUT_MS = 1500;
-const INPUTS = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"];
+// what scrolls a page: a wheel, a finger, a scroll key, a press on a link
+// to a page (the header, the jump bar); a press on anything else is not
+const INPUTS = ["wheel", "touchmove", "keydown", "pointerdown"];
+const KEYS = new Set(["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End", " "]);
 const FULL = [
   { opacity: 0, transform: "translateY(12px)" },
   { opacity: 1, transform: "none" },
@@ -49,28 +52,29 @@ function moving() {
 
 function pageChange() {
   if (!("IntersectionObserver" in window) || !("animate" in Element.prototype)) return undefined;
-  // each page's block of cards (its heading band may show while they wait)
-  const pages = Array.from(document.querySelectorAll("main > .pg"))
+  // each page's block of cards (its heading band plays no part)
+  const blocks = Array.from(document.querySelectorAll("main > .pg"))
     .map((pg) => pg.querySelector(".hero__body, .pg__grid"))
     .filter(Boolean);
-  if (!pages.length) return undefined;
-  const waiting = new Set();
+  if (!blocks.length) return undefined;
+  // a block that has been wholly off screen plays when it comes back
+  const away = new Set();
   const running = new Set();
   let input = -Infinity;
-  const onInput = () => {
+  const onInput = (e) => {
+    const link = Boolean(e.target.closest?.('a[href*="#"]'));
+    if (e.type === "keydown" && !KEYS.has(e.key) && !(e.key === "Enter" && link)) return;
+    if (e.type === "pointerdown" && !link) return;
     input = performance.now();
   };
   for (const type of INPUTS) window.addEventListener(type, onInput, { capture: true, passive: true });
 
-  const show = (page) => {
-    waiting.delete(page);
-    const list = cards(page);
-    for (const el of list) el.removeAttribute("data-rv");
+  const play = (block) => {
     const recent = performance.now() - input < INPUT_MS;
-    if (!recent || !moving() || document.documentElement.dataset.motion === "off") return;
+    if (!recent || !moving()) return;
     // reduced motion: one short fade together, ended within 300 ms
     const full = allows("decorative");
-    list.forEach((el, i) => {
+    cards(block).forEach((el, i) => {
       const a = el.animate(full ? FULL : FADE, {
         duration: full ? CARD_MS : FADE_MS,
         delay: full ? Math.min(i, STAGGER_MAX) * STEP_MS : 0,
@@ -82,35 +86,25 @@ function pageChange() {
       a.finished.then(end, end);
     });
   };
-  const hide = (page) => {
-    if (!moving()) return;
-    waiting.add(page);
-    for (const el of cards(page)) el.setAttribute("data-rv", "wait");
-  };
 
-  // gone: a block wholly off screen waits; back: it shows once its top or
-  // bottom is 8 % of the screen inside (a tall block need not show much of
-  // itself first)
-  const gone = new IntersectionObserver((entries) => {
-    for (const e of entries) if (!e.isIntersecting && !waiting.has(e.target)) hide(e.target);
-  });
-  const back = new IntersectionObserver(
+  // the screen and a 24 px rim: a block starts as its edge is about to
+  // come in, so no card is seen before it plays; nothing waits hidden off
+  // screen (print, find in page and a script's scroll see every card)
+  const io = new IntersectionObserver(
     (entries) => {
-      for (const e of entries) if (e.isIntersecting && waiting.has(e.target)) show(e.target);
+      for (const e of entries) {
+        if (!e.isIntersecting) away.add(e.target);
+        else if (away.delete(e.target)) play(e.target);
+      }
     },
-    { rootMargin: "-8% 0px -8% 0px" },
+    { rootMargin: "24px 0px" },
   );
-  for (const page of pages) {
-    gone.observe(page);
-    back.observe(page);
-  }
+  for (const block of blocks) io.observe(block);
   return () => {
     for (const type of INPUTS) window.removeEventListener(type, onInput, { capture: true });
-    gone.disconnect();
-    back.disconnect();
+    io.disconnect();
     for (const a of running) a.cancel();
-    for (const page of waiting) for (const el of cards(page)) el.removeAttribute("data-rv");
-    waiting.clear();
+    away.clear();
   };
 }
 
