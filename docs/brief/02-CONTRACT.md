@@ -83,8 +83,28 @@ In qdash, headlines should be rendered natively from the feed data (JSON), not i
 
 ## E. Decorative layers (must remain possible, may be redesigned)
 
-- Sky / celestial layer by real time (sun rays, moon), seasonal touches, occasional shooting star at night.
-- Text marquee for long headlines.
-- Liquid-glass surfaces on floating controls (dock, phone section bar).
+On the live page: a sky / celestial layer by real time (sun rays, moon), seasonal touches, an occasional shooting star at night, a text marquee for long headlines, liquid-glass surfaces on floating controls (dock, phone section bar). All of them stop under reduced motion, effects off and idle mode. Added in R2 (20/12/2026): the rows below, as `tests/contract.json` checks them.
 
-All of them stop under reduced motion, effects off and idle mode.
+| ID | Item | Today |
+|---|---|---|
+| E | At rest the sky and the glass are drawn, effects are on, nothing animates, at most three glass surfaces are in view | sky layer, dock glass |
+| E1 | Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene with its sun or moon; Auto follows the sun (A4) | celestial layer |
+| E2 | Seasonal touches: an ordinary day has none; Tết, Trung thu and Noel bring a decoration, the mascot's outfit, a greeting and one effect; the rain look has the straw hat and no effect | seasonal touches |
+| E3 | Shooting star: in the night sky only, once, 0.9 s, leaving no node and no animation; not by day, not with effects off | shooting star |
+| E4 | Glass: a frosted header or phone bar, clear cards, a flat search palette; at most three glass surfaces on every page and with the palette open (owner choice 19/12/2026: clear glass cards without blur) | liquid-glass dock and phone bar |
+| E5 | The layers stop under effects off and reduced motion: no animation, no actor, no effect; the still decoration stays | stop under reduced motion, effects off, idle |
+
+The text marquee for long headlines has no row in `tests/contract.json` yet: long headlines end with an ellipsis and keep the full title in `title` (R1-PLAN, D1, D2).
+
+## F. Scene and page states (R2)
+
+New in qdash: the owner's choices of 19/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner choice on revealing the scene and § Owner feedback on the overview redesign preview) and the R2 motion. Added 20/12/2026, as `tests/contract.json` checks them.
+
+| ID | Item | Decided |
+|---|---|---|
+| F1 | Open-sky Today: the Today block has no card or frame of its own; the sun or the moon stands in the open beside the clock, with no word on it | owner choice A, 19/12/2026 |
+| F2 | Scenery mode "Ngắm cảnh": the header button (under 390 px a row of the control sheet) fades the cards out without moving anything, the header stays; any input brings them back; a minute without input starts it | owner choice B, 19/12/2026 |
+| F3 | Markets page: two columns from 900 px (Đu đỉnh and the prices on the left, the ticker on the right), one column on a phone, the ticker frame at least 352 px (B4, B7, B8) | owner, 19/12/2026 |
+| F4 | Section bands: the heading of each lower page is a tinted band with a collapse toggle of at least 40 px (A15) | R2-17 |
+| F5 | Number roll: a new value rolls in by transform only; its text is the new value; the rolling boxes are hidden from screen readers and gone afterwards | R2-12 |
+| F6 | Command palette: Ctrl K (⌘K on Apple platforms) or the header chip opens a combobox over a listbox of labelled groups; Google is the last row; Escape gives focus back (A3, A12) | R2-07 |

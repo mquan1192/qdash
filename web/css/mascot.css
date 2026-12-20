@@ -3,9 +3,9 @@
    in today.css and lets everything else through); its eyes blink around
    their own centre. The hint bubble stands on the Today card's rim, over
    the strip of sky under the header: left of the mascot up to 1100 px
-   (on a phone under the sun or the moon, clear of the card's heading),
+   (on a phone left of the sun or the moon, clear of the card's heading),
    right of it beside the cards from 1100 px. One line for the built-in
-   words (a long greeting wraps upwards); solid, not glass. */
+   words from 760 px (a long greeting wraps upwards); solid, not glass. */
 .mascot svg > g {
   pointer-events: visiblePainted;
   cursor: pointer;
@@ -58,6 +58,7 @@
 }
 .mhint__x {
   position: relative;
+  flex: none;
   display: grid;
   place-items: center;
   width: 22px;
@@ -83,6 +84,19 @@
   width: 14px;
   height: 14px;
 }
+/* a phone: the disc's centre is 31 px right of the screen's middle
+   (css/scene.css: --sky-dx -93 at 0.528 px per art unit), so the bubble
+   ends at the middle, its tail 13 px before the moon's rim, and wraps in
+   two balanced lines */
+@media (max-width: 759.98px) {
+  .mhint {
+    right: 50%;
+    max-width: calc(50% + 8px);
+  }
+  .mhint__t {
+    text-wrap: balance;
+  }
+}
 @media (hover: hover) {
   .mhint__x:hover {
     color: var(--text);
@@ -96,6 +110,13 @@
     font-size: 13px;
   }
   .mhint__tip--key {
+    display: inline;
+  }
+  /* Apple platforms: the ⌘K words (data-keys, set by the bootstrap) */
+  [data-keys="mac"] .mhint__tip--key {
+    display: none;
+  }
+  [data-keys="mac"] .mhint__tip--mac {
     display: inline;
   }
 }
@@ -113,7 +134,8 @@
   }
 }
 @media (min-width: 760px) and (hover: none) and (pointer: coarse) {
-  .mhint__tip--key {
+  .mhint__tip--key,
+  [data-keys="mac"] .mhint__tip--mac {
     display: none;
   }
   .mhint__tip--touch {

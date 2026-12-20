@@ -1,5 +1,5 @@
 // The sun or the moon of the scene and what lies over it (R2-S3, R2-art M2;
-// scene.spec.mjs keeps a copy of its own): the drawn disc, how
+// scene.spec.mjs, the contract and occasion.spec.mjs): the drawn disc, how
 // many sample points on it are open sky and how many are under something
 // that paints (a card, a bar, the header), and the words whose boxes touch
 // it. Runs in the page.
@@ -46,6 +46,7 @@ export function discState() {
       over.add(by);
     } else open++;
   }
+  // words whose glyph boxes touch the disc's box (with a 4 px margin)
   const words = [];
   if (open) {
     const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);

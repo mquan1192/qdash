@@ -56,6 +56,7 @@ mascot-note = Con giáp của năm
 mascot-hi-ngo = Chào cả nhà! Em là bé Ngọ.
 mascot-hi-mui = Chào cả nhà! Em là bé Mùi.
 mascot-tip-key = Bấm Ctrl K để tìm nhanh.
+mascot-tip-key-mac = Bấm ⌘K để tìm nhanh.
 mascot-tip-touch = Chạm kính lúp để tìm nhanh.
 mascot-hint-close = Đóng lời chào
 # Replays the occasion effect of the day (R2-11; also a palette command).

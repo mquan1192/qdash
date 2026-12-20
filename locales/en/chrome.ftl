@@ -51,6 +51,7 @@ mascot-note = The animal of the year
 mascot-hi-ngo = Hi! I'm Ngọ, the foal of the year.
 mascot-hi-mui = Hi! I'm Mùi, the kid goat of the year.
 mascot-tip-key = Press Ctrl K to search fast.
+mascot-tip-key-mac = Press ⌘K to search fast.
 mascot-tip-touch = Tap the magnifier to search fast.
 mascot-hint-close = Close the greeting
 fx-replay = Replay the effect

@@ -494,3 +494,29 @@ for (const p of PAGES) {
     });
   });
 }
+
+// The search key hint (header chip from 1240 px, the control sheet's row,
+// the mascot's tip on a keyboard screen): "Ctrl K", and "⌘K" on Apple
+// platforms. The bootstrap decides it before the first paint
+// (<html data-keys="mac">), so the hint never changes on screen.
+for (const platform of ["Win32", "MacIntel", "iPhone"]) {
+  test(`search key hint on ${platform}`, async ({ page }, testInfo) => {
+    await page.addInitScript((pf) => Object.defineProperty(Navigator.prototype, "platform", { get: () => pf }), platform);
+    await guard(page);
+    await open(page, "/", { theme: "light" });
+    const mac = platform !== "Win32";
+    const keys = await page.evaluate(() => document.documentElement.dataset.keys ?? null);
+    expect(keys).toBe(mac ? "mac" : null);
+    const hints = await page.evaluate(() => Array.from(document.querySelectorAll("kbd[data-k]"), (k) => getComputedStyle(k, "::after").content));
+    expect(hints).toEqual([mac ? '"⌘K"' : '"Ctrl K"', mac ? '"⌘K"' : '"Ctrl K"']);
+    if (testInfo.project.name === "1440") {
+      // first visit: the hello with its keyboard tip
+      await page.locator(".mhint").waitFor({ state: "visible" });
+      const tips = await page.locator(".mhint__tip").evaluateAll((els) => els.filter((el) => el.checkVisibility()).map((el) => el.textContent.trim()));
+      const ctrl = await page.evaluate(() => document.querySelector(".mhint__tip--key").textContent.trim());
+      expect(tips).toHaveLength(1);
+      if (mac) expect(tips[0]).toContain("⌘K");
+      else expect(tips[0]).toBe(ctrl);
+    }
+  });
+}

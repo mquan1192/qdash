@@ -83,17 +83,40 @@ test.describe("scenery mode", () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const bare = await context.newPage();
     await bare.goto(new URL("/", baseUrl()).href);
-    await expect(bare.locator('[data-qd="scenery"]')).toBeHidden();
+    await expect(bare.locator(".chip--scenery")).toBeHidden();
+    // nor a row in the control sheet (it opens without script)
+    await bare.locator('[popovertarget="qd-controls"]').filter({ visible: true }).first().click();
+    await expect(bare.locator("#qd-controls")).toBeVisible();
+    await expect(bare.locator('[data-qd="scenery"]').filter({ visible: true })).toHaveCount(0);
     await context.close();
   });
 
-  test("a 360 px phone: no room for the button, the header does not overflow", async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+  test("a 360 px phone: no room for the button, the header does not overflow; a row of the control sheet starts it", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, locale: "vi-VN" });
     const small = await context.newPage();
+    await guard(small);
     await small.goto(new URL("/en/", baseUrl()).href, { waitUntil: "load" });
-    await expect(small.locator('[data-qd="scenery"]')).toBeHidden();
+    await expect(small.locator(".chip--scenery")).toBeHidden();
     expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await small.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("scenery"));
+    await openPopover(small, "qd-controls");
+    const row = small.locator("#qd-controls .row--scenery");
+    await expect(row).toBeVisible();
+    await expect(row).toHaveText("Scenery");
+    expect((await row.boundingBox()).height, "a 40 px target at least").toBeGreaterThanOrEqual(40);
+    await row.tap();
+    await expect(small.locator("html")).toHaveAttribute("data-scenery", "");
+    expect(await small.evaluate(() => document.getElementById("qd-controls").matches(":popover-open")), "the sheet closes").toBe(false);
+    // a tap brings the cards back
+    await small.touchscreen.tap(180, 400);
+    await expect(small.locator("html")).not.toHaveAttribute("data-scenery");
     await context.close();
+  });
+
+  test("390 px and wider: the header button, no row in the control sheet", async ({ page }) => {
+    await openClocked(page);
+    await openPopover(page, "qd-controls");
+    await expect(page.locator("#qd-controls .row--scenery")).toBeHidden();
   });
 
   test("English: the button is named Scenery", async ({ page }) => {
