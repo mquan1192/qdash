@@ -140,6 +140,33 @@ test("install: the worker controls the page, stores the first-load set and the p
   expect(m.background_color).toBe("#eef6f2");
 });
 
+test("install again: with /sw.js warm in the HTTP cache, a new registration still installs (R2-sec M1)", async ({ page }) => {
+  q = await startQdash({ seed: "fresh" });
+  await page.goto(`${q.base}/`);
+  await installed(page, "/");
+  const sw = await worker(page.request, q.base);
+  // The registration goes (by hand, or the browser's storage cleanup) while
+  // the browser keeps /sw.js: the next register() revalidates it (304), and
+  // the browser installs from its stored copy with the 304's headers merged
+  // in. Before the fix that copy carried the policy of ordinary answers,
+  // the install's addAll was refused and the registration was dropped.
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.getRegistration()).unregister();
+    for (const name of await caches.keys()) await caches.delete(name);
+  });
+  await page.reload();
+  await until(
+    page,
+    async ({ name, want }) => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg?.active || !(await caches.has(name))) return false;
+      const have = (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname);
+      return want.every((url) => have.includes(url));
+    },
+    { name: `qd-assets-${sw.version}`, want: sw.precache },
+  );
+});
+
 test("offline: / and /en/ open from the store with their ages and the offline banner", async ({ page }) => {
   q = await startQdash({ seed: "fresh" });
   const origin = q.base;

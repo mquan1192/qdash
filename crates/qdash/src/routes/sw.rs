@@ -1,6 +1,8 @@
 //! `GET /sw.js`, the service worker script (R2-PLAN § 2.6, RQ-09). Its
 //! response takes the worker's own small policy by path and content type
-//! (`qplat_web::security::SERVICE_WORKER_PATH`, R0-sec n3).
+//! (`qplat_web::security::SERVICE_WORKER_PATH`, R0-sec n3); its `304` by
+//! path and status, since the browser merges those headers into the copy it
+//! installs from (R2-sec M1).
 //!
 //! `[pwa] enabled = true`: the worker `cargo xtask assets` filled from
 //! `web/sw.js` (disk mode: the template with version `dev` and an empty

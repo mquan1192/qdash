@@ -265,6 +265,13 @@ async fn service_worker_is_served_with_its_own_policy() {
     assert_eq!(status, StatusCode::NOT_MODIFIED);
     assert!(body.is_empty());
     assert_eq!(header(&headers, "cache-control"), Some("no-cache"));
+    // R2-sec M1: the browser merges a 304's headers into its stored copy
+    // and installs from it, so the 304 names the worker's policy too.
+    assert_eq!(
+        header(&headers, "content-security-policy"),
+        Some("default-src 'none'; connect-src 'self'; frame-ancestors 'none'")
+    );
+    assert_eq!(header(&headers, "x-content-type-options"), Some("nosniff"));
 
     // Compressed per request.
     let (_, headers, _) = get_with(&app, "/sw.js", &[("accept-encoding", "gzip")]).await;
