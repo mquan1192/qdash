@@ -102,3 +102,22 @@ Proposed fix: in `activate`, when an asset cache of another version was deleted,
 No blocking finding. The worker answers a closed list and leaves the other apps of the origin alone, the kill switch answers as designed, the palette and the new config keys add no path from input to markup, a URL or the server, and the release binary reads no test variable. One item should be fixed before the R2 gate, M1: after any `304` for `/sw.js` the browser's cached copy carries the policy of ordinary answers, and a later install from that copy fails without a trace; the fix is one header. The three minor findings (the clock rule behind `data-shell`, the worker after a rollback, stored pages across releases) are hardening for the fix pass or the cutover notes.
 
 **Verdict: PASS WITH FIXES (0 blocking, 1 major: M1 before the R2 gate; 3 minor; 4 nits).**
+
+## Answers (R2-25a)
+
+Branch `r2-secfix`, from `e44e794`. Each fix has a test that failed before it (VERIFIED by running it on the build before the fix), except where noted.
+
+| Finding | Commit | What changed | Test |
+|---|---|---|---|
+| M1 | `eaee46f` | `Policy::apply` gives a `304` without a media type at `/sw.js` the worker policy (`security.rs`); the browser merges it into the copy it installs from | layer case for a `304` at `/sw.js` and elsewhere; the route's `304` headers (`seams.rs`); `pwa.spec` "install again": unregister, delete the caches, reload with `/sw.js` warm in the HTTP cache, wait for the worker and its first-load set |
+| m1 | `ce0a180` | the worker stamps each stored page (`x-qd-stored`) and, when it answers from `qd-pages`, writes `data-stored-s` (age by the device clock at both ends) and, past 120 s or when unknown, `data-shell="old"` into `<html>`; `core/live.js` ages blocks by the larger of that and the clock rule, which stays for a page the browser restores | `kept()` in Node (5 s, 10 min, no stamp, a stamp in the future); browser case "clock behind": stamp 10 min back, page clock 50 min behind the render time, `data-shell="old"`, `data-stored-s` about 600, the weather age counts the 10 minutes |
+| m2 | `b8b75ce` | `release/README.md` § "Cutover and rollback: `/sw.js` keeps answering", with the `GET` check (status and type, worker or kill worker body) | the two commands tried on a local server (worker, kill worker, another path); no automated test |
+| m3 | `0373fe0` | `activate` deletes every cache of ours but the new asset cache, `qd-pages` included, and stores both `/` and `/en/` again | install case: an old `qd-pages` entry for `/en/` is replaced by the new worker's page |
+| n1 | `ba0292a` | `route()` answers no request with a query other than a home navigation | Rust needles and return count; `pwa.spec` scope guard: three query variants of the stylesheet and one of the manifest pass through, the cache entry count does not change |
+| n2 | `217dd16` | not stripped: no JavaScript strip step exists in `xtask/src/assets.rs` (only CSS comments are stripped) and that file belongs to another task. Harmless: only the hook build prints `data-test-life` (from `QDASH_TEST_LIFE` under the feature), `data-test-fx` is set by specs, and both only replay actors or dispatch `qd:fx`. The release workflow's "No test hooks" comment now says the two names are expected | none (comment only) |
+| n3 | `e44e794` (before this series) | `gpu-real.yml` trigger and the script comment | — |
+| n4 | `0ef22cf`, `cb4e9a9` | `page()` and `activate` keep only a `text/html` 200 whose `<html>` has `data-pwa`; the worker, the kill worker and `features/pwa.js` delete caches by one exact pattern (`qd-pages`, `qd-assets-<16 hex or dev>`), never by the `qd-` prefix; the worker's header names the rule | Rust test pins the one pattern in all three scripts; `store()` in Node refuses a sign-in page, `data-pwa` outside `<html>`, a longer name, `text/plain`, a `203`; the kill switch case keeps three foreign caches through the kill worker and the page's clean-up |
+
+Found on the way (`ab5e855`): `page.waitForFunction` does not await an async predicate, so `installed()` never waited for `qd-pages` and the kill switch case never waited for the registration to go; a small `until()` helper polls through `expect.poll`.
+
+Worker size: 2 712 bytes gzip filled (`dist/manifest.json`), 2 517 before; the comments are shorter to stay under the 3 KB cap.
