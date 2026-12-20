@@ -9,9 +9,14 @@
 //   their ages and the offline banner, every feature started
 // - old page: a stored page 10 minutes old never paints a value without its
 //   placeholder or its age, in any frame
-// - scope guard: /khk/…, /api/*, non-GET and other paths pass through
-// - kill switch: [pwa] enabled = false removes the worker and its caches,
-//   and the page stops registering
+// - install again: with /sw.js warm in the HTTP cache (a 304), a new
+//   registration still installs
+// - scope guard: /khk/…, /api/*, non-GET, query variants and other paths
+//   pass through
+// - kill switch: [pwa] enabled = false removes the worker and its caches
+//   (ours by exact name, never another app's), and the page stops
+//   registering
+// - stored pages: only a page of ours is kept (the worker's code in Node)
 // - CSP: clean with the worker active
 //
 // No page.route here: routing turns the HTTP cache off, which a real
@@ -20,10 +25,11 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 import { expect, test } from "@playwright/test";
 
-import { startQdash } from "../lib/seed.mjs";
+import { ROOT, startQdash } from "../lib/seed.mjs";
 import { shot } from "../lib/page.mjs";
 
 const MIN = 60_000;
@@ -59,6 +65,49 @@ async function worker(request, base) {
   const precache = JSON.parse(/const PRECACHE = (\[[^\n]*\]);/.exec(text)[1]);
   return { text, version, precache };
 }
+
+/**
+ * `script` (a worker) run in Node with an in-memory Cache Storage, for the
+ * rules that need answers no qdash server gives (another program's page).
+ * Returns its global scope (the script's functions), the caches as a Map
+ * of name → Map of path → Response, and its event listeners.
+ */
+function sandbox(script, origin = "https://qdash.test") {
+  const store = new Map();
+  const key = (r) => new URL(typeof r === "string" ? r : r.url, origin).pathname;
+  const open = async (name) => {
+    if (!store.has(name)) store.set(name, new Map());
+    const c = store.get(name);
+    return {
+      match: async (r) => c.get(key(r))?.clone(),
+      put: async (r, res) => void c.set(key(r), res),
+      keys: async () => [...c.keys()].map((p) => ({ url: origin + p })),
+    };
+  };
+  const on = {};
+  const ctx = {
+    self: { location: { origin }, addEventListener: (type, fn) => (on[type] = fn), skipWaiting() {}, registration: { unregister: async () => true } },
+    caches: { open, keys: async () => [...store.keys()], delete: async (n) => store.delete(n), has: async (n) => store.has(n) },
+    URL,
+    Headers,
+    Response,
+    setTimeout,
+    clearTimeout,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(script, ctx);
+  return { ctx, store, on };
+}
+
+/** A fetched answer as the worker sees it (type basic, not redirected). */
+function answer(body, type = "text/html; charset=utf-8", status = 200) {
+  const res = new Response(body, { status, headers: { "content-type": type, "content-encoding": "br" } });
+  Object.defineProperty(res, "type", { value: "basic" });
+  Object.defineProperty(res, "redirected", { value: false });
+  return res;
+}
+
+const TEMPLATE = fs.readFileSync(path.join(ROOT, "web/sw.js"), "utf8");
 
 let q = null;
 test.afterEach(async () => {
@@ -310,6 +359,12 @@ test("kill switch: [pwa] enabled = false removes the worker and its caches", asy
   await page.goto(`${q.base}/`);
   await installed(page, "/");
   await started(page);
+  // Caches of the origin's other apps, whatever their names (R2-sec n4).
+  const foreign = ["qd-khk", "qd-assets-old", "luat"];
+  await page.evaluate(async (names) => {
+    for (const name of names) await (await caches.open(name)).put("/x", new Response("theirs"));
+  }, foreign);
+  const ours = (k) => /^qd-(pages|assets-([0-9a-f]{16}|dev))$/.test(k);
 
   const file = path.join(q.data, "qdash.toml");
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("[pwa]\nenabled = true", "[pwa]\nenabled = false"));
@@ -320,18 +375,38 @@ test("kill switch: [pwa] enabled = false removes the worker and its caches", asy
 
   // The browser's own update check gets the worker that removes itself.
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
-  await until(
-    page,
-    async () =>
-      (await navigator.serviceWorker.getRegistrations()).length === 0 &&
-      !(await caches.keys()).some((k) => k.startsWith("qd-")),
-  );
+  await until(page, async () => (await navigator.serviceWorker.getRegistrations()).length === 0);
+  const left = async () => (await page.evaluate(() => caches.keys())).sort();
+  await expect.poll(left).toEqual([...foreign].sort());
   // and the page no longer registers one
   await page.reload();
   await expect(page.locator("html")).not.toHaveAttribute("data-pwa", /.*/);
   await started(page);
   await page.waitForTimeout(1500);
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+  // the page's own clean-up (features/pwa.js) leaves them too
+  expect(await left()).toEqual([...foreign].sort());
+  expect((await left()).some(ours)).toBe(false);
+});
+
+test("stored pages: only a page of ours is kept offline (R2-sec n4)", async () => {
+  const { ctx, store } = sandbox(TEMPLATE);
+  const ours = '<!doctype html>\n<html lang="vi" data-theme="light" data-pwa data-rendered="1"><head>';
+  await ctx.store("/", answer(ours));
+  const kept = store.get("qd-pages").get("/");
+  expect(await kept.text()).toBe(ours);
+  expect(kept.headers.get("content-encoding"), "the stored body is decoded").toBeNull();
+  // Not ours: another program's page, data-pwa only in the body, not HTML, not 200.
+  for (const [what, res] of [
+    ["a page of something in front", answer('<!doctype html><html lang="en"><title>Sign in</title>')],
+    ["data-pwa outside <html>", answer('<html lang="vi"><body data-pwa><p data-pwa>')],
+    ["data-pwa as part of a name", answer('<html data-pwa-x="1">')],
+    ["not HTML", answer('<html data-pwa>', "text/plain")],
+    ["not a 200", answer('<html data-pwa>', "text/html", 203)],
+  ]) {
+    await ctx.store("/en/", res);
+    expect(store.get("qd-pages").has("/en/"), what).toBe(false);
+  }
 });
 
 test("csp: clean with the worker active", async ({ page }) => {

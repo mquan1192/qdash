@@ -8,6 +8,8 @@
 import { root } from "../core/dom.js";
 
 const WORKER = "/sw.js";
+// Our cache names, exactly (the other apps of the origin share Cache Storage).
+const OURS = /^qd-(pages|assets-([0-9a-f]{16}|dev))$/;
 
 function workerUrl() {
   const tt = window.trustedTypes;
@@ -25,7 +27,7 @@ async function remove(sw) {
   const reg = await sw.getRegistration("/");
   const script = reg && (reg.active || reg.waiting || reg.installing);
   if (script && new URL(script.scriptURL).pathname === WORKER) await reg.unregister();
-  if (window.caches) for (const name of await caches.keys()) if (name.startsWith("qd-")) await caches.delete(name);
+  if (window.caches) for (const name of await caches.keys()) if (OURS.test(name)) await caches.delete(name);
 }
 
 export function init() {

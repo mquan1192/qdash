@@ -17,6 +17,9 @@ const PAGES = "qd-pages";
 const HOME = ["/", "/en/"];
 const FIXED = ["/favicon.ico", "/apple-touch-icon.png", "/manifest.webmanifest"];
 const PAGE_WAIT_MS = 3000;
+// Our cache names, exactly: Cache Storage is shared with the other apps of
+// the origin, which must not use these names (R2-sec n4).
+const OURS = /^qd-(pages|assets-([0-9a-f]{16}|dev))$/;
 
 /** What this worker answers for `request`: "page", "asset", "fixed" or "". */
 function route(request) {
@@ -48,12 +51,11 @@ self.addEventListener("activate", (event) => {
       // A new release takes over at once: the asset caches of other
       // versions go, so old and new files never mix.
       for (const name of await caches.keys()) {
-        if (name.startsWith("qd-assets-") && name !== ASSETS) await caches.delete(name);
+        if (OURS.test(name) && name !== PAGES && name !== ASSETS) await caches.delete(name);
       }
       await self.clients.claim();
       // The home page open now was loaded before this worker: store it, so
       // the very first visit already opens offline.
-      const pages = await caches.open(PAGES);
       const open = new Set();
       for (const client of await self.clients.matchAll({ type: "window" })) {
         const url = new URL(client.url);
@@ -61,8 +63,7 @@ self.addEventListener("activate", (event) => {
       }
       for (const path of open) {
         try {
-          const res = await fetch(path);
-          if (good(res)) await pages.put(path, res);
+          await store(path, await fetch(path));
         } catch {
           // offline: the next good navigation stores it
         }
@@ -89,10 +90,7 @@ function page(event) {
   const stored = () => caches.open(PAGES).then((cache) => cache.match(path, { ignoreSearch: true, ignoreVary: true }));
   let keep = null;
   const net = fetch(event.request).then((res) => {
-    if (good(res)) {
-      const copy = res.clone();
-      keep = caches.open(PAGES).then((cache) => cache.put(path, copy));
-    }
+    keep = store(path, res.clone());
     return res;
   });
   // A late answer (after the stored copy was shown) still replaces it.
@@ -122,6 +120,21 @@ function page(event) {
       },
     );
   });
+}
+
+/**
+ * Stores `res` as the offline copy of `path` when it is a page of ours: a
+ * good HTML answer whose <html> carries data-pwa, so an error or login page
+ * of something in front of qdash is never kept (R2-sec n4).
+ */
+async function store(path, res) {
+  if (!good(res) || !/^text\/html/i.test(res.headers.get("content-type"))) return;
+  const body = await res.text();
+  if (!/\sdata-pwa[\s>]/.test(/<html\b[^>]*>/i.exec(body)?.[0])) return;
+  const headers = new Headers(res.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  await (await caches.open(PAGES)).put(path, new Response(body, { headers }));
 }
 
 /** Cache first: hashed names never change; lazy modules are kept on first use. */
