@@ -124,3 +124,9 @@ Approved as a 12-item plan, with the sun dropped. This replaces the open-sky Tod
 11. Calendar: large clear day numbers; the lunar date small in a corner of the cell.
 12. New page-change and first-open effect: cards appear one after another (fade from soft to sharp, rising slightly); the clock shows at once so loading is not slower; reduced motion gets fades only.
 The owner asked for no more demo video for now.
+
+### Addendum, 21:23 VN: three changes to items 7, 11 and 12
+
+1. Item 7, dark theme: the cards are darker and clearer, fill `rgb(30 42 38 / 0.55)` instead of `rgb(48 64 59 / 0.78)`, with a slightly stronger lit edge (0.2 instead of 0.14). Text contrast stays above 4.5:1 on every role (receipt 126 of 126). The one gate that moved: the darkest pixel of a see-through night card against the canvas, 1.35:1 before (measured 1.51), now 1.1:1 (measured 1.12); a darker, more transparent card cannot keep the old step, so the edge carries the separation.
+2. Item 11, calendar: the day number is 24 px (was 18 px, 20 px from 760 px) and the lunar day 13 px (was 10.5 px, 11 px from 760 px), still in the bottom right corner of the cell.
+3. Item 12, card motion: it plays on every page open and on every page change (wheel, keys, snap), no longer once a day. Each card rises 28 px and grows from 0.96 to 1 while it goes from opacity 0.3 (never 0) to 1, 0.5 s each, 80 ms apart, all done by 0.9 s. The Today card never moves; reduced motion fades only; effects off: nothing; print and find in page show every card. Waking from idle or turning effects back on does not replay it within the same page view.
