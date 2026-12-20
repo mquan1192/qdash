@@ -93,7 +93,7 @@ const CUSTOM = {
     try {
       for (const [i, h] of check.hours.entries()) {
         const html = await (await fetch(new URL(ctx.pathname, servers[i].base))).text();
-        const got = /class="today__greet">([^<]+)</.exec(html)?.[1];
+        const got = /class="mhint__day">([^<]+)</.exec(html)?.[1];
         const want = localize(h.text, ctx.lang);
         if (got !== want) out.push(`greeting at ${h.local}: "${got}", expected "${want}"`);
       }

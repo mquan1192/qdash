@@ -10,7 +10,7 @@
 //   news         page 4 with its band
 //   palette      the search dialog open and typed in: a solid, flat tint
 //   roll         a number rolling into its new value (paused mid-roll)
-//   hello        the mascot's hello bubble on a first visit
+//   hello        the mascot's tooltip, opened from the keyboard
 //   tet, trung-thu, noel
 //                an occasion day through the test clock: decoration, outfit,
 //                greeting, the effect mid-play
@@ -143,8 +143,12 @@ export const R2_STATES = [
   {
     id: "hello",
     server: "plain",
-    hint: false,
+    hint: true,
     async enter(page) {
+      // the mascot's tooltip opens on a tap (owner, 20/12/2026)
+      await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
+      await page.locator(".mascot").focus();
+      await page.keyboard.press("Enter");
       await page.locator(".mhint").waitFor({ state: "visible" });
       await page.waitForFunction(() => document.querySelector(".mascot").getAnimations().length === 0 && document.querySelector(".mhint").getAnimations().length === 0);
     },

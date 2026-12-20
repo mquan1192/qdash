@@ -9,20 +9,22 @@
     with the time large and room for the day's sky. On a phone the card is
     two lines (clock and weather; dates and day quality) and the chevron
     opens the rest (features/today.js); without script the whole card
-    shows. The mascot sits on the card's edge (components/mascot.html).
-    Open sky (owner choice A, 19/12/2026): the block has no card surface,
-    no glass; its words sit on the sky over a soft scrim (css/today.css),
-    and the sun or the moon of the scene stands beside the clock. -#}
+    shows. Owner changes of 20/12/2026: a clear glass card again, the
+    same family as the other cards, with no heading and no greeting line
+    (the region keeps its name); the mascot stands in its top right corner
+    and a tap opens its tooltip (components/mascot.html); the about button
+    sits beside the clock; the moon of the day sits beside the date, its
+    tooltip on hover and focus (components/today-moon.html). No sun or moon
+    on the sky. -#}
 <div class="today-wrap">
-{%- include "components/mascot.html" %}
-<section class="today" data-qd="today" aria-labelledby="today-h">
+<section class="today" data-qd="today" aria-label="{{ i18n.t(lang, "today-label") }}">
 {% include "components/today-glyphs.html" %}
-<div class="today__head"><h2 class="eyebrow" id="today-h">{{ i18n.t(lang, "today-label") }}</h2><span class="today__greet">{{ today.greeting }}</span>
-{%- let about = today.about %}{% include "components/today-about.html" %}</div>
+{%- include "components/mascot.html" %}
 <div class="today__top">
 <div class="today__time">
-<p class="clock tnum" data-qd="clock" data-offset="{{ today.offset_s }}"><time datetime="{{ today.iso }}"><span data-qd-part="hm">{{ today.hm }}</span><span class="clock__s" data-qd-part="s">{{ today.s }}</span></time></p>
-<p class="date">{{ today.date_long }}</p>
+<div class="today__clock"><p class="clock tnum" data-qd="clock" data-offset="{{ today.offset_s }}"><time datetime="{{ today.iso }}"><span data-qd-part="hm">{{ today.hm }}</span><span class="clock__s" data-qd-part="s">{{ today.s }}</span></time></p>
+{%- let about = today.about %}{% include "components/today-about.html" %}</div>
+<p class="date"><span>{{ today.date_long }}</span>{% let mid = "d" %}{% include "components/today-moon.html" %}</p>
 </div>
 {%- let b = today.weather %}
 <div class="tb wxnow" data-qd-src="weather" data-state="{{ b.live.state }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
@@ -34,7 +36,7 @@
 </div>
 <button class="today__more" type="button" aria-expanded="false" aria-controls="today-full" aria-label="{{ today.more }}" data-qd-more><svg class="ico" aria-hidden="true"><use href="#tg-chev"/></svg></button>
 </div>
-<p class="today__line"><span>{{ today.date_short }}</span><span class="dot" aria-hidden="true">·</span><span>{{ today.lunar_short }}</span>
+<p class="today__line">{% let mid = "l" %}{% include "components/today-moon.html" %}<span>{{ today.date_short }}</span><span class="dot" aria-hidden="true">·</span><span>{{ today.lunar_short }}</span>
 {%- let b = today.almanac %}
 <span class="tb tbq" data-qd-src="almanac" data-state="{{ b.live.state }}" data-q="{{ b.tx("q") }}" data-until-s="{{ today.until_midnight_s }}"><span class="dot" aria-hidden="true">·</span><b class="tb__v" data-qd-text="quality">{{ b.tx("quality") }}</b><span hidden data-qd-text="q" data-qd-set="q">{{ b.tx("q") }}</span>{% include "components/today-foot.html" %}</span></p>
 <div class="today__full" id="today-full">
@@ -93,7 +95,6 @@
 <p class="sky__times">{{ today.arc.times }}</p>
 </div>
 <div class="sky__night">
-<p class="moon"><svg class="moon__g" viewBox="0 0 24 24" aria-hidden="true"><circle class="moon__dark" cx="12" cy="12" r="10"/><path class="moon__lit" d="{{ today.moon_path }}"/></svg><span>{{ today.moon }}</span></p>
 <p class="sky__season">{{ today.season }} · {{ today.term }}</p>
 </div>
 </div>

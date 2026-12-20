@@ -150,7 +150,7 @@ function surfaces() {
   return out;
 }
 
-const CARDS = ".card, .door, .sc, .pstrip";
+const CARDS = ".card, .door, .sc, .pstrip, .today";
 
 /** Runs in the page: each card in view, its fill's alpha and its backdrop filter. */
 function cardsInView(selector) {
@@ -338,11 +338,6 @@ test.describe("R2-13 glass", () => {
           expect(list.length, `glass surfaces found, ${where}`).toBeGreaterThanOrEqual(where === "palette open" ? 2 : 1);
           for (const s of list) expect(s.opaque, `${s.sel} opaque, ${where}: ${s.paint}`).toBe(true);
         };
-        // the open-sky Today block (R2-S3): a solid plate under a preference
-        if (fb.media) {
-          const plate = await page.evaluate(() => getComputedStyle(document.querySelector(".today"), "::before").backgroundColor);
-          expect(plate, `the Today plate is solid under ${fb.name}`).toMatch(/^rgb\(/);
-        }
         // the cards: opaque under a preference, their clear look without backdrop-filter
         for (const c of await everyCard(page)) {
           if (fb.css) expect(c.alpha, `${c.sel} stays clear glass without backdrop-filter: ${c.bg}`).toBeLessThan(1);
@@ -395,8 +390,6 @@ test.describe("R2 states", () => {
           expect(dialog.filter, "the palette is solid: no backdrop filter").toBe("none");
           expect(found.length, "glass surfaces with the palette open").toBeLessThanOrEqual(BUDGETS.glass_per_view);
         }
-        // the open sky has no frame: Today paints no glass
-        if (state.id === "open-sky") expect(found.join(" "), "Today on the open sky is not a glass surface").not.toMatch(/today/);
       });
     }
   }

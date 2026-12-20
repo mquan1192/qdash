@@ -30,7 +30,7 @@
      "re": "^\\d\\d$"
     },
     {
-     "sel": ".today .date",
+     "sel": ".today .date > span",
      "text": {
       "vi": "Thứ Năm, 17 tháng 12, 2026",
       "en": "Thu, 17 December 2026"
@@ -41,7 +41,7 @@
      ]
     },
     {
-     "sel": ".today__line > span:first-child",
+     "sel": ".today__line > span:first-of-type",
      "re": {
       "vi": "^Thứ Năm, 17/12$",
       "en": "^Thursday, 17 Dec$"
@@ -59,7 +59,7 @@
   },
   {
    "id": "A2",
-   "title": "Brand link with QN mark (light and dark), greeting by hour",
+   "title": "Brand link with QN mark (light and dark), greeting by hour (in the mascot's tooltip, owner 20/12/2026)",
    "ships": "R1-09, R1-15",
    "by": "B",
    "checks": [
@@ -87,11 +87,12 @@
      "visible": true
     },
     {
-     "sel": ".today__greet",
+     "sel": ".mhint .mhint__day",
      "text": {
       "vi": "Chào buổi sáng",
       "en": "Good morning"
-     }
+     },
+     "note": "owner change 20/12/2026: no heading or greeting line on the Today card; the greeting opens the mascot's tooltip"
     },
     {
      "custom": "greeting",
@@ -482,21 +483,26 @@
   },
   {
    "id": "A13",
-   "title": "Mascot of the year, hidden by its switch, remembered; the hello on a first visit",
+   "title": "Mascot of the year in the Today card's top right corner, hidden by its switch, remembered; a tap opens its tooltip (the day's greeting, the year's hello, a tip)",
    "ships": "R1-15, R2-11",
    "by": "B",
    "also": "R: mascot follows the lunar year; occasion.spec",
    "checks": [
     {
-     "sel": ".today-wrap > .mascot svg",
+     "sel": ".today > button.mascot svg",
      "attr": "viewBox",
      "eq": "0 0 120 120",
      "note": "drawn inline from web/art/mascot-ngo.svg (no request, never the LCP image; R2-L)"
     },
     {
-     "sel": ".today-wrap > .mascot",
+     "sel": ".today > button.mascot",
      "attr": "data-art",
      "eq": "mascot-ngo"
+    },
+    {
+     "sel": ".today > button.mascot",
+     "attr": "aria-controls",
+     "eq": "mhint"
     },
     {
      "sel": "#qd-controls [data-qd=\"mascot\"]",
@@ -818,7 +824,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, moon phase, season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit",
+   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",
@@ -845,11 +851,43 @@
      }
     },
     {
-     "sel": ".sky .moon span",
+     "sel": ".today .date .tmoon",
+     "attr": "aria-label",
+     "eq": {
+      "fluent": "today-moon-label"
+     },
+     "visible": true,
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".today .date .tmoon__tip > b",
      "text": {
-      "vi": "Trăng thượng huyền · sáng 49%",
-      "en": "First quarter · 49% lit"
+      "vi": "Trăng thượng huyền",
+      "en": "First quarter"
      }
+    },
+    {
+     "sel": ".today .date .tmoon__tip > span",
+     "texts": {
+      "vi": [
+       "sáng 49%",
+       "Trăng tròn tiếp theo: 24/12"
+      ],
+      "en": [
+       "49% lit",
+       "Next full moon: 24 Dec"
+      ]
+     },
+     "note": "owner change 20/12/2026: the moon leaves the sky for the Today card, beside the date; moonrise and moonset are not in the data (no moon ephemeris), so the tooltip has none"
+    },
+    {
+     "sel": ".today__line > .tmoon",
+     "visible": true,
+     "widths": [
+      390
+     ]
     },
     {
      "sel": ".sky__season",
@@ -2152,10 +2190,10 @@
   },
   {
    "id": "F1",
-   "title": "Open-sky Today: no card or frame of its own, the sun or moon in the open beside the clock, no word on it",
+   "title": "Today card (owner, 20/12/2026): clear glass of the cards' family, no blur, no heading or greeting, the mascot in its top right corner, the moon beside the date",
    "ships": "R2-S3",
    "by": "B",
-   "also": "scene.spec (disc), contrast receipts",
+   "also": "glass.spec, card-today.spec, contrast receipts",
    "checks": [
     {
      "sel": ".today",
@@ -2167,9 +2205,10 @@
      "visible": true
     },
     {
-     "custom": "open-sky"
+     "custom": "today-card"
     }
-   ]
+   ],
+   "note": "R2-S3 had Today on the open sky with the sun or moon beside the clock; owner change 20/12/2026, items 1 to 5"
   },
   {
    "id": "F2",

@@ -1,113 +1,115 @@
 /* Mascot behaviour (R2-PLAN § 2.4, task R2-11; features/mascot.js): the
-   animal takes a tap or a pointer on its drawn shapes only (its box stays
-   in today.css and lets everything else through); its eyes blink around
-   their own centre. The hint bubble stands on the Today card's rim, over
-   the strip of sky under the header: left of the mascot up to 1100 px
-   (on a phone left of the sun or the moon, clear of the card's heading),
-   right of it beside the cards from 1100 px. One line for the built-in
-   words from 760 px (a long greeting wraps upwards); solid, not glass. */
-.mascot svg > g {
-  pointer-events: visiblePainted;
-  cursor: pointer;
-}
+   animal is a button in the Today card's top right corner (owner,
+   20/12/2026; its box in today.css); its eyes blink around their own
+   centre. Its tooltip (.mhint) opens on a tap: the day's greeting in bold,
+   the occasion's line, the year's hello and a search tip, in the smoked
+   tooltip style of the app tiles (door.css). It stands on the mascot's
+   left, its top at the mascot's top, where the card leaves room beside the
+   clock; else (a phone, a narrow card) under the clock's row,
+   right-aligned. It never covers the clock, the about button or the
+   chevron; features/mascot.js measures the place (--mh-*). */
 .mascot #eyes {
   transform-box: fill-box;
   transform-origin: center;
 }
 .mhint {
   position: absolute;
-  z-index: 4;
-  bottom: calc(100% - 10px);
-  right: 116px;
+  z-index: 31;
+  /* features/mascot.js measures the place when it opens */
+  top: var(--mh-top, 54px);
+  right: var(--mh-right, 4px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 2px;
-  max-width: calc(100% - 118px);
-  padding: 3px 2px 3px 11px;
-  border: 1px solid var(--line-2);
-  border-radius: 13px;
-  background: var(--surface);
-  box-shadow: 0 4px 14px rgb(10 40 30 / 0.16);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.3;
+  width: max-content;
+  max-width: var(--mh-w, min(19rem, calc(100% - 8px)));
+  padding: 9px 4px 10px 13px;
+  border-radius: 14px;
+  background: var(--tipx-bg);
+  box-shadow: var(--tipx-shadow);
+  color: var(--tipx-ink);
+  font-size: 13px;
+  line-height: 1.4;
 }
 .mhint[hidden],
 [data-mascot="off"] .mhint,
 [data-shell="old"] .mhint {
   display: none;
 }
-/* the tail points at the mascot */
+/* the tail points at the mascot: up from under the clock's row, right
+   from its left */
 .mhint::after {
   content: "";
   position: absolute;
-  top: calc(50% - 5px);
-  right: -6px;
-  width: 9px;
-  height: 9px;
-  border: solid var(--line-2);
-  border-width: 1px 1px 0 0;
-  background: var(--surface);
+  top: -5px;
+  right: var(--mh-tail, 18px);
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--tipx-bg);
   transform: rotate(45deg);
 }
+.mhint[data-place="left"]::after {
+  top: 22px;
+  right: -5px;
+}
+/* under the clock's row and left of the mascot: the tail at the top right
+   corner, towards the mascot */
+.mhint[data-place="below-left"]::after {
+  right: 6px;
+}
 .mhint__t {
+  display: grid;
+  gap: 2px;
   margin: 0;
+  padding-top: 1px;
+}
+.mhint__day {
+  font-size: 14px;
+  font-weight: 650;
+}
+.mhint__greet {
+  font-weight: 600;
+}
+.mhint__hi {
+  color: var(--tipx-muted);
 }
 .mhint__tip {
   display: none;
 }
 .mhint__x {
   position: relative;
+  z-index: 1;
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--muted);
+  color: var(--tipx-muted);
   cursor: pointer;
 }
-/* a hit area of 40 px around the small glyph: above the bubble's tail, and
-   only 6 px up so it stays under the header's foot */
-.mhint__x {
-  z-index: 1;
-}
+/* a hit area of 40 px around the small glyph */
 .mhint__x::before {
   content: "";
   position: absolute;
-  inset: -6px -9px -12px;
+  inset: -8px;
 }
 .mhint__x .ico {
   width: 14px;
   height: 14px;
 }
-/* a phone: the disc's centre is 31 px right of the screen's middle
-   (css/scene.css: --sky-dx -93 at 0.528 px per art unit), so the bubble
-   ends at the middle, its tail 13 px before the moon's rim, and wraps in
-   two balanced lines */
-@media (max-width: 759.98px) {
-  .mhint {
-    right: 50%;
-    max-width: calc(50% + 8px);
-  }
-  .mhint__t {
-    text-wrap: balance;
-  }
-}
 @media (hover: hover) {
   .mhint__x:hover {
-    color: var(--text);
+    color: var(--tipx-ink);
   }
 }
 @media (min-width: 760px) {
   .mhint {
-    bottom: calc(100% - 4px);
-    right: 138px;
-    max-width: calc(100% - 140px);
-    font-size: 13px;
+    font-size: 13.5px;
   }
   .mhint__tip--key {
     display: inline;
@@ -118,19 +120,6 @@
   }
   [data-keys="mac"] .mhint__tip--mac {
     display: inline;
-  }
-}
-@media (min-width: 1100px) {
-  .mhint {
-    right: auto;
-    left: calc(100% - 66px);
-    max-width: 560px;
-    width: max-content;
-  }
-  .mhint::after {
-    right: auto;
-    left: -6px;
-    transform: rotate(-135deg);
   }
 }
 @media (min-width: 760px) and (hover: none) and (pointer: coarse) {

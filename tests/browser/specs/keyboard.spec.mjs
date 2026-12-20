@@ -303,7 +303,7 @@ for (const p of PAGES) {
 
 // ---------------------------------------------------------------------------
 // The states R2 added (lib/r2-states.mjs), from the keyboard alone: the
-// hello bubble's close button, and a full Tab cycle on a day with
+// mascot tooltip's close button, and a full Tab cycle on a day with
 // decorations, an outfit, a greeting and an effect (Tết) and on an
 // ordinary day (the Today card).
 
@@ -319,7 +319,7 @@ test.describe("R2 states", () => {
   const state = (id) => R2_STATES.find((s) => s.id === id);
 
   for (const lang of ["vi", "en"]) {
-    test(`hello bubble from the keyboard ${lang}`, async ({ page }) => {
+    test(`mascot tooltip from the keyboard ${lang}`, async ({ page }) => {
       await openState(page, servers, state("hello"), { lang, theme: "light" });
       const close = page.locator(".mhint .mhint__x");
       await expect(close).toBeVisible();
@@ -327,7 +327,6 @@ test.describe("R2 states", () => {
       expect(await close.evaluate((el) => el.matches(":focus-visible")), "the close button shows its focus mark").toBe(true);
       await page.keyboard.press("Enter");
       await expect(page.locator(".mhint")).toBeHidden();
-      expect(await page.evaluate(() => localStorage.getItem("qdash:hint")), "the bubble stays closed on the next visit").toBe("seen");
       // focus is not left on a hidden control: Tab goes on from the top of the page or the mascot
       await page.keyboard.press("Tab");
       const f = await page.evaluate(focusState);

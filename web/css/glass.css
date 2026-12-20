@@ -2,8 +2,8 @@
    refraction). A surface is solid first and becomes a blurred lens where
    backdrop-filter exists; it is solid again under reduced transparency,
    more contrast and forced colours. At most three glass surfaces per view:
-   the header from 760 px (the phone section bar below it), the Today card;
-   the 404 card on its own page. The search palette keeps the rim light on
+   the header from 760 px (the phone section bar below it); the 404 card
+   on its own page. The search palette keeps the rim light on
    a solid tint, without a lens (R2-G2: typing INP), and the cards are
    clear glass without a lens (below); neither counts. The lens is a child
    of its own (.lg__lens); the sheen and the rim are static paint. Any
@@ -57,14 +57,15 @@
     backdrop-filter: none;
   }
 }
-/* Clear glass on the cards (owner 19/12/2026, R2-G2): each card is a
+/* Clear glass on the cards (owner 19/12/2026, R2-G2; the Today card again
+   since 20/12/2026): each card is a
    see-through pane with a sheen and a rim light, so the still scene shows
    through it. No backdrop-filter: the pages scroll over the fixed scene and
    a blurred card filters again on every scroll frame, and the glass budget
    stays three (measured in R2-G2). The cards' own files keep the opaque
    --surface; that is their look in print and under the fallbacks below. */
 @media screen {
-  :root :is(.card, .door, .sc, .pstrip) {
+  :root :is(.card, .door, .sc, .pstrip, .today) {
     background: var(--card-sheen), var(--card-fill);
     border-color: var(--card-edge);
   }
@@ -75,7 +76,7 @@
     background: var(--glass-solid);
     border-color: var(--line);
   }
-  :root :is(.card, .door, .sc, .pstrip) {
+  :root :is(.card, .door, .sc, .pstrip, .today) {
     background: var(--surface);
     border-color: var(--line);
   }
@@ -94,7 +95,7 @@
     background: var(--glass-solid);
     border: 2px solid currentColor;
   }
-  :root :is(.card, .door, .sc, .pstrip) {
+  :root :is(.card, .door, .sc, .pstrip, .today) {
     background: var(--surface);
     border-color: var(--line-2);
   }
@@ -115,7 +116,7 @@
     color: CanvasText;
     border: 1px solid CanvasText;
   }
-  :root :is(.card, .door, .sc, .pstrip) {
+  :root :is(.card, .door, .sc, .pstrip, .today) {
     background: Canvas;
     border-color: CanvasText;
   }

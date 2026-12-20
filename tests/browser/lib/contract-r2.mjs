@@ -1,7 +1,7 @@
 // The custom checks of the R2 rows of tests/contract.json (R2-19): the sky by
 // the real time, the seasonal touches, the shooting star, the glass, the
 // layers that stop, the Today card, the markets page, the
-// section bands, the number roll, the command palette, the mascot's hello,
+// section bands, the number roll, the command palette, the mascot's tooltip,
 // idle mode and the effects switch through the palette. contract.spec.mjs
 // merges them into its CUSTOM table; each returns the failures of the row's
 // check (an empty array: passed).
@@ -13,7 +13,6 @@
 
 import { BUDGETS } from "./fixture.mjs";
 import { fluent } from "./fluent.mjs";
-import { discState } from "./disc.mjs";
 import { glassInView } from "./measure.mjs";
 import { nextFrames } from "./page.mjs";
 import { OCCASIONS, pageIn, rainSeed, ready, rollIn } from "./r2-states.mjs";
@@ -392,53 +391,79 @@ export function r2Checks(h) {
       return out;
     },
 
-    /** The mascot's hello on a first visit: its words, its close by keyboard, remembered; a tap brings it back. */
+    /** The mascot's tooltip (owner, 20/12/2026): closed on a first visit; a tap opens it with the day's greeting and the year's hello; its close by keyboard; Escape closes it too. */
     async "mascot-hello"(ctx) {
       const out = [];
       const { page } = await ctx.isolated();
       await ready(page, "mascot");
       const hint = page.locator(".mhint");
-      await hint.waitFor({ state: "visible", timeout: 8000 }).catch(() => out.push("no hello bubble on a first visit"));
+      await page.waitForTimeout(600);
+      if (await hint.isVisible()) out.push("the tooltip opens by itself on an ordinary day");
+      const mascot = page.locator(".mascot");
+      if ((await mascot.getAttribute("aria-label")) !== fluent(ctx.lang, "mascot-open")) out.push(`the mascot is named "${await mascot.getAttribute("aria-label")}"`);
+      await press(ctx, page.locator(".mascot #body"));
+      await hint.waitFor({ state: "visible", timeout: 3000 }).catch(() => out.push("a tap on the animal does not open the tooltip"));
       if (out.length) return out;
-      const art = await page.locator(".mascot").getAttribute("data-art");
+      if ((await mascot.getAttribute("aria-expanded")) !== "true") out.push("the open tooltip leaves aria-expanded false");
+      const day = (await page.locator(".mhint__day").textContent())?.trim();
+      if (!day) out.push("the tooltip has no greeting of the day");
+      const art = await mascot.getAttribute("data-art");
       const hi = await page.locator(".mhint__hi").evaluate((el) => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim());
       const want = fluent(ctx.lang, `mascot-hi-${art.replace("mascot-", "")}`);
-      if (hi !== want) out.push(`the hello says "${hi}", expected "${want}"`);
+      if (hi !== want) out.push(`the tooltip says "${hi}", expected "${want}"`);
       const close = page.locator(".mhint__x");
       const label = await close.getAttribute("aria-label");
       if (label !== fluent(ctx.lang, "mascot-hint-close")) out.push(`the close button is named "${label}"`);
       await close.focus();
       await page.keyboard.press("Enter");
-      await hint.waitFor({ state: "hidden", timeout: 3000 }).catch(() => out.push("Enter on the close button leaves the hello open"));
-      const mark = await page.evaluate(() => localStorage.getItem("qdash:hint"));
-      if (mark !== "seen") out.push(`the close is remembered as "${mark}", expected "seen"`);
-      await page.reload({ waitUntil: "load" });
-      await ready(page, "mascot");
-      await page.waitForTimeout(600);
-      if (await hint.isVisible()) out.push("the hello is back after a reload");
-      await press(ctx, page.locator(".mascot #body"));
-      await hint.waitFor({ state: "visible", timeout: 3000 }).catch(() => out.push("a tap on the animal does not bring the hello back"));
+      await hint.waitFor({ state: "hidden", timeout: 3000 }).catch(() => out.push("Enter on the close button leaves the tooltip open"));
+      await mascot.focus();
+      await page.keyboard.press("Enter");
+      await hint.waitFor({ state: "visible", timeout: 3000 }).catch(() => out.push("Enter on the mascot does not open the tooltip"));
+      await page.keyboard.press("Escape");
+      await hint.waitFor({ state: "hidden", timeout: 3000 }).catch(() => out.push("Escape leaves the tooltip open"));
       return out;
     },
 
     // ------------------------------------------------------------ F rows
-    /** Today on the open sky: no surface of its own, the disc in the open beside the clock, no word on it. */
-    async "open-sky"(ctx) {
+    /** The Today card (owner, 20/12/2026): clear glass of the cards' family, no blur, no heading or greeting; the mascot in its top right corner; the moon beside the date. */
+    async "today-card"(ctx) {
       const out = [];
-      // past the first visit: on a phone the mascot's hello covers a corner of the sky
       const { page } = await ctx.isolated({ hint: "seen" });
       await ready(page, "mascot");
       await nextFrames(page, 3);
       const t = await page.evaluate(todayPaint);
-      if (t.alpha !== 0 || t.image !== "none") out.push(`the Today block paints a surface (${t.alpha}, ${t.image})`);
-      if (t.blur !== "none" || t.shadow !== "none" || t.border !== "0px") out.push(`the Today block has a frame (blur ${t.blur}, shadow ${t.shadow}, border ${t.border})`);
-      const d = await page.evaluate(discState);
-      if (d.covered !== 0 || d.open === 0) out.push(`the disc is not in the open sky: ${JSON.stringify(d)}`);
-      if (d.words.length) out.push(`words over the disc: ${d.words.join(", ")}`);
-      if (!ctx.phone) {
-        const clock = await page.locator(".clock").boundingBox();
-        if (!(d.box[1] < clock.y + clock.height && d.box[1] + d.box[2] > clock.y)) out.push(`the disc (${d.box}) is not beside the clock`);
+      const c = await page.evaluate(() => {
+        const cs = getComputedStyle(document.querySelector("main :is(.card, .door):not(.today)"));
+        return { bg: cs.backgroundColor, border: cs.borderTopWidth };
+      });
+      const today = await page.evaluate(() => getComputedStyle(document.querySelector(".today")).backgroundColor);
+      if (!(t.alpha > 0 && t.alpha < 1)) out.push(`the Today card is not clear glass (fill alpha ${t.alpha})`);
+      if (today !== c.bg) out.push(`the Today card's fill ${today} is not the cards' ${c.bg}`);
+      if (t.blur !== "none") out.push(`the Today card blurs what lies behind it (${t.blur})`);
+      if (t.border !== c.border) out.push(`the Today card's edge ${t.border} is not the cards' ${c.border}`);
+      const g = await page.evaluate(() => {
+        const box = (el) => el && el.getBoundingClientRect();
+        const card = box(document.querySelector(".today"));
+        const m = box(document.querySelector(".today > .mascot"));
+        const moon = [...document.querySelectorAll(".today .tmoon")].find((el) => el.checkVisibility());
+        const date = moon && box(moon.previousElementSibling || moon.nextElementSibling);
+        return {
+          heading: document.querySelectorAll(".today h2, .today .eyebrow, .today__greet").length,
+          card: card && [card.left, card.top, card.right, card.bottom],
+          mascot: m && [m.left, m.top, m.right, m.bottom],
+          moon: moon && box(moon).height,
+          beside: Boolean(moon && date && Math.abs(box(moon).top + box(moon).height / 2 - (date.top + date.height / 2)) < 8),
+        };
+      });
+      if (g.heading) out.push(`the Today card still has a heading or greeting (${g.heading})`);
+      if (!g.mascot) out.push("no mascot in the Today card");
+      else {
+        const [l, tp, r] = g.card;
+        if (!(g.mascot[2] <= r && g.mascot[2] >= r - 24 && g.mascot[1] >= tp && g.mascot[1] <= tp + 24 && g.mascot[0] > (l + r) / 2)) out.push(`the mascot ${g.mascot} is not in the card's top right corner ${g.card}`);
       }
+      if (!g.moon) out.push("no moon on the Today card");
+      else if (!g.beside) out.push("the moon is not beside the date");
       return out;
     },
 

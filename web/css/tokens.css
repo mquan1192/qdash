@@ -61,6 +61,13 @@
   --card-fill: rgb(248 252 250 / 0.74);
   --card-sheen: linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(255 255 255 / 0.6);
+  /* the large tooltips (owner, 20/12/2026: the app tiles, the moon, the
+     mascot): dark smoked glass in both themes, a dense fill with a light
+     rim and no blur (it shows over the cards while a pointer sweeps them) */
+  --tipx-bg: rgb(16 24 21 / 0.93);
+  --tipx-ink: #f3f1ea;
+  --tipx-muted: #c3cbc5;
+  --tipx-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 14px 30px -12px rgb(0 0 0 / 0.55);
   /* card states (R1-02): placeholder bars, the "cũ" badge, offline banner */
   --skel: #dce9e3;
   --stale-bg: #f7ead2;
@@ -123,6 +130,8 @@
   --card-fill: rgb(48 64 59 / 0.78);
   --card-sheen: linear-gradient(rgb(236 230 214 / 0.05), rgb(236 230 214 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(236 230 214 / 0.14);
+  --tipx-bg: rgb(8 12 11 / 0.94);
+  --tipx-shadow: inset 0 1px 0 rgb(236 230 214 / 0.2), inset 0 0 0 1px rgb(236 230 214 / 0.14), 0 14px 30px -12px rgb(0 0 0 / 0.8);
   --skel: #34443d;
   --stale-bg: #3a2f17;
   --stale-ink: #e6c27a;

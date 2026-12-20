@@ -1,20 +1,21 @@
-/* The Today block (R1-09). A phone gets the compact block: the head,
-   then clock and weather now, then one line of dates and day quality; the
-   chevron (features/today.js) opens the rest. Without script (no
-   data-motion from the bootstrap) the whole block shows. From 760 px the
-   block is whole; its place on the overview is in pages.css. Each source
-   block (.tb, data-qd-src) keeps its box in every state: value,
-   placeholder and message share one cell. Overview redesign (owner,
-   19/12/2026): from 1000 px the block is the overview's left column (45 %)
-   with the time large, the lunar date, the weather with today's high and
-   low, AQI and UV, the rain strip of the next six hours, the sun and the
-   moon, and the countdown; the spare height spreads between the rows.
-   Open sky (owner choice A, 19/12/2026): no card, no glass. The words sit
-   on the sky in its own inks (--sky-*: dark on the day's mint, light on
-   the night sky of either theme) over a soft scrim, a radial shade under
-   the lower rows only, so the sun or the moon beside the clock
-   (css/scene.css) keeps its light. Contrast receipts over the real scenes:
-   tests/browser/tools/contrast-r2.mjs (roles skyLo, skyHi). */
+/* The Today card (R1-09). A phone gets the compact card: clock and
+   weather now, then one line of dates and day quality; the chevron
+   (features/today.js) opens the rest. Without script (no data-motion from
+   the bootstrap) the whole card shows. From 760 px the card is whole; its
+   place on the overview is in pages.css. Each source block (.tb,
+   data-qd-src) keeps its box in every state: value, placeholder and
+   message share one cell. Overview redesign (owner, 19/12/2026): from
+   1000 px the card is the overview's left column (45 %) with the time
+   large, the lunar date, the weather with today's high and low, AQI and
+   UV, the rain strip of the next six hours, the sun, the season, and the
+   countdown; the spare height spreads between the rows. Owner changes of
+   20/12/2026: a clear glass card again, the same surface as the other
+   cards (css/glass.css; the words were hard to read on the open sky), no
+   heading and no greeting line; the mascot in the top right corner
+   (css/mascot.css), the about button beside the clock, the moon of the
+   day beside the date. The --sky-* names stay the card's inks (the
+   calendar's day mark reads --sky-gold); contrast receipts over the real
+   scenes: tests/browser/tools/contrast-r2.mjs. */
 .today-wrap {
   position: relative;
   min-width: 0;
@@ -27,109 +28,139 @@
   --aqi-unhealthy: #d6352a;
   --aqi-very: #8f3f97;
   --aqi-hazard: #7e0023;
-  --sky-text: #0e1d17;
-  --sky-muted: #33463e;
+  --sky-text: var(--text);
+  --sky-muted: var(--muted);
   /* the day-quality ink of the calendar's day mark too (calendar.css) */
-  --sky-gold: var(--glass-gold);
-  --sky-link: #0a5444;
-  --sky-press: rgb(255 255 255 / 0.36);
-  --sky-scrim: rgb(240 248 244 / 0.55);
-  --sky-solid: #eef6f2;
+  --sky-gold: var(--gold-ink);
+  --sky-link: var(--link);
+  --sky-press: var(--glass-press);
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 0 4px 6px 6px;
+  padding: 8px 10px 10px 14px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-rim), var(--card-shadow);
   color: var(--sky-text);
   font-size: 14px;
   line-height: 1.45;
 }
-/* the scrim: densest under the lower rows, gone at the top right where the
-   sun or the moon stands; static paint, no filter */
-.today::before {
-  content: "";
-  position: absolute;
-  /* inside the page's side margin: it never widens the page */
-  inset: -12px -10px -10px -10px;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(farthest-side at 38% 62%, var(--sky-scrim) 45%, transparent 88%);
-}
-:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .today {
+[data-theme="dark"] .today {
   --today-red: #f3a497;
   --aqi-hazard: #c75a7a;
   --aqi-very: #b77cc0;
-  --sky-text: #efe9da;
-  --sky-muted: #c3c9bd;
-  --sky-gold: var(--glass-gold);
-  --sky-link: #e3c682;
-  --sky-press: rgb(236 230 214 / 0.09);
-  --sky-scrim: rgb(4 8 7 / 0.5);
-  --sky-solid: #18211e;
-  --skel: rgb(236 230 214 / 0.13);
-}
-/* the light theme after sunset: the sky is navy, not near-black */
-:root[data-theme="light"][data-sky="night"] .today {
-  --today-red: #f9bcb1;
-  --sky-text: #f6f3ea;
-  --sky-muted: #cfd8d1;
-  --sky-gold: #eed497;
-  --sky-link: #eed497;
-  --sky-scrim: rgb(12 26 32 / 0.55);
-  --sky-solid: #142229;
-}
-/* a reader who asks for less transparency or more contrast gets the words
-   on a solid plate in the sky's own tone; forced colours use the system
-   canvas */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .today::before {
-    inset: -8px -8px -6px -10px;
-    border-radius: 14px;
-    background: var(--sky-solid);
-  }
-}
-@media (forced-colors: active) {
-  .today::before {
-    background: Canvas;
-  }
 }
 .today :is(.about, .lnk):not(.pop *) {
   color: var(--sky-link);
-}
-.today .about:not(.pop *) {
-  color: var(--sky-muted);
 }
 .today p,
 .today ul,
 .today ol {
   margin: 0;
 }
-.today__head {
+/* the about button beside the clock (owner, 20/12/2026: larger and
+   clearer): a round button with a tinted plate and the card's text colour,
+   36 px on a phone (its hit area 44 px, css/base.css), 40 px from 760 px */
+.today__clock {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   min-width: 0;
 }
-.today__head .about {
-  margin-left: auto;
+.today .today__clock .about {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--sky-text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-ink) 45%, transparent);
 }
-.eyebrow {
-  font-size: 12.5px;
-  font-weight: 700;
+.today .today__clock .about::after {
+  inset: -4px;
+}
+.today__clock .about .ico {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+/* the moon of the day beside the date (components/today-moon.html): the
+   phase drawn small, a 40 px hit area around it; its tooltip on hover,
+   keyboard focus or a tap (focus), above it, never in the layout */
+.tmoon {
+  position: relative;
+  /* its 40 px hit area over the rows around it */
+  z-index: 1;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px 2px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  vertical-align: middle;
+  cursor: help;
+}
+.tmoon::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.tmoon__g {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+.moon__dark {
+  fill: color-mix(in srgb, var(--sky-text) 16%, transparent);
+}
+.moon__lit {
+  fill: #e9d9a6;
+  stroke: #b89a4c;
+  stroke-width: 0.8;
+}
+.tmoon__tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 30;
+  display: none;
+  gap: 2px;
+  width: max-content;
+  max-width: min(16rem, 80vw);
+  padding: 9px 13px 10px;
+  border-radius: 12px;
+  background: var(--tipx-bg);
+  color: var(--tipx-ink);
+  box-shadow: var(--tipx-shadow);
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.4;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sky-muted);
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  translate: -50% 0;
 }
-.today__greet {
-  min-width: 0;
+.tmoon__tip b {
   font-size: 14px;
-  line-height: 1.4;
-  color: var(--sky-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 650;
+}
+.tmoon__tip > span {
+  color: var(--tipx-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tmoon:not([data-tip-hide]):hover > .tmoon__tip {
+    display: grid;
+  }
+}
+.tmoon:not([data-tip-hide]):focus-visible > .tmoon__tip,
+.tmoon[data-tip] > .tmoon__tip {
+  display: grid;
 }
 .today__top {
   display: flex;
@@ -159,9 +190,12 @@
 }
 .date {
   display: none;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
 }
 .today__more {
+  position: relative;
   flex: none;
   display: none;
   place-items: center;
@@ -201,6 +235,9 @@
 .today__line > :is(.dot, .tbq) {
   flex: none;
 }
+.today__line > .tmoon {
+  align-self: center;
+}
 .today__line .dot {
   color: var(--sky-muted);
 }
@@ -217,6 +254,81 @@
    paints it: a cheap tap (INP), where display: none would restyle and lay
    out the whole block on the press. */
 @media (max-width: 759.98px) {
+  /* a grid: the clock and the weather now, the mascot's corner (it is
+     placed over the empty cell), then the dates with the chevron at their
+     end, then the rest */
+  .today {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 40px;
+    grid-template-areas: "time wx ." "line line more" "full full full";
+    column-gap: 6px;
+    padding-bottom: 14px;
+  }
+  .today__top {
+    display: contents;
+  }
+  .today__time {
+    grid-area: time;
+    align-self: center;
+  }
+  .wxnow {
+    grid-area: wx;
+  }
+  .today__line {
+    grid-area: line;
+    align-self: center;
+  }
+  /* the chevron: a 44 px box (its hit area) that takes no more room than
+     the dates' line, under the mascot and into the card's padding; its
+     40 x 36 plate drawn inside */
+  .today__more {
+    grid-area: more;
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    margin: -6px -4px -18px 0;
+    background: none;
+  }
+  .today__more::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px 2px;
+    border-radius: 12px;
+    background: var(--sky-press);
+  }
+  .today__full {
+    grid-area: full;
+  }
+  /* the row holds the clock, its about button, the weather now and the
+     mascot's corner: the weather a step smaller, the button a 44 px box
+     (its hit area) that takes 32 px of the row, its 32 px ring drawn
+     inside; the dates a step smaller beside the moon */
+  .today .today__clock .about {
+    width: 44px;
+    height: 44px;
+    margin: -6px;
+    background: none;
+    box-shadow: none;
+  }
+  .today .today__clock .about::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    border-radius: 50%;
+    opacity: 1;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-ink) 45%, transparent);
+  }
+  .today .today__clock .about::after {
+    inset: 0;
+  }
+  .today__line {
+    gap: 0 5px;
+    padding-right: 0;
+    font-size: 13.5px;
+  }
   [data-motion] .today__more {
     display: grid;
   }
@@ -411,15 +523,15 @@
   background: color-mix(in srgb, #6a58b8 12%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a58b8 28%, transparent);
 }
-:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .seal__star {
+[data-theme="dark"] .seal__star {
   fill: #f0c868;
   stroke: none;
 }
-:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .alm[data-q="hac-dao"] .seal__moon {
+[data-theme="dark"] .alm[data-q="hac-dao"] .seal__moon {
   fill: #b3a6f2;
 }
 /* :where keeps the old-shell placeholder (cards.css) stronger */
-:where([data-theme="dark"], [data-theme="light"][data-sky="night"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
+:where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
   color: #d3cbf7;
   background: color-mix(in srgb, #8f80e0 16%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #b3a6f2 26%, transparent);
@@ -643,7 +755,7 @@
   gap: 6px 10px;
   --rain: #3d7fa3;
 }
-:is([data-theme="dark"], [data-theme="light"][data-sky="night"]) .hours {
+[data-theme="dark"] .hours {
   --rain: #8cc3e0;
 }
 /* the caption, and today's high and low on its right */
@@ -842,24 +954,6 @@
 .sky__season {
   color: var(--sky-muted);
 }
-.moon {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.moon__g {
-  flex: none;
-  width: 15px;
-  height: 15px;
-}
-.moon__dark {
-  fill: color-mix(in srgb, var(--sky-text) 16%, transparent);
-}
-.moon__lit {
-  fill: #e9d9a6;
-  stroke: #b89a4c;
-  stroke-width: 0.8;
-}
 
 /* countdown: the next days, Tết always among them */
 .count {
@@ -902,28 +996,40 @@
   color: var(--today-red);
 }
 
-/* the mascot of the year sits on the card's top edge (R1-15 switches it) */
+/* the mascot of the year in the card's top right corner (owner,
+   20/12/2026; R1-15 switches it): a button of 48 px (44 px on a phone,
+   above the chevron), 60 px from 760 px */
 .mascot {
   position: absolute;
   z-index: 3;
-  right: 64px;
-  bottom: calc(100% - 10px);
-  width: 50px;
-  height: 50px;
-  filter: drop-shadow(0 4px 6px rgb(10 40 30 / 0.22));
-  pointer-events: none;
+  top: 2px;
+  right: 4px;
+  width: 48px;
+  height: 48px;
+  padding: 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  filter: drop-shadow(0 3px 4px rgb(10 40 30 / 0.2));
+  cursor: pointer;
 }
 .mascot > svg {
   display: block;
   width: 100%;
   height: 100%;
 }
+@media (max-width: 759.98px) {
+  .mascot {
+    width: 44px;
+    height: 44px;
+  }
+}
 
 @media (max-width: 759.98px) {
   .tb__msg .btn {
     min-height: 44px;
   }
-  /* the sun's two lines beside a smaller arc; moon and season below */
+  /* the sun's two lines beside a smaller arc; the season below */
   .sky {
     grid-template-columns: 96px minmax(0, 1fr);
     row-gap: 2px;
@@ -941,26 +1047,20 @@
   .sky__times {
     grid-column: 2;
   }
-  .moon,
   .sky__season {
     grid-column: 1 / -1;
-    font-size: 13px;
-  }
-  .moon {
     margin-top: 4px;
+    font-size: 13px;
   }
 }
 @media (min-width: 760px) {
   .today {
-    /* the info button's hit area stays clear of the mascot's hello */
-    padding: 6px 4px 4px;
+    padding: 12px 14px 14px 20px;
   }
-  .today::before {
-    inset: -20px -20px -16px -28px;
-  }
+  /* one column (760 to 999 px): the weather now keeps clear of the mascot */
   .today__top {
     justify-content: space-between;
-    padding-right: 8px;
+    padding-right: 72px;
   }
   .clock {
     font-size: 60px;
@@ -973,7 +1073,7 @@
     margin-left: 4px;
   }
   .date {
-    display: block;
+    display: flex;
     font-size: 15.5px;
   }
   .today__time {
@@ -1013,8 +1113,7 @@
   .count {
     margin-top: 0;
   }
-  /* the sun (arc, sentence, times) and the night (moon, season, term)
-     side by side; room for a sun sentence on two lines ("Mặt trời mọc
+  /* the sun (arc, sentence, times) and the season and term side by side; room for a sun sentence on two lines ("Mặt trời mọc
      ngày mai 06:04" wraps, the day's does not), so the card keeps its
      height from day to night (R1-1 m7) */
   .sky {
@@ -1038,15 +1137,6 @@
     font-size: 13px;
     line-height: 1.5;
   }
-  .moon {
-    align-items: flex-start;
-    font-weight: 600;
-  }
-  .moon__g {
-    width: 18px;
-    height: 18px;
-    margin-top: 1px;
-  }
   /* the AQI takes what the attribution leaves: the same box with a badge */
   .wxrow {
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -1062,14 +1152,20 @@
     min-height: 32px;
     padding: 0 14px;
   }
-  /* the card's top is only 28 to 40 px below the header's foot: the
-     mascot sits deeper on the edge, clear of the header glass (owner
-     19/12/2026: it was half hidden) and left of the info button */
   .mascot {
-    right: 72px;
-    bottom: calc(100% - 40px);
-    width: 64px;
-    height: 64px;
+    top: 8px;
+    right: 10px;
+    width: 60px;
+    height: 60px;
+  }
+  .today .today__clock .about {
+    width: 40px;
+    height: 40px;
+    margin-left: 6px;
+  }
+  .today__clock .about .ico {
+    width: 24px;
+    height: 24px;
   }
 }
 /* the overview's left column (pages.css): the time large, the weather now
@@ -1099,25 +1195,24 @@
   .sky {
     padding-block: 4px;
   }
-  /* open sky: one grid of rows; the clock has the sky beside it, where
-     the scene's sun or moon stands (css/scene.css aims the disc at this
-     row), and the weather now opens the weather line */
+  /* one grid of rows: the clock and its about button, then the weather
+     now opens the weather line */
   .today {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "head head" "time time" "wx wxd" "alm alm" "hours hours" "sky sky" "count count";
+    grid-template-areas: "time time" "wx wxd" "alm alm" "hours hours" "sky sky" "count count";
     /* the weather row keeps its height in every state (placeholder,
        message, value) */
-    grid-template-rows: auto auto minmax(96px, auto);
+    grid-template-rows: auto minmax(96px, auto);
     align-content: space-between;
     column-gap: 24px;
+  }
+  .today__top {
+    padding-right: 0;
   }
   .today__top,
   .today__full {
     display: contents;
-  }
-  .today__head {
-    grid-area: head;
   }
   .today__time {
     grid-area: time;
@@ -1169,8 +1264,8 @@
 /* a narrow column: the weather details under the weather now, whole */
 @media (min-width: 1000px) and (max-width: 1279.98px) {
   .today {
-    grid-template-areas: "head head" "time time" "wx wx" "wxd wxd" "alm alm" "hours hours" "sky sky" "count count";
-    grid-template-rows: auto auto minmax(96px, auto);
+    grid-template-areas: "time time" "wx wx" "wxd wxd" "alm alm" "hours hours" "sky sky" "count count";
+    grid-template-rows: auto minmax(96px, auto);
   }
 }
 /* a 1360 × 820 screen: the column keeps every row, a little tighter */
@@ -1226,6 +1321,19 @@
     grid-template-rows: auto 44px auto;
   }
 }
+/* phone: the weather now a step smaller (after its base rules) */
+@media (max-width: 759.98px) {
+  .wxnow__g {
+    width: 30px;
+    height: 30px;
+  }
+  .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+    width: 76px;
+  }
+  .wxnow__s {
+    font-size: 12px;
+  }
+}
 /* narrow phones: a smaller clock and glyph, so the top row stays one row */
 @media (max-width: 389.98px) {
   .clock {
@@ -1254,6 +1362,10 @@
   }
   .today__top {
     gap: 6px;
+  }
+  .today__line {
+    gap: 0 3px;
+    font-size: 12.5px;
   }
 }
 @media (max-width: 359.98px) {
