@@ -223,7 +223,8 @@ test.describe("card effects", () => {
             delay: a.effect.getTiming().delay,
             end: a.effect.getComputedTiming().endTime,
             moves: a.effect.getKeyframes().some((k) => k.transform && k.transform !== "none"),
-            fades: a.effect.getKeyframes().some((k) => k.opacity === "0" || k.opacity === 0),
+            fades: a.effect.getKeyframes().some((k) => Number(k.opacity) === 0.3),
+            scales: a.effect.getKeyframes().some((k) => /scale\(0\.96\)/.test(k.transform || "")),
           })),
       id,
     );
@@ -244,13 +245,13 @@ test.describe("card effects", () => {
     await page.mouse.wheel(0, 400);
     await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBe(n);
     const anims = await cardAnims(page, "calendar");
-    // one after another, 40 to 60 ms apart, soft to sharp while rising, all within 600 ms
+    // one after another, 80 ms apart, soft (0.3) to sharp while rising 28 px and growing, all within 900 ms
     const delays = anims.map((a) => a.delay).sort((x, y) => x - y);
-    expect(delays[1] - delays[0], "staggered").toBeGreaterThanOrEqual(40);
-    expect(delays[1] - delays[0], "staggered").toBeLessThanOrEqual(60);
+    expect(delays[1] - delays[0], "staggered").toBeGreaterThanOrEqual(70);
+    expect(delays[1] - delays[0], "staggered").toBeLessThanOrEqual(90);
     for (const a of anims) {
-      expect(a.moves && a.fades, "fades in while it rises").toBe(true);
-      expect(a.end, "ends within 600 ms").toBeLessThan(600);
+      expect(a.moves && a.fades && a.scales, "fades in while it rises and grows").toBe(true);
+      expect(a.end, "ends within 900 ms").toBeLessThanOrEqual(900);
     }
     // done: nothing running, nothing set, no shift
     await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length), { timeout: 4000 }).toBe(0);
@@ -264,6 +265,24 @@ test.describe("card effects", () => {
     expect(left, "animations after the page change").toEqual([]);
     expect(await cards.evaluateAll((els) => els.filter((el) => el.getAttribute("style")).length), "no style left").toBe(0);
     expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the page change").toBe(0);
+  });
+
+  test("page change: a key (PageDown) plays it too, and a second visit plays it again", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "the pager of a desktop");
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
+    const n = await page.locator("#calendar .pg__grid > *").count();
+    await page.mouse.move(700, 450);
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBe(n);
+    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length), { timeout: 4000 }).toBe(0);
+    // back to the overview and down again: it plays again
+    await page.keyboard.press("PageUp");
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY)), { timeout: 4000 }).toBe(0);
+    await page.waitForTimeout(600);
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBe(n);
   });
 
   test("page change: only fades under reduced motion; without script every card is there", async ({ page, browser }, testInfo) => {
@@ -575,14 +594,15 @@ test.describe("pager (one notch, one page)", () => {
 });
 
 // The overview's entrance (R2-12; R2-PLAN § 2.5, css/motion.css,
-// features/cardfx.js; owner 20/12/2026): on the first load of the day the
-// cards of the first screen appear one after another, fading in while they
-// rise a little, the Today card (the clock, the LCP element) at once;
-// everything ends within 600 ms, <html data-entrance> becomes "done", the
+// features/cardfx.js; owner 20/12/2026, 21:23 VN): on every load the cards
+// of the first screen appear one after another (80 ms apart), going from
+// soft (opacity 0.3) to sharp while they rise 28 px and grow from 0.96,
+// 0.5 s each; the Today card (the clock, the LCP element) never moves;
+// everything ends within 900 ms, <html data-entrance> becomes "done", the
 // LCP element is never animated, nothing is left running, and nothing
-// plays again: not on a second load the same day, not when motion comes
-// back. Reduced motion: only fades. None with effects off or without
-// script.
+// plays again within the page view: not when motion comes back. A second
+// load plays it again. Reduced motion: only fades. None with effects off
+// or without script.
 test.describe("overview entrance", () => {
   // The entrance's own blocks (css/motion.css); a wordmark's fade when its
   // sprite arrives (css/door.css) is not the entrance.
@@ -605,6 +625,7 @@ test.describe("overview entrance", () => {
             end: a.effect.getComputedTiming().endTime,
             delay: a.effect.getComputedTiming().delay,
             fades: a.effect.getKeyframes().some((k) => "opacity" in k),
+            from: a.effect.getKeyframes()[0],
           });
         }
         if (performance.now() - t0 < 1500) requestAnimationFrame(grab);
@@ -617,20 +638,25 @@ test.describe("overview entrance", () => {
       const lcp = window.__qdLcp;
       return [...window.__qdEnt.values()]
         .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-card-in", "qd-card-soft"].includes(a.name))
-        .map((a) => ({ name: a.name, end: a.end, delay: a.delay, fades: a.fades, holdsLcp: Boolean(lcp && a.target.contains(lcp)), today: a.target.matches(".today-wrap") }));
+        .map((a) => ({ name: a.name, end: a.end, delay: a.delay, fades: a.fades, from: a.from, holdsLcp: Boolean(lcp && a.target.contains(lcp)), today: a.target.matches(".today-wrap") }));
     }, ENTRANCE);
 
-  test("first load of the day: < 600 ms, done, LCP painted at once, nothing left, no replay", async ({ page }) => {
+  test("every load: 80 ms apart, 0.5 s each, < 900 ms, done, LCP painted at once, nothing left, no replay in the page view", async ({ page }) => {
     await recordEntrance(page);
     await openSeeded(page, PAGES[0]);
     await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
     const anims = await entranceOf(page);
     expect(anims.filter((a) => a.name === "qd-card-in" && a.fades).length, "the cards fade in while they rise").toBeGreaterThan(2);
-    // one after another, 50 ms apart
+    // one after another, 80 ms apart, each 0.5 s, soft (never transparent) and small
     const starts = anims.map((a) => a.delay).sort((x, y) => x - y);
-    expect(starts[1] - starts[0], "staggered").toBeGreaterThanOrEqual(40);
-    expect(starts[1] - starts[0], "staggered").toBeLessThanOrEqual(60);
-    for (const a of anims) expect(a.end, `${a.name} ends within 600 ms`).toBeLessThan(600);
+    expect(starts[1] - starts[0], "staggered").toBeGreaterThanOrEqual(70);
+    expect(starts[1] - starts[0], "staggered").toBeLessThanOrEqual(90);
+    for (const a of anims) {
+      expect(a.end, `${a.name} ends within 900 ms`).toBeLessThanOrEqual(900);
+      expect(a.end - a.delay, `${a.name} lasts 0.5 s`).toBe(500);
+      expect(Number(a.from.opacity), "starts at 0.3, never 0").toBe(0.3);
+      expect(a.from.transform, "rises 28 px from 0.96").toBe("translateY(28px) scale(0.96)");
+    }
     expect(await page.evaluate(() => Boolean(window.__qdLcp)), "an LCP element").toBe(true);
     expect(anims.filter((a) => a.holdsLcp), "the LCP element is painted at once").toEqual([]);
     expect(anims.filter((a) => a.today), "the Today card never moves").toEqual([]);
@@ -664,10 +690,12 @@ test.describe("overview entrance", () => {
       ENTRANCE,
     );
     expect(again, "no replay when motion comes back").toBe(0);
-    // the same day again: no entrance at all
+    // another load of the same day plays it again
     await page.reload({ waitUntil: "load" });
-    expect(await page.evaluate(() => document.documentElement.hasAttribute("data-entrance")), "once a day").toBe(false);
-    expect(await entranceOf(page), "no entrance on the second load").toEqual([]);
+    await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
+    const second = await entranceOf(page);
+    expect(second.filter((a) => a.name === "qd-card-in").length, "the entrance plays on every load").toBeGreaterThan(2);
+    expect(second.filter((a) => a.today), "the Today card never moves").toEqual([]);
   });
 
   test("reduced motion: the cards fade, nothing rises; done", async ({ page }) => {
@@ -679,6 +707,15 @@ test.describe("overview entrance", () => {
     expect(anims.filter((a) => a.name === "qd-card-in"), "nothing rises").toEqual([]);
     expect(anims.filter((a) => a.name === "qd-card-soft").length, "the cards fade").toBeGreaterThan(1);
     for (const a of anims) expect(a.end).toBeLessThan(600);
+  });
+
+  test("print: every card whole, no entrance animation on paper", async ({ page }) => {
+    await openSeeded(page, PAGES[0]);
+    await page.emulateMedia({ media: "print" });
+    const live = await page.evaluate(() =>
+      [...document.querySelectorAll(".hero__body > *")].filter((el) => getComputedStyle(el).animationName !== "none" || getComputedStyle(el).opacity !== "1").length,
+    );
+    expect(live, "cards with an animation or less than full opacity in print").toBe(0);
   });
 
   test("effects off: no entrance, done at once; without script: no attribute, every block in place", async ({ page, browser }, testInfo) => {
