@@ -5,7 +5,9 @@
 //!   `Location` is never read, so no request leaves the configured host.
 //! - `https://` only, TLS verified by rustls (ring provider) against the
 //!   system root store. Plain `http://` is refused, except to a loopback
-//!   address when [`HttpOptions::allow_loopback_http`] is set (tests).
+//!   address when [`HttpOptions::allow_loopback_http`] is set (tests), and
+//!   for a request marked [`Request::local`] (a health check of a site on
+//!   the same host, at an address the operator's environment gives).
 //! - Time limits: connect (DNS, TCP and TLS together) and total (headers and
 //!   body); body size cap. Each request may tighten them (health: 3 s / 5 s,
 //!   64 KiB read and dropped).
@@ -168,6 +170,7 @@ pub struct Request<'a> {
     timeout: Option<Duration>,
     body: Option<BodyLimit>,
     if_none_match: Option<&'a str>,
+    local: bool,
 }
 
 impl<'a> Request<'a> {
@@ -177,7 +180,15 @@ impl<'a> Request<'a> {
             timeout: None,
             body: None,
             if_none_match: None,
+            local: false,
         }
+    }
+
+    /// A local address from the operator (`QHOME_LOCAL_<ID>`): plain
+    /// `http://` is allowed for this request.
+    pub fn local(mut self, local: bool) -> Self {
+        self.local = local;
+        self
     }
 
     /// Total limit for this request, instead of [`HttpOptions::timeout`].
@@ -299,7 +310,7 @@ impl Http {
 
     /// One `GET`; never follows a redirect.
     pub async fn send(&self, req: Request<'_>) -> Result<Response, FetchError> {
-        let uri = self.check_url(req.url)?;
+        let uri = self.check_url(req.url, req.local)?;
         let mut builder = http::Request::builder()
             .method(Method::GET)
             .uri(uri)
@@ -347,7 +358,7 @@ impl Http {
         }
     }
 
-    fn check_url(&self, url: &str) -> Result<Uri, FetchError> {
+    fn check_url(&self, url: &str, local: bool) -> Result<Uri, FetchError> {
         let uri: Uri = url
             .parse()
             .map_err(|e| FetchError::new(ErrorKind::Url, format!("bad URL: {e}")))?;
@@ -359,6 +370,7 @@ impl Http {
         }
         match uri.scheme_str() {
             Some("https") => Ok(uri),
+            Some("http") if local => Ok(uri),
             Some("http") if self.opts.allow_loopback_http && is_loopback(authority.host()) => {
                 Ok(uri)
             }

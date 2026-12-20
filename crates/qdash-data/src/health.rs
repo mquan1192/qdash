@@ -90,6 +90,10 @@ pub struct Target {
     pub timeout: Duration,
     /// Median latency from which the service is slow; 0 turns "slow" off.
     pub slow_ms: u32,
+    /// `url` is a local address from the operator's environment
+    /// (`QHOME_LOCAL_<ID>`): plain `http://` is allowed. Such a URL is never
+    /// shown: [`StatusView`] carries ids only.
+    pub local: bool,
 }
 
 impl Target {
@@ -147,6 +151,7 @@ pub fn targets(config: &qdash_config::Config) -> Vec<Target> {
                     check.and_then(|c| c.slow_ms.as_ref()).map(|v| *v.get_ref()),
                     *defaults.slow_ms.get_ref(),
                 ),
+                local: false,
             }
         })
         .collect()
@@ -522,6 +527,7 @@ impl Health {
 /// One GET of a target: no redirect followed, 64 KiB read and dropped.
 pub async fn check(http: &Http, target: &Target) -> Outcome {
     let request = Request::get(&target.url)
+        .local(target.local)
         .timeout(target.timeout)
         .body(BodyLimit::Discard(BODY_LIMIT));
     match http.send(request).await {
@@ -769,6 +775,7 @@ mod tests {
             interval: Duration::from_secs(60),
             timeout: Duration::from_secs(5),
             slow_ms: 1000,
+            local: false,
         };
         for s in [200, 204, 302, 399, 401, 403] {
             assert!(t.accepts(s), "{s}");
