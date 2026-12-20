@@ -20,7 +20,7 @@ retry = Thử lại
 # $name: the publisher ("Open-Meteo.com").
 source-link = Nguồn: { $name }
 
-offline = Mất kết nối. Đang hiện dữ liệu đã có.
+offline = Mất kết nối. Đang hiện dữ liệu đã lưu.
 offline-retry = Thử kết nối lại
 
 # $name: what the frame shows ("Bản đồ mưa").

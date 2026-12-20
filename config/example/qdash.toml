@@ -374,6 +374,7 @@ solar = "01-01"
 from = "12-31"
 effect = "spark"
 outfit = "tet-duong-lich"
+greeting = { vi = "Chúc cả nhà năm mới vui khỏe!", en = "Happy New Year!" }
 
 [[occasions]]
 id = "gio-to-hung-vuong"
@@ -381,6 +382,7 @@ name = { vi = "Giỗ Tổ Hùng Vương", en = "Hùng Kings' Commemoration Day" 
 lunar = "03-10"
 effect = "spark"
 outfit = "gio-to"
+greeting = { vi = "Giỗ Tổ Hùng Vương, nhớ về cội nguồn.", en = "Hùng Kings' Day, remembering our roots." }
 
 [[occasions]]
 id = "thong-nhat"
@@ -390,6 +392,7 @@ to = "05-01"
 effect = "star"
 outfit = "khan-do"
 decoration = "co-do"
+greeting = { vi = "Chúc cả nhà kỳ nghỉ lễ 30/4 và 1/5 vui vẻ!", en = "Happy Reunification Day and Labour Day!" }
 
 [[occasions]]
 id = "vu-lan"
@@ -397,6 +400,7 @@ name = "Vu Lan"
 lunar = "07-15"
 effect = "petal"
 outfit = "vu-lan"
+greeting = { vi = "Vu Lan, nhớ ơn cha mẹ.", en = "Vu Lan, a day to honour our parents." }
 
 [[occasions]]
 id = "quoc-khanh"
@@ -405,6 +409,7 @@ solar = "09-02"
 effect = "star"
 outfit = "khan-do"
 decoration = "co-do"
+greeting = { vi = "Chúc cả nhà ngày Quốc khánh vui vẻ!", en = "Happy National Day!" }
 
 [[occasions]]
 id = "trung-thu"
@@ -415,6 +420,7 @@ to = "08-18"
 effect = "lantern"
 outfit = "trung-thu"
 decoration = "trung-thu"
+greeting = { vi = "Chúc cả nhà Trung thu vui vẻ!", en = "Happy Mid-Autumn Festival!" }
 
 [[occasions]]
 id = "phu-nu-viet-nam"
@@ -422,6 +428,7 @@ name = { vi = "Ngày Phụ nữ Việt Nam", en = "Vietnamese Women's Day" }
 solar = "10-20"
 effect = "petal"
 outfit = "hoa"
+greeting = { vi = "Chúc mừng ngày 20/10!", en = "Happy Vietnamese Women's Day!" }
 
 [[occasions]]
 id = "nha-giao"
@@ -429,6 +436,7 @@ name = { vi = "Ngày Nhà giáo Việt Nam", en = "Vietnamese Teachers' Day" }
 solar = "11-20"
 effect = "petal"
 outfit = "sach"
+greeting = { vi = "Chúc mừng ngày Nhà giáo Việt Nam 20/11!", en = "Happy Vietnamese Teachers' Day!" }
 
 [[occasions]]
 id = "noel"
@@ -438,3 +446,4 @@ from = "12-24"
 effect = "snow"
 outfit = "noel"
 decoration = "noel"
+greeting = { vi = "Chúc cả nhà Giáng sinh an lành!", en = "Merry Christmas!" }

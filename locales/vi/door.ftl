@@ -5,7 +5,7 @@
 
 group-apps = Ứng dụng
 
-door-about = Các ứng dụng của cả nhà. Máy chủ kiểm tra trạng thái mỗi { $s } giây; một ứng dụng chậm hay ngừng có huy hiệu nhỏ trên biểu tượng.
+door-about = Các ứng dụng của cả nhà. Máy chủ kiểm tra trạng thái mỗi { $s } giây. Ứng dụng chậm hoặc ngừng có huy hiệu nhỏ trên biểu tượng.
 # Heading of the app list in the door's about box (every app, its status).
 door-apps = Trạng thái ứng dụng
 group-own = QHome
