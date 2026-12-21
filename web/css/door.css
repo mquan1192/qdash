@@ -224,7 +224,8 @@
    and, when slow or down, the status. An opaque card in the theme's
    surface colour (tokens.css --tipx-*), kept inside the window. The tile's own small tooltip stays for a long press,
    for screen readers (aria-describedby) and without script. */
-[data-tipx] :is(.door, .sc) .tile > .tip {
+[data-tipx] :is(.door, .sc) .tile > .tip,
+[data-tipx] :is(.door, .sc) .tile:not([data-tip-hide]):has(> a:focus-visible) > .tip {
   display: none;
 }
 .tipx {

@@ -506,6 +506,43 @@ test.describe("tiles", () => {
 
 });
 
+// One tooltip on keyboard focus (R2-2 M4): a real Tab onto an app tile and
+// onto a named Shortcut tile shows the large tooltip alone; the tile's own
+// small tooltip stays hidden. Desktop only (a phone has no Tab path to test).
+test.describe("one tooltip on Tab", () => {
+  test.use({ bypassCSP: true });
+  for (const p of PAGES) {
+    test(`Tab onto an app tile and a named Shortcut tile shows one tooltip (${p.lang})`, async ({ page }, testInfo) => {
+      test.skip(phone(testInfo), "keyboard path, desktop profile");
+      await openDoor(page, "fresh", p, { theme: "light" });
+      await settle(page);
+      const visibleTips = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll(".tip, .tipx")].filter((e) => {
+            const cs = getComputedStyle(e);
+            const r = e.getBoundingClientRect();
+            return !e.hidden && cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.height > 0;
+          }).map((e) => e.className),
+        );
+      for (const sel of ["#apps .tile .tile__link", "#shortcuts .sc__named .tile .tile__link"]) {
+        const link = page.locator(sel).first();
+        await page.locator("body").focus();
+        await link.focus();
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
+        await expect(link, `${sel} has the focus`).toBeFocused();
+        await expect(page.locator(".tipx")).toBeVisible();
+        await page.waitForTimeout(400);
+        const shown = await visibleTips();
+        expect(shown, `${sel}: exactly one tooltip`).toHaveLength(1);
+        expect(shown[0]).toContain("tipx");
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".tipx")).toBeHidden();
+      }
+    });
+  }
+});
+
 // The rich tooltip in both languages (owner, 21/12/2026): every app of
 // the example has its full description; keyboard focus shows it at
 // once, a mouse after 300 ms, a long press on a phone; Escape hides it;
