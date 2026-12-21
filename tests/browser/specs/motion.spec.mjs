@@ -197,18 +197,20 @@ for (const p of PAGES.filter((p) => p.lang === "vi")) {
   });
 }
 
-// Page change (owner 20/12/2026, stronger 21/12/2026 09:01 VN;
-// features/cardfx.js): when the user scrolls a page into view its cards
-// fly in from outside and fade in, one after another (Web Animations,
-// transform and opacity only, no layout shift), and leave nothing behind.
-// The direction of each card comes from its box when it plays: on two
-// columns the left one from the left and the right one from the right on
-// the way down, the other way on the way up (80 px); a card that spans the
-// row from below on the way down, from above on the way up (60 px), at any
-// width and after a resize. Under reduced motion they only fade; with
-// effects off nothing plays; without script every card is simply there.
-// The tiles highlight on hover with no layer that follows the pointer (the
-// R2 hover glow is gone).
+// Page change (owner, 21/12/2026 20:30 VN; features/cardfx.js through
+// features/jump.js): a wheel notch, a scroll key or the jump bar fades the
+// cards on screen out (0.25 s), then the page moves at once (no scroll
+// position between the two pages), then the new page's cards fade in from
+// the centre of the screen outwards: nearest first, 110 ms apart (the
+// last by 0.6 s), 0.8 s each, from transparent and 98 % of their size,
+// never moved aside (Web Animations, opacity and transform only, no layout
+// shift). The same both ways; the Today card never takes part. A key
+// pressed while the old page fades out goes on from the page it lands on:
+// two Page Down, two pages, one move. A page brought into view by the
+// user's free scroll (a phone) fades in the same way, without the fade out.
+// Reduced motion and effects off: nothing plays, the page moves at once.
+// Without script every card is simply there; nothing is left at rest.
+// The tiles highlight on hover with no layer that follows the pointer.
 test.describe("card effects", () => {
   /** Layout shifts from now on (the page's own, not after input). */
   const watchShifts = (page) =>
@@ -218,183 +220,296 @@ test.describe("card effects", () => {
         for (const e of list.getEntries()) if (!e.hadRecentInput) window.__qdShifts.push(e.value);
       }).observe({ type: "layout-shift" });
     });
-  /** The page change's own animations on the cards of a page (`sel`: its block). */
-  const blockAnims = (page, sel) =>
-    page.evaluate(
-      (sel) =>
-        document
-          .getAnimations()
-          .filter((a) => !a.animationName && !a.transitionProperty && a.effect?.target?.parentElement?.matches?.(sel))
-          .map((a) => {
-            const from = a.effect.getKeyframes()[0];
-            const m = /^translate\((-?\d+)px(?:, (-?\d+)px)?\) scale\(([\d.]+)\)$/.exec(from.transform || "");
-            return {
-              card: ["cal", "rain", "today-wrap", "pstrip", "door", "sc", "ddc", "prices", "ticker", "news"].find((c) => a.effect.target.classList.contains(c)) || a.effect.target.className,
-              delay: a.effect.getTiming().delay,
-              end: a.effect.getComputedTiming().endTime,
-              moves: Boolean(from.transform && from.transform !== "none"),
-              opacity: Number(from.opacity),
-              x: m ? Number(m[1]) : 0,
-              y: m ? Number(m[2] || 0) : 0,
-              scale: m ? Number(m[3]) : 1,
+  const CARD_NAMES = ["cal", "rain", "today-wrap", "pstrip", "door", "sc", "ddc", "prices", "ticker", "news"];
+  /**
+   * Records, from now on, every scroll position (with its event time) and
+   * every Web Animation on a card: when it started (the document
+   * timeline, the clock of event times), its timing and keyframes, and the
+   * most animations one card had at once.
+   */
+  const record = (page) =>
+    page.evaluate((names) => {
+      const log = { scroll: [], anims: [], per: 0 };
+      const els = [];
+      // a new record ends the one before
+      const me = {};
+      window.__qdFx = { log, els, me };
+      const mine = () => window.__qdFx.me === me;
+      addEventListener("scroll", (e) => mine() && log.scroll.push({ t: e.timeStamp, y: Math.round(scrollY) }), { passive: true });
+      const seen = new Map();
+      const tick = () => {
+        const count = new Map();
+        for (const a of document.getAnimations()) {
+          const el = a.effect?.target;
+          if (a.animationName || a.transitionProperty || !el?.matches?.(".pg__grid > *, .hero__body > *")) continue;
+          count.set(el, (count.get(el) || 0) + 1);
+          let row = seen.get(a);
+          if (!row) {
+            const k = a.effect.getKeyframes();
+            const t = a.effect.getTiming();
+            row = {
+              card: names.find((c) => el.classList.contains(c)) || el.className,
+              page: el.closest(".pg").id,
+              el: els.push(el) - 1,
+              out: Number(k[k.length - 1].opacity) === 0,
+              delay: t.delay,
+              duration: t.duration,
+              fill: t.fill,
+              from: k[0],
+              to: k[k.length - 1],
+              start: null,
             };
-          }),
-      sel,
-    );
-  const cardAnims = (page, id) => blockAnims(page, `#${id} .pg__grid`);
-  /** A page change by the user: a wheel notch, then the page brought into view. */
-  const changeTo = async (page, id) => {
-    await page.mouse.wheel(0, 40);
-    await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant" }), id);
-  };
-
-  test("page change: the second page's cards (Lịch & Thời tiết) fly in from their sides on a wheel scroll, then nothing is left", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "1440", "a wheel scroll on a desktop");
-    await openSeeded(page, PAGES[0]);
-    await settle(page);
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    const cards = page.locator("#calendar .pg__grid > *");
-    const n = await cards.count();
-    expect(n).toBeGreaterThan(1);
-    // off screen nothing waits hidden: no attribute, fully opaque
-    expect(await page.locator("[data-rv]").count()).toBe(0);
-    expect(await cards.first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-    await watchShifts(page);
-    await page.mouse.move(700, 450);
-    await page.mouse.wheel(0, 400);
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBe(n);
-    const anims = await cardAnims(page, "calendar");
-    // one after another, 90 ms apart, transparent to opaque while flying in and growing, all within 1.1 s
-    const delays = anims.map((a) => a.delay).sort((x, y) => x - y);
-    expect(delays[1] - delays[0], "staggered").toBeGreaterThanOrEqual(80);
-    expect(delays[1] - delays[0], "staggered").toBeLessThanOrEqual(100);
-    for (const a of anims) {
-      expect(a.moves && a.opacity === 0 && a.scale === 0.92, `${a.card}: fades in from 0 while it flies in and grows from 0.92`).toBe(true);
-      expect(a.end, "ends within 1.1 s").toBeLessThanOrEqual(1100);
-      expect(a.end - a.delay, "0.6 s each").toBe(600);
-    }
-    // two columns on the way down: the month from the left, the rain from the right
-    const by = Object.fromEntries(anims.map((a) => [a.card, a]));
-    expect([by.cal.x, by.cal.y], "the left column from the left").toEqual([-80, 0]);
-    expect([by.rain.x, by.rain.y], "the right column from the right").toEqual([80, 0]);
-    // done: nothing running, nothing set, no shift
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length), { timeout: 4000 }).toBe(0);
-    // (on the cards' page: the Đu đỉnh pulse of the overview, loaded at idle, is its own spec's)
-    const left = await page.evaluate(() =>
+            seen.set(a, row);
+            log.anims.push(row);
+          }
+          if (row.start === null && a.startTime !== null) row.start = a.startTime;
+        }
+        log.per = Math.max(log.per, 0, ...count.values());
+        if (mine()) requestAnimationFrame(tick);
+      };
+      tick();
+    }, CARD_NAMES);
+  /** The record so far; each fade in with its card's distance from the centre of the screen now. */
+  const recorded = (page) =>
+    page.evaluate(() => {
+      const { log, els } = window.__qdFx;
+      return {
+        ...log,
+        anims: log.anims.map((a) => {
+          const r = els[a.el].getBoundingClientRect();
+          return { ...a, dist: Math.round(Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2)) };
+        }),
+      };
+    });
+  /** The animations left on the cards (a pulse of the Đu đỉnh card is its own spec's). */
+  const leftOn = (page) =>
+    page.evaluate(() =>
       document
         .getAnimations()
-        .filter((a) => a.effect?.target?.closest?.("#calendar"))
-        .map((a) => `${a.animationName || a.transitionProperty || a.constructor.name} on ${a.effect.target.className}`),
+        .filter((a) => !a.animationName && !a.transitionProperty && a.effect?.target?.matches?.(".pg__grid > *, .hero__body > *"))
+        .map((a) => a.effect.target.className),
     );
-    expect(left, "animations after the page change").toEqual([]);
-    expect(await cards.evaluateAll((els) => els.filter((el) => el.getAttribute("style")).length), "no style left").toBe(0);
-    expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the page change").toBe(0);
-  });
-
-  test("page change: one column (a phone, a narrow window, after a resize) from below on the way down, from above on the way up", async ({ page }, testInfo) => {
-    await openSeeded(page, PAGES[0]);
-    await settle(page);
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    if (testInfo.project.name === "1440") await page.setViewportSize({ width: 720, height: 900 });
-    await page.mouse.move(200, 400);
-    await changeTo(page, "calendar");
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBeGreaterThan(1);
-    for (const a of await cardAnims(page, "calendar")) expect([a.card, a.x, a.y], "spans the row: from below").toEqual([a.card, 0, 60]);
-    // a new page change while one runs cancels it: one animation per card at most
-    await changeTo(page, "markets");
-    await expect.poll(() => cardAnims(page, "markets").then((l) => l.length)).toBeGreaterThan(0);
-    expect(await cardAnims(page, "calendar"), "the calendar's page change is cancelled").toEqual([]);
-    const per = await page.evaluate(() => {
-      const count = new Map();
-      for (const a of document.getAnimations()) {
-        if (a.animationName || a.transitionProperty || !a.effect?.target?.matches?.(".pg__grid > *, .hero__body > *")) continue;
-        count.set(a.effect.target, (count.get(a.effect.target) || 0) + 1);
-      }
-      return Math.max(0, ...count.values());
-    });
-    expect(per, "Web Animations per card").toBeLessThanOrEqual(1);
-    // down to the last page, then up again: the calendar's cards come from above
-    await page.waitForTimeout(150);
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await page.waitForTimeout(1200);
-    await changeTo(page, "calendar");
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBeGreaterThan(1);
-    for (const a of await cardAnims(page, "calendar")) expect([a.card, a.x, a.y], "spans the row: from above").toEqual([a.card, 0, -60]);
-    // the same page back at two columns (a resize): each card from its side again
-    if (testInfo.project.name === "1440") {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.waitForTimeout(1200);
-      await page.evaluate(() => scrollTo(0, 0));
-      await page.waitForTimeout(300);
-      await changeTo(page, "calendar");
-      await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBeGreaterThan(1);
-      const by = Object.fromEntries((await cardAnims(page, "calendar")).map((a) => [a.card, a]));
-      expect([by.cal.x, by.rain.x], "two columns after the resize").toEqual([-80, 80]);
+  /**
+   * A mouse press on a link of the fixed jump bar where it is. (A
+   * locator's click first scrolls its element into view, and with the
+   * mandatory snap that moved the page before the press.)
+   */
+  const press = async (page, sel) => {
+    const b = await page.locator(sel).boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  const fxReady = (page) => page.waitForFunction(() => /\bcardfx\b/.test(document.documentElement.dataset.qdReady || "") && /\bjump\b/.test(document.documentElement.dataset.qdReady || ""));
+  const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
+  /** Waits until the cards have no animation left and the scroll has rested. */
+  const done = async (page) => {
+    await expect.poll(() => leftOn(page), { timeout: 5000 }).toEqual([]);
+    await nextFrames(page);
+  };
+  /**
+   * One page change as recorded: the fade out of `from` (cards on screen,
+   * 0.25 s to transparent, no move), the landing after it at once (only
+   * the two positions), the fade in of `to` from the centre outwards.
+   * Returns the fade-in rows.
+   */
+  const checkChange = (log, from, to, what, { y0, y1 }) => {
+    const outs = log.anims.filter((a) => a.out && a.page === from);
+    const ins = log.anims.filter((a) => !a.out && a.page === to);
+    expect(outs.length, `${what}: the old cards fade out`).toBeGreaterThan(0);
+    expect(ins.length, `${what}: the new cards fade in`).toBeGreaterThan(0);
+    for (const a of outs) {
+      expect([a.card, a.duration, a.delay, Number(a.to.opacity), Boolean(a.from.transform || a.to.transform)], `${what}: ${a.card} fades out in 0.25 s, nothing moves`).toEqual([a.card, 250, 0, 0, false]);
     }
-  });
+    // the move: after the fade out, at once (no position between the pages)
+    const outStart = Math.min(...outs.map((a) => a.start));
+    const moves = log.scroll.filter((s) => s.y !== y0);
+    expect(moves.length, `${what}: the page moved`).toBeGreaterThan(0);
+    const landed = moves[0].t - outStart;
+    expect(landed, `${what}: the page moves after the fade out (${Math.round(landed)} ms)`).toBeGreaterThanOrEqual(200);
+    expect(moves.map((s) => s.y).filter((y) => y !== y1), `${what}: no scroll travel`).toEqual([]);
+    // the fade in: nearest the centre first, 110 ms apart (closer when many), the last by 0.6 s
+    const order = [...ins].sort((a, b) => a.delay - b.delay);
+    const step = Math.min(110, 600 / Math.max(1, ins.length - 1));
+    order.forEach((a, i) => {
+      expect([a.card, a.duration, a.fill, Number(a.from.opacity), a.from.transform, a.to.transform], `${what}: ${a.card} fades in from 0 and 98 %, 0.8 s, no translate`).toEqual([a.card, 800, "backwards", 0, "scale(0.98)", "none"]);
+      expect(Math.abs(a.delay - Math.round(i * step)), `${what}: ${a.card} is number ${i + 1} from the centre (${a.delay} ms)`).toBeLessThanOrEqual(1);
+      if (i) expect(a.dist, `${what}: ${a.card} is not nearer the centre than ${order[i - 1].card}`).toBeGreaterThanOrEqual(order[i - 1].dist);
+    });
+    expect(order[order.length - 1].delay, `${what}: the last card starts by 0.6 s`).toBeLessThanOrEqual(600);
+    expect(Math.min(...ins.map((a) => a.start)) - moves[0].t, `${what}: the fade in starts with the landing`).toBeLessThan(100);
+    expect(log.anims.filter((a) => a.card === "today-wrap"), `${what}: the Today card never takes part`).toEqual([]);
+    return { ins, landed };
+  };
 
-  test("page change: a key (PageDown) plays it too, and a second visit plays it again", async ({ page }, testInfo) => {
+  test("page change by the wheel: the old cards fade out, the page moves at once, the new ones fade in from the centre; both ways; nothing left", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "the pager of a desktop");
     await openSeeded(page, PAGES[0]);
     await settle(page);
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    const n = await page.locator("#calendar .pg__grid > *").count();
+    await fxReady(page);
+    // off screen nothing waits hidden: no attribute, fully opaque
+    expect(await page.locator("[data-rv]").count()).toBe(0);
+    expect(await page.locator("#calendar .pg__grid > *").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    await watchShifts(page);
+    const second = await page.evaluate(() => {
+      const el = document.getElementById("calendar");
+      return Math.round(el.getBoundingClientRect().top + scrollY + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+    });
+    await record(page);
     await page.mouse.move(700, 450);
-    await page.keyboard.press("PageDown");
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBe(n);
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length), { timeout: 4000 }).toBe(0);
-    // back to the overview: on the way up its right column comes from the
-    // left and the price strip from the right; the Today card stays
-    await page.keyboard.press("PageUp");
-    await expect.poll(() => blockAnims(page, ".hero__body").then((l) => l.length)).toBeGreaterThan(2);
-    const hero = Object.fromEntries((await blockAnims(page, ".hero__body")).map((a) => [a.card, a]));
-    expect(hero["today-wrap"], "the Today card never moves").toBeUndefined();
-    expect([hero.door.x, hero.sc.x, hero.pstrip.x], "the way up: the other sides").toEqual([-80, -80, 80]);
-    await expect.poll(() => page.evaluate(() => Math.round(scrollY)), { timeout: 4000 }).toBe(0);
-    await page.waitForTimeout(1200);
-    // and down again: it plays again
-    await page.keyboard.press("PageDown");
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBe(n);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => scrollY(page)).toBe(second);
+    await done(page);
+    let log = await recorded(page);
+    const down = checkChange(log, "overview", "calendar", "down", { y0: 0, y1: second });
+    // two cards side by side: 0 and 110 ms
+    expect(down.ins.map((a) => a.delay).sort((x, y) => x - y), "down: the calendar's two cards").toEqual([0, 110]);
+    testInfo.annotations.push({ type: "timing", description: `down: landed ${Math.round(down.landed)} ms after the fade out began` });
+    expect(log.per, "one animation per card at most").toBeLessThanOrEqual(1);
+    // and up again: the calendar's cards fade out, the overview's fade in, Today stays
+    await record(page);
+    await page.mouse.wheel(0, -120);
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await done(page);
+    log = await recorded(page);
+    const up = checkChange(log, "calendar", "overview", "up", { y0: second, y1: 0 });
+    expect(up.ins.length, "up: the overview's cards but Today").toBeGreaterThanOrEqual(3);
+    testInfo.annotations.push({ type: "timing", description: `up: landed ${Math.round(up.landed)} ms after the fade out began; fade-in delays ${up.ins.map((a) => `${a.card} ${a.delay}`).join(", ")}` });
+    // done: nothing running, nothing set, every card whole, no shift
+    expect(await leftOn(page), "animations after the page change").toEqual([]);
+    const marks = await page.locator(".pg__grid > *, .hero__body > *").evaluateAll((els) => els.filter((el) => el.getAttribute("style") || getComputedStyle(el).opacity !== "1").map((el) => el.className));
+    expect(marks, "no style left, every card whole").toEqual([]);
+    expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the page change").toBe(0);
   });
 
-  test("page change: nothing with effects off; every card whole in print", async ({ page }, testInfo) => {
+  test("page change by a key and the jump bar: the same; two quick Page Down are two pages in one move; Enter moves the focus with the page", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "the pager of a desktop");
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await fxReady(page);
+    const snap = (id) =>
+      page.evaluate((id) => {
+        const el = document.getElementById(id);
+        return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)));
+      }, id);
+    const second = await snap("calendar");
+    const third = await snap("markets");
+    await page.mouse.move(700, 450);
+    // Page Down
+    await record(page);
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => scrollY(page)).toBe(second);
+    await done(page);
+    checkChange(await recorded(page), "overview", "calendar", "Page Down", { y0: 0, y1: second });
+    // two Page Down while the first fades out: one fade out, one move, two pages on
+    await page.keyboard.press("PageUp");
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await done(page);
+    await record(page);
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => scrollY(page)).toBe(third);
+    await done(page);
+    const log = await recorded(page);
+    checkChange(log, "overview", "markets", "two keys", { y0: 0, y1: third });
+    expect(log.anims.filter((a) => a.page === "calendar"), "two keys: the page between plays no part").toEqual([]);
+    expect(log.per, "one animation per card at most").toBeLessThanOrEqual(1);
+    // the jump bar by click: up to the calendar
+    await record(page);
+    await press(page, '.jump a[href$="#calendar"]');
+    await expect.poll(() => scrollY(page)).toBe(second);
+    await expect(page.locator('.jump a[href$="#calendar"]')).toHaveAttribute("aria-current", "true");
+    await done(page);
+    checkChange(await recorded(page), "markets", "calendar", "jump bar", { y0: third, y1: second });
+    expect(await page.evaluate(() => location.hash), "the address names the page").toBe("#calendar");
+    // the jump bar by Enter: the page and the focus move on, as without script
+    const link = page.locator('.jump a[href$="#markets"]');
+    // (a locator's focus scrolls its element into view, as its click does)
+    await link.evaluate((el) => el.focus({ preventScroll: true }));
+    await record(page);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => scrollY(page)).toBe(third);
+    await done(page);
+    checkChange(await recorded(page), "calendar", "markets", "Enter", { y0: second, y1: third });
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest("#markets"))), "Tab goes on inside the page Enter opened").toBe(true);
+  });
+
+  test("free scroll and the jump bar on a phone: the page's cards fade in from the centre, no move aside", async ({ page }, testInfo) => {
+    await openSeeded(page, PAGES[0]);
+    await settle(page);
+    await fxReady(page);
+    if (testInfo.project.name === "1440") await page.setViewportSize({ width: 720, height: 900 });
+    await page.mouse.move(200, 400);
+    // a finger or a wheel without the pager, then the page in view
+    await record(page);
+    await page.mouse.wheel(0, 40);
+    await page.evaluate(() => document.getElementById("calendar").scrollIntoView({ behavior: "instant" }));
+    await expect.poll(() => recorded(page).then((l) => l.anims.filter((a) => a.page === "calendar").length)).toBeGreaterThan(1);
+    await done(page);
+    let log = await recorded(page);
+    expect(log.anims.filter((a) => a.out), "free scroll: nothing fades out").toEqual([]);
+    const ins = log.anims.filter((a) => a.page === "calendar").sort((a, b) => a.delay - b.delay);
+    ins.forEach((a, i) => {
+      expect([a.card, a.duration, Number(a.from.opacity), a.from.transform], `${a.card}: fades in from 0 and 98 %`).toEqual([a.card, 800, 0, "scale(0.98)"]);
+      expect(a.delay, `${a.card}: 110 ms after the one before`).toBe(i * 110);
+      if (i) expect(a.dist, `${a.card}: not nearer the centre than the one before`).toBeGreaterThanOrEqual(ins[i - 1].dist);
+    });
+    // the jump bar: the old page's cards fade out first, the page moves at once
+    const y0 = await scrollY(page);
+    await record(page);
+    await press(page, '.jump a[href$="#markets"]');
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe("#markets");
+    await done(page);
+    log = await recorded(page);
+    const y1 = await scrollY(page);
+    checkChange(log, "calendar", "markets", "jump bar", { y0, y1 });
+  });
+
+  test("page change: nothing with effects off or reduced motion, the page moves at once; printing ends a change", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "one width is enough");
     await page.addInitScript(() => localStorage.setItem("qdash:effects", "off"));
     await openSeeded(page, PAGES[0]);
     await settle(page);
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
+    await fxReady(page);
     await page.mouse.move(700, 450);
-    await page.mouse.wheel(0, 400);
-    await page.waitForTimeout(400);
-    expect(await cardAnims(page, "calendar"), "effects off: no page change").toEqual([]);
-    // effects on again, a page change, then print in the middle of it
+    const atOnce = async (what, go) => {
+      await record(page);
+      const y0 = await scrollY(page);
+      await go();
+      await expect.poll(() => scrollY(page)).not.toBe(y0);
+      await page.waitForTimeout(400);
+      const log = await recorded(page);
+      expect(log.anims, `${what}: no animation`).toEqual([]);
+      expect(new Set(log.scroll.map((s) => s.y)).size, `${what}: at once`).toBe(1);
+    };
+    await atOnce("effects off, wheel", () => page.mouse.wheel(0, 120));
+    await atOnce("effects off, key", () => page.keyboard.press("PageUp"));
+    await atOnce("effects off, jump bar", () => page.locator('.jump a[href$="#markets"]').click());
+    // reduced motion
     await page.evaluate(() => {
       localStorage.setItem("qdash:effects", "on");
       window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
     });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+    await atOnce("reduced motion, wheel", () => page.mouse.wheel(0, -120));
+    await atOnce("reduced motion, jump bar", () => page.locator('.jump a[href$="#overview"]').click());
+    // full motion again, a page change, then print in the middle of the fade in
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect(page.locator("html")).toHaveAttribute("data-motion", "full");
-    await page.mouse.wheel(0, 400);
-    await expect.poll(() => cardAnims(page, "markets").then((l) => l.length)).toBeGreaterThan(0);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => leftOn(page).then((l) => l.some((c) => /\b(cal|rain)\b/.test(c)))).toBe(true);
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
-    expect(await cardAnims(page, "markets"), "printing ends the page change").toEqual([]);
-    const faint = await page.locator("#markets .pg__grid > *").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "1").length);
+    expect(await leftOn(page), "printing ends the page change").toEqual([]);
+    const faint = await page.locator("#calendar .pg__grid > *").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "1").length);
     expect(faint, "every card whole for print").toBe(0);
   });
 
-  test("page change: only fades under reduced motion; without script every card is there", async ({ page, browser }, testInfo) => {
+  test("without script every card is there", async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== "1440", "one width is enough");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await openSeeded(page, PAGES[0]);
-    await settle(page);
-    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("cardfx"));
-    await page.mouse.move(700, 450);
-    await page.mouse.wheel(0, 400);
-    await expect.poll(() => cardAnims(page, "calendar").then((l) => l.length)).toBeGreaterThan(1);
-    for (const a of await cardAnims(page, "calendar")) expect(a.moves, "nothing rises under reduced motion").toBe(false);
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     const bare = await context.newPage();
     await bare.goto(new URL("/", seeded.base).href);
-    const hidden = await bare.locator("#markets .pg__grid > *").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "1").length);
+    const hidden = await bare.locator(".pg__grid > *, .hero__body > *").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "1").length);
     expect(hidden, "every card visible without script").toBe(0);
     await context.close();
   });
@@ -443,10 +558,10 @@ test.describe("pager (one notch, one page)", () => {
       window.__qdWheel = [];
       window.addEventListener("wheel", (e) => window.__qdWheel.push(e.defaultPrevented), { passive: true });
     });
-  /** Waits until the scroll has rested for 300 ms and returns where. */
+  /** Waits until the scroll has rested for 500 ms (longer than a page change's 250 ms fade out) and returns where. */
   const rest = async (page) => {
     let y = await scrollY(page);
-    for (let still = 0; still < 300; ) {
+    for (let still = 0; still < 500; ) {
       await page.waitForTimeout(100);
       const next = await scrollY(page);
       still = next === y ? still + 100 : 0;
@@ -577,8 +692,8 @@ test.describe("pager (one notch, one page)", () => {
     expect(await rest(page), "one notch from the top").toBe(second);
     await page.mouse.wheel(0, 100);
     expect(await rest(page), "the next notch").toBe(third);
-    // since 1.1.0 the world prices frame takes 60 % of the markets page
-    // (owner change 7) and lies under the mouse's point; a frame keeps its
+    // since 1.1.0 the world prices frame takes the right half of the
+    // markets page and may lie under the mouse's point; a frame keeps its
     // own wheel (features/jump.js), so the notch up is turned over the
     // left column
     const left = await page.locator(".ddc:not(.ddc--zone)").boundingBox();
@@ -696,16 +811,16 @@ test.describe("pager (one notch, one page)", () => {
 });
 
 // The overview's entrance (R2-12; R2-PLAN § 2.5, css/motion.css,
-// features/cardfx.js; owner 20/12/2026, 21:23 VN, stronger 21/12/2026,
-// 09:01 VN): on every load the cards of the first screen fly in one after
-// another (90 ms apart), going from soft (opacity 0.3) to sharp while they
-// grow from 0.92, 0.6 s each: on two columns from their own side (80 px),
-// on one column from below (60 px); the Today card (the clock, the LCP
-// element) never moves; everything ends within 900 ms, <html data-entrance> becomes "done", the
-// LCP element is never animated, nothing is left running, and nothing
-// plays again within the page view: not when motion comes back. A second
-// load plays it again. Reduced motion: only fades. None with effects off
-// or without script.
+// features/cardfx.js; owner, 21/12/2026 20:30 VN): on every load the cards
+// fade in from the centre of the screen outwards, as a page change does:
+// 110 ms apart by their distance from the centre (nearest first), 0.8 s
+// each, from transparent and 98 % of their size, never moved aside; the
+// Today card (the clock, the LCP element) never takes part, and no fading
+// card holds the LCP element (vi and en); everything ends within 1.2 s,
+// <html data-entrance> becomes "done", nothing is left running, and
+// nothing plays again within the page view: not when motion comes back. A
+// second load plays it again. Reduced motion, effects off, print and no
+// script: no entrance.
 test.describe("overview entrance", () => {
   // The entrance's own blocks (css/motion.css); a wordmark's fade when its
   // sprite arrives (css/door.css) is not the entrance.
@@ -727,7 +842,6 @@ test.describe("overview entrance", () => {
             target: a.effect.target,
             end: a.effect.getComputedTiming().endTime,
             delay: a.effect.getComputedTiming().delay,
-            fades: a.effect.getKeyframes().some((k) => "opacity" in k),
             from: a.effect.getKeyframes()[0],
           });
         }
@@ -735,84 +849,95 @@ test.describe("overview entrance", () => {
       };
       requestAnimationFrame(grab);
     });
+  /** The entrance as recorded, with each card's distance from the centre of the screen now. */
   const entranceOf = (page) =>
     page.evaluate((ENTRANCE) => {
       const hero = document.querySelector(".hero__body");
       const lcp = window.__qdLcp;
       return [...window.__qdEnt.values()]
-        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && ["qd-card-in", "qd-card-soft"].includes(a.name))
-        .map((a) => ({ name: a.name, card: a.target.classList[0], end: a.end, delay: a.delay, fades: a.fades, from: a.from, holdsLcp: Boolean(lcp && a.target.contains(lcp)), today: a.target.matches(".today-wrap") }));
+        .filter((a) => hero.contains(a.target) && a.target.matches(ENTRANCE) && a.name === "qd-card-in")
+        .map((a) => {
+          const r = a.target.getBoundingClientRect();
+          return {
+            card: a.target.classList[0],
+            end: a.end,
+            delay: a.delay,
+            from: a.from,
+            dist: Math.round(Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2)),
+            holdsLcp: Boolean(lcp && a.target.contains(lcp)),
+            today: a.target.matches(".today-wrap"),
+          };
+        });
     }, ENTRANCE);
 
-  test("every load: 90 ms apart, 0.6 s each, < 900 ms, from the sides or below, done, LCP painted at once, nothing left, no replay in the page view", async ({ page }, testInfo) => {
-    await recordEntrance(page);
-    await openSeeded(page, PAGES[0]);
-    await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
-    const anims = await entranceOf(page);
-    expect(anims.filter((a) => a.name === "qd-card-in" && a.fades).length, "the cards fade in while they rise").toBeGreaterThan(2);
-    // one after another, 90 ms apart, each 0.6 s, soft (never transparent) and small
-    const starts = anims.map((a) => a.delay).sort((x, y) => x - y);
-    expect(starts[1] - starts[0], "staggered").toBeGreaterThanOrEqual(80);
-    expect(starts[1] - starts[0], "staggered").toBeLessThanOrEqual(100);
-    // two columns at 1440 (Today and the strip left, the rest right), one at 390
-    const wide = testInfo.project.name === "1440";
-    for (const a of anims) {
-      expect(a.end, `${a.name} ends within 900 ms`).toBeLessThanOrEqual(900);
-      expect(a.end - a.delay, `${a.name} lasts 0.6 s`).toBe(600);
-      expect(Number(a.from.opacity), "starts at 0.3, never 0").toBe(0.3);
-      const from = wide ? `translate(${a.card === "pstrip" ? -80 : 80}px) scale(0.92)` : "translate(0px, 60px) scale(0.92)";
-      expect(a.from.transform, `${a.card}: flies in from its side or from below, growing from 0.92`).toBe(from);
-    }
-    expect(await page.evaluate(() => Boolean(window.__qdLcp)), "an LCP element").toBe(true);
-    expect(anims.filter((a) => a.holdsLcp), "the LCP element is painted at once").toEqual([]);
-    expect(anims.filter((a) => a.today), "the Today card never moves").toEqual([]);
-    await settle(page);
-    // (the Đu đỉnh pulse, loaded at idle, may still run: its own spec)
-    const left = await page.evaluate(
-      (sel) =>
-        document
-          .getAnimations()
-          .filter((a) => a.effect?.target?.matches?.(sel))
-          .map((a) => `${a.animationName || a.constructor.name} on ${a.effect.target.className}: ${a.playState}`),
-      ENTRANCE,
-    );
-    expect(left, "nothing of the entrance left").toEqual([]);
-    // effects off, then on again (as waking from idle): nothing plays again
-    await page.evaluate(() => {
-      localStorage.setItem("qdash:effects", "off");
-      window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
+  for (const p of PAGES) {
+    test(`every load ${p.lang}: from the centre outwards, 110 ms apart, 0.8 s each, < 1.2 s, done, LCP painted at once, nothing left, no replay in the page view`, async ({ page }, testInfo) => {
+      await recordEntrance(page);
+      await openSeeded(page, p);
+      await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
+      const anims = await entranceOf(page);
+      expect(anims.length, "the cards but Today fade in").toBeGreaterThanOrEqual(3);
+      // nearest the centre first: ranks 110 ms apart (cards at about the
+      // same distance share one), a card of a later rank is never nearer
+      // than one of an earlier rank
+      const order = [...anims].sort((a, b) => a.delay - b.delay);
+      const ranks = [...new Set(order.map((a) => a.delay))];
+      ranks.forEach((d, i) => expect(Math.round(d), "ranks 110 ms apart").toBe(i * 110));
+      order.forEach((a) => {
+        const before = order.filter((b) => b.delay < a.delay);
+        for (const b of before) expect(a.dist, `${a.card} (${a.delay} ms) is not nearer the centre than ${b.card} (${b.delay} ms)`).toBeGreaterThanOrEqual(b.dist);
+        expect(a.end, `${a.card} ends within 1.2 s`).toBeLessThanOrEqual(1200);
+        expect(a.end - a.delay, `${a.card} lasts 0.8 s`).toBeCloseTo(800, 3);
+        expect([a.card, Number(a.from.opacity), a.from.transform], `${a.card}: from transparent and 98 %, never moved aside`).toEqual([a.card, 0, "scale(0.98)"]);
+      });
+      testInfo.annotations.push({ type: "timing", description: `${p.lang}: ${order.map((a) => `${a.card} ${a.delay} ms (${a.dist} px)`).join(", ")}` });
+      expect(await page.evaluate(() => Boolean(window.__qdLcp)), "an LCP element").toBe(true);
+      expect(anims.filter((a) => a.holdsLcp), "the LCP element is painted at once").toEqual([]);
+      expect(anims.filter((a) => a.today), "the Today card never moves").toEqual([]);
+      await settle(page);
+      // (the Đu đỉnh pulse, loaded at idle, may still run: its own spec)
+      const left = await page.evaluate(
+        (sel) =>
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.target?.matches?.(sel))
+            .map((a) => `${a.animationName || a.constructor.name} on ${a.effect.target.className}: ${a.playState}`),
+        ENTRANCE,
+      );
+      expect(left, "nothing of the entrance left").toEqual([]);
+      if (p.lang !== "vi") return;
+      // effects off, then on again (as waking from idle): nothing plays again
+      await page.evaluate(() => {
+        localStorage.setItem("qdash:effects", "off");
+        window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+      await page.evaluate(() => {
+        localStorage.setItem("qdash:effects", "on");
+        window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-motion", "full");
+      await nextFrames(page);
+      const again = await page.evaluate(
+        (sel) => document.getAnimations().filter((a) => a.animationName === "qd-card-in" && a.effect.target.matches(sel)).length,
+        ENTRANCE,
+      );
+      expect(again, "no replay when motion comes back").toBe(0);
+      // another load of the same day plays it again
+      await page.reload({ waitUntil: "load" });
+      await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
+      const second = await entranceOf(page);
+      expect(second.length, "the entrance plays on every load").toBeGreaterThanOrEqual(3);
+      expect(second.filter((a) => a.today), "the Today card never moves").toEqual([]);
     });
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
-    await page.evaluate(() => {
-      localStorage.setItem("qdash:effects", "on");
-      window.dispatchEvent(new StorageEvent("storage", { key: "qdash:effects" }));
-    });
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "full");
-    await nextFrames(page);
-    // (the Đu đỉnh pulse of a first visit may still be in its 2.4 s: its own spec)
-    const again = await page.evaluate(
-      (sel) =>
-        document.getAnimations().filter((a) => ["qd-card-in", "qd-card-soft"].includes(a.animationName) && a.effect.target.matches(sel)).length,
-      ENTRANCE,
-    );
-    expect(again, "no replay when motion comes back").toBe(0);
-    // another load of the same day plays it again
-    await page.reload({ waitUntil: "load" });
-    await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
-    const second = await entranceOf(page);
-    expect(second.filter((a) => a.name === "qd-card-in").length, "the entrance plays on every load").toBeGreaterThan(2);
-    expect(second.filter((a) => a.today), "the Today card never moves").toEqual([]);
-  });
+  }
 
-  test("reduced motion: the cards fade, nothing rises; done", async ({ page }) => {
+  test("reduced motion: no entrance; done", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await recordEntrance(page);
     await openSeeded(page, PAGES[0]);
     await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
-    const anims = await entranceOf(page);
-    expect(anims.filter((a) => a.name === "qd-card-in"), "nothing rises").toEqual([]);
-    expect(anims.filter((a) => a.name === "qd-card-soft").length, "the cards fade").toBeGreaterThan(1);
-    for (const a of anims) expect(a.end).toBeLessThan(600);
+    expect(await entranceOf(page), "nothing fades or moves").toEqual([]);
   });
 
   test("print: every card whole, no entrance animation on paper", async ({ page }) => {

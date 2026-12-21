@@ -20,9 +20,10 @@
 // 21/12/2026): the frame is qdash's own /embed/tv on the theme's surface, its
 // address carries the theme and changes with it, without same-origin access;
 // with TradingView's hosts out of reach (blocked here) it shows its waiting
-// line. Owner change 7: from 1024 px the ticker takes about 60 % of the
-// width. Private servers with seeded data and a moved
-// clock; words come from the island and the rendered page, not from here.
+// line. Owner, 21/12/2026 20:30 VN (replacing change 7's 60 %): from
+// 1024 px the ticker and the left column take half the width each. Private
+// servers with seeded data and a moved clock; words come from the island
+// and the rendered page, not from here.
 
 import { createRequire } from "node:module";
 
@@ -448,14 +449,17 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     expect(await pulsing(page), "pulse on the first sight of the video").toBe(true);
     // a ring animation is set on the markets card's dot, and stops: nothing
     // moves at rest. Read from the style: at 390 px the card is off screen
-    // and skipped, so it has no running animation to list. (Since 1.1.0 the
-    // overview's small card shows the age ring instead, tested below.)
+    // and skipped, so it may have no running animation to list, or keep its
+    // ended one listed as finished (a skipped page's style is not updated;
+    // with the entrance of 1.1.0, which no longer moves the zone, the
+    // scroll above ends nearer the top). (Since 1.1.0 the overview's small
+    // card shows the age ring instead, tested below.)
     expect(
       await page.evaluate(() =>
         Array.from(document.querySelectorAll('.dd--pulse:not(.ddc--zone) .dd__dot')).map((d) => getComputedStyle(d, "::after").animationName),
       ),
     ).toContain("qd-dd-pulse");
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse" || a.playState === "finished"), null, { timeout: 5000 });
     await page.reload();
     await ddReady(page);
     expect(await pulsing(page), "no pulse for a video already seen").toBe(false);
@@ -772,9 +776,9 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
           expect(l.ticker.x, `${at}: ticker right of both`).toBeGreaterThanOrEqual(l.dd.right + 12);
           expect(Math.abs(l.ticker.y - l.dd.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
           if (width >= 1024) {
-            // owner change 7 (1.1.0): world prices about 60 %, the left column about 40 %
+            // owner, 21/12/2026 20:30 VN (1.1.0): two equal columns
             const share = l.ticker.w / (l.ticker.w + l.dd.w);
-            expect(Math.abs(share - 0.6), `${at}: world prices take ~60 % (${share.toFixed(3)})`).toBeLessThanOrEqual(0.02);
+            expect(Math.abs(share - 0.5), `${at}: world prices take half (${share.toFixed(3)})`).toBeLessThanOrEqual(0.02);
           } else {
             expect(l.ticker.w, `${at}: a narrow column`).toBeLessThanOrEqual(445);
             expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
