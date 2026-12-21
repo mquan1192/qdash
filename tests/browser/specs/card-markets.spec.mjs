@@ -546,7 +546,7 @@ test.describe("the markets page (R2-15)", () => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
 
-  for (const theme of ["light", "dark"]) test(`key numbers, symbols, the drawn Đu đỉnh panel, the dark ticker box ${theme}`, async ({ page }, testInfo) => {
+  for (const theme of ["light", "dark"]) test(`key numbers, symbols, the drawn Đu đỉnh panel, the ticker box ${theme}`, async ({ page }, testInfo) => {
     const outside = await openCase(page, "fresh", "/", { theme, holdFrame: true });
     await settle(page);
     await page.locator("#markets").scrollIntoViewIfNeeded();
@@ -604,13 +604,12 @@ test.describe("the markets page (R2-15)", () => {
     const warn = ddCard(page).locator(".ddc__warn");
     await expect(warn).toBeVisible();
     expect(await warn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    // the ticker box: a dark panel in both themes, its frame in the same scheme
-    const tick = await page.locator('.ticker [data-qd="embed"]').evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { bg: cs.backgroundImage, scheme: cs.colorScheme };
-    });
-    expect(lum(tick.bg.match(/rgb\([^)]*\)/)[0]), "ticker panel").toBeLessThan(0.05);
-    expect(tick.scheme).toBe("dark");
+    // the ticker box before its frame is in: the theme's own surface (R2-25f m6;
+    // the dark panel comes with the loaded frame, data-state ready)
+    const tick = await page.locator('.ticker [data-qd="embed"]').evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, state: el.dataset.state }));
+    expect(tick.state, "frame held").not.toBe("ready");
+    if (theme === "light") expect(lum(tick.bg), "ticker placeholder is light").toBeGreaterThan(0.5);
+    else expect(lum(tick.bg), "ticker placeholder is dark").toBeLessThan(0.1);
     expect(await contrast(page), "rendered contrast").toEqual([]);
     await page.locator("#markets").scrollIntoViewIfNeeded();
     await nextFrames(page);
