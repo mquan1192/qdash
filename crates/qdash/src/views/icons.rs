@@ -83,21 +83,38 @@ pub fn file_url(assets: &Assets, file: &str) -> String {
 }
 
 /// Black monochrome marks that would vanish on the dark theme's surfaces.
-const INVERT_IN_DARK: &[&str] = &["grok", "openai"];
+const INVERT_IN_DARK: &[&str] = &["github", "grok", "openai"];
 
 /// Wide wordmarks (the brokers' logos): drawn across the plate's width, on
-/// a plate that stays light at night so the marks read as their owners
-/// drew them (owner, 19/12/2026).
+/// the plate of every tile; the files stay as their owners drew them.
 const WORDMARK: &[&str] = &["vpbs", "vcbs", "vps"];
 
-/// CSS class of an icon's `<img>`: `invert-dark` for a black mark,
-/// `wordmark` for a broker's logo, else "". Every other icon, the dark
-/// Kế Hoạch tile included, sits on the same plate at the same size (owner,
-/// 19/12/2026: the QTask icon as large as the others, with the same frame).
+/// Wordmarks with dark letters: lightened at night in CSS (`lift-dark`).
+const LIFT_IN_DARK: &[&str] = &["vcbs", "vps"];
+
+/// Marks whose colour is too light by day and too deep at night to reach
+/// 3:1 on the plate: one step darker by day, one lighter at night (`tune`;
+/// owner, 21/12/2026, Shortcut plates like the apps').
+const TUNE: &[&str] = &["perplexity", "vpbs"];
+
+/// CSS classes of an icon's `<img>`: `invert-dark` for a black mark,
+/// `wordmark` (with `lift-dark` or `tune`) for a broker's logo, `tune` for
+/// a mark to tune, else "". Every other icon, the dark Kế Hoạch tile
+/// included, sits on the same plate at the same size (owner, 19/12/2026:
+/// the QTask icon as large as the others, with the same frame).
 pub fn class(icon: Option<&str>) -> &'static str {
-    match icon {
-        Some(name) if INVERT_IN_DARK.contains(&name) => "invert-dark",
-        Some(name) if WORDMARK.contains(&name) => "wordmark",
+    let Some(name) = icon else { return "" };
+    match (
+        INVERT_IN_DARK.contains(&name),
+        WORDMARK.contains(&name),
+        LIFT_IN_DARK.contains(&name),
+        TUNE.contains(&name),
+    ) {
+        (true, ..) => "invert-dark",
+        (_, true, true, _) => "wordmark lift-dark",
+        (_, true, _, true) => "wordmark tune",
+        (_, true, ..) => "wordmark",
+        (.., true) => "tune",
         _ => "",
     }
 }

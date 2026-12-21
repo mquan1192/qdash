@@ -201,25 +201,12 @@ test.describe("with script", () => {
         expect(results.filter((r) => r.kind === "text").length).toBeGreaterThan(20);
         expect(results.filter((r) => r.ratio < r.need).map(say), "rendered contrast").toEqual([]);
 
-        // logos stand on a light plate in both themes (dark marks stay
-        // readable at night), one plate for every Shortcut logo; at night it
-        // is dimmed to about luminance 0.45 (R2-art m2)
-        const plates = await card(page)
-          .locator(".sc__a, .tile__icon")
-          .evaluateAll((els) => [...new Set(els.map((a) => getComputedStyle(a).backgroundColor))]);
-        if (theme === "dark") expect(plates, "one night plate").toHaveLength(1);
-        for (const plate of plates) {
-          const lum = plate.match(/[\d.]+/g).slice(0, 3).map((v) => {
-            const c = Number(v) / 255;
-            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-          });
-          const y = 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2];
-          if (theme === "dark") expect(y, `night plate ${plate}`).toBeGreaterThan(0.4);
-          if (theme === "dark") expect(y, `night plate ${plate}`).toBeLessThan(0.5);
-        }
-        const plate = await card(page).locator(".sc__a").first().evaluate((a) => getComputedStyle(a).backgroundColor);
-        const [r, g, b] = plate.match(/\d+/g).map(Number);
-        expect(0.2126 * r + 0.7152 * g + 0.0722 * b, `plate ${plate}`).toBeGreaterThan(theme === "dark" ? 170 : 200);
+        // every Shortcut logo stands on the apps' plate in both themes
+        // (owner, 21/12/2026; shortcut-plate.spec.mjs measures the marks)
+        const plates = await page.locator("#shortcuts .sc__a, #shortcuts .tile__icon, .door .tile__icon").evaluateAll((els) => [
+          ...new Set(els.map((a) => getComputedStyle(a).backgroundImage)),
+        ]);
+        expect(plates, "one plate for the apps and Shortcut").toHaveLength(1);
 
         await group(page).scrollIntoViewIfNeeded();
         await groupShot(page, `bookmarks-${testInfo.project.name}-${p.lang}-${theme}`, group(page));
