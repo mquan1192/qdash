@@ -700,7 +700,7 @@
     {
      "sel": ".tday > .alm + .sky",
      "count": 1,
-     "note": "owner 21/12/2026 20:30: the day's quality and the sun share one row, half and half, at every width"
+     "note": "owner 21/12/2026 20:30: the day's quality and the sun share one row, half and half, at every width; owner 21/12 23:52: the sun's drawing and words centred in their half"
     },
     {
      "sel": ".count__l li",
@@ -967,7 +967,7 @@
     {
      "sel": ".hours__l li",
      "count": 6,
-     "note": "owner 21/12/2026 20:30: the rain strip is columns again, one per hour for the next six hours with the mm above each (replaces the area of 21/12 morning); the mock feed has 0.1 to 0.4 mm, the peak at 15:00"
+     "note": "owner 21/12/2026 20:30: the rain strip is columns again, one per hour for the next six hours with the mm above each (replaces the area of 21/12 morning); the mock feed has 0.1 to 0.4 mm, the peak at 15:00; owner 21/12 23:52: each column stands in a light full-height track (the low and the high end show) and clears 3:1 against it, the chart 70 px (card-today.spec 'rain track')"
     },
     {
      "sel": ".hours__v",

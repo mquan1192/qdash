@@ -471,7 +471,8 @@ test("rain columns: wet from the feed, then dry", async ({ page }, testInfo) => 
   const top = Number(api.weather.text.strip_top);
   expect(got[top].bar).toBe(Math.max(...got.map((c) => c.bar)));
   const chart = await hours.locator(".hours__c").boundingBox();
-  expect(chart.height, "about 56 px").toBeGreaterThanOrEqual(54);
+  // 70 px (86 on a tall desktop) since owner 21/12 23:52: the upper part gave its height
+  expect(chart.height, "about 70 px").toBeGreaterThanOrEqual(68);
   await expect(hours.locator(".hours__dry")).toBeHidden();
   // a dry spell through the live path: flat, no values, the words
   const url = assetUrl("js/core/live.js");
@@ -491,6 +492,72 @@ test("rain columns: wet from the feed, then dry", async ({ page }, testInfo) => 
   const bars = await cols.locator(".hours__bar").evaluateAll((is) => is.map((i) => i.getBoundingClientRect().height));
   expect(Math.max(...bars), "no column when dry").toBe(0);
   await shot(page, `card-today-rain-dry-${testInfo.project.name}`, { locator: hours });
+});
+
+// Owner 21/12 23:52, item 5: each column stands in a light track of the
+// full height (the low and the high end show), subtle but visible against
+// the card, and the column clears 3:1 against its track; light by day,
+// light under the night sky and dark. Dry: no track.
+test.describe("rain track", () => {
+  for (const mode of [
+    { theme: "light", sky: null },
+    { theme: "light", sky: "night" },
+    { theme: "dark", sky: null },
+  ]) {
+    test(`full-height tracks, columns 3:1 against them, ${mode.theme}${mode.sky ? ` ${mode.sky} sky` : ""}`, async ({ page }, testInfo) => {
+      await openToday(page, servers.fresh, PAGES[0], { theme: mode.theme });
+      await expand(page, testInfo);
+      if (mode.sky) await page.evaluate((sky) => (document.documentElement.dataset.sky = sky), mode.sky);
+      const hours = card(page).locator(".hours");
+      await hours.scrollIntoViewIfNeeded();
+      await nextFrames(page);
+      const cols = await hours.locator(".hours__l li").evaluateAll((lis) =>
+        lis.map((li) => {
+          const r = li.getBoundingClientRect();
+          const bar = li.querySelector(".hours__bar").getBoundingClientRect();
+          const track = getComputedStyle(li, "::before");
+          const rows = getComputedStyle(li).gridTemplateRows.split(" ").map(parseFloat);
+          return {
+            x: (bar.left + bar.right) / 2,
+            barTop: bar.top,
+            barBottom: bar.bottom,
+            barH: bar.height,
+            trackH: parseFloat(track.height),
+            trackW: parseFloat(track.width),
+            cell: rows[1],
+            cellTop: r.top + rows[0] + parseFloat(getComputedStyle(li).rowGap),
+          };
+        }),
+      );
+      const png = decodePng(await page.screenshot({ animations: "disabled" }));
+      const px = (x, y) => {
+        const i = (Math.round(y) * png.width + Math.round(x)) * 3;
+        return [png.rgb[i], png.rgb[i + 1], png.rgb[i + 2]];
+      };
+      let measured = 0;
+      const seen = [];
+      for (const [i, c] of cols.entries()) {
+        expect(Math.abs(c.trackH - c.cell), `column ${i}: the track is the column's full height`).toBeLessThanOrEqual(0.5);
+        const track = px(c.x, c.cellTop + 3);
+        const beside = px(c.x + c.trackW / 2 + 4, c.cellTop + 3);
+        const t = ratio(track, beside);
+        expect(t, `column ${i}: the track shows on the card`).toBeGreaterThanOrEqual(1.1);
+        expect(t, `column ${i}: the track stays subtle`).toBeLessThan(2);
+        if (c.barH < 6) continue;
+        measured += 1;
+        const col = px(c.x, (c.barTop + c.barBottom) / 2);
+        expect(ratio(col, track), `column ${i} against its track`).toBeGreaterThanOrEqual(3);
+        seen.push(`${i}: column ${ratio(col, track).toFixed(2)}, track ${t.toFixed(2)}`);
+      }
+      testInfo.annotations.push({ type: "rain track", description: seen.join("; ") });
+      expect(measured, "columns tall enough to sample").toBeGreaterThan(0);
+      await shot(page, `card-today-rain-track-${testInfo.project.name}-${mode.theme}${mode.sky ? `-${mode.sky}` : ""}`, { locator: hours });
+      // dry: no track
+      await hours.evaluate((el) => (el.dataset.dry = "1"));
+      const shown = await hours.locator(".hours__l li").evaluateAll((lis) => lis.map((li) => getComputedStyle(li, "::before").visibility));
+      expect(new Set(shown)).toEqual(new Set(["hidden"]));
+    });
+  }
 });
 
 test.describe("phone", () => {
