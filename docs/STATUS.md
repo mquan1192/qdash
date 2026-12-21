@@ -1,7 +1,7 @@
 # qdash status
-Updated: 2026-12-18 15:50 UTC by Opus 5.5, coordinator
+Updated: 2026-12-21 06:06 UTC, worker R2-25h (header lines only)
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both reviews PASS WITH FIXES with every major fixed, CI green. R2 plan: docs/research/R2-PLAN.md (T1; 26 tasks R2-00..25 in 7 waves). Wave 0 done (R2-00 glass: frosted, no refraction; R2-01 reserve; R2-21 release tests). Layout v3 (R2-L) merged 81da06c (four snap pages). CI green on 2a43606 (vitals pass after layout v3). R2-02 seams merged 843acd9. Next: wave 1 (R2-03, R2-04, R2-05; R2-06 after R2-L2), new live preview after R2-L2.
+Phase: R2 (PR #4, draft). R1 merged (PR #2, 1b1e819): contract 176/176, both reviews PASS WITH FIXES with every major fixed, CI green. R2 plan: docs/research/R2-PLAN.md (T1; 26 tasks R2-00..25 in 7 waves). Wave 0 done (R2-00 glass: frosted, no refraction; R2-01 reserve; R2-21 release tests). Layout v3 (R2-L) merged 81da06c (four snap pages). CI green on 2a43606 (vitals pass after layout v3). R2-02 seams merged 843acd9. Next: the R2 gate report docs/reports/R2.md, then the owner gate for v1.0.0.
 
 ## Owner decisions needed
 - (answered 19/12/2026: A + B) Scene reveal: A) open sky: the Today block loses its card frame and sits on the sky beside the sun/moon, a ~120 px scene band at the bottom stays free of cards; B) scenery mode: cards fade out after ~1 min idle or on a button, any input brings them back. Task T-085 starts after T-081 and T-084 merge (same CSS).
