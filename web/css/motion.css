@@ -24,7 +24,7 @@
    the page view. Owner, 21/12/2026 20:30 VN: the cards fade in from the
    centre of the screen outwards, the same as a page change
    (features/cardfx.js): 110 ms apart by their distance from the centre
-   (measured at 360 to 2560 px, below), 0.8 s each, from transparent and
+   (measured at 360 to 2560 px, below), 0.8 s each, from 30 % opacity and
    98 % of their size, never moved aside; all has ended by 1.2 s. The
    Today card (the clock, the LCP element) never moves and never fades:
    it is painted in the first frame. Transform and opacity only, fill
@@ -100,13 +100,16 @@
     opacity: 0;
   }
 }
-/* the entrance starts transparent: a card that starts at opacity 0 is
-   not an LCP candidate until it shows (RQ-07 finding 7), so the LCP
-   element must never be in one; the Today card, which holds it, never
-   fades (motion.spec checks it in both languages) */
+/* the entrance starts at 30 % opacity, not 0: a card at opacity 0 is not
+   an LCP candidate until it shows (RQ-07 finding 7), and the LCP element
+   is not always the clock. With the Đu đỉnh card's empty text on an English
+   phone it is that text, and a start from 0 put LCP at the end of its fade
+   (1.28 s against 0.72 s, vitals 21/12/2026). From 0.3 every card is
+   painted in the first frame and still visibly fades in. Page changes
+   (features/cardfx.js) start from 0: they happen after the load. */
 @keyframes qd-card-in {
   from {
-    opacity: 0;
+    opacity: 0.3;
     transform: scale(0.98);
   }
 }

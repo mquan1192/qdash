@@ -814,7 +814,8 @@ test.describe("pager (one notch, one page)", () => {
 // features/cardfx.js; owner, 21/12/2026 20:30 VN): on every load the cards
 // fade in from the centre of the screen outwards, as a page change does:
 // 110 ms apart by their distance from the centre (nearest first), 0.8 s
-// each, from transparent and 98 % of their size, never moved aside; the
+// each, from 30 % opacity (an LCP candidate from the first frame, whatever
+// card holds it) and 98 % of their size, never moved aside; the
 // Today card (the clock, the LCP element) never takes part, and no fading
 // card holds the LCP element (vi and en); everything ends within 1.2 s,
 // <html data-entrance> becomes "done", nothing is left running, and
@@ -888,7 +889,7 @@ test.describe("overview entrance", () => {
         for (const b of before) expect(a.dist, `${a.card} (${a.delay} ms) is not nearer the centre than ${b.card} (${b.delay} ms)`).toBeGreaterThanOrEqual(b.dist);
         expect(a.end, `${a.card} ends within 1.2 s`).toBeLessThanOrEqual(1200);
         expect(a.end - a.delay, `${a.card} lasts 0.8 s`).toBeCloseTo(800, 3);
-        expect([a.card, Number(a.from.opacity), a.from.transform], `${a.card}: from transparent and 98 %, never moved aside`).toEqual([a.card, 0, "scale(0.98)"]);
+        expect([a.card, Number(a.from.opacity), a.from.transform], `${a.card}: from 30 % opacity and 98 %, never moved aside`).toEqual([a.card, 0.3, "scale(0.98)"]);
       });
       testInfo.annotations.push({ type: "timing", description: `${p.lang}: ${order.map((a) => `${a.card} ${a.delay} ms (${a.dist} px)`).join(", ")}` });
       expect(await page.evaluate(() => Boolean(window.__qdLcp)), "an LCP element").toBe(true);
