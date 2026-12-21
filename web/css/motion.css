@@ -21,25 +21,33 @@
    data-entrance="" on each load, features/cardfx.js sets "done" when the
    last of these has ended (at once without them), so a later change of
    motion (waking from idle, effects back on) never plays it again within
-   the page view. Owner, 21/12/2026 20:30 VN: the cards fade in from the
-   centre of the screen outwards, the same as a page change
-   (features/cardfx.js): 110 ms apart by their distance from the centre
-   (measured at 360 to 2560 px, below), 0.8 s each, from 30 % opacity and
-   98 % of their size, never moved aside; all has ended by 1.2 s. The
-   Today card (the clock, the LCP element) never moves and never fades:
-   it is painted in the first frame. Transform and opacity only, fill
-   "backwards" only, nothing left on an element after its end. Only under
-   "full": nothing under reduced motion, "off", without script or in
-   print. The sky stays still (owner 19/12/2026). */
+   the page view. Owner, 21/12/2026 23:52 VN: the same as a page change
+   (features/cardfx.js): the cards fade in and move from the centre of the
+   screen out to their place, row by row (top to bottom, left to right),
+   110 ms apart, 0.8 s each, from 30 % opacity, 98 % of their size and
+   16 px nearer the centre; all has ended by 1.2 s. The Today card (the
+   clock, the LCP element) never moves and never fades: it is painted in
+   the first frame. Transform and opacity only, fill "backwards" only,
+   nothing left on an element after its end. Only under "full": nothing
+   under reduced motion, "off", without script or in print. The sky stays
+   still (owner 19/12/2026). */
 [data-motion="full"][data-entrance=""] .hero__body > :not(.today-wrap) {
   animation: qd-card-in 0.8s var(--ease-out) var(--in-d, 0s) backwards;
 }
-/* the order: a phone's column (the apps card is nearest the centre, then
-   the price strip, Shortcut, Đu đỉnh); a tablet's column (the strip, the
-   apps, Shortcut, Đu đỉnh); two columns from 1000 px (Shortcut in the
-   middle of the right column, then the apps and Đu đỉnh above and below
-   it together, the strip last) */
-.hero__body > .pstrip {
+/* where each card starts and when, per layout: CSS cannot measure, so the
+   vectors (16 px towards the centre of the screen) are those of the cards
+   at the top of the page, measured from 360 × 780 to 2560 × 1440
+   (motion.spec.mjs checks them). A phone's column (Today, the price strip,
+   the apps card, Shortcut, Đu đỉnh): the strip and the apps card sit above
+   the centre and come up, Shortcut and Đu đỉnh below it and come down. A
+   tablet's column (760 px): every card but Today is below the centre. */
+.hero__body > :is(.pstrip, .door) {
+  --in-y: 16px;
+}
+.hero__body > :is(.sc, .ddc--zone) {
+  --in-y: -16px;
+}
+.hero__body > .door {
   --in-d: 0.11s;
 }
 .hero__body > .sc {
@@ -48,22 +56,46 @@
 .hero__body > .ddc--zone {
   --in-d: 0.33s;
 }
+.hero__body:not(:has(> .pstrip)) > .door {
+  --in-d: 0s;
+}
+.hero__body:not(:has(> .pstrip)) > .sc {
+  --in-d: 0.11s;
+}
+.hero__body:not(:has(> .pstrip)) > .ddc--zone {
+  --in-d: 0.22s;
+}
 @media (min-width: 760px) {
-  .hero__body > .pstrip {
-    --in-d: 0s;
-  }
-  .hero__body > .door {
-    --in-d: 0.11s;
+  .hero__body > :is(.pstrip, .door) {
+    --in-y: -16px;
   }
 }
+/* two columns from 1000 px: the apps card, Shortcut and Đu đỉnh on the
+   right come from the left (the apps card from below the centre, the
+   others from above), the strip under Today comes from the right and
+   above; the rows: the apps card, Shortcut, Đu đỉnh, the strip */
 @media (min-width: 1000px) {
-  .hero__body > .sc {
+  .hero__body > .door {
     --in-d: 0s;
+    --in-x: -13.8px;
+    --in-y: 8.2px;
+  }
+  .hero__body > .sc {
+    --in-d: 0.11s;
+    --in-x: -15px;
+    --in-y: -5.4px;
   }
   .hero__body > .ddc--zone {
-    --in-d: 0.11s;
+    --in-d: 0.22s;
+    --in-x: -7.1px;
+    --in-y: -14.3px;
   }
   .hero__body > .pstrip {
+    --in-d: 0.33s;
+    --in-x: 11.9px;
+    --in-y: -10.7px;
+  }
+  .hero__body:not(:has(> .ddc--zone)) > .pstrip {
     --in-d: 0.22s;
   }
 }
@@ -110,6 +142,6 @@
 @keyframes qd-card-in {
   from {
     opacity: 0.3;
-    transform: scale(0.98);
+    transform: translate(var(--in-x, 0px), var(--in-y, 0px)) scale(0.98);
   }
 }
