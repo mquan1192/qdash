@@ -355,25 +355,6 @@
   line-height: 1.4;
   color: var(--muted);
 }
-.prow__src .lnk {
-  display: inline-block;
-  flex-shrink: 0;
-  max-width: 100%;
-  min-height: 26px;
-  padding-block: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.prow__src .lnk .ico {
-  display: inline-block;
-  margin-left: 4px;
-  vertical-align: -2px;
-}
-.prow__src .lnk .ico {
-  width: 13px;
-  height: 13px;
-}
 .prow__age {
   display: inline-flex;
   align-items: center;
@@ -409,13 +390,6 @@
    their own, so a row keeps its height whatever the words */
 @media (max-width: 759.98px), (min-width: 900px) and (max-width: 1199.98px) {
   .prow__note {
-    display: none;
-  }
-  .prow__src {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .prow__src .lnk .ico {
     display: none;
   }
   .prow__age {

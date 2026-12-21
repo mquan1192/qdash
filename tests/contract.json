@@ -897,48 +897,29 @@
      }
     },
     {
-     "sel": ".hours__l .hours__h",
-     "texts": {
-      "vi": [
-       "Bây giờ",
-       "11h",
-       "12h",
-       "13h",
-       "14h",
-       "15h"
-      ],
-      "en": [
-       "Now",
-       "11:00",
-       "12:00",
-       "13:00",
-       "14:00",
-       "15:00"
-      ]
+     "sel": ".hours__peak",
+     "text": {
+      "vi": "0,4 mm",
+      "en": "0.4 mm"
+     },
+     "note": "owner change 4 of 21/12/2026: the rain strip is an area of the next six hours' rain in mm with the peak at its end (it was the chance per hour); the mock feed peaks at 0.4 mm at 15:00"
+    },
+    {
+     "sel": ".hours .sr[data-qd-text=\"strip_sr\"]",
+     "text": {
+      "vi": "Mưa nhiều nhất 0,4 mm lúc 15h.",
+      "en": "Most rain 0.4 mm at 15:00."
      }
     },
     {
-     "sel": ".hours__l .hours__p",
-     "texts": [
-      "5%",
-      "5%",
-      "10%",
-      "20%",
-      "35%",
-      "40%"
-     ]
+     "sel": ".hours",
+     "attr": "data-dry",
+     "eq": "0"
     },
     {
-     "sel": ".hours__l li",
-     "attrs": "data-l",
-     "list": [
-      "0",
-      "0",
-      "1",
-      "1",
-      "2",
-      "2"
-     ]
+     "sel": ".hours__area",
+     "attr": "d",
+     "re": "^M0 32(L\\d+ [\\d.]+){7}Z$"
     },
     {
      "sel": "[data-qd-text=\"hi_lo\"]",
@@ -961,10 +942,12 @@
     },
     {
      "sel": ".wxmore__src a",
-     "text": {
-      "vi": "Dữ liệu thời tiết: Open-Meteo.com",
-      "en": "Weather data: Open-Meteo.com"
-     }
+     "attr": "aria-label",
+     "eq": {
+      "vi": "Nguồn: Open-Meteo.com",
+      "en": "Source: Open-Meteo.com"
+     },
+     "note": "owner change 3 of 21/12/2026: the credit is an icon link named by its source; the words show in its tooltip"
     }
    ],
    "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card"
@@ -1455,7 +1438,7 @@
      }
     },
     {
-     "sel": ".prow__src a.lnk",
+     "sel": ".prow__src a.cred__a",
      "attrs": "href",
      "list": [
       "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia",

@@ -17,7 +17,7 @@
 <p class="prow__name"><b>{{ row.name }}</b> <small class="prow__note">{{ row.note }}</small></p>
 <p class="prow__v"><span class="prow__val"><span class="tnum" data-qd-text="sell">{{ row.val("sell") }}</span>{% if !row.unit.is_empty() %}<small class="prow__unit">{{ row.unit }}</small>{% endif %}</span><span class="prow__none"><span aria-hidden="true">—</span><span class="sr">{{ row.none }}</span></span><span class="prow__skel" aria-hidden="true"></span></p>
 <p class="prow__sub tnum"><span class="prow__buy" data-qd-text="buy">{{ row.val("buy") }}</span><span class="chg chg--up" data-qd-text="up">{{ row.val("up") }}</span><span class="chg chg--down" data-qd-text="down">{{ row.val("down") }}</span><span class="chg chg--flat" data-qd-text="flat">{{ row.val("flat") }}</span><span class="prow__basis" data-qd-text="basis">{{ row.val("basis") }}</span></p>
-<p class="prow__src">{% if let Some(src) = row.live.source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a>{% endif %}<span class="prow__age" data-qd-age data-age-s="{{ row.live.age_s }}" data-stale-s="{{ row.live.stale_s }}" data-expire-s="{{ row.live.expire_s }}"><span class="live__badge">{{ row.live.badge }}</span><span class="live__age">{{ row.live.foot }}</span></span></p>
+<p class="prow__src">{% if let Some(c) = row.live.source %}{% include "components/credit.html" %}{% endif %}<span class="prow__age" data-qd-age data-age-s="{{ row.live.age_s }}" data-stale-s="{{ row.live.stale_s }}" data-expire-s="{{ row.live.expire_s }}"><span class="live__badge">{{ row.live.badge }}</span><span class="live__age">{{ row.live.foot }}</span></span></p>
 </li>
 {%- endfor %}
 </ul>

@@ -30,7 +30,7 @@
 const HOLD_MS = 450;
 const KEEP_MS = 1600;
 const EDGE = 6;
-const ITEM = ".tile, .sc__i";
+const ITEM = ".tile, .sc__i, .cred";
 
 function place(item) {
   const tip = item.querySelector(":scope > .tip");
@@ -280,7 +280,7 @@ export function init({ nodes }) {
   const onKey = (e) => {
     if (e.key !== "Escape") return;
     hideBig();
-    for (const item of document.querySelectorAll(":is(.tile, .sc__i):is(:hover, :focus-within, [data-tip])")) {
+    for (const item of document.querySelectorAll(":is(.tile, .sc__i, .cred):is(:hover, :focus-within, [data-tip])")) {
       if (!item.querySelector(":scope > .tip")) continue;
       item.setAttribute("data-tip-hide", "");
       item.removeAttribute("data-tip");

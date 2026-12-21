@@ -74,8 +74,15 @@ today-humidity = Độ ẩm { $label }
 today-wind = Gió { $label }
 # Today's high and low from the forecast; $first: high, $second: low.
 today-hi-lo = Cao { $first }° · thấp { $second }°
-# The rain strip: the next six hours, chance of rain per hour.
-today-hours = Khả năng mưa 6 giờ tới
+# The rain strip: the next six hours, rain in mm per hour (owner change 4 of
+# 21/12/2026).
+today-hours = Lượng mưa 6 giờ tới
+# $n: the peak, one decimal at most ("0,4").
+today-rain-mm = { $n } mm
+today-rain-dry = Không mưa
+today-rain-dry-sr = Không mưa trong 6 giờ tới.
+# $amount: today-rain-mm; $time: the hour (rain-hour).
+today-rain-sr = Mưa nhiều nhất { $amount } lúc { $time }.
 today-weather-missing = Chưa có dữ liệu thời tiết
 # $name: the publisher (config credit), "Open-Meteo.com".
 today-weather-source = Dữ liệu thời tiết: { $name }

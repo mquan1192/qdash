@@ -36,7 +36,7 @@
 {% include "components/embed.html" %}
 {%- endif %}
 {%- if rain.open.is_some() || rain.credit.is_some() %}
-<p class="rain__foot">{% if let Some(open) = rain.open %}<a class="lnk" href="{{ open.href }}" target="_blank" rel="noopener">{{ open.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a>{% endif %}{% if let Some(c) = rain.credit %}<a class="lnk rain__src" href="{{ c.href }}" target="_blank" rel="noopener">{{ c.label }}</a>{% endif %}</p>
+<p class="rain__foot">{% if let Some(open) = rain.open %}<a class="lnk" href="{{ open.href }}" target="_blank" rel="noopener">{{ open.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a>{% endif %}{% if let Some(c) = rain.credit %}{% include "components/credit.html" %}{% endif %}</p>
 {%- endif %}
 </article>
 {%- endif %}

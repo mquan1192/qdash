@@ -69,11 +69,11 @@
 /* a tooltip on hover fades in after a moment; on focus or long press at
    once */
 @media (hover: hover) and (pointer: fine) {
-  [data-motion] :is(.tile, .sc__i):hover > .tip {
+  [data-motion] :is(.tile, .sc__i, .cred):hover > .tip {
     animation: qd-fade 0.12s linear 0.3s backwards;
   }
 }
-[data-motion] :is(.tile, .sc__i):is(:has(> a:focus-visible), [data-tip]) > .tip {
+[data-motion] :is(.tile, .sc__i, .cred):is(:has(> a:focus-visible), [data-tip]) > .tip {
   animation: qd-fade 0.12s linear backwards;
 }
 /* a page change: features/cardfx.js plays the same motion with Web

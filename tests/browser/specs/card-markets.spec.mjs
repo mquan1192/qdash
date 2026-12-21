@@ -634,7 +634,7 @@ test.describe("the markets page (R2-15)", () => {
       // the value large, the source line small
       const f = await row(page, k).evaluate((r) => ({
         v: parseFloat(getComputedStyle(r.querySelector(".prow__v")).fontSize),
-        src: parseFloat(getComputedStyle(r.querySelector(".prow__src .lnk")).fontSize),
+        src: parseFloat(getComputedStyle(r.querySelector(".prow__src")).fontSize),
       }));
       expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 20);
       expect(f.src, `${k} source size`).toBeLessThanOrEqual(12.5);
