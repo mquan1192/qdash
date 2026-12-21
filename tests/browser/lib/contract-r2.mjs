@@ -256,7 +256,7 @@ export function r2Checks(h) {
         const found = await page.evaluate(cardsInView, ".card, .door, .sc, .pstrip");
         for (const c of found) {
           cards++;
-          if (!(c.alpha < 1 && c.alpha >= 0.6)) out.push(`${c.sel}: fill alpha ${c.alpha}, expected clear glass (0.6 up to 1; owner change 21/12/2026, was 0.7)`);
+          if (!(c.alpha < 1 && c.alpha >= 0.5)) out.push(`${c.sel}: fill alpha ${c.alpha}, expected clear glass (0.5 up to 1; owner 21/12 23:52, was 0.6, before 21/12/2026 0.7)`);
           if (c.blur !== "none") out.push(`${c.sel}: blurred (${c.blur})`);
         }
         const glass = await page.evaluate(glassInView);
