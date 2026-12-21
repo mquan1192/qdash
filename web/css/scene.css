@@ -54,15 +54,16 @@
   --g-mid: var(--scene-sky-mid, #ddf1e8);
   --g-low: var(--scene-sky-bot, #eef6f2);
 }
-/* The sky's gradient: zenith → sky-top down to --g-top, then sky-top → mid
-   (62 % of the band) → low down to the ground's foot, then low. It is drawn
-   as three two-stop pieces rather than one five-stop gradient over the
-   whole screen: the same colours (within one level), but a theme switch
-   rasters every pixel of this layer again, and without a GPU a five-stop
-   gradient costs about twice as much per pixel as a two-stop one (R2-25c,
-   1440 desktop in software: the sky layer's raster on a switch 22–35 →
-   15–28 ms of CPU). The band's two halves lie on its middle colour, so
-   their rounded seam shows no line. */
+/* The sky: flat sky-top down to --g-top, then sky-top → mid (62 % of the
+   band) → low down to the ground's foot, then low. The part above the band
+   is one flat colour (T-103, owner approval 2026-12-21): a theme switch
+   rasters the sky layer again, and its tiles of one solid colour are not
+   rastered at all (cc's solid-colour analysis), while a gradient tile is;
+   on the 1440 desktop in software that took the first switch from 79–96
+   to 60–76 ms. The band is drawn as two two-stop pieces rather than one
+   gradient (R2-25c: without a GPU a many-stop gradient costs about twice
+   as much per pixel); its two halves lie on its middle colour, so their
+   rounded seam shows no line. */
 .scene::before,
 .scene::after {
   content: "";
@@ -74,7 +75,7 @@
 .scene::before {
   top: 0;
   height: var(--g-top);
-  background: linear-gradient(var(--scene-zenith), var(--scene-sky-top));
+  background: var(--scene-sky-top);
 }
 .scene::after {
   top: var(--g-top);
@@ -131,17 +132,14 @@
 /* light theme: the city, tinted per time slot ("day" is the drawing's own) */
 :root {
   --scene-canvas: var(--canvas);
-  --scene-zenith: #b7dccc;
   --scene-sky-top: #c3e5d6;
 }
 :root[data-theme="light"][data-sky="dawn"] {
-  --scene-zenith: #c2dcd6;
   --scene-sky-top: #cfe5e0;
   --scene-sky-mid: #e5efe9;
   --scene-sky-bot: #f3efe7;
 }
 :root[data-theme="light"][data-sky="golden"] {
-  --scene-zenith: #c0dccc;
   --scene-sky-top: #cde6d7;
   --scene-sky-mid: #e8efdc;
   --scene-sky-bot: #f5eedd;
@@ -151,7 +149,6 @@
   --scene-tree: #7fb59c;
 }
 :root[data-theme="light"][data-sky="dusk"] {
-  --scene-zenith: #9cc0ba;
   --scene-sky-top: #afd0c9;
   --scene-sky-mid: #d3e2dc;
   --scene-sky-bot: #eee4e1;
@@ -162,7 +159,6 @@
   --scene-tree: #76a897;
 }
 :root[data-theme="light"][data-sky="night"] {
-  --scene-zenith: #182b36;
   --scene-sky-top: #1f3440;
   --scene-sky-mid: #2c4650;
   --scene-sky-bot: #48655f;
@@ -174,7 +170,6 @@
 }
 /* dark theme: the night countryside with its own low-saturation colours */
 [data-theme="dark"] {
-  --scene-zenith: #050807;
   --scene-sky-top: #070a09;
   --scene-sky-mid: #0b1311;
   --scene-sky-bot: #14211e;
