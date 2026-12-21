@@ -23,10 +23,20 @@
   inherits: true;
   initial-value: 0px;
 }
+/* a phone: the Today card stands 12 px under the header (the header is
+   60 px and the hero starts under it); the sun and moon left the sky on
+   20/12/2026, so no band is kept for them (R2-25f m5) */
 .hero {
   position: relative;
   margin-top: -60px;
-  padding-top: 124px;
+  padding-top: 72px;
+}
+/* an occasion's garland hangs in the strip under the header (css/occasion.css):
+   that day the strip keeps its old height */
+@media (max-width: 759.98px) {
+  .hero:has(> .scene > .deco:not(.deco--rain)) {
+    padding-top: 124px;
+  }
 }
 /* no stacking context on the overview: the fixed sky (z-index -1) then lies
    under every page and the footer, not inside the first page */
@@ -249,9 +259,4 @@
 .hero--nf .scene {
   --sky-top: calc(var(--hdr-h) + 8px);
   --g-top: var(--sky-top);
-}
-@media (max-width: 759.98px) and (max-height: 760px) {
-  .hero {
-    padding-top: 108px;
-  }
 }

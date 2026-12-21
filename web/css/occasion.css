@@ -42,10 +42,14 @@
 }
 /* the corner pieces stand in the scene band (tokens.css --foot-band), so no
    card covers them (R2-art m4); a shorter band, a smaller piece */
+/* R2-25f m11: a piece stands a third of its height above the screen's foot
+   (it was cut at the bottom corners), and is that much smaller (3/4 of the
+   band) so its top still stays under the cards' feet */
 .deco > :nth-child(n + 2) {
+  --deco-h: min(112px, var(--foot-band) * 0.74);
   display: none;
-  bottom: 0;
-  height: min(112px, var(--foot-band) + 8px);
+  bottom: calc(var(--deco-h) / 3);
+  height: var(--deco-h);
   aspect-ratio: 5 / 2;
 }
 .deco > :nth-child(2) {
