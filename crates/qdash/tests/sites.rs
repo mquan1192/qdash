@@ -181,7 +181,8 @@ async fn added_site_tile_in_both_languages_and_the_sign_in_line() {
             "{astro}"
         );
     }
-    assert!(tile(&en, "law").contains("QLaw: Vietnamese law search"));
+    // (its full description, in English)
+    assert!(tile(&en, "law").contains("QLaw — Vietnamese law search"));
     std::fs::remove_dir_all(dir).unwrap();
 }
 

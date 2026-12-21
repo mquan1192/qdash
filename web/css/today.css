@@ -124,10 +124,11 @@
   stroke: #b89a4c;
   stroke-width: 0.8;
 }
+/* under the date line, so it never covers the clock (R2-1 m3) */
 .tmoon__tip {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 10px);
+  top: calc(100% + 10px);
   z-index: 30;
   display: none;
   gap: 2px;
@@ -237,6 +238,15 @@
 }
 .today__line > .tmoon {
   align-self: center;
+}
+/* the card goes over the price strip under it while the tooltip shows */
+.today-wrap:has(.tmoon:is(:hover, :focus-visible, [data-tip])) {
+  z-index: 4;
+}
+/* the phone's moon starts its line: the tooltip opens to its right */
+.today__line > .tmoon > .tmoon__tip {
+  left: -6px;
+  translate: 0 0;
 }
 .today__line .dot {
   color: var(--sky-muted);

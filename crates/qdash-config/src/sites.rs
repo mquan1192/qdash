@@ -308,6 +308,7 @@ pub fn resolve(config: &Config, list: Option<&[Site]>, env: &Env) -> Resolved {
                 url: Some(Spanned::new(0..0, healthz(&link))),
                 ..Check::default()
             }),
+            tip: None,
             site: Some(Spanned::new(0..0, site.id.clone())),
             listed: Listed {
                 access: site.access,

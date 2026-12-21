@@ -580,6 +580,9 @@ fn check_app(r: &mut Report<'_>, defaults: &Health, app: &App) {
     }
     check_https(r, &format!("{what}: `href`"), &app.href);
     check_icon(r, &what, &app.icon);
+    if let Some(tip) = &app.tip {
+        check_tip(r, &what, tip);
+    }
     let Some(check) = &app.check else {
         return;
     };
@@ -624,6 +627,53 @@ fn check_app(r: &mut Report<'_>, defaults: &Health, app: &App) {
             (*timeout.get_ref(), timeout.span()),
             (*slow.get_ref(), slow.span()),
         );
+    }
+}
+
+/// Most items in a tooltip's list: more would not fit a screen.
+pub const TIP_MAX_ITEMS: usize = 10;
+
+/// `[apps.tip]`: every text like the others, each within its line's room.
+fn check_tip(r: &mut Report<'_>, what: &str, tip: &crate::model::Tip) {
+    let what = format!("{what}: `tip`");
+    check_sized(r, &format!("{what}.title"), &tip.title, 80);
+    if let Some(lede) = &tip.lede {
+        check_sized(r, &format!("{what}.lede"), lede, 240);
+    }
+    for (i, item) in tip.items.iter().enumerate() {
+        let n = i + 1;
+        check_sized(r, &format!("{what}.items[{n}].label"), &item.label, 30);
+        check_sized(r, &format!("{what}.items[{n}].text"), &item.text, 120);
+    }
+    if tip.items.len() > TIP_MAX_ITEMS {
+        r.error(
+            tip.items[TIP_MAX_ITEMS].label.span(),
+            format!(
+                "{what}: {} items, more than {TIP_MAX_ITEMS}",
+                tip.items.len()
+            ),
+            Some("the tooltip must fit a phone screen; keep the main items"),
+        );
+    }
+    if let Some(note) = &tip.note {
+        check_sized(r, &format!("{what}.note"), note, 160);
+    }
+}
+
+/// A text (`check_text`) of at most `max` characters in each language.
+fn check_sized(r: &mut Report<'_>, what: &str, text: &Spanned<Text>, max: usize) {
+    check_text(r, what, text);
+    let t = text.get_ref();
+    for (lang, value) in [("vi", Some(t.vi())), ("en", t.en())] {
+        let Some(value) = value else { continue };
+        let chars = value.chars().count();
+        if chars > max {
+            r.error(
+                text.span(),
+                format!("{what}: the `{lang}` text has {chars} characters, more than {max}"),
+                Some("the tooltip is a short summary; shorten it"),
+            );
+        }
     }
 }
 
