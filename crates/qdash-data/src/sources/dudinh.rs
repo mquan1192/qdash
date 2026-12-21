@@ -208,7 +208,7 @@ pub fn decode_atom(
     let feed_channel = root
         .child(YT_NS, "channelId")
         .ok_or_else(|| invalid("the feed has no `yt:channelId`"))?;
-    if text_of(feed_channel)?.trim() != channel {
+    if !same_channel(text_of(feed_channel)?.trim(), channel) {
         return Err(invalid("the feed is not the configured channel"));
     }
     let mut latest: Option<(&xml::Element, Timestamp)> = None;
@@ -226,9 +226,21 @@ pub fn decode_atom(
     Ok(Fetched::new(video, now))
 }
 
+/// Whether a feed's `yt:channelId` names the configured channel. Since
+/// December 2026 the feed can write the id without the `UC` that starts it in
+/// the URL (`KDEa…` for `UCKDEa…`, observed on the live host 21/12/2026), so
+/// the two match with or without that one prefix; nothing else is loosened.
+fn same_channel(feed: &str, configured: &str) -> bool {
+    fn bare(id: &str) -> Option<&str> {
+        id.strip_prefix("UC").filter(|rest| !rest.is_empty())
+    }
+    !feed.is_empty()
+        && (feed == configured || bare(configured) == Some(feed) || bare(feed) == Some(configured))
+}
+
 fn atom_entry(entry: &xml::Element, channel: &str, now: Timestamp) -> Result<DuDinh, FetchError> {
     if let Some(c) = entry.child(YT_NS, "channelId")
-        && text_of(c)?.trim() != channel
+        && !same_channel(text_of(c)?.trim(), channel)
     {
         return Err(invalid("an entry is from another channel"));
     }

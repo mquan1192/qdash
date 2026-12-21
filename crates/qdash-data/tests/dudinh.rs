@@ -336,6 +336,52 @@ fn native_reads_the_latest_entry_of_the_configured_channel() {
     assert_eq!(atom(no_ns.as_bytes()).unwrap_err(), ErrorKind::Invalid);
 }
 
+#[test]
+fn native_accepts_the_channel_id_with_or_without_its_uc_prefix() {
+    // The live feed of 21/12/2026 wrote `KDEa…` for the URL's `UCKDEa…`:
+    // the feed and its entries may drop the `UC`, and the configured id may
+    // be written either way.
+    let doc = ok_xml();
+    let bare = doc.replace(
+        "<yt:channelId>UCqdashFixtureChannel000</yt:channelId>",
+        "<yt:channelId>qdashFixtureChannel000</yt:channelId>",
+    );
+    assert_ne!(bare, doc);
+    let want = atom(doc.as_bytes()).unwrap();
+    assert_eq!(atom(bare.as_bytes()).unwrap(), want);
+    let configured_bare = |body: &[u8]| {
+        decode_atom(body, "qdashFixtureChannel000", ts(NOW))
+            .map(|f| f.value)
+            .map_err(|e| e.kind())
+    };
+    assert_eq!(configured_bare(doc.as_bytes()).unwrap(), want);
+    assert_eq!(configured_bare(bare.as_bytes()).unwrap(), want);
+    // Only that one prefix: another prefix, a shorter id or an empty id is
+    // still another channel.
+    for other in [
+        "XXqdashFixtureChannel000",
+        "dashFixtureChannel000",
+        "UC",
+        "",
+    ] {
+        let changed = doc.replace(
+            "<yt:channelId>UCqdashFixtureChannel000</yt:channelId>",
+            &format!("<yt:channelId>{other}</yt:channelId>"),
+        );
+        assert_eq!(
+            atom(changed.as_bytes()).unwrap_err(),
+            ErrorKind::Invalid,
+            "{other}"
+        );
+    }
+    assert_eq!(
+        decode_atom(doc.as_bytes(), "UC", ts(NOW))
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Invalid
+    );
+}
+
 // ---------------------------------------------------------------------------
 // The Atom reader on hostile input.
 // ---------------------------------------------------------------------------
