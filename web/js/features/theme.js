@@ -6,7 +6,6 @@
 // Auto and the sky slot right on an open page, and follows other tabs.
 
 import { all, root } from "../core/dom.js";
-import { allows } from "../core/motion.js";
 import { get, remove, set } from "../core/store.js";
 
 const DAY = 86400;
@@ -51,7 +50,26 @@ function preference() {
   return p === "light" || p === "dark" ? p : "auto";
 }
 
+// The first HTML draws the sky of the server's theme only (data-theme-auto);
+// the other drawing waits in <template id="qd-scene-alt"> (components/
+// scene.html; boot.js already took it when the first theme needed it). It
+// joins the sky in the same task as the theme that needs it, so no frame
+// shows an empty sky, and stays for later switches.
+function drawing(theme) {
+  const alt = document.getElementById("qd-scene-alt");
+  if (alt && theme !== root.dataset.themeAuto) alt.replaceWith(alt.content);
+}
+
 function paint(theme) {
+  drawing(theme);
+  if (root.dataset.theme !== theme) {
+    // The new theme gives every app icon a new plate shadow, and the icon's
+    // hover transition (door.css) would play it: each icon repainted and
+    // rastered for 0.2 s after the switch. data-theme-switch holds that
+    // transition off for the frame that draws the new theme.
+    root.dataset.themeSwitch = "";
+    requestAnimationFrame(() => setTimeout(() => delete root.dataset.themeSwitch));
+  }
   root.dataset.theme = theme;
   root.dataset.themePref = preference();
   const meta = document.querySelector("meta[data-qd-theme-color]");
@@ -76,23 +94,53 @@ function sync(nodes) {
   }
 }
 
-function apply(nodes, animate) {
-  const next = current();
+// The theme changes at once, in every motion state (R2-25b). The view
+// transition cross-fade it had rastered the screen about three times (the
+// capture of the old page, the new page, the page again after the fade) and
+// composited two screen-sized snapshots in every frame of the fade: in the
+// GPU scenario "theme switch" (two switches) that was 415 to 470 ms of raster
+// against 126 to 160, ten times the compositor work or more, and the new
+// theme showed at 137 to 209 ms after the click instead of 54 to 97 ms.
+function apply(nodes) {
   const sky = slot();
-  const change = () => {
-    paint(next);
-    if (root.dataset.sky !== sky) root.dataset.sky = sky;
-    sync(nodes);
+  paint(current());
+  if (root.dataset.sky !== sky) root.dataset.sky = sky;
+  sync(nodes);
+}
+
+// Paper is always the day theme (R2-25f m1): while the browser prints, or the
+// print media is emulated, <html data-theme> reads "light" (so the day tokens,
+// marks and plates apply whatever the screen showed) and goes back after.
+// css/print.css states the same colours for a page without script.
+function paper() {
+  let kept = "";
+  const toPaper = () => {
+    if (kept || root.dataset.theme === "light") return;
+    kept = root.dataset.theme;
+    root.dataset.theme = "light";
   };
-  if (animate && next !== root.dataset.theme && document.startViewTransition && allows("fade")) {
-    document.startViewTransition(change);
-  } else {
-    change();
-  }
+  const fromPaper = () => {
+    if (!kept) return;
+    root.dataset.theme = kept;
+    kept = "";
+  };
+  const media = window.matchMedia("print");
+  const onMedia = (e) => (e.matches ? toPaper() : fromPaper());
+  media.addEventListener("change", onMedia);
+  window.addEventListener("beforeprint", toPaper);
+  window.addEventListener("afterprint", fromPaper);
+  if (media.matches) toPaper();
+  return () => {
+    media.removeEventListener("change", onMedia);
+    window.removeEventListener("beforeprint", toPaper);
+    window.removeEventListener("afterprint", fromPaper);
+    fromPaper();
+  };
 }
 
 export function init({ nodes }) {
-  apply(nodes, false);
+  apply(nodes);
+  const unpaper = paper();
   for (const node of nodes) {
     node.addEventListener("click", (event) => {
       const b = event.target.closest("[data-theme-set]");
@@ -100,17 +148,26 @@ export function init({ nodes }) {
       const choice = b.dataset.themeSet;
       if (choice === "auto") remove("theme");
       else set("theme", choice);
-      apply(nodes, true);
+      // The press is answered in the next frame (the menu closes, the
+      // buttons show the choice); the theme changes in the task after it.
+      // A theme change repaints the whole screen (without a GPU that frame
+      // costs 50 to 90 ms to draw), so it must not be the frame that
+      // answers the press (INP).
+      sync(nodes);
       if (node.matches("[popover]") && node.hidePopover) node.hidePopover();
+      requestAnimationFrame(() => setTimeout(() => apply(nodes)));
     });
   }
   window.addEventListener("storage", (event) => {
-    if (event.key === "qdash:theme") apply(nodes, true);
+    if (event.key === "qdash:theme") apply(nodes);
   });
   // Auto and the sky slot change at sunrise, sunset and the slot edges; a
   // check a minute is enough and changes nothing in between.
   const timer = setInterval(() => {
-    if (!document.hidden) apply(nodes, true);
+    if (!document.hidden) apply(nodes);
   }, 60000);
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    unpaper();
+  };
 }

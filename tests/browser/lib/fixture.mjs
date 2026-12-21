@@ -33,5 +33,7 @@ const LIMITS = JSON.parse(
   fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../budgets.json"), "utf8"),
 );
 export const BUDGETS = LIMITS.budgets;
+/** Limits that are not owner budgets: they stop silent growth (RQ-07). */
+export const TRIPWIRES = LIMITS.tripwires;
 /** How timings are taken: runs, phone and desktop profiles. */
 export const METHOD = LIMITS.method;

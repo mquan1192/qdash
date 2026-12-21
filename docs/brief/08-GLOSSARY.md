@@ -58,6 +58,15 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Khả năng mưa | Chance of rain | |
 | Bụi mịn | PM2.5 / PM10 | AQI words: Tốt, Trung bình, Kém, Xấu, Rất xấu, Nguy hại |
 | Trong nước / Thế giới | Domestic / World | news columns |
+| Linh vật | Mascot | switch in the control sheet; the animal of the zodiac year |
+| Ngắm cảnh | Scenery | removed by the owner on 20/12/2026 (scenery mode, contract F2); not used on the page |
+| Mục / Ngày / Lệnh / Web | Sections / Dates / Commands / Web | groups of the command palette, after Ứng dụng and Lối tắt |
+| Xem lại hiệu ứng | Replay the effect | control row and palette command; plays the effect of today's occasion |
+| Bây giờ | Now | the current hour's bar in the rain chart |
+| Cao / thấp | High / low | day temperatures: "Cao 33° · thấp 26°" / "High 33° · low 26°" |
+| Chỉ số UV | UV index | "UV 7 · cao nhất 9" / "UV 7 · max 9" |
+| Mất kết nối | No connection | offline banner; the page keeps "dữ liệu đã lưu" / "saved data" |
+| Cả nhà | (no fixed English) | the one form of address: strings speak of "cả nhà" and never to "bạn", "anh" or "chị"; the mascot says "em" and wishes "Chúc cả nhà …" / "Happy …" (occasion greeting, at most 60 characters per language) |
 
 App tile names are title-cased in Vietnamese (owner's decision): every word starts with a capital.
 
@@ -72,6 +81,6 @@ App tile names are title-cased in Vietnamese (owner's decision): every word star
 | Tử Vi | Astrology | app (QMystic) |
 | Chứng Khoán | Stocks | app |
 | Tra Luật | Law | app (QLaw), tile name; replaces "Luật Việt / Vietnamese law" |
-| bé Mây | Mây (little cloud) | mascot; name not translated |
+| bé Ngọ / bé Mùi | Ngọ / Mùi (foal / kid goat) | mascot of the year, Bính Ngọ until 5/2/2027, Đinh Mùi from 6/2/2027; names not translated; replaces bé Mây (little cloud), now retired |
 
 Product names never translate: QHome, QTask, QMystic, QLaw, QKit, qdash.

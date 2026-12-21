@@ -10,8 +10,10 @@ mod budget;
 mod ci;
 mod fonts;
 mod harness;
+mod jsstrip;
 mod lint;
 mod loadtest;
+mod sprite;
 
 const USAGE: &str = "\
 Usage: cargo xtask <command>

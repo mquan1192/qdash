@@ -1,0 +1,34 @@
+{#- The zodiac mascot of the lunar year (A13; views/mascot.rs), in the Today
+    card's top right corner (owner, 20/12/2026). Drawn inline from web/art/,
+    in a box of fixed size: no request, and no image for the first paint to
+    wait for. A year without a drawing prints nothing. One <svg>: the animal
+    (#body, #eyes) and, in #acc, the occasion's accessory
+    (web/art/acc-<outfit>.svg); every art file is a whole SVG of the same
+    120 x 120 box, nested here. data-outfit and data-greeting are printed
+    only on an occasion day. The animal is a button of at least 40 px: a tap
+    or a click opens its tooltip on its left (features/mascot.js; it replaces
+    the hello bubble of R2-11): the day's greeting, the occasion's line, the
+    year's hello and a search tip for a keyboard or a touch screen
+    (css/mascot.css keeps the one that fits). An occasion day opens it
+    once a day by itself (qdash:greet); Escape, a tap outside or its close
+    button closes it. -#}
+{%- if let Some(art) = mascot.art %}
+<button class="mascot" type="button" data-qd="mascot" data-art="{{ art }}"{% if let Some(outfit) = mascot.outfit %} data-outfit="{{ outfit }}"{% endif %}{% if let Some(line) = mascot.greeting %} data-greeting="{{ line }}"{% endif %} aria-label="{{ i18n.t(lang, "mascot-open") }}" aria-expanded="false" aria-controls="mhint"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+{%- if *art == "mascot-ngo" %}{% include "art/mascot-ngo.svg" %}{% else if *art == "mascot-mui" %}{% include "art/mascot-mui.svg" %}{% endif -%}
+<g id="acc">
+{%- if let Some(outfit) = mascot.outfit %}
+{%- if *outfit == "tet" %}{% include "art/acc-tet.svg" %}
+{%- else if *outfit == "tet-duong-lich" %}{% include "art/acc-tet-duong-lich.svg" %}
+{%- else if *outfit == "gio-to" %}{% include "art/acc-gio-to.svg" %}
+{%- else if *outfit == "khan-do" %}{% include "art/acc-khan-do.svg" %}
+{%- else if *outfit == "vu-lan" %}{% include "art/acc-vu-lan.svg" %}
+{%- else if *outfit == "trung-thu" %}{% include "art/acc-trung-thu.svg" %}
+{%- else if *outfit == "hoa" %}{% include "art/acc-hoa.svg" %}
+{%- else if *outfit == "sach" %}{% include "art/acc-sach.svg" %}
+{%- else if *outfit == "noel" %}{% include "art/acc-noel.svg" %}
+{%- else if *outfit == "non-la" %}{% include "art/acc-non-la.svg" %}
+{%- endif %}
+{%- endif -%}
+</g></svg></button>
+<div class="mhint" id="mhint" role="status" hidden><p class="mhint__t"><b class="mhint__day">{{ today.greeting }}</b>{% if let Some(line) = mascot.greeting %}<span class="mhint__greet">{{ line }}</span>{% endif %}<span class="mhint__hi">{% if *art == "mascot-ngo" %}{{ i18n.t(lang, "mascot-hi-ngo") }}{% else if *art == "mascot-mui" %}{{ i18n.t(lang, "mascot-hi-mui") }}{% endif %}<span class="mhint__tip mhint__tip--key"> {{ i18n.t(lang, "mascot-tip-key") }}</span><span class="mhint__tip mhint__tip--mac"> {{ i18n.t(lang, "mascot-tip-key-mac") }}</span><span class="mhint__tip mhint__tip--touch"> {{ i18n.t(lang, "mascot-tip-touch") }}</span></span></p><button class="mhint__x" type="button" aria-label="{{ i18n.t(lang, "mascot-hint-close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
+{%- endif %}

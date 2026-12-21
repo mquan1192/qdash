@@ -1,0 +1,291 @@
+/* Pages (layout v3, owner 18/12/2026): four full-viewport pages, Tổng quan,
+   Lịch & Thời tiết, Thị trường, Tin tức (order 19/12), each a <section class="pg">. The scroll
+   snaps to page tops: on a wide, tall enough screen (every page fits:
+   1360 × 820 and up) the snap is mandatory, so one swipe or Page Down goes
+   to the next page, and one wheel notch through features/jump.js (the
+   browser's own snap sends a short notch back); below that it is
+   proximity, so a page taller than the screen (a phone) scrolls inside the
+   flow and nothing is ever cut. A jump link scrolls smoothly only under
+   data-motion="full" (features/jump.js). A
+   collapsed page (A15) keeps only its header (still a snap point). The
+   pages under the overview skip their rendering until they come near the
+   screen (content-visibility), so the first paint lays out the overview
+   only. */
+html {
+  scroll-snap-type: y proximity;
+}
+@media (min-width: 1360px) and (min-height: 820px) {
+  html {
+    scroll-snap-type: y mandatory;
+    /* the snapport is the screen under the header, no breathing band at
+       the foot: a page of 100svh - header fills it exactly. A page taller
+       than the snapport is an overflowing snap area, where a wheel notch
+       snaps back inside the page instead of moving on (R2-L2). */
+    scroll-padding-bottom: calc(var(--bar-h) + var(--safe-b));
+  }
+  /* the overview starts under the header (its sky goes behind the glass);
+     its snap area starts at the header's foot, so it is the snapport's
+     size too */
+  .pg--home {
+    scroll-margin-top: calc(-1 * var(--hdr-h));
+  }
+}
+.pg {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100svh - var(--hdr-h));
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.pg:not(.pg--home) {
+  /* the foot of the page is the scene band (tokens.css --foot-band) */
+  padding-block: 8px calc(var(--bar-h) + var(--safe-b) + var(--foot-band));
+  /* skipped until near the screen; the browser keeps the last real size */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1300px;
+}
+@media (min-width: 760px) {
+  .pg:not(.pg--home) {
+    padding-top: 14px;
+    contain-intrinsic-size: auto 840px;
+  }
+}
+/* with the mandatory snap, a page not yet rendered takes the snapport's
+   height, as it will once rendered: every snap position is known before
+   the pages under the overview are drawn */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg:not(.pg--home) {
+    contain-intrinsic-size: auto calc(100svh - var(--hdr-h));
+  }
+}
+.pg--home {
+  min-height: 100svh;
+  padding-bottom: calc(var(--bar-h) + var(--safe-b) + var(--foot-band));
+}
+/* a collapsed page is its header only; it stays a snap point, so the
+   header can always be reached to open it again */
+.pg:has(> .group[data-closed]),
+.pg:has(> .group > details.group__fold:not([open])) {
+  min-height: 0;
+  content-visibility: visible;
+}
+/* the first frame draws the overview alone: on a phone the overview is
+   about one screen tall, so `auto` would lay out the next page in that
+   frame too (it sits within the browser's margin around the screen), a
+   second style and layout pass before the first paint. The bootstrap
+   (boot.js) sets the mark and drops it once the first frame is out; without
+   script it is never set. */
+[data-first-frame] .pg:not(.pg--home) {
+  content-visibility: hidden;
+}
+.foot {
+  scroll-snap-align: end;
+}
+.pg > .group {
+  padding-block: 0;
+}
+.pg__grid {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 760px) {
+  .pg__grid {
+    gap: 18px;
+  }
+}
+/* Thị trường (owner, 19/12/2026): the left column is the Đu đỉnh card and
+   under it the three domestic prices; the right column is the TradingView
+   ticker, as on the old site. Under 900 px one column in the DOM order
+   (Đu đỉnh, prices, ticker). The ticker keeps the height its widget needs
+   (four rows, markets.css) and sits at the top of its column, so the scene
+   shows under it. A page without one of the cards closes the gap. */
+@media (min-width: 900px) {
+  .pg__grid--markets {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+    grid-template-areas:
+      "dd tick"
+      "prices tick";
+    align-items: stretch;
+  }
+  .pg__grid--markets > .ddc {
+    grid-area: dd;
+  }
+  .pg__grid--markets > .prices {
+    grid-area: prices;
+  }
+  .pg__grid--markets > .ticker {
+    grid-area: tick;
+    align-self: start;
+  }
+  .pg__grid--markets:not(:has(> .ticker)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "dd prices";
+  }
+  .pg__grid--markets:not(:has(> .ddc)) {
+    grid-template-areas: "prices tick";
+  }
+  .pg__grid--markets:not(:has(> .prices)) {
+    grid-template-areas: "dd tick";
+  }
+  .pg__grid--markets:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+  .pg__grid--markets > :only-child {
+    grid-area: auto;
+  }
+}
+/* the pager (1360 × 820 and up): the grid takes the snapport's height under
+   the group head (76 px = the page's top padding and the head) less the
+   scene band, at most 740 px, so the page fills its snapport and never
+   passes it; Đu đỉnh takes the height the prices leave */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg__grid--markets:has(> .ddc):has(> .prices) {
+    height: min(calc(100svh - var(--hdr-h) - 76px - var(--foot-band)), 740px);
+    grid-template-rows: minmax(min-content, 1fr) auto;
+  }
+  .pg__grid--markets:has(> .ticker) {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  }
+}
+/* Lịch & Thời tiết: the month and the rain, 7 : 5 */
+@media (min-width: 1000px) {
+  .pg__grid--calendar:has(> .cal + :not(.cal)) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: stretch;
+  }
+}
+/* beside the month the rain map is at least 300 px high; on a short
+   screen 220 px, so the page still fits */
+@media (min-width: 1000px) {
+  .pg__grid--calendar .rain > .embed {
+    --embed-h: 300px;
+  }
+}
+@media (min-width: 1000px) and (max-height: 879px) {
+  .pg__grid--calendar .rain > .embed {
+    --embed-h: 220px;
+  }
+}
+/* the pager: the month and the rain take the snapport's height under the
+   group head less the scene band, as the markets grid does; the rain map
+   takes what its card leaves, at least 180 px (300 px or more on a 1080 px
+   high screen) */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg__grid--calendar:has(> .cal + .rain) {
+    height: min(calc(100svh - var(--hdr-h) - 76px - var(--foot-band)), 740px);
+  }
+  .pg__grid--calendar .rain > .embed {
+    --embed-h: 180px;
+  }
+}
+/* Tin tức: the lists side by side (news.css) */
+
+/* on a phone the Đu đỉnh card is below the first screen: it is laid out
+   when it comes near (the first paint is CPU-bound there, RQ-07) */
+@media (max-width: 759.98px) {
+  .hero__body > .ddc--zone {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 132px;
+  }
+}
+
+/* ---- the overview (owner, 19/12/2026: "Làm, nhưng Đu đỉnh nằm dưới
+   Shortcut") ----
+   phone: Today, the price strip, the apps card, Shortcut, Đu đỉnh, one
+   column (the DOM order). 760 px: the same column. From 1000 px two
+   columns: Today (45 %) with the price strip under it on the left; the
+   apps card, Shortcut and the small Đu đỉnh card stacked on the right.
+   The right column's spare height is shared by its three cards: the apps
+   card and Shortcut grow equally and space their groups evenly (Tiện ích
+   grows with the config), Đu đỉnh spans the strip's row, so the feet line
+   up and every gap is the same. The page is up to 1600 px wide. */
+.hero__body {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 760px) {
+  .hero__body {
+    gap: 16px;
+    align-items: start;
+  }
+}
+@media (min-width: 1000px) {
+  /* the body fills the page (a flex column): the rows share its height */
+  .pg--home {
+    display: flex;
+    flex-direction: column;
+  }
+  .hero__body {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    /* the page's spare height goes equally to the apps card and Shortcut
+       (the two auto rows). Đu đỉnh spans the last two rows and keeps its
+       own height, so those rows are sized to it, not stretched: the strip's
+       row to the strip's content, the row above it to the rest of the
+       card (the card's 117 px less the gap and the strip's 52 px: 47 px).
+       The three cards then keep one gap and the feet line up. */
+    grid-template-rows: auto auto 47px max-content;
+    grid-template-areas:
+      "today door"
+      "today sc"
+      "today dd"
+      "strip dd";
+    gap: 18px 22px;
+    align-items: stretch;
+  }
+  .hero__body > .today-wrap {
+    grid-area: today;
+  }
+  .hero__body > .pstrip {
+    grid-area: strip;
+    align-self: end;
+  }
+  .hero__body > .door {
+    grid-area: door;
+  }
+  .hero__body > .sc {
+    grid-area: sc;
+  }
+  .hero__body > .ddc--zone {
+    grid-area: dd;
+    align-self: end;
+  }
+  /* without the Đu đỉnh card, Shortcut closes the column */
+  .hero__body:not(:has(> .ddc--zone)) {
+    grid-template-rows: auto auto max-content;
+    grid-template-areas:
+      "today door"
+      "today sc"
+      "strip sc";
+  }
+  .hero__body:not(:has(> .ddc--zone)) > .sc {
+    align-self: stretch;
+  }
+  /* without the price strip, Today spans the column */
+  .hero__body:not(:has(> .pstrip)) > .today-wrap {
+    grid-row: 1 / -1;
+  }
+}
+/* the scene band under the cards, and on a tall screen the body stops at
+   820 px (the rows' spare height stays modest) so more of the city shows;
+   content taller than that still grows the page */
+@media (min-width: 1100px) {
+  .pg--home {
+    padding-bottom: max(var(--foot-band), 100svh - var(--hdr-h) - 848px);
+  }
+}
+@media (min-width: 1360px) {
+  .hero__body {
+    column-gap: 24px;
+  }
+}
+@media (min-width: 1700px) {
+  .hero__body {
+    column-gap: 28px;
+    row-gap: 22px;
+  }
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-tet" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-red, #D8433A)" d="M69 82l12 15l-6 3l-9-14zM70 82l1 18l-6 0l-1-16z"/>
+<path fill="var(--acc-red, #D8433A)" d="M39 76q21 10 42 0l1 7q-22 11-44 0z"/>
+<path fill="none" stroke="var(--acc-red-2, #A72B23)" stroke-width="1.4" d="M44 81q16 6 32 0"/>
+<path fill="var(--acc-red, #D8433A)" d="M23 93l12-3l4 16l-12 3z"/>
+<path fill="var(--acc-gold, #F2C14E)" stroke="none" d="M30.2 96.5l3 2.6l-2.2 3.3l-3-2.6z"/>
+<path fill="none" stroke="var(--acc-wood, #7A4A2E)" stroke-width="1.6" d="M26 40l20-21"/>
+<path fill="var(--acc-leaf, #7FB069)" stroke="none" d="M38 30c4-3 8-2 9 0c-3 2-6 2-9 0zM29 39c-1 4 1 7 3 7c1-3 0-5-3-7z"/>
+<g fill="var(--acc-mai, #F7C948)" stroke="var(--acc-mai-line, #C98A1C)" stroke-width="1">
+<path d="M30.1 29.7a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0-5.8 0zM33.2 32a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0-5.8 0zM32 35.7a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0-5.8 0zM28.2 35.7a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0-5.8 0zM27 32a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0-5.8 0z"/>
+<path d="M41.7 21.4a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM44.2 23.2a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM43.2 26.1a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM40.2 26.1a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM39.2 23.2a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0z"/>
+</g>
+<path fill="var(--acc-mai-eye, #E0791F)" stroke="none" d="M31.5 33.2a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0zM42.8 24a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/>
+</g>
+</svg>

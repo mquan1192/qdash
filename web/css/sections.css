@@ -1,31 +1,91 @@
-/* Sections under the first screen: the group frame, the card surface and
-   the bookmark rows the config has (brokers, other categories). */
-.below {
-  position: relative;
-  z-index: 1;
-  padding-top: 8px;
-}
+/* The pages under the overview: the group frame (its header) and the card
+   surface. */
 .group {
   padding-block: 14px 18px;
 }
+/* The header is a band tinted with its group's colour and a light echo of
+   the scene at its right end (R2-17): fields for Lịch & Thời tiết, the river
+   for Thị trường, clouds for Tin tức. The echo is the old rule element
+   painted with gradients: no new layer, no blur, no request. */
+#calendar {
+  --band: light-dark(#5fa05a, #7dbf8a);
+}
+#markets {
+  --band: light-dark(#3f95b8, #6bb2d0);
+}
+#news {
+  --band: light-dark(#6f90d0, #93aee0);
+}
 .group__head {
+  /* the heading sits on the sky, not on a card: it takes the sky's ink
+     (dark by day, light at night in either theme; R2-09 M1) */
+  color: var(--ink);
+  --echo: color-mix(in oklab, var(--band) 44%, transparent);
+  --echo-2: color-mix(in oklab, var(--band) 16%, transparent);
+  --cloud: light-dark(rgb(255 255 255 / 0.8), color-mix(in oklab, var(--band) 50%, transparent));
   display: flex;
   align-items: center;
   gap: 8px 14px;
-  margin-bottom: 12px;
+  min-height: 40px;
+  margin-bottom: 8px;
+  padding: 0 14px 0 10px;
+  border-radius: 18px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--band) 20%, transparent), color-mix(in oklab, var(--band) 8%, transparent) 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--band) 26%, transparent);
+}
+/* the toggle's hit area is the band's height less its padding */
+.group__head .group__toggle {
+  min-height: 40px;
 }
 .group__head h2 {
+  flex: none;
+  white-space: nowrap;
   font-size: 19px;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.015em;
 }
-.group__rule {
-  flex: 1 1 40px;
-  height: 1px;
-  min-width: 40px;
-  background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 55%, var(--line)), transparent 80%);
+.group__head .group__chev {
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
 }
+.group__rule {
+  flex: 0 1 220px;
+  align-self: center;
+  height: 32px;
+  min-width: 40px;
+  margin-left: auto;
+  border-radius: 11px;
+  background-color: var(--echo-2);
+}
+/* the hills of Lịch & Thời tiết, without the small sun (owner, 20/12/2026:
+   no sun anywhere) */
+#calendar .group__rule {
+  background-image:
+    radial-gradient(ellipse 70px 20px at 60% 100%, var(--echo) 96%, transparent),
+    radial-gradient(ellipse 60px 16px at 95% 100%, var(--echo) 96%, transparent),
+    radial-gradient(ellipse 50px 13px at 18% 100%, var(--echo) 96%, transparent);
+}
+#markets .group__rule {
+  background-image:
+    radial-gradient(circle at 50% 100%, transparent 5px, var(--cloud) 5.5px 7px, transparent 7.5px),
+    radial-gradient(circle at 50% 100%, transparent 5px, var(--cloud) 5.5px 7px, transparent 7.5px),
+    linear-gradient(var(--echo), var(--echo));
+  background-position: 0 52%, 11px 84%, 0 100%;
+  background-size: 22px 10px, 22px 10px, 100% 58%;
+  background-repeat: repeat-x, repeat-x, no-repeat;
+}
+#news .group__rule {
+  background-image:
+    radial-gradient(circle 6px at 22% 56%, var(--cloud) 96%, transparent),
+    radial-gradient(circle 9px at 30% 42%, var(--cloud) 96%, transparent),
+    radial-gradient(circle 7px at 39% 56%, var(--cloud) 96%, transparent),
+    radial-gradient(ellipse 22px 6px at 30% 64%, var(--cloud) 96%, transparent),
+    radial-gradient(circle 4px at 70% 38%, var(--cloud) 96%, transparent),
+    radial-gradient(circle 6px at 77% 30%, var(--cloud) 96%, transparent),
+    radial-gradient(circle 4px at 84% 38%, var(--cloud) 96%, transparent),
+    radial-gradient(ellipse 14px 4px at 77% 43%, var(--cloud) 96%, transparent);
+}
+
 .card {
   position: relative;
   border-radius: var(--r-card);
@@ -34,70 +94,14 @@
   box-shadow: var(--card-rim), var(--card-shadow);
   padding: 16px;
 }
-.links {
-  margin-top: 14px;
-}
-.links__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.links__top .about {
-  margin: -8px -6px 0 0;
-}
-.links__h {
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.links__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.links__a {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 16px 0 10px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--card-rim);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.links__a img {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-}
-.links__initial {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-@media (hover: hover) and (pointer: fine) {
-  .links__a:hover {
-    background: var(--surface-2);
-  }
-}
 @media (min-width: 760px) {
   .group {
     padding-block: 18px 22px;
+  }
+  .group__head {
+    min-height: 44px;
+    margin-bottom: 10px;
+    padding-block: 2px;
   }
   .group__head h2 {
     font-size: 21px;

@@ -1,34 +1,41 @@
-/* News group (D1, D2; R1-13): two live cards, domestic and world, side by
+/* News page (D1, D2; R1-13): two live cards, domestic and world, side by
    side from 900 px, stacked on a phone. Each row has a fixed height (title
    in two lines at most, publisher and time under it), so the list keeps
    its box in every state: five rows show (views::news::SHOWN), the
    loading placeholder has five bars of the same pitch, "Xem thêm" opens the
-   rest. The fold needs script (boot.js sets data-motion); without it, or
+   rest; side by side on a wide screen the rows that still fit under the
+   cards show too (R2-25f). Two levels (R2-17): the first headline is the lead, larger and
+   bolder under an accent rule; the rest keep the compact row. The fold needs script (boot.js sets data-motion); without it, or
    when news.js failed, every headline shows and the button is gone. */
 @media (min-width: 900px) {
-  #news:has(> .news) {
-    display: grid;
+  .pg__grid--news:has(> .news + .news) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 16px;
     align-items: start;
-  }
-  #news > :not(.news) {
-    grid-column: 1 / -1;
-  }
-}
-#news > .news + .news {
-  margin-top: 14px;
-}
-@media (min-width: 900px) {
-  #news > .news + .news {
-    margin-top: 0;
   }
 }
 
+/* The room for rows past five (R2-25f m9), a whole number of rows, from the
+   screen's height alone, so the card has its final box in the first frame:
+   the screen under the header, less the scene band, the card's top (69 px
+   under the page's top), its base height (494 px) and 100 px of free sky
+   for the scene's life (the plane, the star and the fish fly there). The
+   rows themselves are shown by features/news.js (data-extra), which changes
+   no box. */
+@property --news-extra-h {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@media (min-width: 900px) {
+  .pg__grid--news:has(> .news + .news) > .news {
+    --news-extra-h: max(0px, round(down, calc(100svh - var(--hdr-h) - var(--foot-band) - 663px), var(--nrow)));
+  }
+}
 .news {
-  --nrow: 66px;
-  --nmore: 44px;
-  --live-h: calc(var(--nrow) * 5 + var(--nmore));
+  --nrow: 64px;
+  --nlead: 84px;
+  --nmore: 40px;
+  --live-h: calc(var(--nlead) + var(--nrow) * 4 + var(--news-extra-h) + var(--nmore));
 }
 .news > .live__value {
   display: grid;
@@ -40,11 +47,14 @@
   list-style: none;
   display: grid;
   align-content: start;
-  min-height: calc(var(--nrow) * 5);
+  min-height: calc(var(--nlead) + var(--nrow) * 4 + var(--news-extra-h));
 }
 .news__list > li {
   height: var(--nrow);
   min-width: 0;
+}
+.news__list > li:first-child {
+  height: var(--nlead);
 }
 .news__list > li + li {
   border-top: 1px solid var(--line);
@@ -52,6 +62,10 @@
 .news__list > li[hidden],
 :root[data-motion]:not([data-qd-failed~="news"]) .news__list:not([data-open]) > li:nth-child(n + 6) {
   display: none;
+}
+/* the rows past five that fit under the cards (features/news.js, data-extra) */
+:root[data-motion]:not([data-qd-failed~="news"]) .news__list:not([data-open]) > li[data-extra]:not([hidden]):nth-child(n + 6) {
+  display: block;
 }
 .news__a {
   display: flex;
@@ -74,6 +88,17 @@
   font-size: 15px;
   font-weight: 500;
   line-height: 20px;
+}
+.news__list > li:first-child .news__a {
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 3px 8px 8px 3px;
+}
+.news__list > li:first-child .news__t {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 24px;
+  letter-spacing: -0.01em;
 }
 .news__m {
   display: flex;
@@ -154,16 +179,23 @@
   font-size: 14px;
 }
 @media (pointer: coarse), (max-width: 759.98px) {
+  .news {
+    --nmore: 44px;
+  }
   .news__more {
     min-height: 44px;
   }
 }
 
-/* loading: five bars at the rows' pitch (the kit's three are replaced) */
+/* loading: five bars at the rows' pitch, the first one taller (the kit's
+   three are replaced) */
 .news .news__skel {
-  grid-auto-rows: var(--nrow);
+  grid-template-rows: var(--nlead) repeat(4, var(--nrow));
   gap: 0;
   padding-top: 0;
+}
+.news .news__skel > i:first-child {
+  height: 18px;
 }
 .news .news__skel > i:nth-child(n) {
   align-self: center;

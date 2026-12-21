@@ -23,9 +23,12 @@ These are merge gates from R0 on. A PR that breaks one does not merge; raising a
 
 - Animate `transform` and `opacity` only; no layout-triggering properties in animations.
 - Scroll effects use CSS scroll-driven animations; View Transitions for theme and language changes; both behind `@supports`, with a complete page without them.
+  - Coordinator decision 20/12/2026 (R2-25b, T-096; owner may reverse): the theme and language change is instant, without a View Transition. On the first real-GPU run the cross-fade kept theme-to-pixels at 96–116 ms on desktop against the < 100 ms budget below, and an empty transition alone cost 100–146 ms of raster; without it the switch draws in 2–3 frames. Restoring the fade (for example on wide viewports only) is one function in `web/js/features/theme.js`.
 - No `will-change` left on permanently; no `backdrop-filter` over moving content.
 - `prefers-reduced-motion: reduce` → fades only; effects switch off → no decorative motion at all; idle mode → everything stops.
 
 ## GPU scenarios
 
 Port the idea (not code) of the current `tools/gpu-scenarios.cjs`: open the page in Chromium with GPU process metrics, record 10 s for each of: idle top, idle scrolled, hover sweep over cards, theme switch, effects off. Compare to the effects-off baseline. Store the numbers in the PR report.
+
+- Note 21/12/2026 (R2-25e, T-103; owner decision): the theme-switch scenario is measured on the browser's real frame clock. Playwright's fake clock had made `requestAnimationFrame` a 16 ms timer, which added about 10 ms to every theme-switch figure that a real browser does not pay. The limit stays at 100 ms, from the click to the first frame on screen with the new theme, raster included; no warm-up, no pre-raster, no visual change. `QDASH_GPU_FAKE_RAF=1` brings the old method back for comparison.

@@ -1,12 +1,14 @@
 // Today card (B1, B2, B2a; R1-09): keeps the source blocks current through
-// core/live.js (/api/today, one envelope per block), mirrors three keys of
-// the answer's `text` into attributes (weather glyph, seal colour, AQI dot),
-// opens the phone's details, moves the sun arc once a minute, and at local
+// core/live.js (/api/today, one envelope per block), mirrors four keys of
+// the answer's `text` into attributes (weather glyph, day mark, AQI dot, the
+// rain strip's bar levels),
+// opens the phone's details, shows the moon's tooltip on a tap, moves the
+// sun arc once a minute, and at local
 // midnight reloads the page (the almanac and the dates change) or, offline,
 // marks the almanac expired. Nothing animates: attributes change in place.
 
 import { isReachable } from "../core/api.js";
-import { apply, watch } from "../core/live.js";
+import { SHELL_S, apply, watch } from "../core/live.js";
 import { all, fill, island, one, root, text } from "../core/dom.js";
 
 const PARTS = { almanac: "almanac", weather: "weather", air: "air", holidays: "holidays" };
@@ -31,6 +33,10 @@ export function init({ nodes }) {
       const block = el.closest("[data-qd-src]");
       if (!v || !block) continue;
       if (el.dataset.qdSet === "glyph") one("[data-qd-glyph]", block)?.setAttribute("href", `#tg-${v}`);
+      // a rain strip hour: its bar level on its own cell
+      else if (el.dataset.qdSet === "l") {
+        if (el.parentElement.dataset.l !== v) el.parentElement.dataset.l = v;
+      }
       else if (block.dataset[el.dataset.qdSet] !== v) block.dataset[el.dataset.qdSet] = v;
     }
   };
@@ -45,6 +51,38 @@ export function init({ nodes }) {
     card.classList.toggle("is-open", open);
   };
   more?.addEventListener("click", toggle);
+
+  // the moon beside the date: CSS shows its tooltip on hover and keyboard
+  // focus; a tap shows or hides it (data-tip), Escape hides it until the
+  // pointer or focus leaves (data-tip-hide, WCAG 1.4.13)
+  const moons = all(".tmoon", card);
+  const onMoon = (e) => {
+    const m = e.currentTarget;
+    const on = !m.hasAttribute("data-tip");
+    for (const o of moons) o.removeAttribute("data-tip");
+    m.removeAttribute("data-tip-hide");
+    if (on && e.pointerType !== "mouse") m.setAttribute("data-tip", "");
+  };
+  const onMoonKey = (e) => {
+    if (e.key !== "Escape") return;
+    for (const m of moons) {
+      if (m.hasAttribute("data-tip") || m.matches(":hover, :focus-visible")) {
+        m.removeAttribute("data-tip");
+        m.setAttribute("data-tip-hide", "");
+      }
+    }
+  };
+  const onMoonLeave = (e) => e.currentTarget.removeAttribute("data-tip-hide");
+  const onAway = (e) => {
+    for (const m of moons) if (!m.contains(e.target)) m.removeAttribute("data-tip");
+  };
+  for (const m of moons) {
+    m.addEventListener("click", onMoon);
+    m.addEventListener("pointerleave", onMoonLeave);
+    m.addEventListener("blur", onMoonLeave);
+  }
+  document.addEventListener("keydown", onMoonKey);
+  document.addEventListener("pointerdown", onAway, true);
 
   // the sun arc and its sentence, on the server's clock
   const clock = one('[data-qd="clock"]');
@@ -73,21 +111,30 @@ export function init({ nodes }) {
   };
   const timer = setInterval(() => document.hidden || arc(), 60_000);
 
-  // local midnight: a new day (dates, lunar date, almanac)
+  // local midnight: a new day (dates, lunar date, almanac). A page the
+  // service worker stored may already be past it (SHELL_S, core/live.js);
+  // it never reloads itself (the stored copy may come back), it expires.
   const until = Number(one("[data-until-s]", card)?.dataset.untilS || 0);
   const midnight =
     until > 0 &&
     setTimeout(() => {
-      if (navigator.onLine && isReachable()) location.reload();
+      if (!SHELL_S && navigator.onLine && isReachable()) location.reload();
       else
         for (const node of all('[data-qd-src="almanac"]', card))
           apply(node, { state: "expired", age_s: null, stale_after_s: null, expire_after_s: null, value: null, text: {} });
-    }, (until + 5) * 1000);
+    }, Math.max(0, until + 5 - SHELL_S) * 1000);
 
   return () => {
     for (const stop of stops) stop();
     mo.disconnect();
     more?.removeEventListener("click", toggle);
+    for (const m of moons) {
+      m.removeEventListener("click", onMoon);
+      m.removeEventListener("pointerleave", onMoonLeave);
+      m.removeEventListener("blur", onMoonLeave);
+    }
+    document.removeEventListener("keydown", onMoonKey);
+    document.removeEventListener("pointerdown", onAway, true);
     clearInterval(timer);
     clearTimeout(midnight);
   };

@@ -5,12 +5,9 @@
 
 nav-label = Sections
 nav-overview = Overview
-nav-apps = Apps
 nav-markets = Markets
-nav-calendar = Calendar
+nav-calendar = Calendar & Weather
 nav-news = News
-nav-ai = AI
-nav-news-short = News
 
 lang-switch = Tiếng Việt
     .aria-label = View this page in Vietnamese
@@ -37,13 +34,32 @@ search-hint = Results open in a new tab.
 search-submit = Search
 search-group-apps = Apps
 search-group-links = Shortcuts
+search-group-sections = Sections
+search-group-days = Dates
+search-group-commands = Commands
+search-group-web = Web
+search-count = { $n ->
+    [one] { $n } result
+   *[other] { $n } results
+}
+search-day = Show on the calendar
 
 mascot = Mascot
 mascot-note = The animal of the year
+mascot-open = Mascot: greeting and tips
+mascot-hi-ngo = I'm Ngọ, the foal of the year.
+mascot-hi-mui = I'm Mùi, the kid goat of the year.
+mascot-tip-key = Press Ctrl K to search fast.
+mascot-tip-key-mac = Press ⌘K to search fast.
+mascot-tip-touch = Tap the magnifier to search fast.
+mascot-hint-close = Close the greeting
+fx-replay = Replay the effect
 refresh = Refresh data
 refresh-done = Data refreshed.
 to-top = Back to top
 
 svc-chip = Services: { $up }/{ $total } up
 svc-chip-short = { $up }/{ $total }
+svc-chip-checking = Services: checking…
+svc-chip-checking-short = …
 svc-chip-label = See the status of the apps

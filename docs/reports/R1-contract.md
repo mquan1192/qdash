@@ -15,27 +15,27 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | A5 | Effects switch, state survives reload | R1-15 | pass (4) | pass (4) | pass (4) | pass (4) | motion.spec |
 | A6 | Idle mode started (dim, pause and wake in the card spec) | R1-15 | pass (2) | pass (2) | pass (2) | pass (2) | C card-chrome: after the idle delay motion is off, polling paused, any input wakes |
 | A7 | Every live card shows an age or update time; a stale value shows the "cũ · N" badge | R1-02 | pass (2) | pass (2) | pass (2) | pass (2) |  |
-| A8 | Bottom glass bar (phone): links to each group, safe-area padding, opens search | R1-15 | pass (3) | pass (3) | pass (2) | pass (2) |  |
-| A9 | Footer: brand, maintainer, build, version to the README, source link, donate popover | R1-17 | pass (8) | pass (8) | pass (8) | pass (8) | R1-17: card-footer.spec; Rust footer.rs |
-| A10 | Status chip: every app counted, press jumps to #apps | R1-14 | pass (4) | pass (4) | pass (4) | pass (4) | states.spec |
+| A8 | Bottom glass bar (phone): links to the four pages, safe-area padding, opens search | R1-15 | pass (3) | pass (3) | pass (2) | pass (2) |  |
+| A9 | Footer: brand, build, version to the README, source link, donate popover (no maintainer line) | R1-17 | pass (8) | pass (8) | pass (8) | pass (8) | R1-17: card-footer.spec; Rust footer.rs |
+| A10 | Status chip: every app counted (its popover keeps the legend), press jumps to #apps | R1-14 | pass (4) | pass (4) | pass (4) | pass (4) | states.spec |
 | A11 | Keyboard: skip link to <main> | — | pass (2) | pass (2) | pass (2) | pass (2) | keyboard.spec (full Tab cycle) |
 | A12 | Control sheet: theme, effects, mascot, search, refresh, back to top, donate | R1-15 | pass (8) | pass (8) | pass (8) | pass (8) | C card-chrome |
-| A13 | Mascot of the year, hidden by its switch, remembered | R1-15 | pass (3) | pass (3) | pass (3) | pass (3) | R: mascot follows the lunar year |
-| A14 | Jump bar: Tổng quan, Ứng dụng, AI, Thị trường, Tin; current item follows the scroll | R1-15 | pass (5) | pass (5) | pass (5) | pass (5) | C card-chrome |
-| A15 | Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse | R1-02 | pass (3) | pass (3) | pass (3) | pass (3) | C kit.spec |
-| A16 | Every card and tile has an about control that opens by tap, click and keyboard | R1-02, R1-14 | pass (1) | pass (1) | pass (1) | pass (1) |  |
+| A13 | Mascot of the year, hidden by its switch, remembered | R1-15 | pass (4) | pass (4) | pass (4) | pass (4) | R: mascot follows the lunar year |
+| A14 | Jump bar: Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức; current item follows the scroll, marked without a width change | R1-15 | pass (5) | pass (5) | pass (5) | pass (5) | C card-chrome |
+| A15 | Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse (one per page under the overview) | R1-02 | pass (3) | pass (3) | pass (3) | pass (3) | C kit.spec |
+| A16 | Every card has an about control that opens by tap, click and keyboard; an app's about box opens from the apps card's about box (no "i" on tiles) | R1-02, R1-14 | pass (1) | pass (1) | pass (1) | pass (1) |  |
 | A17 | Head: icon, apple-touch icon, manifest, description, noindex | R1-17 | pass (7) | pass (7) | pass (7) | pass (7) | R: footer.rs |
 | B1 | Today: lunar date, can chi, day quality, holiday countdown | R1-03, R1-04, R1-09 | pass (6) | pass (6) | pass (6) | pass (6) | C card-today; R: almanac and holidays parsers |
 | B1a | Month grid with lunar days, month start "1/11", navigation, today marked, "Mở lịch" | R1-10 | pass (9) | pass (9) | pass (9) | pass (9) | C card-calendar; R: /api/calendar |
 | B1b | Day details: lunar year, can chi, day quality, Hợp, Kỵ, Trực, directions, element, tomorrow | R1-10 | pass (6) | pass (6) | pass (6) | pass (6) | C card-calendar |
-| B2 | Sun arc, sunrise and sunset, moon phase, season, Open-Meteo credit | R1-05, R1-09 | pass (8) | pass (8) | pass (8) | pass (8) | C card-today |
+| B2 | Sun arc, sunrise and sunset, moon phase, season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit | R1-05, R1-09 | pass (13) | pass (13) | pass (13) | pass (13) | C card-today |
 | B2a | Weather now: temperature, sky, feels-like, humidity, wind, AQI with category | R1-09 | pass (7) | pass (7) | pass (7) | pass (7) | C card-today |
 | B3 | Rain map frame: contract URL, four sandbox tokens, title, sized placeholder, Windy link | R1-11 | pass (5) | pass (5) | pass (5) | pass (5) | C card-rain; csp.spec |
 | B3a | Rain summary: six-hour sentence, three days, hourly bars, screen-reader sentence, "Mở Windy" | R1-11 | pass (8) | pass (8) | pass (8) | pass (8) | C card-rain |
 | B4 | World ticker frame from feeds.qhome.cloud, "Mở TradingView", retry | R1-12 | pass (4) | pass (4) | pass (4) | pass (4) | C card-markets |
-| B5 | Five AI links with the contract hosts on the first screen | R1-14 | pass (2) | pass (2) | pass (2) | pass (2) | C card-door |
-| B6 | VPBS, VCBS, VPS with the contract hosts | R1-12 | pass (2) | pass (2) | pass (2) | pass (2) | C card-markets |
-| B7 | Đu đỉnh: latest video, age, channel link, warning | R1-07, R1-12 | pass (7) | pass (7) | pass (7) | pass (7) | C card-markets |
+| B5 | Five AI links with the contract hosts, named under their logos in the Shortcut zone of the overview (first screen from 1440 px) | R1-14 | pass (3) | pass (3) | pass (3) | pass (3) | C card-door |
+| B6 | VPBS, VCBS, VPS with the contract hosts, named under their badges in the Shortcut zone (no brokers card) | R1-12 | pass (3) | pass (3) | pass (4) | pass (4) | C card-markets |
+| B7 | Đu đỉnh: latest video, age, channel link, warning (the markets card and the overview's own zone) | R1-07, R1-12 | pass (10) | pass (10) | pass (11) | pass (11) | C card-markets |
 | B8 | USD sell, SJC bar, E10 RON 95-V in the prices card and in the first-screen strip | R1-06, R1-12 | pass (5) | pass (5) | pass (5) | pass (5) | C card-markets |
 | B8a | Price rows: buy and sell, change with arrow and basis, unit, source link, update time, money format | R1-12 | pass (8) | pass (8) | pass (8) | pass (8) | C card-markets; R: money format |
 | C1 | App Passwords: short name, link, local icon, live status, whole tile clickable, about popover | R1-14 | pass (8) | pass (8) | pass (8) | pass (8) | C card-door |

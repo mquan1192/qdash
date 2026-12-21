@@ -6,7 +6,7 @@
     "lcp_phone_ms": 1000, "lcp_desktop_ms": 500, "cls_load": 0.05, "cls_after_entrance": 0,
     "inp_ms": 100, "animations_idle": 0, "glass_per_view": 3, "frames_idle": 0
   },
-  "tripwires": { "binary_bytes": 16000000, "first_load_requests": 30 },
+  "tripwires": { "binary_bytes": 16000000, "js_total_bytes": 50000, "first_load_requests": 30, "lcp_phone_reserve_ms": 950 },
   "method": {
     "runs": 5, "load": { "connections": 8, "rate": 100, "warmup_s": 2, "measure_s": 8 },
     "phone": { "width": 390, "height": 844, "cpu": 4, "latency_ms": 150, "down_bps": 1600000, "up_bps": 750000 },

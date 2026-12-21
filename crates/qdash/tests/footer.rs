@@ -231,7 +231,43 @@ async fn the_head_has_icons_manifest_description_and_robots() {
             )),
             "{path}: description"
         );
+        // Open Graph (R2-25f): one absolute image on the configured origin,
+        // the page's locale, a large Twitter card.
+        let config = state.config();
+        let origin = config.public_origin.get_ref().trim_end_matches('/');
+        let (locale, other) = if lang == "en" {
+            ("en_US", "vi_VN")
+        } else {
+            ("vi_VN", "en_US")
+        };
+        for line in [
+            format!(r#"<meta property="og:image" content="{origin}/og.png">"#),
+            format!(r#"<meta property="og:locale" content="{locale}">"#),
+            format!(r#"<meta property="og:locale:alternate" content="{other}">"#),
+            r#"<meta property="og:image:width" content="1200">"#.to_owned(),
+            r#"<meta property="og:image:height" content="630">"#.to_owned(),
+            r#"<meta name="twitter:card" content="summary_large_image">"#.to_owned(),
+        ] {
+            assert!(head.contains(&line), "{path}: {line}");
+        }
+        assert!(
+            head.contains(r#"<meta property="og:title" content=""#),
+            "{path}"
+        );
+        assert!(
+            head.contains(r#"<meta property="og:description" content=""#),
+            "{path}"
+        );
     }
+}
+
+#[tokio::test]
+async fn the_open_graph_image_is_served_as_a_fixed_png() {
+    let (app, _) = app();
+    let reply = call(&app, Method::GET, "/og.png").await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.content_type, "image/png");
+    assert_eq!(png_size(&reply.body), (1200, 630));
 }
 
 #[tokio::test]
@@ -243,16 +279,17 @@ async fn the_footer_names_the_build_and_links_source_readme_and_donate() {
     let qr = donate.qr.get_ref().as_str();
     let beer = donate.beer.as_ref().unwrap().get_ref().as_str();
     let version = env!("CARGO_PKG_VERSION");
+    // no maintainer line (owner change 18/12/2026)
     for (path, lang, by, build) in [
-        ("/", "vi", "Người duy trì: mquan1192", "Bản dựng "),
-        ("/en/", "en", "Maintained by mquan1192", "Build "),
+        ("/", "vi", "Người duy trì", "Bản dựng "),
+        ("/en/", "en", "Maintained by", "Build "),
     ] {
         let reply = call(&app, Method::GET, path).await;
         let body = reply.text();
         let start = body.find("<footer class=\"foot\">").expect("footer");
         let foot = &body[start..body[start..].find("</footer>").unwrap() + start];
         assert!(foot.contains("QHome Dashboard"), "{path}");
-        assert!(foot.contains(by), "{path}");
+        assert!(!foot.contains(by), "{path}");
         assert!(foot.contains(build), "{path}");
         assert!(
             foot.contains(&format!(
@@ -344,7 +381,7 @@ async fn no_icon_leaves_the_origin_but_the_donate_pictures() {
 }
 
 #[tokio::test]
-async fn unknown_paths_get_the_designed_404_with_a_link_to_each_group() {
+async fn unknown_paths_get_the_designed_404_with_a_link_to_each_page() {
     let (app, state) = app();
     for (path, lang, home) in [("/khong-co", "vi", "/"), ("/en/missing", "en", "/en/")] {
         let reply = call(&app, Method::GET, path).await;
@@ -363,21 +400,22 @@ async fn unknown_paths_get_the_designed_404_with_a_link_to_each_group() {
         );
         let nav = &body[body.find(r#"class="nf__nav""#).expect("section links")..];
         let nav = &nav[..nav.find("</nav>").unwrap()];
+        // the four pages (layout v3, owner 18/12/2026)
         for (id, label) in [
-            ("apps", state.i18n.t(lang, "nav-apps")),
+            ("overview", state.i18n.t(lang, "nav-overview")),
             ("markets", state.i18n.t(lang, "nav-markets")),
             ("calendar", state.i18n.t(lang, "nav-calendar")),
             ("news", state.i18n.t(lang, "nav-news")),
-            ("shortcuts", state.i18n.t(lang, "shortcuts-title")),
         ] {
+            let label = label.replace('&', "&#38;");
             assert!(
                 nav.contains(&format!(r#"href="{home}#{id}""#)) && nav.contains(&label),
                 "{path}: link to #{id}"
             );
         }
-        // every section the links name exists on the home page
+        // every page the links name exists on the home page
         let home_page = call(&app, Method::GET, home).await;
-        for id in ["apps", "markets", "calendar", "news", "shortcuts"] {
+        for id in ["overview", "markets", "calendar", "news"] {
             assert!(
                 home_page.text().contains(&format!(r#"id="{id}""#)),
                 "{home}: #{id}"

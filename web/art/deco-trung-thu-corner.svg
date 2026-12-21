@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 300 120">
+<g id="deco-trung-thu-corner" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="var(--deco-wood, #6B4A35)" stroke-width="3.2" d="M18 124L92 30M70 124L132 64"/>
+<path fill="none" stroke="var(--deco-gold, #DDAD50)" stroke-width="1.6" d="M37.5 99l5 1M57 74l5 1"/>
+<path fill="var(--deco-red, #D8433A)" stroke="var(--deco-gold, #DDAD50)" stroke-width="1.8" stroke-linejoin="round" d="M100 2L105.1 15L119 15.8L108.2 24.7L111.8 38.2L100 30.6L88.2 38.2L91.8 24.7L81 15.8L94.9 15z"/>
+<path fill="none" stroke="var(--deco-red-2, #A82E26)" stroke-width="1" d="M100 22L100 2M100 22L119 15.8M100 22L111.8 38.2M100 22L88.2 38.2M100 22L81 15.8"/>
+<path fill="var(--deco-candle, #FFE08A)" d="M95.2 22a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0z"/>
+<path fill="none" stroke="var(--deco-gold, #DDAD50)" stroke-width="1.4" stroke-linecap="round" d="M111.8 38.2v10M88.2 38.2v10"/>
+<path fill="none" stroke="var(--deco-gold, #DDAD50)" stroke-width="1.3" d="M150 60V67"/>
+<path fill="var(--deco-orange, #F08A3C)" d="M150 70c17.4 0 17.4 24 0 24c-17.4 0 -17.4 -24 0 -24z"/>
+<path fill="none" stroke="var(--deco-red-2, #A82E26)" stroke-width="1.1" d="M150 70V94M144.4 71c-4.5 7.2 -4.5 16.8 0 22M155.6 71c4.5 7.2 4.5 16.8 0 22"/>
+<path fill="var(--deco-gold, #DDAD50)" d="M143.8 67h12.3v4h-12.3zM143.8 93h12.3v4h-12.3z"/>
+<path fill="none" stroke="var(--deco-gold, #DDAD50)" stroke-width="1.4" d="M150 97v9.6M148 98l-1 7.2M152 98l1 7.2"/>
+<path fill="none" stroke="var(--deco-wood, #6B4A35)" stroke-width="2" d="M132 64c6-4 12-5 18-4"/>
+<path fill="var(--deco-cake, #D9A35A)" stroke="var(--deco-cake-line, #9A6A32)" stroke-width="1.2" d="M209 108A3.6 3.6 0 0 1 206.5 113.3A3.6 3.6 0 0 1 200 116.6A3.6 3.6 0 0 1 192 116.6A3.6 3.6 0 0 1 185.5 113.3A3.6 3.6 0 0 1 183 108A3.6 3.6 0 0 1 185.5 102.7A3.6 3.6 0 0 1 192 99.4A3.6 3.6 0 0 1 200 99.4A3.6 3.6 0 0 1 206.5 102.7A3.6 3.6 0 0 1 209 108z"/>
+<path fill="none" stroke="var(--deco-cake-line, #9A6A32)" stroke-width="1" d="M191 108a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z"/>
+</g></svg>

@@ -4,6 +4,8 @@ Everything here must exist in qdash v1.0, in both languages. Layout and look are
 
 Completed at D0 on 17/12/2026 from the live page (Homepage 2.7.0, build 335): rows A10–A17, B1a, B1b, B2a, B3a, B8a and the notes under C and D were added; A3, A4, A8, A9, B3, B4, B7 were made precise. Group order on the live page: Tổng quan (with AI), Thị trường, Ứng dụng, Tin tức.
 
+Owner change 18/12/2026 (layout v3, [04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner feedback on the R1 preview and § Owner follow-up): the page is four full-viewport pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức. Owner change 19/12/2026: the order is Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (en Overview, Calendar & Weather, Markets, News); the ids `#overview`, `#calendar`, `#markets`, `#news` stay. Rows A9, A10, A14, A16, B5, B6, B7 and the notes under C carry a dated note where they changed. The "Lối tắt" bookmark card is gone: its links (Gmail, Drive, Maps, Translate, News, Perplexity, YouTube, GitHub) are small logo-only links in the Shortcut zone of the overview. The front door's summary line ("Cửa chính · Cả nhà đều ổn · 9/9") and the "Ứng dụng nhà tự viết" subtitle are gone; the header chip keeps the summary.
+
 Names in quotes are the current Vietnamese labels; the English label comes from [08-GLOSSARY](08-GLOSSARY.md).
 
 ## A. Header and global controls
@@ -11,39 +13,39 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | ID | Item | Today |
 |---|---|---|
 | A1 | Clock (seconds) and full date, Vietnamese locale | two datetime widgets |
-| A2 | Greeting / brand "QHome" with the QN logo (gold and silver) | greeting widget + brand layer |
+| A2 | Greeting / brand "QHome" with the QN logo (gold and silver). Owner change 20/12/2026: the greeting leaves the Today card for the mascot's tooltip | greeting widget + brand layer |
 | A3 | Web search (Google, new tab); the live widget also has a search-engine picker ("Công cụ tìm kiếm") | search widget |
 | A4 | Theme: Light / Dark / Auto, remembered. Clarification: on the live page Auto is labelled "Tự động, theo mặt trời" and follows sunrise/sunset in Ho Chi Minh City, not the system setting (see STATUS § Owner decisions) | control dock |
 | A5 | "Hiệu ứng" switch: all decorative motion on/off, remembered | control dock |
 | A6 | Idle mode: after inactivity, motion stops and the page dims; any input wakes it | `initIdle` |
 | A7 | Freshness: every live number shows its age; stale data is marked | `initFreshness` |
 | A8 | Phone: section navigation bar (jump to groups), safe areas respected; search opens from a "Mở tìm kiếm" button | mobile nav |
-| A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`) | footer |
-| A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group | `qhome-service-status` |
+| A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`). Owner change 18/12/2026: no "Người duy trì" (maintainer) line | footer |
+| A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group. Owner change 18/12/2026: the chip is the only status summary (the door's summary line is gone); the status legend is in the apps card's about box | `qhome-service-status` |
 | A11 | Skip link "Bỏ qua tới nội dung" to the first group | skip link |
 | A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Nuôi admin bằng một ly bia" (A9) | `qhome-control-dock` |
 | A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice) | dock `may` on/off |
-| A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form) | `qhome-jump` |
+| A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form). Owner change 18/12/2026: it names the four pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức (en Overview, Markets, Calendar, News), and marks the current one without changing any item's width. Owner change 19/12/2026: order Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (en Overview, Calendar & Weather, Markets, News) | `qhome-jump` |
 | A15 | Group headers are buttons that collapse / expand their group | group header |
-| A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only | `qhome-card-tooltip` |
+| A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only. Owner change 18/12/2026: app tiles have no "i"; an app's about box opens from its row in the apps card's about box, and the tile shows the old site's hint as a tooltip on hover, keyboard focus and long press. Owner change 20/12/2026: on hover (after 300 ms) and keyboard focus the tooltip is large and complete, as on the old site: the app's name, its full description and its address in dark smoked glass; a long press on a phone keeps the small tooltip | `qhome-card-tooltip` |
 | A17 | Head: favicon and apple-touch icon (QN mark), web app manifest, `description`; today the page sends `robots: noindex, nofollow` (keep unless the owner says otherwise) | `<head>` |
 
 ## B. Overview ("Tổng quan")
 
 | ID | Item | Source (public) |
 |---|---|---|
-| B1 | "Lịch": lunar date, can chi, good/bad day, Vietnamese public holidays, upcoming events | `https://qhome.cloud/khk/api/lich-ngay` (QMystic), holiday ICS from the feed server |
-| B1a | Month grid: solar date with the lunar day under it ("1/11" on the first of a lunar month), previous / next month, "Hôm nay" button, today highlighted, "Mở lịch" link | calendar widget |
+| B1 | "Lịch": lunar date, can chi, good/bad day, Vietnamese public holidays, upcoming events. Owner change 19/12/2026: on the Today card the good/bad day is a small mark beside the lunar date, a gold star "Ngày hoàng đạo" or an indigo crescent "Ngày hắc đạo", instead of the seal | `https://qhome.cloud/khk/api/lich-ngay` (QMystic), holiday ICS from the feed server |
+| B1a | Month grid: solar date with the lunar day under it ("1/11" on the first of a lunar month; owner change 20/12/2026: the solar day large and clear, the lunar day small in the cell's corner), previous / next month, "Hôm nay" button, today highlighted, "Mở lịch" link | calendar widget |
 | B1b | Day details (about popover today; may become a panel): lunar year, can chi of day / month / year (by solar term), hoàng đạo / hắc đạo, "Hợp" and "Kỵ" activities, meaning, "Trực" of the day, directions (Hỷ thần, Tài thần, Phúc thần), ngũ hành and nạp âm, tomorrow's good/bad day, and the source note ("Thông tin tổng hợp từ KHK … chỉ để tham khảo văn hóa") | QMystic API |
-| B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase, season | generated weather feed (see RQ-03); show the attribution link "Dữ liệu thời tiết: Open-Meteo.com" (CC BY 4.0 duty) |
+| B2 | Weather for Ho Chi Minh City: now, today, sun arc with sunrise/sunset, moon phase (owner change 20/12/2026: a small moon beside the date, its tooltip with the phase, the lit share and the next full moon), season. Owner change 19/12/2026: the Today card also shows the chance of rain for the next six hours (a bar and the percentage under each hour), the day's high and low, and UV now and today's maximum beside the AQI | generated weather feed (see RQ-03); show the attribution link "Dữ liệu thời tiết: Open-Meteo.com" (CC BY 4.0 duty) |
 | B2a | Header sky strip ("celestial strip"): sun or moon on a day arc with progress; next event ("Mặt trời lặn 17:34" / "Mặt trời mọc ngày mai 06:04"); moon phase and sky ("Trăng thượng huyền · Nhiều mây"); TP.HCM temperature, feels-like, humidity, wind; AQI with category ("AQI 74 Trung bình"); details on tap/focus | celestial strip |
 | B3 | "Dự báo mưa TP.HCM": Windy rain map (ECMWF) | iframe `https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`, link `https://www.windy.com/10.7769/106.7009` |
 | B3a | Native rain summary above the map: next-6-hours sentence ("Ít khả năng mưa trong 6 giờ tới"), 3 days with high / low / rain %, hourly rain bars, a screen-reader sentence for the whole forecast, "Mở Windy" link, "Thử lại" when the map fails | weather feed |
-| B4 | TradingView ticker: gold, crude oil, USD, Bitcoin; "Mở TradingView" link (`https://www.tradingview.com/`), "Thử lại" on failure | `https://feeds.qhome.cloud/tradingview-ticker-lite.html` |
-| B5 | "AI" links: ChatGPT, Gemini, Copilot, Claude, Grok | `chatgpt.com`, `gemini.google.com`, `copilot.microsoft.com`, `claude.ai`, `grok.com` |
-| B6 | "Thị trường": broker links VPBS, VCBS, VPS | `neoinvest.vpbanks.com.vn`, `invest.vcbs.com.vn`, `smartone.vps.com.vn` |
-| B7 | "Đu đỉnh": latest video status of the YouTube channel ("Mới nhất · 8 ngày trước"); pulses once when a new video appears (remembered per browser) | generated feed; link `https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos` |
-| B8 | "Giá trong nước": USD sell rate, SJC gold bar, E10 RON 95-V petrol | generated feed (see RQ-03) |
+| B4 | TradingView ticker: gold, crude oil, USD, Bitcoin; "Mở TradingView" link (`https://www.tradingview.com/`), "Thử lại" on failure. Owner change 19/12/2026: on the markets page it is the right column, as on the old site: the frame is 352 px tall at every width (four rows of about 88 px: XAUUSD, OILUSD, DXY, BTCUSD, so no symbol is cut), lazy as before, on the dark panel in both themes, with the "Mở TradingView" link in a strip under the frame once it has loaded (the loading words are hidden then) | `https://feeds.qhome.cloud/tradingview-ticker-lite.html` |
+| B5 | "AI" links: ChatGPT, Gemini, Copilot, Claude, Grok. Owner change 18/12/2026: in the Shortcut zone of the overview, the name under the logo. Owner change 19/12/2026: one compact Shortcut block under the apps, the AI links and the brokers (B6) side by side, the tools as icons only | `chatgpt.com`, `gemini.google.com`, `copilot.microsoft.com`, `claude.ai`, `grok.com` |
+| B6 | "Thị trường": broker links VPBS, VCBS, VPS. Owner change 18/12/2026: in the Shortcut zone of the overview with their names under the logos; the brokers card of the markets page is gone. Owner change 19/12/2026: the brokers' own logos (source: vnlogos, `web/icons/SOURCES.md`) instead of letter badges | `neoinvest.vpbanks.com.vn`, `invest.vcbs.com.vn`, `smartone.vps.com.vn` |
+| B7 | "Đu đỉnh": latest video status of the YouTube channel ("Mới nhất · 8 ngày trước"); pulses once when a new video appears (remembered per browser). Owner change 18/12/2026: its own zone on the overview (latest video and warning) besides the card of the markets page. Owner change 19/12/2026: on the overview a small card under Shortcut (about three or four app tiles: the video panel, the channel's name as its link, a "Mới" mark while the latest video is younger than 24 hours, which pulses a few times under full motion and then stays still, the title, one warning line); the full card stays on the markets page. Owner change 19/12/2026 (markets page): the full card is the top of the left column, its video panel beside the title, with the prices (B8) under it | generated feed; link `https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos` |
+| B8 | "Giá trong nước": USD sell rate, SJC gold bar, E10 RON 95-V petrol. Owner change 19/12/2026: on the markets page the left column, under the Đu đỉnh card (B7); the right column is the ticker (B4); below 900 px one column in the order Đu đỉnh, prices, ticker; from 1360 × 820 the three cards fill the page's snapport | generated feed (see RQ-03) |
 | B8a | Per price: buy and sell where they exist, change with arrow (USD and gold vs start of day; petrol vs the previous price adjustment, with its date), unit ("đ", "tr" per lượng, "đ/lít"), a source line (Vietcombank cash rate; SJC bar listed by PNJ; Petrolimex Region 1), a link to the source page, and the update time of the card | `vietcombank.com.vn` rate page, `pnj.com.vn/site/gia-vang`, `giaxanghomnay.com` |
 
 ## C. Apps ("Ứng dụng")
@@ -64,6 +66,8 @@ Each card: icon, name, one-line description, link, live status (up / slow / down
 
 Every app card also has the "about" popover (A16) with a short description list (for example QMystic: chart, choosing days, divination, feng shui, prayers, dictionary). The status dot must never collide with the subtitle (03 § Lesson 6).
 
+Owner change 18/12/2026: a tile shows the logo and the short name only, no dot and no "i"; a small badge on the icon marks an app that is slow (amber) or down (red), nothing when up or unknown; the status words stay in the link's accessible name. The hint of the old site (`hint`, vi and en, in the config) is the tile's tooltip and accessible description. Kế hoạch uses the dark QTask icon; the QMystic icon has its yin-yang core.
+
 Icons: QMystic `https://qhome.cloud/khk/yinyang.svg` (its yin-yang core turns on hover when effects are on), QLaw `https://qhome.cloud/luat/static/icons/favicon.svg` (static; the animated `logo.svg` must not be used on the card, it cost 15 % CPU), others from homarr-labs/dashboard-icons or the app's own icon. Live icons on 17/12/2026: Mật khẩu `https://qhome.cloud/khk/assets/icons/bitwarden.svg`, Ảnh `https://qhome.cloud/khk/assets/icons/immich.svg`, Kế hoạch `https://wd.qhome.cloud/icon.svg`, Chứng khoán `https://qhome.cloud/khk/assets/icons/chung-khoan.svg`, brand `https://qhome.cloud/khk/assets/brand/qn-dock-96.png` and `favicon-180.png`; Lưu trữ, Nhạc, Phim and the AI / Đu đỉnh links from dashboard-icons. qdash self-hosts every icon (no runtime CDN).
 
 ## D. News ("Tin tức")
@@ -79,8 +83,28 @@ In qdash, headlines should be rendered natively from the feed data (JSON), not i
 
 ## E. Decorative layers (must remain possible, may be redesigned)
 
-- Sky / celestial layer by real time (sun rays, moon), seasonal touches, occasional shooting star at night.
-- Text marquee for long headlines.
-- Liquid-glass surfaces on floating controls (dock, phone section bar).
+On the live page: a sky / celestial layer by real time (sun rays, moon), seasonal touches, an occasional shooting star at night, a text marquee for long headlines, liquid-glass surfaces on floating controls (dock, phone section bar). All of them stop under reduced motion, effects off and idle mode. Added in R2 (20/12/2026): the rows below, as `tests/contract.json` checks them.
 
-All of them stop under reduced motion, effects off and idle mode.
+| ID | Item | Today |
+|---|---|---|
+| E | At rest the sky and the glass are drawn, effects are on, nothing animates, at most three glass surfaces are in view | sky layer, dock glass |
+| E1 | Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene; Auto follows the sun (A4). Owner change 20/12/2026: no sun or moon on the sky (the moon of the day is on the Today card, B2), and a smaller scene, low at the foot of the page | celestial layer |
+| E2 | Seasonal touches: an ordinary day has none; Tết, Trung thu and Noel bring a decoration, the mascot's outfit, a greeting and one effect; the rain look has the straw hat and no effect | seasonal touches |
+| E3 | Shooting star: in the night sky only, once, 0.9 s, leaving no node and no animation; not by day, not with effects off | shooting star |
+| E4 | Glass: a frosted header or phone bar, clear cards, a flat search palette; at most three glass surfaces on every page and with the palette open (owner choice 19/12/2026: clear glass cards without blur) | liquid-glass dock and phone bar |
+| E5 | The layers stop under effects off and reduced motion: no animation, no actor, no effect; the still decoration stays | stop under reduced motion, effects off, idle |
+
+The text marquee for long headlines has no row in `tests/contract.json` yet: long headlines end with an ellipsis and keep the full title in `title` (R1-PLAN, D1, D2).
+
+## F. Scene and page states (R2)
+
+New in qdash: the owner's choices of 19/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner choice on revealing the scene and § Owner feedback on the overview redesign preview) and the R2 motion. Added 20/12/2026, as `tests/contract.json` checks them.
+
+| ID | Item | Decided |
+|---|---|---|
+| F1 | Today card: a clear glass card of the cards' family (no blur), no heading or greeting; the mascot in its top right corner, its tooltip on a tap; the moon beside the date, its tooltip on hover or focus; no sun or moon on the sky (replaces the open-sky Today of owner choice A, 19/12/2026) | owner changes, 20/12/2026 |
+| F2 | ~~Scenery mode "Ngắm cảnh"~~: removed by the owner on 20/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner changes, 20/12/2026, item 8): no header button, no control-sheet row, no idle fade; idle mode (A6) is unchanged | owner choice B, 19/12/2026; removed 20/12/2026 |
+| F3 | Markets page: two columns from 900 px (Đu đỉnh and the prices on the left, the ticker on the right), one column on a phone, the ticker frame at least 352 px (B4, B7, B8) | owner, 19/12/2026 |
+| F4 | Section bands: the heading of each lower page is a tinted band with a collapse toggle of at least 40 px (A15) | R2-17 |
+| F5 | Number roll: a new value rolls in by transform only; its text is the new value; the rolling boxes are hidden from screen readers and gone afterwards | R2-12 |
+| F6 | Command palette: Ctrl K (⌘K on Apple platforms) or the header chip opens a combobox over a listbox of labelled groups; Google is the last row; Escape gives focus back (A3, A12) | R2-07 |

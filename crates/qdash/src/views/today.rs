@@ -28,10 +28,13 @@ use serde::Serialize;
 use serde_json::json;
 
 use super::kit::{self, Cx, Live};
-use super::{Inputs, Moment, Num, Text, args, hm, icons, locale, placeholders, tag};
+use super::{Inputs, Moment, Num, Text, args, hm, locale, placeholders, tag};
 
 /// How many days the countdown lists.
 pub const UPCOMING: usize = 3;
+
+/// Hours of the card's rain strip, from the current one on.
+pub const HOURS: usize = 6;
 
 /// A sub-block of the card fed by one source (or part): its state for
 /// `core/live.js` and its `data-qd-text` strings at render (the same map
@@ -87,6 +90,17 @@ pub struct Coming {
     pub tet: bool,
 }
 
+/// One hour of the rain strip: the `data-qd-text` keys of its label
+/// (`hr_hN`, "11h", "Bây giờ" for the current hour), its chance (`hr_pN`,
+/// "20%") and its bar level (`hr_lN`, 0–5, mirrored into `data-l` by
+/// `features/today.js`), and the level at render.
+pub struct HourCell {
+    pub h: &'static str,
+    pub p: &'static str,
+    pub l: &'static str,
+    pub level: u8,
+}
+
 /// The Today card.
 pub struct Today {
     pub greeting: String,
@@ -112,8 +126,13 @@ pub struct Today {
     pub moon_key: &'static str,
     pub moon: String,
     pub moon_path: String,
+    /// The moon beside the date (owner, 20/12/2026): the button's name and
+    /// its tooltip's lines, the phase, the lit share and the next full moon.
+    pub moon_label: String,
+    pub moon_name: String,
+    pub moon_lit: String,
+    pub moon_full: String,
     pub season: String,
-    pub mascot: Option<String>,
     pub almanac: Block,
     /// Seconds from render to the next local midnight: the almanac
     /// expires then (`features/today.js`).
@@ -137,6 +156,27 @@ pub struct Today {
     pub details: Vec<String>,
     pub uv: String,
     pub pm: String,
+    /// The rain strip: the next six hours, chance of rain (empty cells
+    /// without a value, so every state keeps the box).
+    pub hours: Vec<HourCell>,
+    /// "Khả năng mưa 6 giờ tới".
+    pub hours_label: String,
+}
+
+/// The `data-qd-text` keys of the rain strip: label, chance, level.
+const HOUR_KEYS: [[&str; 3]; HOURS] = [
+    ["hr_h0", "hr_p0", "hr_l0"],
+    ["hr_h1", "hr_p1", "hr_l1"],
+    ["hr_h2", "hr_p2", "hr_l2"],
+    ["hr_h3", "hr_p3", "hr_l3"],
+    ["hr_h4", "hr_p4", "hr_l4"],
+    ["hr_h5", "hr_p5", "hr_l5"],
+];
+
+/// The bar level of a chance of rain: 0 (under 10 %) to 5 (90 % and up),
+/// in steps of 20 %.
+pub fn hour_level(pct: u8) -> u8 {
+    ((u16::from(pct.min(100)) + 10) / 20) as u8
 }
 
 /// The `data-qd-text` keys of the countdown lines.
@@ -163,7 +203,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
     };
     let offset_min = moment.offset_s / 60;
     let lunar = qplat_astro::lunar_from_solar(t.date, offset_min);
-    let (lunar_line, lunar_short, lunar_year, mascot) = match lunar {
+    let (lunar_line, lunar_short, lunar_year) = match lunar {
         Some(ld) => {
             let a = args(&[
                 ("day", Num(f64::from(ld.day))),
@@ -177,10 +217,9 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
                 i18n.t_args(l, "lunar-date", &a),
                 i18n.t_args(l, "lunar-short", &a),
                 i18n.t_args(l, "lunar-year", &args(&[("year", Text(&year_name))])),
-                icons::mascot(year.branch).map(|f| inp.assets.url(f)),
             )
         }
-        None => (String::new(), String::new(), String::new(), None),
+        None => (String::new(), String::new(), String::new()),
     };
     let now = inp.now;
     let ts = Timestamp::from_second(now).unwrap_or(Timestamp::UNIX_EPOCH);
@@ -230,6 +269,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
     let moon = moon_phase(now, offset_min);
     let moon_key = moon.name.key();
     let moon_line = moon_words(&cx, &moon);
+    let moon_full = full_moon_words(&cx, now, offset_min, t.date);
 
     let weather_src = weather_credit(&cx);
     let mut weather_live = Live::new(
@@ -377,6 +417,25 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         season.clone(),
     ];
     let midnight = next_midnight(now, moment.offset_s);
+    let levels: Vec<u8> = weather_value
+        .as_ref()
+        .map(|w| {
+            strip_hours(w, now)
+                .iter()
+                .map(|h| hour_level(h.pct))
+                .collect()
+        })
+        .unwrap_or_default();
+    let hours = HOUR_KEYS
+        .iter()
+        .enumerate()
+        .map(|(i, k)| HourCell {
+            h: k[0],
+            p: k[1],
+            l: k[2],
+            level: levels.get(i).copied().unwrap_or(0),
+        })
+        .collect();
 
     Today {
         greeting: i18n.t_args(l, "greeting", &args(&[("period", Text(period))])),
@@ -385,9 +444,17 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         iso: qfmt::rfc3339_utc(now),
         offset_s: moment.offset_s,
         date_long: qfmt::date_long(loc, date),
+        // the phone's line: English gives the weekday short ("Thu, 17 Dec"),
+        // as the long date does, so the month is not cut (R2-2 m16)
         date_short: format!(
             "{}, {}",
-            qfmt::weekday_name(loc, date.weekday()),
+            {
+                let weekday = qfmt::weekday_name(loc, date.weekday());
+                match lang {
+                    Lang::Vi => weekday,
+                    Lang::En => weekday.get(..3).unwrap_or(weekday),
+                }
+            },
             qfmt::day_month(loc, date)
         ),
         lunar: lunar_line,
@@ -401,9 +468,16 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         arc,
         moon_key,
         moon: moon_line,
-        moon_path: moon_path(&moon),
+        moon_path: super::sky::moon_path(12.0, 12.0, 10.0, moon.illumination, waxing(&moon)),
+        moon_label: i18n.t(l, "today-moon-label"),
+        moon_name: i18n.t_args(l, "today-moon", &args(&[("name", Text(moon_key))])),
+        moon_lit: i18n.t_args(
+            l,
+            "today-moon-lit",
+            &args(&[("n", Num((moon.illumination * 100.0).round()))]),
+        ),
+        moon_full,
         season,
-        mascot,
         almanac: Block {
             live: almanac_live,
             text: almanac_text_map,
@@ -445,6 +519,8 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         details,
         uv,
         pm,
+        hours,
+        hours_label: i18n.t(l, "today-hours"),
     }
 }
 
@@ -467,7 +543,9 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
 // The `text` maps of `/api/today?lang=` (R1-PLAN § 1 convention 2):
 // `data-qd-text` key → ready-to-print string, one function per envelope.
 
-/// `quality` ("Hoàng đạo"), `q` (its key, for the seal's colour), `god`
+/// `quality` ("Hoàng đạo"), `quality_day` ("Ngày hoàng đạo", the day's mark
+/// in the almanac row, worded as on the calendar page), `q` (its key, for
+/// the mark's star or crescent), `god`
 /// ("Trực Trừ · Bảo Quang"), `good_for` and `avoid` (QMystic's Vietnamese,
 /// `lang="vi"` on the English page: owner decision).
 pub fn almanac_text(cx: &Cx<'_>, a: &Almanac) -> kit::Text {
@@ -494,6 +572,10 @@ pub fn almanac_text(cx: &Cx<'_>, a: &Almanac) -> kit::Text {
     m.insert(
         "quality",
         i18n.t_args(l, "today-quality", &args(&[("name", Text(q))])),
+    );
+    m.insert(
+        "quality_day",
+        i18n.t_args(l, "almanac-quality", &args(&[("name", Text(q))])),
     );
     m.insert("q", q.to_owned());
     m.insert("god", god_line);
@@ -533,10 +615,82 @@ pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
         "wind",
         i18n.t_args(l, "today-wind", &args(&[("label", Text(&wind))])),
     );
+    // today's high and low (the first day of the forecast, when it is today)
+    let today = Timestamp::from_second(cx.now)
+        .map(|t| qdash_data::clock::Zone::from_minutes(cx.config.utc_offset_minutes()).date(t))
+        .unwrap_or_default();
+    if let Some(d) = w
+        .days
+        .as_deref()
+        .and_then(|d| d.first())
+        .filter(|d| d.date == today)
+    {
+        m.insert(
+            "hi_lo",
+            i18n.t_args(
+                l,
+                "today-hi-lo",
+                &args(&[
+                    ("first", Text(&qfmt::integer(loc, i64::from(d.high_c)))),
+                    ("second", Text(&qfmt::integer(loc, i64::from(d.low_c)))),
+                ]),
+            ),
+        );
+    }
+    // the rain strip: the current hour and the next ones; a cell the feed
+    // no longer reaches stays blank (a bar at zero), never a past hour
+    let strip = strip_hours(w, cx.now);
+    for (i, keys) in HOUR_KEYS.iter().enumerate() {
+        let Some(h) = strip.get(i) else {
+            m.insert(keys[0], String::new());
+            m.insert(keys[1], String::new());
+            m.insert(keys[2], "0".to_owned());
+            continue;
+        };
+        let t = h.t.as_second();
+        let label = if t <= cx.now && cx.now < t + 3600 {
+            i18n.t(l, "rain-now")
+        } else {
+            super::rain::hour_label(cx, h.t)
+        };
+        m.insert(keys[0], label);
+        m.insert(
+            keys[1],
+            i18n.t_args(l, "rain-pct", &args(&[("n", Num(f64::from(h.pct)))])),
+        );
+        m.insert(keys[2], hour_level(h.pct).to_string());
+    }
     // One page-wide poller of /api/today feeds the rain summary too (its
     // keys all start with `rain_`, so they never clash with these).
     m.extend(super::rain::rain_text(cx, w));
     m
+}
+
+/// The rain strip's hours: from the one that holds `now` on, [`HOURS`] at
+/// most. The six-hour rows first; when the feed is a few hours old and they
+/// run out, the 12-hour chart carries on after them.
+fn strip_hours(w: &Weather, now: i64) -> Vec<&weather::Hour> {
+    hours_from(&w.rain.next, w.rain.hourly.as_deref(), now)
+}
+
+fn hours_from<'a>(
+    next: &'a [weather::Hour],
+    chart: Option<&'a [weather::Hour]>,
+    now: i64,
+) -> Vec<&'a weather::Hour> {
+    let mut out: Vec<&weather::Hour> = next
+        .iter()
+        .filter(|h| h.t.as_second() + 3600 > now)
+        .take(HOURS)
+        .collect();
+    let after = out.last().map_or(now - 3600, |h| h.t.as_second());
+    if let Some(chart) = chart {
+        let more = chart
+            .iter()
+            .filter(|h| h.t.as_second() > after && h.t.as_second() + 3600 > now);
+        out.extend(more.take(HOURS - out.len()));
+    }
+    out
 }
 
 /// `aqi` ("AQI 74 · Trung bình") and `aqi_key` (the category, for the dot).
@@ -555,6 +709,22 @@ pub fn air_text(cx: &Cx<'_>, a: &Air) -> kit::Text {
         ),
     );
     m.insert("aqi_key", key.to_owned());
+    let loc = locale(cx.lang);
+    let uv = qfmt::integer(loc, a.uv.round() as i64);
+    m.insert(
+        "uv",
+        match a.uv_max {
+            Some(max) => i18n.t_args(
+                l,
+                "today-uv-max",
+                &args(&[
+                    ("first", Text(&uv)),
+                    ("second", Text(&qfmt::integer(loc, max.round() as i64))),
+                ]),
+            ),
+            None => i18n.t_args(l, "today-uv-now", &args(&[("first", Text(&uv))])),
+        },
+    );
     m
 }
 
@@ -896,21 +1066,41 @@ fn moon_words(cx: &Cx<'_>, m: &MoonPhase) -> String {
     format!("{name} · {lit}")
 }
 
-/// The lit part of a 24 × 24 moon (r = 10): the bright limb's half circle
-/// and the terminator, an ellipse whose half-width follows the lit share.
-/// Waxing: lit on the right (as seen from the northern tropics).
-fn moon_path(m: &MoonPhase) -> String {
-    let k = m.illumination.clamp(0.0, 1.0);
-    let rx = ((1.0 - 2.0 * k).abs() * 10.0 * 10.0).round() / 10.0;
-    let waxing = m.age_days < 14.765;
-    let gibbous = k > 0.5;
-    let (limb, term) = match (waxing, gibbous) {
-        (true, false) => (1, 0),
-        (true, true) => (1, 1),
-        (false, false) => (0, 1),
-        (false, true) => (0, 0),
-    };
-    format!("M12 2A10 10 0 0 {limb} 12 22A{rx} 10 0 0 {term} 12 2Z")
+/// "Trăng tròn tiếp theo: 24/12", or "Hôm nay trăng tròn" when the full
+/// moon falls on the local `day`.
+fn full_moon_words(cx: &Cx<'_>, now: i64, offset_min: i32, day: SolarDate) -> String {
+    use qplat_astro::moon::{Principal, principal_phases_between};
+    let l = tag(cx.lang);
+    let next = principal_phases_between(now - 86_400, now + 32 * 86_400)
+        .into_iter()
+        .filter(|e| e.kind == Principal::FullMoon)
+        .map(|e| qplat_astro::LocalTime::from_unix(e.unix, offset_min).date)
+        .find(|d| d.jdn() >= day.jdn());
+    match next {
+        Some(d) if d == day => cx.i18n.t(l, "today-moon-full-today"),
+        Some(d) => {
+            let date = qfmt::Date::new(d.year(), d.month(), d.day())
+                .expect("a calendar date from qplat-astro");
+            cx.i18n.t_args(
+                l,
+                "today-moon-full",
+                &args(&[("date", Text(&qfmt::day_month(locale(cx.lang), date)))]),
+            )
+        }
+        None => String::new(),
+    }
+}
+
+/// The moon waxes until full: the lit side is then the right one.
+fn waxing(m: &MoonPhase) -> bool {
+    use qplat_astro::moon::PhaseName;
+    matches!(
+        m.name,
+        PhaseName::NewMoon
+            | PhaseName::WaxingCrescent
+            | PhaseName::FirstQuarter
+            | PhaseName::WaxingGibbous
+    ) && m.age_days < 14.77
 }
 
 /// "Ngày Ất Sửu · tháng Canh Tý · năm Bính Ngọ": the day's can chi, and the
@@ -991,23 +1181,123 @@ mod tests {
     }
 
     #[test]
-    fn moon_path_lights_the_right_side_while_waxing() {
-        let m = |illumination, age_days| MoonPhase {
+    fn the_card_moon_waxes_on_the_right() {
+        use qplat_astro::moon::PhaseName;
+        let m = |illumination, age_days, name| MoonPhase {
             age_days,
             illumination,
-            name: qplat_astro::moon::PhaseName::FirstQuarter,
+            name,
         };
+        // first quarter: the right half, a straight terminator
+        let q = m(0.5, 7.4, PhaseName::FirstQuarter);
+        assert!(waxing(&q));
         assert_eq!(
-            moon_path(&m(0.5, 7.4)),
-            "M12 2A10 10 0 0 1 12 22A0 10 0 0 0 12 2Z"
+            super::super::sky::moon_path(12.0, 12.0, 10.0, q.illumination, waxing(&q)),
+            "M12 2A10 10 0 0 1 12 22A0 10 0 0 1 12 2z"
         );
+        // waning gibbous: lit on the left
+        assert!(!waxing(&m(0.75, 20.0, PhaseName::WaningGibbous)));
+    }
+
+    /// The four principal phases of December 2026 to January 2027, at the
+    /// instants qplat-astro computes, drawn on the card's moon (it took
+    /// over this check from the night scene's moon, owner 20/12/2026).
+    #[test]
+    fn the_card_moon_is_drawn_at_its_real_phase() {
+        use qplat_astro::moon::Principal;
+        let (cx, cy, r) = (12.0_f64, 12.0_f64, 10.0_f64);
+        let draw = |t: i64| {
+            let p = moon_phase(t, 7 * 60);
+            super::super::sky::moon_path(cx, cy, r, p.illumination, waxing(&p))
+        };
+        let top = format!("M{cx} {}", cy - r);
+        let bottom = cy + r;
+        // rx of the terminator: the second arc's first number
+        let terminator_rx = |p: &str| -> f64 {
+            let arc = p.split('A').nth(2).expect("two arcs");
+            arc.split(' ').next().unwrap().parse().unwrap()
+        };
+        let mut seen = Vec::new();
+        // 2026-12-17 00:00 +07:00, two weeks back
+        let mut t = 1_797_440_400 - 14 * 86_400;
+        while seen.len() < 4 {
+            let event = qplat_astro::next_principal_phase(t);
+            t = event.unix;
+            if seen.iter().any(|(k, _)| *k == event.kind) {
+                continue;
+            }
+            let p = draw(event.unix);
+            match event.kind {
+                Principal::NewMoon => assert_eq!(p, "", "new moon"),
+                Principal::FirstQuarter => {
+                    assert!(
+                        p.starts_with(&format!("{top}A{r} {r} 0 0 1 {cx} {bottom}A")),
+                        "{p}"
+                    );
+                    assert!(terminator_rx(&p) <= 1.0, "{p}");
+                }
+                Principal::FullMoon => {
+                    assert!(p.starts_with(&format!("{top}a{r} {r} 0 1 1 0 20")), "{p}");
+                }
+                Principal::LastQuarter => {
+                    assert!(
+                        p.starts_with(&format!("{top}A{r} {r} 0 0 0 {cx} {bottom}A")),
+                        "{p}"
+                    );
+                    assert!(terminator_rx(&p) <= 1.0, "{p}");
+                }
+            }
+            seen.push((event.kind, event.unix));
+        }
+        // a waxing crescent three days after new moon: a thin right sliver
+        let new = seen
+            .iter()
+            .find(|(k, _)| *k == Principal::NewMoon)
+            .unwrap()
+            .1;
+        let crescent = draw(new + 3 * 86_400);
+        assert!(crescent.contains(" 0 0 1 "), "{crescent}");
+    }
+
+    #[test]
+    fn the_strip_starts_at_the_current_hour_and_never_shows_a_past_one() {
+        let h = |hour: i64, pct| weather::Hour {
+            t: Timestamp::from_second(hour * 3600).unwrap(),
+            pct,
+            mm: 0.0,
+        };
+        let next: Vec<_> = (10..16).map(|i| h(i, 0)).collect();
+        let chart: Vec<_> = (10..22).map(|i| h(i, 50)).collect();
+        let hours = |c, now| {
+            hours_from(&next, c, now)
+                .iter()
+                .map(|x| (x.t.as_second() / 3600, x.pct))
+                .collect::<Vec<_>>()
+        };
+        // fresh (10:12): the six rows as they are
+        let at = |hm: f64| (hm * 3600.0) as i64;
         assert_eq!(
-            moon_path(&m(0.25, 4.0)),
-            "M12 2A10 10 0 0 1 12 22A5 10 0 0 0 12 2Z"
+            hours(Some(&chart), at(10.2)),
+            (10..16).map(|i| (i, 0)).collect::<Vec<_>>()
         );
+        // two hours old (12:20): from 12h, the chart carries on after 15h
         assert_eq!(
-            moon_path(&m(0.75, 20.0)),
-            "M12 2A10 10 0 0 0 12 22A5 10 0 0 0 12 2Z"
+            hours(Some(&chart), at(12.33)),
+            [(12, 0), (13, 0), (14, 0), (15, 0), (16, 50), (17, 50)]
         );
+        // without the chart the strip is shorter, never earlier
+        assert_eq!(hours(None, at(12.33)), [(12, 0), (13, 0), (14, 0), (15, 0)]);
+        assert!(hours(None, at(16.0)).is_empty());
+    }
+
+    #[test]
+    fn hour_levels_step_by_twenty() {
+        assert_eq!(hour_level(0), 0);
+        assert_eq!(hour_level(9), 0);
+        assert_eq!(hour_level(10), 1);
+        assert_eq!(hour_level(35), 2);
+        assert_eq!(hour_level(89), 4);
+        assert_eq!(hour_level(90), 5);
+        assert_eq!(hour_level(200), 5);
     }
 }

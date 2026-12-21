@@ -4,8 +4,10 @@
    and bars), so loading, stale, error and empty keep the fresh box. From
    1000 px the card sits beside the calendar (calendar.css: 7 : 5 columns),
    stretches to the row and the frame takes the height left. Bar heights
-   come from data-p in 5 % steps (no inline style under the CSP). Nothing
-   animates. */
+   come from data-p in 5 % steps (no inline style under the CSP); the bars
+   stand on one baseline across the chart, and the current hour's bar has
+   a tinted track and "Bây giờ" for its hour (data-now, features/rain.js).
+   Nothing animates. */
 .rain {
   display: flex;
   flex-direction: column;
@@ -137,6 +139,8 @@
   height: 96px;
   margin-top: 4px;
   padding: 0;
+  /* the baseline, under the bars from edge to edge */
+  background: linear-gradient(var(--line-2), var(--line-2)) 0 calc(100% - 18px) / 100% 1px no-repeat;
 }
 .rain__bars li {
   display: grid;
@@ -148,7 +152,26 @@
   line-height: 16px;
   color: var(--muted);
   /* the track: the bar's full height (100 %) */
-  background: linear-gradient(var(--surface-2), var(--surface-2)) center / min(18px, 72%) calc(100% - 38px) no-repeat;
+  --trk: var(--surface-2);
+  background: linear-gradient(var(--trk), var(--trk)) center / min(28px, 76%) calc(100% - 38px) no-repeat;
+}
+/* now: a tinted track, "Bây giờ" in place of the hour; the hours beside it
+   give it room, so no two labels ever meet */
+.rain__bars li:has(> [data-now]) {
+  --trk: color-mix(in oklab, var(--accent) 24%, var(--surface-2));
+}
+.rain__bars [data-now] {
+  font-size: 0;
+}
+.rain__bars [data-now]::after {
+  content: attr(data-now);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+.rain__bars li:has(> [data-now]) + li .rain__bh,
+.rain__bars li:has(+ li > [data-now]) .rain__bh {
+  visibility: hidden;
 }
 .rain__bars span {
   max-width: 100%;
@@ -159,9 +182,9 @@
 }
 .rain__bars i {
   align-self: end;
-  width: min(18px, 72%);
+  width: min(28px, 76%);
   height: max(3px, calc(var(--p, 0) * 100%));
-  border-radius: 5px 5px 2px 2px;
+  border-radius: 5px 5px 0 0;
   background: linear-gradient(180deg, #8cc9e0, #3f8fb4);
 }
 [data-theme="dark"] .rain__bars i {
@@ -183,12 +206,12 @@
 /* phones: an hour label every third bar; wider screens: every second one
    in English, whose "10:00" is wider than a column (R1-1 M3) */
 @media (max-width: 759px) {
-  .rain__bars li:not(:nth-child(3n + 1)) .rain__bh {
+  .rain__bars li:not(:nth-child(3n + 1)) .rain__bh:not([data-now]) {
     visibility: hidden;
   }
 }
 @media (min-width: 760px) {
-  .rain__bars:lang(en) li:nth-child(even) .rain__bh {
+  .rain__bars:lang(en) li:nth-child(even) .rain__bh:not([data-now]) {
     visibility: hidden;
   }
 }
@@ -253,11 +276,19 @@
   --p: 1;
 }
 /* the frame: its own placeholder size; beside the calendar it takes the
-   height the row leaves */
+   height the row leaves. The placeholder is the theme's own surface with a
+   faint graticule (R2-25f m6; it was near-black on the light page): the map
+   is an opaque page, so it covers the placeholder when it arrives. */
 .rain > .embed {
   flex: 1 1 auto;
   height: auto;
   min-height: var(--embed-h);
+  background:
+    radial-gradient(42% 46% at 72% 38%, color-mix(in oklab, var(--link) 9%, transparent), transparent 70%),
+    radial-gradient(34% 40% at 24% 72%, color-mix(in oklab, var(--link) 6%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--line-2) 38%, transparent) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(color-mix(in oklab, var(--line-2) 38%, transparent) 0 1px, transparent 1px 56px),
+    var(--surface-2);
 }
 .rain__foot {
   display: flex;

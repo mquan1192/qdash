@@ -72,6 +72,10 @@ today-sky = { $name ->
 today-feels = Cảm giác { $label }
 today-humidity = Độ ẩm { $label }
 today-wind = Gió { $label }
+# Today's high and low from the forecast; $first: high, $second: low.
+today-hi-lo = Cao { $first }° · thấp { $second }°
+# The rain strip: the next six hours, chance of rain per hour.
+today-hours = Khả năng mưa 6 giờ tới
 today-weather-missing = Chưa có dữ liệu thời tiết
 # $name: the publisher (config credit), "Open-Meteo.com".
 today-weather-source = Dữ liệu thời tiết: { $name }
@@ -90,6 +94,9 @@ today-air-missing = Chưa có AQI
 # The AQI's stale badge when its age differs from the weather's (one badge
 # for both otherwise). $time: one of age-minutes, age-hours, age-days.
 today-air-stale = AQI cũ · { $time }
+# UV index now, rounded ($first) and today's peak ($second).
+today-uv-now = UV { $first }
+today-uv-max = UV { $first } · cao nhất { $second }
 # $label: "7"; $first: PM2.5, $second: PM10 (µg/m³).
 today-uv = Chỉ số UV { $label }
 today-pm = Bụi mịn PM2.5 { $first } · PM10 { $second } µg/m³
@@ -106,7 +113,12 @@ today-moon = { $name ->
    *[other] Trăng lưỡi liềm cuối tháng
 }
 # $n: illuminated share in %.
-today-moon-lit = sáng { $n }%
+today-moon-lit = Sáng { $n }%
+# The moon beside the date (owner, 20/12/2026): its button's name and the
+# last line of its tooltip. $date: day and month ("24/12").
+today-moon-label = Trăng hôm nay
+today-moon-full = Trăng tròn tiếp theo: { $date }
+today-moon-full-today = Hôm nay trăng tròn
 today-season = { $name ->
     [rainy] Mùa mưa
    *[other] Mùa khô

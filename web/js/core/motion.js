@@ -8,6 +8,11 @@
 // before the modules load); after that only this module writes it. CSS
 // allows decorative animation only under [data-motion="full"], fades under
 // "reduced", nothing under "off". Modules ask allows() and subscribe().
+// Entering "off" (effects switch or idle) ends every animation at once:
+// CSS ones by the rule of css/motion.css, script ones (scene actors,
+// occasion particles, the mascot, a number roll) by their own modules,
+// which also remove their boxes, and then by this module for anything
+// left (R2-PLAN § 2.8).
 
 import { root } from "./dom.js";
 import { get, set } from "./store.js";
@@ -40,6 +45,15 @@ function apply() {
         // One listener cannot stop the others.
       }
     }
+    if (next === "off") stopScripted();
+  }
+}
+
+/** Cancels every running Web Animations API animation (not CSS ones). */
+function stopScripted() {
+  if (!document.getAnimations) return;
+  for (const a of document.getAnimations()) {
+    if (a.constructor === Animation) a.cancel();
   }
 }
 
@@ -71,3 +85,14 @@ export function isIdle() {
 
 media.addEventListener("change", apply);
 apply();
+
+// One moving thing over the sky at a time (R2-PLAN § 2.3, § 2.4; task
+// R2-11): a scene actor (features/scene.js, .scene__life) or the occasion
+// effect (features/occasion.js, .scene__fx). Each asks free() before it
+// starts; the boxes it clones are its claim and leave with it, so there is
+// nothing to release and no second timer. A scene probe (measured, not yet
+// flying) does not count. Kept here, in a first-load module, so that
+// neither costs a request of its own (R2-20b: first-load requests ≤ 30).
+export function free() {
+  return !document.querySelector(".scene__life > :not(.is-probe), .scene__fx > *");
+}

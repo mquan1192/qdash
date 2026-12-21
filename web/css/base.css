@@ -7,7 +7,7 @@
 /* every fixed or sticky bar reserves its height, so focus never lands under it */
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--hdr-h) + 16px);
+  scroll-padding-top: var(--hdr-h);
   scroll-padding-bottom: calc(var(--bar-h) + var(--safe-b) + 16px);
 }
 body {
@@ -71,9 +71,15 @@ svg {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* the page width (layout v3): up to 1600 px */
 .wrap {
-  width: min(1200px, 100% - 48px);
+  width: min(1600px, 100% - 24px);
   margin-inline: auto;
+}
+@media (min-width: 760px) {
+  .wrap {
+    width: min(1600px, 100% - 64px);
+  }
 }
 :focus-visible {
   outline: 2px solid var(--focus-halo);
@@ -81,7 +87,10 @@ svg {
   box-shadow: 0 0 0 2px var(--focus);
   border-radius: 10px;
 }
-[data-theme="dark"] :focus-visible {
+[data-theme="dark"] :focus-visible,
+/* the light theme's night sky is navy: the page headings that sit on it
+   take the dark theme's ring, light outside */
+:root[data-theme="light"][data-sky="night"] .group__head:focus-visible {
   outline-color: var(--focus);
   box-shadow: 0 0 0 4px var(--focus-halo);
 }
@@ -163,6 +172,21 @@ main:focus {
   background: var(--surface-2);
   opacity: 0;
   transition: opacity 0.16s;
+}
+/* Hit areas of small targets (R2-17; R1-1 m6): a target under 40 px grows
+   its hit area to 40 px with a transparent pseudo-element, never its box,
+   so nothing moves; a target of 40 px or more is left as it is (the
+   negative inset is the least of 0 and half the shortfall). A pseudo-element
+   stays inside its target's own cell, so it does not cover a tile link;
+   tests/browser/specs/targets.spec.mjs walks every target and fails under
+   40 px. */
+:is(.about, .lnk, .ddz__name, .cal__btn, .cal__today, .cal__more) {
+  position: relative;
+}
+:is(.about, .lnk, .ddz__name, .cal__btn, .cal__today, .cal__more)::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 40px) / 2));
 }
 .lnk {
   display: inline-flex;

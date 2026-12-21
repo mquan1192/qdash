@@ -1,0 +1,78 @@
+/* Scene life (R2-PLAN § 2.1 rule 3, § 2.3, task R2-10). .scene__life
+   covers the sky backdrop; features/scene.js clones one actor at a time
+   into it and moves the box with the Web Animations API. A box is placed in
+   art units (--u, css/scene.css) from its --x, --y, --w and --h
+   (css/scene-day.css, css/scene-night.css): on the ground frame, or on the
+   sky frame for the plane, the birds and the shooting star. The scene is
+   the same on every page, so is each actor's place. */
+.scene__life {
+  position: absolute;
+  inset: 0;
+}
+.scene__life > * {
+  position: absolute;
+  left: calc(50% + (var(--x) - 720) * var(--u));
+  bottom: calc(var(--base, var(--foot)) + (360 - var(--y)) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+.scene__life > :is(.act--plane, .act--birds, .na--star) {
+  --base: calc(100% - var(--disc-y) - 264 * var(--u));
+}
+/* during a flight only: the actors' own layer, so the drawing under them is
+   not rastered again; gone with the last actor */
+.scene__life.is-live {
+  will-change: transform;
+}
+/* the scheduler measures a box before it moves it */
+.scene__life > .is-probe {
+  visibility: hidden;
+}
+/* a phone's sky frame shows only between the header and the Today card:
+   the plane flies through its middle, clear of the header (the frame is
+   smaller since 20/12/2026), the birds rise in it, the star falls in its
+   left half */
+@media (max-width: 759.98px) {
+  .act--plane {
+    --y: 112;
+  }
+  .act--birds {
+    --y: 150;
+  }
+  .na--star {
+    --x: 500;
+  }
+}
+/* From 760 px the sky frame stands beside the Today block's clock, among
+   words, so the actors of the sky play where the cards always leave the
+   scene open (R2-art M3): the band at the foot of every page (tokens.css
+   --foot-band) and, on the overview, the sky right of the Đu đỉnh card. Their
+   boxes are then placed on the ground frame. The birds rise over the
+   river, the plane crosses the open corner low and short, the star falls
+   in that corner; the boat, the fish, the duck and the fireflies are in
+   the band already (the fireflies a little lower, clear of the cards). */
+@media (min-width: 760px) {
+  .scene__life > :is(.act--plane, .act--birds, .na--star) {
+    --base: var(--foot);
+  }
+  .act--plane {
+    --x: 1100;
+    --y: 196;
+    --dx: 300;
+    --dy: -16;
+    --ms: 3200;
+  }
+  .act--birds {
+    --x: 330;
+    --y: 318;
+    --dx: 420;
+    --dy: -24;
+  }
+  .na--star {
+    --x: 1240;
+    --y: 186;
+  }
+  .na--flies {
+    --y: 300;
+  }
+}

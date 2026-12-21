@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 300 120">
+<g id="deco-co-do-corner" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="var(--deco-wood, #6B4A35)" stroke-width="3" d="M34 124L50 14M88 124l8-52"/>
+<path fill="var(--deco-gold, #DDAD50)" d="M47.1 11a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0zM94 69.5a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0z"/>
+<path fill="var(--deco-flag, #DA3B2F)" stroke="var(--deco-red-2, #A82E26)" stroke-width="1" d="M49 16c23.4 -7 46.8 7 78 0v50c-31.2 7 -54.6 -7 -78 0zM95.5 74c12 -4 24 4 40 0v26c-16 4 -28 -4 -40 0z"/>
+<path fill="var(--deco-flag-star, #F6CB3F)" d="M88 29L90.9 37L99.4 37.3L92.7 42.5L95.1 50.7L88 45.9L80.9 50.7L83.3 42.5L76.6 37.3L85.1 37zM115.5 80.6L117 84.9L121.6 85L118 87.8L119.3 92.2L115.5 89.6L111.7 92.2L113 87.8L109.4 85L114 84.9z"/>
+</g></svg>

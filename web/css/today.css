@@ -1,71 +1,167 @@
-/* Hero layout and the Today card (glass; R1-09). A phone gets the compact
-   card: the head, then clock and weather now, then one line of dates and
-   day quality; the chevron (features/today.js) opens the rest. Without
-   script (no data-motion from the bootstrap) the whole card shows. From
-   760 px the card is whole; from 1100 px Today and the front door sit side
-   by side. Each source block (.tb, data-qd-src) keeps its box in every
-   state: value, placeholder and message share one cell. */
-.hero__body {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  gap: 14px;
-}
+/* The Today card (R1-09). A phone gets the compact card: clock and
+   weather now, then one line of dates and day quality; the chevron
+   (features/today.js) opens the rest. Without script (no data-motion from
+   the bootstrap) the whole card shows. From 760 px the card is whole; its
+   place on the overview is in pages.css. Each source block (.tb,
+   data-qd-src) keeps its box in every state: value, placeholder and
+   message share one cell. Overview redesign (owner, 19/12/2026): from
+   1000 px the card is the overview's left column (45 %) with the time
+   large, the lunar date, the weather with today's high and low, AQI and
+   UV, the rain strip of the next six hours, the sun, the season, and the
+   countdown; the spare height spreads between the rows. Owner changes of
+   20/12/2026: a clear glass card again, the same surface as the other
+   cards (css/glass.css; the words were hard to read on the open sky), no
+   heading and no greeting line; the mascot in the top right corner
+   (css/mascot.css), the about button beside the clock, the moon of the
+   day beside the date. The --sky-* names stay the card's inks (the
+   day mark shares --glass-gold with the calendar); contrast receipts over the real
+   scenes: tests/browser/tools/contrast-r2.mjs. */
 .today-wrap {
   position: relative;
   min-width: 0;
 }
 .today {
-  --today-red: #a3241b;
+  --today-red: #8f1f17;
   --aqi-good: #2f9a55;
   --aqi-moderate: #c99a06;
   --aqi-sensitive: #e07b22;
   --aqi-unhealthy: #d6352a;
   --aqi-very: #8f3f97;
   --aqi-hazard: #7e0023;
+  --sky-text: var(--text);
+  --sky-muted: var(--muted);
+  /* the day-quality ink of the calendar's day mark too (calendar.css) */
+  --sky-gold: var(--glass-gold);
+  --sky-link: var(--link);
+  --sky-press: var(--glass-press);
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100%;
+  padding: 8px 10px 10px 14px;
   border-radius: 24px;
-  padding: 8px 10px 12px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-rim), var(--card-shadow);
+  color: var(--sky-text);
   font-size: 14px;
   line-height: 1.45;
 }
 [data-theme="dark"] .today {
-  --today-red: #f0a093;
+  --today-red: #f3a497;
   --aqi-hazard: #c75a7a;
   --aqi-very: #b77cc0;
+}
+.today :is(.about, .lnk):not(.pop *) {
+  color: var(--sky-link);
 }
 .today p,
 .today ul,
 .today ol {
   margin: 0;
 }
-.today__head {
+/* the about button beside the clock (owner, 20/12/2026: larger and
+   clearer): a round button with a tinted plate and the card's text colour,
+   36 px on a phone (its hit area 44 px, css/base.css), 40 px from 760 px */
+.today__clock {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   min-width: 0;
 }
-.today__head .about {
-  margin-left: auto;
+.today .today__clock .about {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--sky-text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-ink) 45%, transparent);
 }
-.eyebrow {
-  font-size: 12.5px;
-  font-weight: 700;
+.today .today__clock .about::after {
+  inset: -4px;
+}
+.today__clock .about .ico {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+/* the moon of the day beside the date (components/today-moon.html): the
+   phase drawn small, a 40 px hit area around it; its tooltip on hover,
+   keyboard focus or a tap (focus), above it, never in the layout */
+.tmoon {
+  position: relative;
+  /* its 40 px hit area over the rows around it */
+  z-index: 1;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px 2px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  vertical-align: middle;
+  cursor: help;
+}
+.tmoon::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.tmoon__g {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+.moon__dark {
+  fill: color-mix(in srgb, var(--sky-text) 16%, transparent);
+}
+.moon__lit {
+  fill: #e9d9a6;
+  stroke: #b89a4c;
+  stroke-width: 0.8;
+}
+/* under the date line, so it never covers the clock (R2-1 m3) */
+.tmoon__tip {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 10px);
+  z-index: 30;
+  display: none;
+  gap: 2px;
+  width: max-content;
+  max-width: min(16rem, 80vw);
+  padding: 9px 13px 10px;
+  border-radius: 12px;
+  background: var(--tipx-bg);
+  color: var(--tipx-ink);
+  box-shadow: var(--tipx-shadow);
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.4;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--glass-muted);
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  translate: -50% 0;
 }
-.today__greet {
-  min-width: 0;
+.tmoon__tip b {
   font-size: 14px;
-  line-height: 1.4;
-  color: var(--glass-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 650;
+}
+.tmoon__tip > span {
+  color: var(--tipx-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tmoon:not([data-tip-hide]):hover > .tmoon__tip {
+    display: grid;
+  }
+}
+.tmoon:not([data-tip-hide]):focus-visible > .tmoon__tip,
+.tmoon[data-tip] > .tmoon__tip {
+  display: grid;
 }
 .today__top {
   display: flex;
@@ -91,13 +187,16 @@
   font-size: 0.42em;
   font-weight: 500;
   letter-spacing: 0;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .date {
   display: none;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
 }
 .today__more {
+  position: relative;
   flex: none;
   display: none;
   place-items: center;
@@ -105,8 +204,8 @@
   height: 44px;
   margin-left: auto;
   border-radius: 14px;
-  background: var(--glass-press);
-  color: var(--glass-text);
+  background: var(--sky-press);
+  color: var(--sky-text);
 }
 .today__more .ico {
   width: 22px;
@@ -115,18 +214,42 @@
 .today__more[aria-expanded="true"] .ico {
   rotate: 180deg;
 }
+/* one line in every state: the day's mark shows only once the almanac is
+   in, so a wrapping line would be taller fresh than loading; on a narrow
+   phone the dates give way (ellipsis), the lunar date is in full below */
 .today__line {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   gap: 0 6px;
+  min-width: 0;
   margin-top: 2px;
   padding-right: 8px;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
+}
+.today__line > span:not(.dot, .tbq) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.today__line > :is(.dot, .tbq) {
+  flex: none;
+}
+.today__line > .tmoon {
+  align-self: center;
+}
+/* the card goes over the price strip under it while the tooltip shows */
+.today-wrap:has(.tmoon:is(:hover, :focus-visible, [data-tip])) {
+  z-index: 4;
+}
+/* the phone's moon starts its line: the tooltip opens to its right */
+.today__line > .tmoon > .tmoon__tip {
+  left: -6px;
+  translate: 0 0;
 }
 .today__line .dot {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .today__full {
   display: flex;
@@ -141,6 +264,81 @@
    paints it: a cheap tap (INP), where display: none would restyle and lay
    out the whole block on the press. */
 @media (max-width: 759.98px) {
+  /* a grid: the clock and the weather now, the mascot's corner (it is
+     placed over the empty cell), then the dates with the chevron at their
+     end, then the rest */
+  .today {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 40px;
+    grid-template-areas: "time wx ." "line line more" "full full full";
+    column-gap: 6px;
+    padding-bottom: 14px;
+  }
+  .today__top {
+    display: contents;
+  }
+  .today__time {
+    grid-area: time;
+    align-self: center;
+  }
+  .wxnow {
+    grid-area: wx;
+  }
+  .today__line {
+    grid-area: line;
+    align-self: center;
+  }
+  /* the chevron: a 44 px box (its hit area) that takes no more room than
+     the dates' line, under the mascot and into the card's padding; its
+     40 x 36 plate drawn inside */
+  .today__more {
+    grid-area: more;
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    margin: -6px -4px -18px 0;
+    background: none;
+  }
+  .today__more::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px 2px;
+    border-radius: 12px;
+    background: var(--sky-press);
+  }
+  .today__full {
+    grid-area: full;
+  }
+  /* the row holds the clock, its about button, the weather now and the
+     mascot's corner: the weather a step smaller, the button a 44 px box
+     (its hit area) that takes 32 px of the row, its 32 px ring drawn
+     inside; the dates a step smaller beside the moon */
+  .today .today__clock .about {
+    width: 44px;
+    height: 44px;
+    margin: -6px;
+    background: none;
+    box-shadow: none;
+  }
+  .today .today__clock .about::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    border-radius: 50%;
+    opacity: 1;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-ink) 45%, transparent);
+  }
+  .today .today__clock .about::after {
+    inset: 0;
+  }
+  .today__line {
+    gap: 0 5px;
+    padding-right: 0;
+    font-size: 13.5px;
+  }
   [data-motion] .today__more {
     display: grid;
   }
@@ -149,6 +347,13 @@
     margin-top: 0;
     overflow: hidden;
     visibility: hidden;
+  }
+  /* ...but not in the first frame (pages.css, boot.js): the closed rest
+     is about 140 boxes nobody sees, and its style and layout there held
+     back the first paint (phone LCP). The next frame lays it out, before
+     any tap can open it. */
+  [data-first-frame] .today:not(.is-open) .today__full {
+    content-visibility: hidden;
   }
 }
 
@@ -178,7 +383,7 @@
   visibility: visible;
 }
 .tb__msg {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
   font-weight: 600;
 }
 .tb__foot {
@@ -228,14 +433,14 @@
   min-height: 1.15em;
   overflow: hidden;
   font-size: 12.5px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .tb__dash {
   font-size: 24px;
   font-weight: 600;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .wxnow .tb__skel i:first-child {
   width: 44px;
@@ -255,83 +460,127 @@
   gap: 6px;
 }
 .tbq b {
-  color: var(--glass-gold);
+  color: var(--sky-gold);
 }
 .tbq[data-q="hac-dao"] b {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 
-/* the almanac row: seal, lunar date, can chi, Trực and god */
+/* the almanac row: lunar date, can chi, Trực and god, and the day's mark */
 .alm {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
 }
+.alm > .tb__foot {
+  grid-area: 4 / 1 / 5 / 3;
+}
+/* the day's mark (owner, 19/12/2026: "a symbol, or a lighter frame"): a
+   light pill beside the lunar date, a gold star for hoàng đạo, an indigo
+   crescent for hắc đạo, sized to its words ("Ngày hoàng đạo", as on the
+   calendar page). The words are the accessible text; the glyph is
+   decoration (contrast: tests/browser receipts). */
 .seal {
-  display: grid;
-  place-items: center;
-  width: 62px;
-  height: 58px;
-  padding: 0 4px;
-  border-radius: 14px;
-  border: 1.5px dashed color-mix(in srgb, var(--glass-text) 25%, transparent);
-  font-size: 11.5px;
-  font-weight: 800;
+  grid-area: 1 / 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 10px 2px 7px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.06em;
-  text-align: center;
-  text-transform: uppercase;
+  white-space: nowrap;
   visibility: visible;
 }
+.seal__orn {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0;
+}
+.seal__star {
+  fill: #e6ad2e;
+  stroke: #7a4a06;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+.seal__moon,
+.alm[data-q="hac-dao"] .seal__star {
+  display: none;
+}
+.alm[data-q="hac-dao"] .seal__moon {
+  display: inline;
+  fill: #4a3d9e;
+}
 .alm[data-state="pending"] .seal {
-  border: 0;
   background: var(--skel);
 }
 .alm:is([data-state="fresh"], [data-state="stale"]) .seal {
-  border: 2px solid #f6d48f;
-  background: #b3261e;
-  color: #fff4dc;
-  rotate: -4deg;
-  box-shadow: inset 0 0 0 2px #b3261e, inset 0 0 0 3.5px #f6d48f;
+  color: var(--sky-gold);
+  background: color-mix(in srgb, #e6ad2e 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c98a12 30%, transparent);
+}
+.alm:is([data-state="fresh"], [data-state="stale"]) .seal__orn {
+  opacity: 1;
 }
 .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
-  border-color: color-mix(in srgb, var(--glass-text) 35%, transparent);
-  background: color-mix(in srgb, var(--glass-text) 10%, transparent);
-  color: var(--glass-text);
-  box-shadow: none;
+  color: #3d3190;
+  background: color-mix(in srgb, #6a58b8 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a58b8 28%, transparent);
 }
-:lang(en) .seal {
-  width: 96px;
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
+[data-theme="dark"] .seal__star {
+  fill: #f0c868;
+  stroke: none;
+}
+[data-theme="dark"] .alm[data-q="hac-dao"] .seal__moon {
+  fill: #b3a6f2;
+}
+/* :where keeps the old-shell placeholder (cards.css) stronger */
+:where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
+  color: #d3cbf7;
+  background: color-mix(in srgb, #8f80e0 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #b3a6f2 26%, transparent);
 }
 .alm:not([data-state="fresh"], [data-state="stale"]) .seal span {
   visibility: hidden;
 }
+.alm:is([data-state="expired"], [data-state="empty"]) .seal {
+  visibility: hidden;
+}
+/* the lines join the row's grid, so only the lunar date shares its line
+   with the mark; the lines below use the whole width */
 .alm__txt {
-  display: grid;
+  display: contents;
+}
+.lunar__d {
+  grid-area: 1 / 1;
   min-width: 0;
 }
+.lunar__c {
+  grid-area: 2 / 1 / 3 / 3;
+}
 .alm__txt > :is(.alm__god, .alm__skel, .tb__msg) {
-  grid-area: 3 / 1;
+  grid-area: 3 / 1 / 4 / 3;
   min-height: 20px;
 }
 .lunar__d {
   font-size: 15px;
   font-weight: 600;
-  color: var(--glass-gold);
+  color: var(--sky-gold);
 }
 .lunar__c,
 .alm__god {
   font-size: 13px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .alm__god {
   font-weight: 500;
-  color: var(--glass-text);
+  color: var(--sky-text);
 }
 .alm .tb__msg {
   display: flex;
@@ -345,6 +594,32 @@
 }
 .alm .tb__skel i {
   width: 60%;
+}
+/* phones: the mark on its own line above the lunar date, so the date never
+   wraps beside it in one state and not in another (the mark's words are
+   empty while loading): every state keeps one box (CI 19/12/2026) */
+@media (max-width: 759.98px) {
+  .alm {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .seal {
+    grid-area: 1 / 1;
+    justify-self: start;
+    margin-bottom: 4px;
+  }
+  .lunar__d {
+    grid-area: 2 / 1;
+  }
+  .lunar__c {
+    grid-area: 3 / 1;
+  }
+  .alm__txt > :is(.alm__god, .alm__skel, .tb__msg) {
+    grid-area: 4 / 1;
+  }
+  .alm > .tb__foot {
+    grid-area: 5 / 1;
+  }
 }
 
 /* weather details, AQI and the attribution */
@@ -378,7 +653,7 @@
 .wxmore .ico {
   width: 18px;
   height: 18px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .wxmore .tb__skel {
   grid-auto-flow: column;
@@ -398,7 +673,7 @@
   flex-direction: column;
   align-items: flex-start;
   font-size: 12.5px;
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .wxmore__src .lnk {
   min-height: 24px;
@@ -425,7 +700,12 @@
   min-height: 24px;
 }
 .aqi > :is(.tb__v, .tb__skel, .tb__msg) {
-  grid-area: 1 / 1;
+  grid-area: 1 / 1 / 2 / 3;
+}
+/* the second line: UV, and the AQI's own badge beside it when stale; the
+   line keeps its place in every state, so the box never changes */
+.aqi .tb__foot {
+  grid-area: 2 / 2;
 }
 .aqi .live__age {
   display: none;
@@ -440,7 +720,7 @@
   height: 11px;
   border-radius: 50%;
   background: var(--aqi-moderate);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--glass-text) 18%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sky-text) 18%, transparent);
 }
 .aqi[data-aqi="good"] .aqi__dot {
   background: var(--aqi-good);
@@ -460,6 +740,169 @@
 .aqi .tb__msg {
   font-weight: 500;
 }
+.aqi__uv {
+  grid-area: 2 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  white-space: nowrap;
+}
+.aqi:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .aqi__uv,
+.aqi__uv:has(> span:empty) {
+  visibility: hidden;
+}
+.aqi__uv .ico {
+  width: 17px;
+  height: 17px;
+  color: var(--sky-muted);
+}
+
+/* the rain strip: the next six hours, a bar and the chance under each hour
+   (the level, 0 to 5, from data-l; features/today.js keeps it current) */
+.hours {
+  display: grid;
+  gap: 6px 10px;
+  --rain: #3d7fa3;
+}
+[data-theme="dark"] .hours {
+  --rain: #8cc3e0;
+}
+/* the caption, and today's high and low on its right */
+.hours {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+/* one line each, of one height, in every state (an empty value would
+   otherwise make the row shorter than a filled one) */
+.hours__cap,
+.hours__hl {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hours__cap {
+  grid-area: 1 / 1;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sky-muted);
+}
+.hours__hl {
+  grid-area: 1 / 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hours__hl .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--sky-muted);
+}
+.hours__hl:has(> span:empty) {
+  visibility: hidden;
+}
+.hours > :is(.hours__l, .tb__skel, .tb__dash) {
+  grid-area: 2 / 1 / 3 / 3;
+}
+/* a narrow phone: the high and low go under the caption, so neither has to
+   share a line whose width depends on the words and the fonts */
+@media (max-width: 479.98px) {
+  .hours {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hours__hl {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+  .hours > :is(.hours__l, .tb__skel, .tb__dash) {
+    grid-area: 3 / 1;
+  }
+}
+.hours__l {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+.hours__l li {
+  display: grid;
+  grid-template-rows: auto 30px auto;
+  justify-items: center;
+  row-gap: 3px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+/* the hour and the chance keep their line while empty (pending) */
+.hours__h,
+.hours__p {
+  min-height: 1.3em;
+}
+.hours__h {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--sky-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hours__l li:first-child .hours__h {
+  color: var(--sky-text);
+  font-weight: 600;
+}
+.hours__p {
+  font-weight: 600;
+}
+.hours__bar {
+  position: relative;
+  width: 10px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--sky-text) 10%, transparent);
+}
+.hours__bar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--lv, 0%);
+  border-radius: inherit;
+  background: var(--rain);
+}
+.hours__l [data-l="1"] {
+  --lv: 22%;
+}
+.hours__l [data-l="2"] {
+  --lv: 40%;
+}
+.hours__l [data-l="3"] {
+  --lv: 60%;
+}
+.hours__l [data-l="4"] {
+  --lv: 80%;
+}
+.hours__l [data-l="5"] {
+  --lv: 100%;
+}
+.hours .tb__skel {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: stretch;
+  gap: 4px;
+}
+.hours .tb__skel i {
+  width: auto;
+  height: auto;
+  margin-inline: 14%;
+}
+.hours .tb__dash {
+  align-self: center;
+  justify-self: center;
+  font-size: 20px;
+}
 
 /* sun arc, moon, season and solar term (computed: never a state) */
 .sky {
@@ -467,9 +910,7 @@
   grid-template-columns: 118px minmax(0, 1fr);
   align-items: center;
   column-gap: 14px;
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: var(--glass-press);
+  padding: 4px 0;
 }
 .arc {
   width: 118px;
@@ -483,14 +924,14 @@
   stroke-linecap: round;
 }
 .arc__bg {
-  stroke: color-mix(in srgb, var(--glass-text) 16%, transparent);
+  stroke: color-mix(in srgb, var(--sky-text) 16%, transparent);
   stroke-dasharray: 2 5;
 }
 .arc__fg {
   stroke: var(--gold);
 }
 .arc__hz {
-  stroke: color-mix(in srgb, var(--glass-text) 22%, transparent);
+  stroke: color-mix(in srgb, var(--sky-text) 22%, transparent);
   stroke-width: 1.5;
 }
 .arc__sun {
@@ -521,25 +962,7 @@
 }
 .sky__times,
 .sky__season {
-  color: var(--glass-muted);
-}
-.moon {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.moon__g {
-  flex: none;
-  width: 15px;
-  height: 15px;
-}
-.moon__dark {
-  fill: color-mix(in srgb, var(--glass-text) 16%, transparent);
-}
-.moon__lit {
-  fill: #e9d9a6;
-  stroke: #b89a4c;
-  stroke-width: 0.8;
+  color: var(--sky-muted);
 }
 
 /* countdown: the next days, Tết always among them */
@@ -552,7 +975,7 @@
   gap: 10px;
   padding: 10px 0 0;
   list-style: none;
-  border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
 }
 .count__l li {
   display: grid;
@@ -573,33 +996,50 @@
   overflow-wrap: anywhere;
 }
 .count__l span {
-  color: var(--glass-muted);
+  color: var(--sky-muted);
 }
 .count__l .count__left {
-  color: var(--glass-text);
+  color: var(--sky-text);
   font-weight: 600;
 }
 .count__tet .count__left {
   color: var(--today-red);
 }
 
-/* the mascot of the year sits on the card's top edge (R1-15 switches it) */
+/* the mascot of the year in the card's top right corner (owner,
+   20/12/2026; R1-15 switches it): a button of 48 px (44 px on a phone,
+   above the chevron), 60 px from 760 px */
 .mascot {
   position: absolute;
   z-index: 3;
-  right: 64px;
-  bottom: calc(100% - 10px);
-  width: 50px;
-  height: 50px;
-  filter: drop-shadow(0 4px 6px rgb(10 40 30 / 0.22));
-  pointer-events: none;
+  top: 2px;
+  right: 4px;
+  width: 48px;
+  height: 48px;
+  padding: 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  filter: drop-shadow(0 3px 4px rgb(10 40 30 / 0.2));
+  cursor: pointer;
+}
+.mascot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 759.98px) {
+  .mascot {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (max-width: 759.98px) {
   .tb__msg .btn {
     min-height: 44px;
   }
-  /* the sun's two lines beside a smaller arc; moon and season below */
+  /* the sun's two lines beside a smaller arc; the season below */
   .sky {
     grid-template-columns: 96px minmax(0, 1fr);
     row-gap: 2px;
@@ -609,33 +1049,28 @@
     width: 96px;
     height: 31px;
   }
-  .sky__txt {
+  .sky__txt,
+  .sky__night {
     display: contents;
   }
   .sunline,
   .sky__times {
     grid-column: 2;
   }
-  .moon,
   .sky__season {
     grid-column: 1 / -1;
-    font-size: 13px;
-  }
-  .moon {
     margin-top: 4px;
+    font-size: 13px;
   }
 }
 @media (min-width: 760px) {
-  .hero__body {
-    gap: 16px;
-  }
   .today {
-    padding: 12px 14px 16px 22px;
-    border-radius: 26px;
+    padding: 12px 14px 14px 20px;
   }
+  /* one column (760 to 999 px): the weather now keeps clear of the mascot */
   .today__top {
     justify-content: space-between;
-    padding-right: 8px;
+    padding-right: 72px;
   }
   .clock {
     font-size: 60px;
@@ -648,7 +1083,7 @@
     margin-left: 4px;
   }
   .date {
-    display: block;
+    display: flex;
     font-size: 15.5px;
   }
   .today__time {
@@ -678,16 +1113,39 @@
     width: 64px;
     height: 28px;
   }
+  /* the rows share the card's spare height (the overview's left column
+     is as tall as the page) */
   .today__full {
     flex: 1;
     gap: 14px;
+    justify-content: space-between;
   }
-  /* room for a sun sentence on two lines ("Mặt trời mọc ngày mai 06:04"
-     wraps, the day's sentence does not): 2 × 21 px and three lines of
-     19.5 px, so the card keeps its height from day to night (R1-1 m7) */
+  .count {
+    margin-top: 0;
+  }
+  /* the sun (arc, sentence, times) and the season and term side by side; room for a sun sentence on two lines ("Mặt trời mọc
+     ngày mai 06:04" wraps, the day's does not), so the card keeps its
+     height from day to night (R1-1 m7) */
+  .sky {
+    grid-template-columns: 118px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    padding: 6px 0;
+  }
+  .arc {
+    align-self: center;
+  }
   .sky__txt {
     align-content: start;
-    min-height: 101px;
+    min-height: 63px;
+  }
+  .sky__night {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    padding-left: 14px;
+    border-left: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
+    font-size: 13px;
+    line-height: 1.5;
   }
   /* the AQI takes what the attribution leaves: the same box with a badge */
   .wxrow {
@@ -700,33 +1158,190 @@
     grid-area: 2 / 2;
     align-items: flex-end;
   }
-  /* the AQI's badge on its own line under the value, clear of the credit */
-  .aqi {
-    grid-template-columns: auto;
-  }
-  .aqi .tb__foot {
-    grid-area: 2 / 1;
-  }
   .tb__msg .btn {
     min-height: 32px;
     padding: 0 14px;
   }
   .mascot {
-    right: 28px;
-    bottom: calc(100% - 14px);
-    width: 68px;
-    height: 68px;
+    top: 8px;
+    right: 10px;
+    width: 60px;
+    height: 60px;
+  }
+  .today .today__clock .about {
+    width: 40px;
+    height: 40px;
+    margin-left: 6px;
+  }
+  .today__clock .about .ico {
+    width: 24px;
+    height: 24px;
   }
 }
-@media (min-width: 1100px) {
-  .hero__body {
-    grid-template-columns: minmax(0, 432px) minmax(0, 1fr);
-    gap: 20px;
-    align-items: stretch;
+/* the overview's left column (pages.css): the time large, the weather now
+   beside it */
+@media (min-width: 1000px) {
+  .clock {
+    font-size: 72px;
+  }
+  .wxnow__g {
+    width: 60px;
+    height: 60px;
+  }
+  .wxnow__t,
+  .tb__dash {
+    font-size: 40px;
+  }
+  .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+    width: 112px;
+  }
+  .wxnow__s {
+    font-size: 14px;
+  }
+  .hours__l li {
+    grid-template-rows: auto 28px auto;
+    font-size: 13px;
+  }
+  .sky {
+    padding-block: 4px;
+  }
+  /* one grid of rows: the clock and its about button, then the weather
+     now opens the weather line */
+  .today {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "time time" "wx wxd" "alm alm" "hours hours" "sky sky" "count count";
+    /* the weather row keeps its height in every state (placeholder,
+       message, value) */
+    grid-template-rows: auto minmax(96px, auto);
+    align-content: space-between;
+    column-gap: 24px;
+  }
+  .today__top {
+    padding-right: 0;
+  }
+  .today__top,
+  .today__full {
+    display: contents;
+  }
+  .today__time {
+    grid-area: time;
+  }
+  .wxnow {
+    grid-area: wx;
+  }
+  .wxrow {
+    grid-area: wxd;
+    align-content: center;
+    /* the details over the AQI, the age and the source beside them */
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto auto;
+  }
+  .wxmore > :is(.wxmore__l, .tb__skel, .tb__msg) {
+    grid-area: 1 / 1;
+  }
+  .wxmore__src {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+  /* the AQI, the UV and the AQI's own badge on one line, across the row */
+  .aqi {
+    grid-area: 2 / 1 / 3 / 3;
+    grid-template-columns: auto auto auto;
+  }
+  .aqi > :is(.tb__v, .tb__skel, .tb__msg) {
+    grid-area: 1 / 1;
+  }
+  .aqi__uv {
+    grid-area: 1 / 2;
+  }
+  .aqi .tb__foot {
+    grid-area: 1 / 3;
+  }
+  .alm {
+    grid-area: alm;
+  }
+  .hours {
+    grid-area: hours;
+  }
+  .sky {
+    grid-area: sky;
+  }
+  .count {
+    grid-area: count;
+  }
+}
+/* a narrow column: the weather details under the weather now, whole */
+@media (min-width: 1000px) and (max-width: 1279.98px) {
+  .today {
+    grid-template-areas: "time time" "wx wx" "wxd wxd" "alm alm" "hours hours" "sky sky" "count count";
+    grid-template-rows: auto minmax(96px, auto);
+  }
+}
+/* a 1360 × 820 screen: the column keeps every row, a little tighter */
+@media (min-width: 1000px) and (max-height: 899px) {
+  .clock {
+    font-size: 64px;
+  }
+  .today__full {
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .alm {
+    padding-top: 10px;
+  }
+  .hours {
+    row-gap: 4px;
+  }
+  .hours__l li {
+    grid-template-rows: auto 22px auto;
+    row-gap: 2px;
+  }
+  .count__l {
+    padding-top: 8px;
+  }
+  .today__top .clock {
+    font-size: 60px;
+  }
+  /* a smaller arc leaves the sun's and the moon's words more room, so
+     they stay on fewer lines in English too */
+  .sky {
+    grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .arc {
+    width: 84px;
+    height: 27px;
+  }
+  .sky__night {
+    padding-left: 12px;
+  }
+}
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .clock {
+    font-size: 84px;
+  }
+  .date {
+    font-size: 17px;
   }
   .today {
-    padding: 14px 16px 18px 24px;
-    border-radius: 28px;
+    font-size: 15px;
+  }
+  .hours__l li {
+    grid-template-rows: auto 44px auto;
+  }
+}
+/* phone: the weather now a step smaller (after its base rules) */
+@media (max-width: 759.98px) {
+  .wxnow__g {
+    width: 30px;
+    height: 30px;
+  }
+  .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+    width: 76px;
+  }
+  .wxnow__s {
+    font-size: 12px;
   }
 }
 /* narrow phones: a smaller clock and glyph, so the top row stays one row */
@@ -758,6 +1373,10 @@
   .today__top {
     gap: 6px;
   }
+  .today__line {
+    gap: 0 3px;
+    font-size: 12.5px;
+  }
 }
 @media (max-width: 359.98px) {
   .clock {
@@ -778,5 +1397,5 @@
 .pop--today .pop__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 9px 20px;
 }

@@ -1,7 +1,17 @@
-/* Glass (liquid-glass path A): a solid base, upgraded to a blurred lens where
-   backdrop-filter exists, solid again for reduced transparency, more contrast
-   and forced colours. At most three glass surfaces per view: the Today card,
-   the header from 760 px or the phone section bar, the 404 card. */
+/* Glass (liquid-glass path A, RQ-05: frosted with a rim light, no
+   refraction). A surface is solid first and becomes a blurred lens where
+   backdrop-filter exists; it is solid again under reduced transparency,
+   more contrast and forced colours. At most three glass surfaces per view:
+   the header from 760 px (the phone section bar below it); the 404 card
+   on its own page. The search palette keeps the rim light on
+   a solid tint, without a lens (R2-G2: typing INP), and the cards are
+   clear glass without a lens (below); neither counts. The lens is a child
+   of its own (.lg__lens); the sheen and the rim are static paint. Any
+   frame that changes a pixel over a lens filters the whole lens again
+   (measured in R2-13), so nothing over glass moves for long; the blur
+   radius does not change that cost. Every glass rule sits before the
+   fallback blocks and is never more specific than they are (RQ-05
+   finding 7). */
 .lg {
   position: relative;
   isolation: isolate;
@@ -17,16 +27,47 @@
   border-radius: inherit;
   pointer-events: none;
 }
+/* the header's bar (header.css shows it from 760 px): solid until the lens */
+.hdr > .lg__lens {
+  background: var(--glass-solid);
+  box-shadow: var(--glass-edge);
+}
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lg:has(> .lg__lens) {
     background: transparent;
     border-color: transparent;
   }
+  .lg > .lg__lens,
+  .hdr > .lg__lens {
+    background: var(--glass-sheen), var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
   .lg > .lg__lens {
-    background: var(--glass-tint);
     box-shadow: var(--glass-rim);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  /* the palette grows and shrinks with its results, and a backdrop filter
+     is computed again on each of those frames: typing INP reached 104 ms
+     in CI against 100 (R2-G2). It keeps the rim light on a solid flat
+     tint (a gradient would raster again at every letter, R2-13) and is
+     no longer a lens. */
+  .srch > .lg__lens {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Clear glass on the cards (owner 19/12/2026, R2-G2; the Today card again
+   since 20/12/2026): each card is a
+   see-through pane with a sheen and a rim light, so the still scene shows
+   through it. No backdrop-filter: the pages scroll over the fixed scene and
+   a blurred card filters again on every scroll frame, and the glass budget
+   stays three (measured in R2-G2). The cards' own files keep the opaque
+   --surface; that is their look in print and under the fallbacks below. */
+@media screen {
+  :root :is(.card, .door, .sc, .pstrip, .today) {
+    background: var(--card-sheen), var(--card-fill);
+    border-color: var(--card-edge);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -35,8 +76,17 @@
     background: var(--glass-solid);
     border-color: var(--line);
   }
+  :root :is(.card, .door, .sc, .pstrip, .today) {
+    background: var(--surface);
+    border-color: var(--line);
+  }
   .lg > .lg__lens {
     display: none;
+  }
+  .hdr > .lg__lens {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 @media (prefers-contrast: more) {
@@ -45,8 +95,18 @@
     background: var(--glass-solid);
     border: 2px solid currentColor;
   }
+  :root :is(.card, .door, .sc, .pstrip, .today) {
+    background: var(--surface);
+    border-color: var(--line-2);
+  }
   .lg > .lg__lens {
     display: none;
+  }
+  .hdr > .lg__lens {
+    background: var(--glass-solid);
+    box-shadow: 0 2px 0 currentColor;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 @media (forced-colors: active) {
@@ -56,7 +116,17 @@
     color: CanvasText;
     border: 1px solid CanvasText;
   }
+  :root :is(.card, .door, .sc, .pstrip, .today) {
+    background: Canvas;
+    border-color: CanvasText;
+  }
   .lg > .lg__lens {
     display: none;
+  }
+  .hdr > .lg__lens {
+    background: Canvas;
+    border-bottom: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

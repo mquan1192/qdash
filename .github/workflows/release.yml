@@ -108,7 +108,11 @@ jobs:
       - name: No test hooks (R0 security review m4)
         run: |
           # The `test-hooks` feature reads QDASH_TEST_* variables; a release
-          # binary that contains the name was built with it.
+          # binary that contains the name was built with it. The page script
+          # names data-test-life and data-test-fx (scene.js, occasion.js) in
+          # every build, as expected: only the hook build prints them on
+          # <html>, and they replay actors or announce effect decisions,
+          # nothing a visitor or another site can set (R2-sec n2).
           if grep -qaF QDASH_TEST_ "$BIN"; then echo "::error::release binary contains test hooks (QDASH_TEST_)"; exit 1; fi
           echo "no QDASH_TEST_ string in $BIN"
 

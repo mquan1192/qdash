@@ -22,7 +22,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// Times a feature may start at (`main.js`).
-const WHEN: &[&str] = &["boot", "idle", "visible", "interaction"];
+const WHEN: &[&str] = &["boot", "idle", "visible", "interaction", "late"];
 /// Template expressions allowed to bypass escaping.
 const SAFE_ALLOWED: &[&str] = &["boot", "island"];
 /// Sinks that take HTML or code as a string (RQ-06 D6).

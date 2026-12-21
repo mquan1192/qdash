@@ -1,7 +1,8 @@
 // Live cards (R1-PLAN § 1 convention 2; R1-02): the server renders each card
 // complete with data-qd-src="<source>", data-state and its facts; this
 // module polls /api/*?lang= through core/api.js, writes text.<key> into
-// [data-qd-text="<key>"], sets data-state, continues ages (A7) and wires
+// [data-qd-text="<key>"] (a number that changed on screen rolls into
+// place, core/roll.js), sets data-state, continues ages (A7) and wires
 // "Thử lại". The state rule is the server's (qdash_data::source::state_at):
 // both sides run the table of tests/browser/lib/states.mjs. Ages count from
 // the moment an answer arrived (the page itself is the first answer), never
@@ -10,9 +11,22 @@
 // as qplat_web::fmt::relative on the server.
 
 import { poll, readNow } from "./api.js";
-import { fill, island, root, text } from "./dom.js";
+import { change, fill, island, root, text } from "./dom.js";
 
 const TICK_MS = 15_000;
+// A page the service worker stored and showed later: <html data-shell="old">
+// (R2-PLAN § 2.6), set by the worker when it kept the page more than 120 s
+// (data-stored-s, measured by this device's clock alone, R2-sec m1) or by
+// boot.js when the page is more than 120 s past data-rendered; the CSS
+// shows every block as loading. Its ages are as old as the page, so each
+// block adds the page's age (the larger of the two: the worker's holds
+// when the device clock runs behind the server's), gets its state from the
+// rule, is marked data-qd-aged (the CSS then shows that state) and is read
+// again at once.
+const OLD = root.dataset.shell === "old";
+const RENDERED = Number(root.dataset.rendered) || 0;
+const CLOCK_S = RENDERED ? (Date.now() - performance.now()) / 1000 - RENDERED : 0;
+export const SHELL_S = OLD ? Math.max(0, Number(root.dataset.storedS) || 0, CLOCK_S) : 0;
 /** node → { env, at (performance.now() of the answer), url } */
 const cards = new Map();
 let ticker = 0;
@@ -83,9 +97,10 @@ function own(node, selector) {
 function fromMarkup(node) {
   const foot = own(node, "[data-qd-age]");
   const num = (v) => (v === undefined || v === "" ? null : Number(v));
+  const age = num(foot?.dataset.ageS);
   return {
     state: node.dataset.state || "pending",
-    age_s: num(foot?.dataset.ageS),
+    age_s: age === null ? null : age + SHELL_S,
     stale_after_s: num(foot?.dataset.staleS),
     expire_after_s: num(foot?.dataset.expireS),
   };
@@ -139,6 +154,7 @@ function track(node, env, at, url) {
   const rec = { env, at, url: url ?? cards.get(node)?.url ?? null };
   cards.set(node, rec);
   render(node, rec);
+  if (OLD) node.dataset.qdAged = "";
   if (!ticker) ticker = setInterval(tick, TICK_MS);
 }
 
@@ -149,7 +165,7 @@ export function apply(node, envelope, url) {
   for (const el of node.querySelectorAll("[data-qd-text]")) {
     if (el.closest("[data-qd-src]") !== node) continue;
     const key = el.dataset.qdText;
-    if (Object.hasOwn(words, key)) text(el, String(words[key]));
+    if (Object.hasOwn(words, key)) change(el, String(words[key]));
   }
   track(node, envelope, performance.now(), url);
 }
@@ -183,8 +199,8 @@ export function watch(url, everySeconds, parts, scope = document) {
       for (const n of nodes()) apply(n, pick(body, parts[n.dataset.qdSrc]), url);
     },
     null,
-    false,
-    true,
+    OLD,
+    !OLD,
   );
   return () => {
     stop();

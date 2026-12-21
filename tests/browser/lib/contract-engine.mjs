@@ -13,14 +13,19 @@
 //   textsRe [..]                   every match's text against one regex each, in order
 //   attr name + eq | has | re      the first match's attribute
 //   attrs name + list [..]         every match's attribute, in order
-// Any value may be {vi, en} to differ by language. `widths` limits a check to
-// some viewport widths; `langs` to some languages.
+// Any value may be {vi, en} to differ by language, or {fluent: "key"}: the
+// message `key` of locales/<lang>/*.ftl, so a row never holds a copy of
+// wording that the locale files own. `widths` limits a check to some
+// viewport widths; `langs` to some languages.
 
-/** Replaces every {vi, en} object by the value of `lang`. */
+import { fluent } from "./fluent.mjs";
+
+/** Replaces every {vi, en} object by the value of `lang`, every {fluent} by its message. */
 export function localize(value, lang) {
   if (Array.isArray(value)) return value.map((v) => localize(v, lang));
   if (value && typeof value === "object") {
     const keys = Object.keys(value);
+    if (keys.length === 1 && keys[0] === "fluent") return fluent(lang, value.fluent);
     if (keys.length && keys.every((k) => k === "vi" || k === "en")) return value[lang];
     return Object.fromEntries(keys.map((k) => [k, localize(value[k], lang)]));
   }

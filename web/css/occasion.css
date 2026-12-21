@@ -1,0 +1,154 @@
+/* Occasions (R2-PLAN § 2.4): the decoration over the sky (components/deco.html,
+   task R2-05) and the effect's particles (.scene__fx, task R2-11). Under 1100 px
+   the garland hangs in the strip between the header and the Today block,
+   clear of the mascot; from 1100 px the corner pieces stand in the scene
+   band under the cards, the second one mirrored. Nothing here moves. */
+.deco,
+.deco > svg {
+  position: absolute;
+  pointer-events: none;
+}
+.deco {
+  inset: 0;
+}
+.deco > svg {
+  display: block;
+}
+/* the sky is a backdrop fixed to the screen (css/scene.css): on a phone
+   the garland hangs at the left of the strip over the Today card; it
+   belongs to the overview */
+.deco > :first-child {
+  top: 58px;
+  left: 12px;
+  width: 156px;
+  height: 47px;
+}
+/* on another page the garland steps aside: .deco hides and its other
+   pieces show again. The rule's subject is a class, so a change of <html
+   data-page> restyles the decoration only; with a bare :first-child as its
+   subject Chrome restyles the whole document and re-rasters the fixed sky
+   at every page change (R2-01b, specs/gpu.spec.mjs) */
+:root[data-page]:not([data-page="overview"]) .deco {
+  visibility: hidden;
+}
+.deco > :nth-child(n + 2) {
+  visibility: visible;
+}
+.deco-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* the corner pieces stand in the scene band (tokens.css --foot-band), so no
+   card covers them (R2-art m4); a shorter band, a smaller piece */
+/* R2-25f m11: a piece stands a third of its height above the screen's foot
+   (it was cut at the bottom corners), and is that much smaller (3/4 of the
+   band) so its top still stays under the cards' feet */
+.deco > :nth-child(n + 2) {
+  --deco-h: min(112px, var(--foot-band) * 0.74);
+  display: none;
+  bottom: calc(var(--deco-h) / 3);
+  height: var(--deco-h);
+  aspect-ratio: 5 / 2;
+}
+.deco > :nth-child(2) {
+  left: 0;
+}
+.deco > .deco__mirror {
+  right: 0;
+  transform: scaleX(-1);
+}
+/* the rain starts under the header row on phones: no stroke behind the
+   brand's name (no sun or moon to part around since 20/12/2026) */
+.deco.deco--rain > svg {
+  --rt: 54px;
+  display: block;
+  inset: var(--rt) 0 0;
+  width: 100%;
+  height: calc(100% - var(--rt));
+}
+/* night: the snow and candle light stay below the window's light */
+[data-theme="dark"] .deco {
+  --deco-snow: #c4ccc8;
+  --deco-candle: #e6cf8f;
+  --deco-rain: #5f7f76;
+}
+@media (min-width: 760px) {
+  .deco.deco--rain > svg {
+    --rt: 0px;
+  }
+  .deco > :first-child {
+    top: 62px;
+    left: calc(50% - 100px);
+    width: 140px;
+    height: 42px;
+  }
+}
+@media (min-width: 1100px) {
+  .deco > :first-child {
+    display: none;
+  }
+  .deco > :nth-child(n + 2) {
+    display: block;
+  }
+}
+/* The effect (features/occasion.js): a layer over the page that takes no
+   pointer and is not drawn while empty; while it plays it holds one
+   <canvas> over the band the particles cross (placed by the module). The
+   particle box (.fx) is only measured and read for its colours, never
+   shown. Over the cards rather than in the sky: the cards cover most of
+   it, and nothing moves behind the glass. */
+.scene__fx {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+.scene__fx:empty {
+  display: none;
+}
+.scene__fx > canvas {
+  position: absolute;
+  display: block;
+}
+.fx {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+}
+.fx > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fx--mai {
+  width: 22px;
+  height: 22px;
+}
+.fx--snow {
+  width: 16px;
+  height: 16px;
+}
+.fx--spark {
+  width: 7px;
+  height: 21px;
+}
+.fx--lantern {
+  width: 22px;
+  height: 29px;
+}
+.fx--spark:nth-child(3n + 2) {
+  --fx-c: #f28b74;
+}
+.fx--spark:nth-child(3n) {
+  --fx-c: #7fd1bd;
+}
+[data-theme="dark"] .fx--snow {
+  --fx-snow-edge: #5d7884;
+}

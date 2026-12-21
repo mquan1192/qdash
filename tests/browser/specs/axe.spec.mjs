@@ -9,6 +9,7 @@ import { expect, test } from "@playwright/test";
 
 import { NOW, PAGES, THEMES } from "../lib/fixture.mjs";
 import { scrollStops, visitAll } from "../lib/measure.mjs";
+import { R2_STATES, openState, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 import { closePopovers, guard, label, nextFrames, open, openPopover, popoverIds, settle } from "../lib/page.mjs";
@@ -154,3 +155,30 @@ for (const p of PAGES) {
     });
   }
 }
+
+// The states R2 added (lib/r2-states.mjs): the Today card, the
+// three other pages with their bands, the palette, a number mid-roll, the
+// hello bubble and the three occasion days. One light Vietnamese and one dark
+// English run each; the occasion days keep their own theme.
+test.describe("R2 states", () => {
+  let servers;
+  test.beforeAll(async () => {
+    servers = await startServers();
+  });
+  test.afterAll(async () => {
+    await stopServers(servers);
+  });
+
+  for (const state of R2_STATES) {
+    // an occasion day keeps its own theme in both languages
+    const cells = state.theme
+      ? [["vi", state.theme], ["en", state.theme]]
+      : [["vi", "light"], ["en", "dark"]];
+    for (const [lang, theme] of cells) {
+      test(`axe state ${state.id} ${lang} ${theme}`, async ({ page }, testInfo) => {
+        await openState(page, servers, state, { lang, theme });
+        expect(await audit(page, testInfo, null), `serious or critical axe violations in the state ${state.id}`).toEqual([]);
+      });
+    }
+  }
+});

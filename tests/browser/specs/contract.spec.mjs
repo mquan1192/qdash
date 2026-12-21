@@ -1,12 +1,15 @@
 // The contract (R1-PLAN § 2, R1-18). tests/contract.json maps every row id
-// (A1 to A17, B1 to B8a, C1 to C9, C icons, D1, D2, E, 404) to what must be
+// (A1 to A17, B1 to B8a, C1 to C9, C icons, D1, D2, E, 404) and of the R2
+// states (E1 to E5, F1 to F6, R2-19) to what must be
 // present on `/` and `/en/` at 390 and 1440 px. The page is the example config
 // (config/example/qdash.toml) with seeded data (tests/fixtures/seed/fresh) on a
 // private qdash, nothing fetched. One test per language and width loads the
 // page once, runs every row on it (a row that fails does not stop the next)
 // and stores the result for lib/contract-report.mjs, which writes
-// docs/reports/R1-contract.md when all four cells have run. Declarative checks
-// are run by lib/contract-engine.mjs; the behaviour checks are CUSTOM below.
+// docs/reports/R2-contract.md when all four cells have run. Declarative checks
+// are run by lib/contract-engine.mjs; the behaviour checks are CUSTOM below
+// and in lib/contract-r2.mjs (the R2 rows). QDASH_CONTRACT_ROWS=E1,F2 runs
+// only these rows and writes no report (to work on a row).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -14,15 +17,19 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { applies, localize, runCheck } from "../lib/contract-engine.mjs";
+import { r2Checks } from "../lib/contract-r2.mjs";
 import { writeIfComplete, saveCell } from "../lib/contract-report.mjs";
 import { BUDGETS, NOW, PAGES } from "../lib/fixture.mjs";
 import { animationsNow, glassInView, scrollStops } from "../lib/measure.mjs";
 import { nextFrames, settle } from "../lib/page.mjs";
+import { DAYS } from "../lib/r2-states.mjs";
 import { ROOT, startQdash } from "../lib/seed.mjs";
+import { startUpstream } from "../lib/upstream.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 
 const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, "tests/contract.json"), "utf8"));
 const EXAMPLE = fs.readFileSync(path.join(ROOT, CONTRACT.config), "utf8");
+const ONLY = process.env.QDASH_CONTRACT_ROWS ? new Set(process.env.QDASH_CONTRACT_ROWS.split(",")) : null;
 const DONATE = {
   qr: /qr = "([^"]+)"/.exec(EXAMPLE)?.[1],
   beer: /beer = "([^"]+)"/.exec(EXAMPLE)?.[1],
@@ -87,7 +94,7 @@ const CUSTOM = {
     try {
       for (const [i, h] of check.hours.entries()) {
         const html = await (await fetch(new URL(ctx.pathname, servers[i].base))).text();
-        const got = /class="today__greet">([^<]+)</.exec(html)?.[1];
+        const got = /class="mhint__day">([^<]+)</.exec(html)?.[1];
         const want = localize(h.text, ctx.lang);
         if (got !== want) out.push(`greeting at ${h.local}: "${got}", expected "${want}"`);
       }
@@ -286,17 +293,17 @@ const CUSTOM = {
     const { page } = await ctx.isolated();
     await ready(page, "mascot");
     const out = [];
-    const shown = () => page.locator("img.mascot").isVisible();
+    const shown = () => page.locator(".mascot").isVisible();
     if (!(await shown())) out.push("mascot not visible at the start");
     await openControls(ctx, page);
     await page.locator('#qd-controls [data-qd="mascot"]').click();
-    await expect(page.locator("img.mascot")).toBeHidden();
+    await expect(page.locator(".mascot")).toBeHidden();
     await page.reload({ waitUntil: "load" });
     await ready(page, "mascot");
     if (await shown()) out.push("the mascot is back after a reload");
     await openControls(ctx, page);
     await page.locator('#qd-controls [data-qd="mascot"]').click();
-    await expect(page.locator("img.mascot")).toBeVisible();
+    await expect(page.locator(".mascot")).toBeVisible();
     return out;
   },
 
@@ -305,7 +312,8 @@ const CUSTOM = {
     const out = [];
     const current = () =>
       page.evaluate(() => [...document.querySelectorAll(".jump a")].findIndex((a) => a.getAttribute("aria-current") === "true"));
-    for (const [id, index] of [["news", 4], ["markets", 3], ["apps", 1]]) {
+    // the four pages of layout v3 (owner 18/12/2026), in the order of 19/12/2026
+    for (const [id, index] of [["news", 3], ["markets", 2], ["calendar", 1], ["overview", 0]]) {
       await page.evaluate((id) => document.getElementById(id).scrollIntoView({ block: "start", behavior: "instant" }), id);
       const ok = await page
         .waitForFunction(
@@ -340,43 +348,80 @@ const CUSTOM = {
   },
 
   async "about-controls"(ctx) {
+    // Layout v3 (owner 18/12/2026): a tile has no "i" any more. Every card
+    // has its about control; an app's about box opens from its row in the
+    // apps card's about box (nested), and the AI and broker tiles of the
+    // Shortcut zone have none.
     const { page } = ctx;
     const out = [];
     const facts = await page.evaluate(() => {
       const sel = '[popovertarget^="about-"], [popovertarget="cal-day"]';
-      const missing = [...document.querySelectorAll(".today, .door, .tile, article.card, .card.brokers, .card.bm")]
+      const missing = [...document.querySelectorAll(".today, .door, article.card")]
         .filter((c) => !c.querySelector(sel))
         .map((c) => `${c.tagName.toLowerCase()}.${c.className.split(" ").slice(0, 2).join(".")}`);
+      const tiles = [...document.querySelectorAll("li.tile[data-svc]")];
+      const orphans = tiles
+        .map((t) => t.dataset.svc)
+        .filter((id) => !document.querySelector(`#about-door [popovertarget="about-${id}"]`) || !document.getElementById(`about-${id}`));
+      const dots = [...document.querySelectorAll(".tile .about, .tile__about")].length;
       const all = [...document.querySelectorAll(sel)];
       const ids = [...new Set(all.map((b) => b.getAttribute("popovertarget")))];
-      // Some popovers have more than one invoker (the door's list rows, the
-      // calendar's day button): one of them must be a named, visible, 24 px button.
+      // Some popovers have more than one invoker (the calendar's day
+      // button); a nested one opens from inside its parent. One invoker
+      // must be named and at least 24 px, and visible once its parent is
+      // open.
       const good = (b) => {
+        const parent = b.parentElement.closest("[popover]");
+        if (parent) parent.showPopover();
         const r = b.getBoundingClientRect();
-        return Boolean(b.getAttribute("aria-label") || b.textContent.trim()) && r.width >= 24 && r.height >= 24 && b.checkVisibility({ visibilityProperty: true });
+        const ok = Boolean(b.getAttribute("aria-label") || b.textContent.trim()) && r.width >= 24 && r.height >= 24 && b.checkVisibility({ visibilityProperty: true });
+        if (parent) parent.hidePopover();
+        return ok;
       };
       const bad = ids.filter((id) => !all.filter((b) => b.getAttribute("popovertarget") === id).some(good));
       const lost = ids.filter((id) => !document.getElementById(id)?.hasAttribute("popover"));
-      return { missing, ids, bad, lost };
+      return { missing, orphans, dots, ids, bad, lost, apps: tiles.length };
     });
     if (facts.missing.length) out.push(`without an about control: ${facts.missing.join(", ")}`);
+    if (facts.orphans.length) out.push(`apps without an about box reached from the apps card: ${facts.orphans.join(", ")}`);
+    if (facts.dots) out.push(`${facts.dots} tiles still have an "i"`);
     if (facts.bad.length) out.push(`about controls hidden, unnamed or under 24 px: ${facts.bad.join(", ")}`);
     if (facts.lost.length) out.push(`about controls without a popover: ${facts.lost.join(", ")}`);
-    if (facts.ids.length < 20) out.push(`only ${facts.ids.length} about controls`);
+    // 18 since layout v3: the brokers and bookmark cards are gone
+    if (facts.ids.length < 18) out.push(`only ${facts.ids.length} about controls`);
     for (const id of facts.ids) {
       const button = page.locator(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`).first();
+      const parent = await button.evaluate((b) => b.parentElement.closest("[popover]")?.id || null);
+      const opener = parent ? page.locator(`[popovertarget="${parent}"]:not([popovertargetaction="hide"])`).first() : null;
       try {
         // tap or click
+        if (opener) {
+          await press(ctx, opener);
+          await popoverOpen(page, parent);
+        }
         await press(ctx, button);
         await popoverOpen(page, id);
         await page.keyboard.press("Escape");
         await popoverClosed(page, id);
+        if (opener) {
+          await page.keyboard.press("Escape");
+          await popoverClosed(page, parent);
+        }
         // keyboard
+        if (opener) {
+          await opener.focus();
+          await page.keyboard.press("Enter");
+          await popoverOpen(page, parent);
+        }
         await button.focus();
         await page.keyboard.press("Enter");
         await popoverOpen(page, id);
         await page.keyboard.press("Escape");
         await popoverClosed(page, id);
+        if (opener) {
+          await page.keyboard.press("Escape");
+          await popoverClosed(page, parent);
+        }
       } catch (e) {
         out.push(`#${id}: does not open or close by ${ctx.phone ? "tap" : "click"} and keyboard (${e.message.split("\n")[0]})`);
         await page.evaluate(() => document.querySelectorAll("[popover]:popover-open").forEach((p) => p.hidePopover()));
@@ -440,15 +485,19 @@ const CUSTOM = {
 
   async tile(ctx, check) {
     const { page } = ctx;
-    const li = page.locator(`li.tile[data-svc="${check.svc}"]`);
-    await li.scrollIntoViewIfNeeded();
+    // in the middle of the window, clear of the sticky header and the phone bar
+    await page.evaluate((svc) => document.querySelector(`li.tile[data-svc="${svc}"]`).scrollIntoView({ block: "center", behavior: "instant" }), check.svc);
+    await nextFrames(page);
     const r = await page.evaluate((svc) => {
       const li = document.querySelector(`li.tile[data-svc="${svc}"]`);
       const link = li.querySelector("a.tile__link");
       const box = (e) => e.getBoundingClientRect();
       const t = box(li);
       const l = box(link);
-      const parts = Object.fromEntries([".tile__name", ".tile__icon", ".mark"].map((s) => [s, box(li.querySelector(s))]));
+      const parts = Object.fromEntries([".tile__name", ".tile__icon"].map((s) => [s, box(li.querySelector(s))]));
+      // layout v3: the status shows as a badge on the icon, only when slow or down
+      const badge = li.querySelector(".tile__badge");
+      const shownBadge = badge && badge.checkVisibility({ visibilityProperty: true }) ? box(badge) : null;
       const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
       const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       const hit = (r) => {
@@ -459,14 +508,14 @@ const CUSTOM = {
         covers: (l.width * l.height) / (t.width * t.height),
         partsInLink: Object.entries(parts).filter(([, p]) => !inside(p, l)).map(([k]) => k),
         hits: { name: hit(parts[".tile__name"]), icon: hit(parts[".tile__icon"]), tile: hit({ left: t.left, top: t.top, width: t.width * 0.5, height: t.height }) },
-        markOverName: overlap(parts[".mark"], parts[".tile__name"]),
+        markOverName: Boolean(shownBadge) && overlap(shownBadge, parts[".tile__name"]),
       };
     }, check.svc);
     const out = [];
     if (r.covers < 0.8) out.push(`${check.svc}: the link covers ${Math.round(r.covers * 100)} % of the tile`);
     if (r.partsInLink.length) out.push(`${check.svc}: ${r.partsInLink.join(", ")} outside the link`);
     for (const [k, v] of Object.entries(r.hits)) if (!v) out.push(`${check.svc}: a press on the ${k} does not reach the link`);
-    if (r.markOverName) out.push(`${check.svc}: the status mark overlaps the name`);
+    if (r.markOverName) out.push(`${check.svc}: the status badge overlaps the name`);
     return out;
   },
 
@@ -538,12 +587,23 @@ const CUSTOM = {
 
 // ---------------------------------------------------------------- the test
 
+Object.assign(CUSTOM, r2Checks({ press, EXAMPLE }));
+
 for (const p of PAGES) {
   test(`contract ${p.path}`, async ({ browser }, testInfo) => {
     test.setTimeout(300_000);
     const use = testInfo.project.use;
     const width = use.viewport.width;
-    const q = await startQdash({ seed: CONTRACT.seed, configFile: CONTRACT.config });
+    // every app answers its check (mock upstream): the chip of A10 gives a
+    // count only once every app has had its first check (R2-2 m17); before
+    // that it says "checking", which states.spec covers
+    const upstream = await startUpstream();
+    const appIds = [...EXAMPLE.matchAll(/\[\[apps\]\]\s*\nid = "([^"]+)"/g)].map((m) => m[1]);
+    const q = await startQdash({
+      seed: CONTRACT.seed,
+      configFile: CONTRACT.config,
+      env: { QDASH_TEST_CHECKS: appIds.map((id) => `${id}=${upstream.origin}/up`).join(";") },
+    });
     const origin = new URL(q.base).origin;
     const contexts = [];
     const ctx = {
@@ -555,8 +615,15 @@ for (const p of PAGES) {
       images: [],
     };
 
-    /** A new page on a new context (own storage), the project's viewport, a fixed clock. */
-    async function open({ clock = false, q: server = q, path: target = p.path, expect404 = false } = {}) {
+    /**
+     * A new page on a new context (own storage), the project's viewport.
+     * Clock: `clock` installs a fake one at `at`; otherwise the browser's
+     * clock is fixed at `at` (NOW; `null` leaves it alone, for a page that
+     * must not look old). `theme`, `hint` ("seen"), `effects` ("off") store
+     * the choice before the page starts, `reduced` asks for reduced motion,
+     * `init` runs in the page first.
+     */
+    async function open({ clock = false, q: server = q, path: target = p.path, expect404 = false, at = NOW, theme = null, hint = null, effects = null, reduced = false, init = null } = {}) {
       const context = await browser.newContext({
         viewport: use.viewport,
         isMobile: Boolean(use.isMobile),
@@ -564,16 +631,34 @@ for (const p of PAGES) {
         deviceScaleFactor: 1,
         locale: "vi-VN",
         timezoneId: "Asia/Ho_Chi_Minh",
+        reducedMotion: reduced ? "reduce" : "no-preference",
       });
       contexts.push(context);
       const page = await context.newPage();
       await guardOrigin(page, new URL(server.base).origin);
-      if (clock) await page.clock.install({ time: new Date(NOW) });
-      else await page.clock.setFixedTime(new Date(NOW));
+      await page.addInitScript(
+        ({ theme, hint, effects }) => {
+          if (theme) localStorage.setItem("qdash:theme", theme);
+          if (hint) localStorage.setItem("qdash:hint", hint);
+          if (effects) localStorage.setItem("qdash:effects", effects);
+        },
+        { theme, hint, effects },
+      );
+      if (init) await page.addInitScript(init);
+      if (clock) await page.clock.install({ time: new Date(at ?? NOW) });
+      else if (at) await page.clock.setFixedTime(new Date(at));
       const response = await page.goto(new URL(target, server.base).href, { waitUntil: "load" });
       if (!expect404 && !response.ok()) throw new Error(`${target}: status ${response.status()}`);
       return { page, context };
     }
+
+    /** A private server for a row, started once per key and stopped with the cell. */
+    const servers = new Map();
+    ctx.days = DAYS;
+    ctx.server = ({ key, now = NOW, env, seed = CONTRACT.seed }) => {
+      if (!servers.has(key)) servers.set(key, startQdash({ seed, configFile: CONTRACT.config, now, env }));
+      return servers.get(key);
+    };
 
     try {
       const main = await open();
@@ -596,12 +681,13 @@ for (const p of PAGES) {
       };
 
       const rows = {};
-      for (const row of CONTRACT.rows) {
+      for (const row of CONTRACT.rows.filter((r) => !r.removed && (!ONLY || ONLY.has(r.id)))) {
         const failures = [];
         let checks = 0;
         for (const check of row.checks) {
           if (!applies(check, p.lang, width)) continue;
           checks += 1;
+          const t0 = Date.now();
           try {
             const found = check.custom ? await CUSTOM[check.custom](ctx, check) : await runCheck(main.page, check, p.lang);
             failures.push(...found.map((m) => (check.custom ? `[${check.custom}] ${m}` : m)));
@@ -609,12 +695,16 @@ for (const p of PAGES) {
             failures.push(`${check.custom ? `[${check.custom}]` : check.sel}: ${String(e.message).split("\n")[0]}`);
           }
           if (check.custom) await ctx.reset().catch(() => {});
+          if (ONLY && check.custom) console.log(`${row.id} ${check.custom}${check.kind ? ` ${check.kind}` : ""}: ${Date.now() - t0} ms`);
         }
         rows[row.id] = { ok: failures.length === 0 && checks > 0, checks, failures };
+        if (ONLY) console.log(`${row.id} ${rows[row.id].ok ? "ok" : "FAIL"} (${checks})${failures.length ? `\n  ${failures.join("\n  ")}` : ""}`);
       }
 
-      saveCell(width, p.lang, { width, lang: p.lang, now: NOW, rows });
-      writeIfComplete();
+      if (!ONLY) {
+        saveCell(width, p.lang, { width, lang: p.lang, now: NOW, rows });
+        writeIfComplete();
+      }
       const failed = Object.entries(rows).filter(([, r]) => !r.ok);
       testInfo.annotations.push({ type: "contract", description: `${Object.keys(rows).length - failed.length} of ${Object.keys(rows).length} rows pass` });
       expect(
@@ -623,7 +713,9 @@ for (const p of PAGES) {
       ).toEqual([]);
     } finally {
       await Promise.all(contexts.map((c) => c.close().catch(() => {})));
+      await Promise.all([...servers.values()].map(async (s) => (await s.catch(() => null))?.stop()));
       await q.stop();
+      await upstream.close();
     }
   });
 }

@@ -100,6 +100,10 @@ async fn summary_in_both_languages() {
     assert_eq!(slot(c, "rain_h0"), "10h");
     assert_eq!(slot(c, "rain_h11"), "21h");
     assert_eq!(slot(c, "rain_p5"), "40");
+    // 10:12: the first bar is the current hour's, it reads "Bây giờ"
+    assert_eq!(slot(c, "rain_now"), "0");
+    assert_eq!(c.matches("data-now=").count(), 1);
+    assert!(c.contains(r#"data-now="Bây giờ" data-qd-text="rain_h0""#));
     assert!(c.contains(r#"<li data-p="40">"#));
     let sr = slot(c, "rain_sr");
     assert!(
@@ -116,6 +120,7 @@ async fn summary_in_both_languages() {
     assert_eq!(slot(c, "rain_6h"), "Rain possible in the next 6 hours");
     assert_eq!(slot(c, "rain_peak"), "Peak 40% at 15:00");
     assert_eq!(slot(c, "rain_d2"), "Saturday");
+    assert!(c.contains(r#"data-now="Now" data-qd-text="rain_h0""#));
     assert!(slot(c, "rain_sr").contains("12 hours from 10:00: peak 40% at 15:00"));
     assert!(c.contains("Open Windy"));
 }
@@ -131,7 +136,7 @@ async fn windy_placeholder_follows_the_contract() {
     assert!(c.contains(&format!(r#"data-sandbox="{SANDBOX}""#)));
     assert!(c.contains(r#"data-title="Bản đồ mưa Windy""#));
     assert!(c.contains(r#"data-size="map""#));
-    assert!(c.contains(r#"data-timeout="12000""#));
+    assert!(c.contains(r#"data-timeout="8000""#));
     assert!(c.contains(r#"href="https://www.windy.com/10.7769/106.7009""#));
     // the frame itself only without script (lazy); the script adds it later
     let frames = c.matches("<iframe").count();
@@ -146,12 +151,16 @@ async fn states_by_the_clock() {
     let c = card(&page);
     assert!(c.contains(r#"data-qd-src="weather" data-state="stale""#));
     assert_eq!(slot(c, "rain_6h"), "Có thể mưa trong 6 giờ tới");
+    // 12:12: "Bây giờ" moves to the third bar (12h)
+    assert_eq!(slot(c, "rain_now"), "2");
+    assert!(c.contains(r#"data-now="Bây giờ" data-qd-text="rain_h2""#));
     // 7 h after: expired, no value, the message with "Mở Windy"; the map stays
     let page = html(&app("2026-12-17T10:12:00Z"), "/").await;
     let c = card(&page);
     assert!(c.contains(r#"data-qd-src="weather" data-state="expired""#));
     assert_eq!(slot(c, "rain_6h"), "");
     assert_eq!(slot(c, "rain_sr"), "");
+    assert!(!c.contains("data-now="), "no bar without a value");
     assert!(c.contains("Dự báo mưa đã cũ, chưa có bản mới."));
     let msg = &c[c.find("live__msg").unwrap()..];
     assert!(msg.contains(r#"href="https://www.windy.com/10.7769/106.7009""#));

@@ -11,6 +11,8 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 toml.workspace = true
+# The host's site list (`sites_file`, JSON written by the network repository).
+serde_json.workspace = true
 # Reload loop: interval timer and SIGHUP (features `time`, `signal`, `rt`).
 tokio.workspace = true
 

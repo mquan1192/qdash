@@ -7,6 +7,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGES, THEMES } from "../lib/fixture.mjs";
+import { R2_STATES, openState, startServers, stopServers } from "../lib/r2-states.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 import { NOW } from "../lib/fixture.mjs";
@@ -26,10 +27,10 @@ async function loadAll(page) {
   }
   await page.waitForFunction(() => {
     const ready = (document.documentElement.dataset.qdReady || "").split(" ");
-    // "controls" starts on the first interaction, not on view
+    // "controls" and "palette" start on the first interaction, not on view
     return [...document.querySelectorAll("[data-qd]")]
       .map((el) => el.dataset.qd)
-      .every((id) => id === "controls" || ready.includes(id));
+      .every((id) => id === "controls" || id === "palette" || ready.includes(id));
   });
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page);
@@ -69,6 +70,18 @@ async function focused(page) {
     const el = document.activeElement;
     return el ? { id: el.id, kb: el.dataset.kb, tag: el.tagName.toLowerCase(), theme: el.dataset.themeSet, qd: el.dataset.qd } : null;
   });
+}
+
+/**
+ * Waits until the phone's bottom bar is back after a sheet closed. The bar
+ * steps aside (`visibility: hidden`, features/jump.js `data-covered`) while a
+ * sheet is open and comes back in the `toggle` event of the closing, which
+ * is a task of its own: a popover that reads hidden does not yet mean the
+ * bar can take focus, and `focus()` on a hidden element does nothing, so
+ * the next Enter went nowhere (the "jump hash" flake at 390 under load, R2-19).
+ */
+async function barBack(page) {
+  await expect(page.locator(".jump")).not.toHaveAttribute("data-covered");
 }
 
 /** One full Tab cycle from the top of the document: every control, in order, each with a focus mark. */
@@ -126,6 +139,7 @@ for (const p of PAGES) {
       //    returns focus to the invoker.
       for (const id of await popoverIds(page)) {
         const invoker = page.locator(`[popovertarget="${id}"]:not([popovertargetaction="hide"])`).first();
+        await barBack(page);
         if (!(await invoker.isVisible())) continue;
         await invoker.focus();
         await page.keyboard.press("Enter");
@@ -173,6 +187,7 @@ for (const p of PAGES) {
       await expect(page.locator("#qd-controls")).toBeHidden();
 
       // 6. A section link moves to its section.
+      await barBack(page);
       const jump = page.locator(".jump a").nth(1);
       const target = new URL((await jump.getAttribute("href")) || "", page.url()).hash;
       await jump.focus();
@@ -198,7 +213,7 @@ for (const p of PAGES) {
 }
 
 // The example config with seeded data: every card holds values, so the Tab
-// cycle crosses the headlines, price rows, calendar cells and bookmarks, and
+// cycle crosses the headlines, price rows, calendar cells and shortcuts, and
 // each section's own keyboard path works (jump links, group headers, search
 // from anywhere, the Today details, a news fold).
 let seeded;
@@ -221,7 +236,8 @@ for (const p of PAGES) {
 
     // Each jump link by Enter: the hash changes and the section is on screen.
     const hashes = await page.evaluate(() => [...document.querySelectorAll(".jump a")].map((a) => new URL(a.href).hash));
-    expect(hashes.length).toBe(5);
+    // the four pages of layout v3 (owner 18/12/2026), in the order of 19/12/2026
+    expect(hashes).toEqual(["#overview", "#calendar", "#markets", "#news"]);
     for (const hash of hashes) {
       await page.locator(`.jump a[href$="${hash}"]`).focus();
       await page.keyboard.press("Enter");
@@ -246,17 +262,18 @@ for (const p of PAGES) {
       expect(await toggle.evaluate((el) => el === document.activeElement), "focus stays on the group header").toBe(true);
     }
 
-    // The bookmark filter is a toolbar: one Tab stop, arrow keys between the chips.
-    const chips = page.locator('.bm__chips[role="toolbar"] .bm__chip');
+    // The Shortcut zone (layout v3, owner 18/12/2026; it replaced the
+    // bookmark card and its chip toolbar): every logo link is one Tab stop
+    // in reading order, and focus shows its name in a tooltip.
+    const icons = page.locator("#shortcuts .sc__a");
     {
-      await chips.first().scrollIntoViewIfNeeded();
-      await expect(chips.first(), "the bookmark filter is shown once its script runs").toBeVisible();
-      await chips.first().focus();
-      await page.keyboard.press("ArrowRight");
-      expect(await chips.nth(1).evaluate((el) => el === document.activeElement), "ArrowRight moves to the next chip").toBe(true);
-      await page.keyboard.press("Enter");
-      await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
-      await chips.first().press("Enter");
+      await icons.first().scrollIntoViewIfNeeded();
+      await icons.first().focus();
+      await expect(page.locator("#shortcuts .sc__i").first().locator(".tip")).toBeVisible();
+      await page.keyboard.press("Tab");
+      expect(await icons.nth(1).evaluate((el) => el === document.activeElement), "Tab moves to the next shortcut").toBe(true);
+      await expect(page.locator("#shortcuts .sc__i").nth(1).locator(".tip")).toBeVisible();
+      await page.keyboard.press("Shift+Tab");
     }
 
     // Search from anywhere: Ctrl K opens, Escape closes and gives focus back.
@@ -283,3 +300,50 @@ for (const p of PAGES) {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// The states R2 added (lib/r2-states.mjs), from the keyboard alone: the
+// mascot tooltip's close button, and a full Tab cycle on a day with
+// decorations, an outfit, a greeting and an effect (Tết) and on an
+// ordinary day (the Today card).
+
+test.describe("R2 states", () => {
+  test.describe.configure({ timeout: 120_000 });
+  let servers;
+  test.beforeAll(async () => {
+    servers = await startServers(["plain", "tet"]);
+  });
+  test.afterAll(async () => {
+    await stopServers(servers);
+  });
+  const state = (id) => R2_STATES.find((s) => s.id === id);
+
+  for (const lang of ["vi", "en"]) {
+    test(`mascot tooltip from the keyboard ${lang}`, async ({ page }) => {
+      await openState(page, servers, state("hello"), { lang, theme: "light" });
+      const close = page.locator(".mhint .mhint__x");
+      await expect(close).toBeVisible();
+      await close.focus();
+      expect(await close.evaluate((el) => el.matches(":focus-visible")), "the close button shows its focus mark").toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".mhint")).toBeHidden();
+      // focus is not left on a hidden control: Tab goes on from the top of the page or the mascot
+      await page.keyboard.press("Tab");
+      const f = await page.evaluate(focusState);
+      expect(f.kb === null ? "body" : "control", "Tab reaches a control after the bubble closed").toBe("control");
+    });
+
+    // (one cycle walks every page, so the pages need no cycle of their own)
+    for (const id of ["tet", "today"]) {
+      test(`tab cycle in the state ${id} ${lang}`, async ({ page }) => {
+        await openState(page, servers, state(id), { lang, theme: state(id).theme ?? "light" });
+        await loadAll(page);
+        // the page of the state first, then the whole cycle: the decorations,
+        // the effect and the outfit hold no control
+        const inside = await page.evaluate(() => document.querySelectorAll(".scene a, .scene button, .deco a, .deco button, .scene [tabindex]:not([tabindex='-1'])").length);
+        expect(inside, "no control inside the scene or the decorations").toBe(0);
+        await checkTabCycle(page);
+      });
+    }
+  }
+});

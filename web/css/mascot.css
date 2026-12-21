@@ -1,0 +1,146 @@
+/* Mascot behaviour (R2-PLAN § 2.4, task R2-11; features/mascot.js): the
+   animal is a button in the Today card's top right corner (owner,
+   20/12/2026; its box in today.css); its eyes blink around their own
+   centre. Its tooltip (.mhint) opens on a tap: the day's greeting in bold,
+   the occasion's line, the year's hello and a search tip, in the smoked
+   tooltip style of the app tiles (door.css). It stands on the mascot's
+   left, its top at the mascot's top, where the card leaves room beside the
+   clock; else (a phone, a narrow card) under the clock's row,
+   right-aligned. It never covers the clock, the about button or the
+   chevron; features/mascot.js measures the place (--mh-*). */
+.mascot #eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mhint {
+  position: absolute;
+  z-index: 31;
+  /* features/mascot.js measures the place when it opens */
+  top: var(--mh-top, 54px);
+  right: var(--mh-right, 4px);
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  width: max-content;
+  max-width: var(--mh-w, min(19rem, calc(100% - 8px)));
+  padding: 9px 4px 10px 13px;
+  border-radius: 14px;
+  background: var(--tipx-bg);
+  box-shadow: var(--tipx-shadow);
+  color: var(--tipx-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* the card with its tooltip open paints over the cards after it */
+.today[data-tip] {
+  z-index: 6;
+}
+.mhint[hidden],
+[data-mascot="off"] .mhint,
+[data-shell="old"] .mhint {
+  display: none;
+}
+/* the tail points at the mascot: up from under the clock's row, right
+   from its left */
+.mhint::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: var(--mh-tail, 18px);
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--tipx-bg);
+  transform: rotate(45deg);
+}
+/* a phone, under the price strip: it points at nothing */
+.mhint[data-place="below-strip"]::after {
+  display: none;
+}
+.mhint[data-place="left"]::after {
+  top: 22px;
+  right: -5px;
+}
+/* under the clock's row and left of the mascot: the tail at the top right
+   corner, towards the mascot */
+.mhint[data-place="below-left"]::after {
+  right: 6px;
+}
+.mhint__t {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-top: 1px;
+}
+.mhint__day {
+  font-size: 14px;
+  font-weight: 650;
+}
+.mhint__greet {
+  font-weight: 600;
+}
+.mhint__hi {
+  color: var(--tipx-muted);
+}
+.mhint__tip {
+  display: none;
+}
+.mhint__x {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tipx-muted);
+  cursor: pointer;
+}
+/* a hit area of 40 px around the small glyph */
+.mhint__x::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.mhint__x .ico {
+  width: 14px;
+  height: 14px;
+}
+@media (hover: hover) {
+  .mhint__x:hover {
+    color: var(--tipx-ink);
+  }
+}
+@media (min-width: 760px) {
+  .mhint {
+    font-size: 13.5px;
+  }
+  .mhint__tip--key {
+    display: inline;
+  }
+  /* Apple platforms: the ⌘K words (data-keys, set by the bootstrap) */
+  [data-keys="mac"] .mhint__tip--key {
+    display: none;
+  }
+  [data-keys="mac"] .mhint__tip--mac {
+    display: inline;
+  }
+}
+@media (min-width: 760px) and (hover: none) and (pointer: coarse) {
+  .mhint__tip--key,
+  [data-keys="mac"] .mhint__tip--mac {
+    display: none;
+  }
+  .mhint__tip--touch {
+    display: inline;
+  }
+}
+@media print {
+  .mhint {
+    display: none;
+  }
+}

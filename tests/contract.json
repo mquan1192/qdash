@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "about": "Contract rows of R1-PLAN section 2 (what must be present on / and /en/ at 390 and 1440 px). Run by tests/browser/specs/contract.spec.mjs against config/example/qdash.toml with seed tests/fixtures/seed/fresh; the table in docs/reports/R1-contract.md is generated from the results. Check kinds: tests/browser/lib/contract-engine.mjs; custom checks: contract.spec.mjs.",
+ "about": "Contract rows of R1-PLAN section 2 and of the R2 states (E1 to E5, F1 to F6, R2-19): what must be present on / and /en/ at 390 and 1440 px. Run by tests/browser/specs/contract.spec.mjs against config/example/qdash.toml with seed tests/fixtures/seed/fresh; the table in docs/reports/R2-contract.md is generated from the results. Check kinds: tests/browser/lib/contract-engine.mjs (a value may be {vi, en} or {fluent: key}, a message of locales/<lang>/*.ftl); custom checks: contract.spec.mjs and lib/contract-r2.mjs.",
  "config": "config/example/qdash.toml",
  "seed": "fresh",
  "widths": [
@@ -30,7 +30,7 @@
      "re": "^\\d\\d$"
     },
     {
-     "sel": ".today .date",
+     "sel": ".today .date > span",
      "text": {
       "vi": "Thứ Năm, 17 tháng 12, 2026",
       "en": "Thu, 17 December 2026"
@@ -41,10 +41,10 @@
      ]
     },
     {
-     "sel": ".today__line > span:first-child",
+     "sel": ".today__line > span:first-of-type",
      "re": {
       "vi": "^Thứ Năm, 17/12$",
-      "en": "^Thursday, 17 Dec$"
+      "en": "^Thu, 17 Dec$"
      },
      "visible": true,
      "widths": [
@@ -59,7 +59,7 @@
   },
   {
    "id": "A2",
-   "title": "Brand link with QN mark (light and dark), greeting by hour",
+   "title": "Brand link with QN mark (light and dark), greeting by hour (in the mascot's tooltip, owner 20/12/2026)",
    "ships": "R1-09, R1-15",
    "by": "B",
    "checks": [
@@ -87,11 +87,12 @@
      "visible": true
     },
     {
-     "sel": ".today__greet",
+     "sel": ".mhint .mhint__day",
      "text": {
       "vi": "Chào buổi sáng",
       "en": "Good morning"
-     }
+     },
+     "note": "owner change 20/12/2026: no heading or greeting line on the Today card; the greeting opens the mascot's tooltip"
     },
     {
      "custom": "greeting",
@@ -238,10 +239,10 @@
   },
   {
    "id": "A5",
-   "title": "Effects switch, state survives reload",
-   "ships": "R1-15",
+   "title": "Effects switch, state survives reload; the palette runs the same command",
+   "ships": "R1-15, R2-07",
    "by": "B",
-   "also": "motion.spec",
+   "also": "motion.spec; card-palette.spec",
    "checks": [
     {
      "sel": "[data-qd=\"effects\"]",
@@ -259,16 +260,24 @@
     },
     {
      "custom": "effects-persist"
+    },
+    {
+     "custom": "effects-palette"
     }
    ]
   },
   {
    "id": "A6",
-   "title": "Idle mode started (dim, pause and wake in the card spec)",
-   "ships": "R1-15",
+   "title": "Idle mode: after the idle minutes motion stops, the page dims, polling pauses, any key wakes it",
+   "ships": "R1-15, R2-14",
    "by": "B",
-   "also": "C card-chrome: after the idle delay motion is off, polling paused, any input wakes",
+   "also": "C card-chrome, motion.spec (idle windows at top, middle and bottom)",
    "checks": [
+    {
+     "sel": "html",
+     "attr": "data-idle-min",
+     "eq": "5"
+    },
     {
      "sel": "html",
      "attr": "data-qd-ready",
@@ -278,6 +287,9 @@
      "sel": "html",
      "attr": "data-qd-failed",
      "eq": ""
+    },
+    {
+     "custom": "idle-wake"
     }
    ]
   },
@@ -297,7 +309,7 @@
   },
   {
    "id": "A8",
-   "title": "Bottom glass bar (phone): links to each group, safe-area padding, opens search",
+   "title": "Bottom glass bar (phone): links to the four pages, safe-area padding, opens search",
    "ships": "R1-15",
    "by": "B",
    "checks": [
@@ -307,7 +319,7 @@
     },
     {
      "sel": ".jump a",
-     "count": 5
+     "count": 4
     },
     {
      "custom": "bottom-bar",
@@ -315,11 +327,12 @@
       390
      ]
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): four pages instead of five groups"
   },
   {
    "id": "A9",
-   "title": "Footer: brand, maintainer, build, version to the README, source link, donate popover",
+   "title": "Footer: brand, build, version to the README, source link, donate popover (no maintainer line)",
    "ships": "R1-17",
    "by": "B",
    "also": "R1-17: card-footer.spec; Rust footer.rs",
@@ -330,10 +343,8 @@
     },
     {
      "sel": ".foot__line",
-     "has": {
-      "vi": "Người duy trì: mquan1192",
-      "en": "Maintained by mquan1192"
-     }
+     "re": "^(?!.*mquan1192)",
+     "note": "owner change 18/12/2026 (layout v3): the \"Người duy trì\" line is gone"
     },
     {
      "sel": ".foot__line",
@@ -370,7 +381,7 @@
   },
   {
    "id": "A10",
-   "title": "Status chip: every app counted, press jumps to #apps",
+   "title": "Status chip: every app counted (its popover keeps the legend), press jumps to #apps",
    "ships": "R1-14",
    "by": "B",
    "also": "states.spec",
@@ -415,10 +426,10 @@
   },
   {
    "id": "A12",
-   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate",
-   "ships": "R1-15",
+   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate; every command is a row of the palette",
+   "ships": "R1-15, R2-07",
    "by": "B",
-   "also": "C card-chrome",
+   "also": "C card-chrome, card-palette",
    "checks": [
     {
      "sel": "#qd-controls [data-qd=\"effects\"]",
@@ -459,21 +470,39 @@
      }
     },
     {
+     "sel": "#qd-search [data-qd=\"palette\"]",
+     "count": 1
+    },
+    {
      "custom": "controls-open"
+    },
+    {
+     "custom": "palette-commands"
     }
    ]
   },
   {
    "id": "A13",
-   "title": "Mascot of the year, hidden by its switch, remembered",
-   "ships": "R1-15",
+   "title": "Mascot of the year in the Today card's top right corner, hidden by its switch, remembered; a tap opens its tooltip (the day's greeting, the year's hello, a tip)",
+   "ships": "R1-15, R2-11",
    "by": "B",
-   "also": "R: mascot follows the lunar year",
+   "also": "R: mascot follows the lunar year; occasion.spec",
    "checks": [
     {
-     "sel": "img.mascot",
-     "attr": "src",
-     "re": "/assets/art/mascot-ngo\\.[0-9a-f]+\\.svg$"
+     "sel": ".today > button.mascot svg",
+     "attr": "viewBox",
+     "eq": "0 0 120 120",
+     "note": "drawn inline from web/art/mascot-ngo.svg (no request, never the LCP image; R2-L)"
+    },
+    {
+     "sel": ".today > button.mascot",
+     "attr": "data-art",
+     "eq": "mascot-ngo"
+    },
+    {
+     "sel": ".today > button.mascot",
+     "attr": "aria-controls",
+     "eq": "mhint"
     },
     {
      "sel": "#qd-controls [data-qd=\"mascot\"]",
@@ -481,13 +510,23 @@
      "eq": "true"
     },
     {
+     "sel": ".mhint .mhint__x",
+     "attr": "aria-label",
+     "eq": {
+      "fluent": "mascot-hint-close"
+     }
+    },
+    {
      "custom": "mascot-switch"
+    },
+    {
+     "custom": "mascot-hello"
     }
    ]
   },
   {
    "id": "A14",
-   "title": "Jump bar: Tổng quan, Ứng dụng, AI, Thị trường, Tin; current item follows the scroll",
+   "title": "Jump bar: Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức; current item follows the scroll, marked without a width change",
    "ships": "R1-15",
    "by": "B",
    "also": "C card-chrome",
@@ -497,15 +536,13 @@
      "texts": {
       "vi": [
        "Tổng quan",
-       "Ứng dụng",
-       "AI",
+       "Lịch & Thời tiết",
        "Thị trường",
-       "Tin"
+       "Tin tức"
       ],
       "en": [
        "Overview",
-       "Apps",
-       "AI",
+       "Calendar & Weather",
        "Markets",
        "News"
       ]
@@ -516,16 +553,14 @@
      "attrs": "href",
      "list": {
       "vi": [
-       "/#top",
-       "/#apps",
-       "/#door-ai",
+       "/#overview",
+       "/#calendar",
        "/#markets",
        "/#news"
       ],
       "en": [
-       "/en/#top",
-       "/en/#apps",
-       "/en/#door-ai",
+       "/en/#overview",
+       "/en/#calendar",
        "/en/#markets",
        "/en/#news"
       ]
@@ -543,24 +578,25 @@
     {
      "custom": "jump-follows"
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the four full-viewport pages; owner change 19/12/2026: Lịch & Thời tiết before Thị trường"
   },
   {
    "id": "A15",
-   "title": "Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse",
+   "title": "Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse (one per page under the overview)",
    "ships": "R1-02",
    "by": "B",
    "also": "C kit.spec",
    "checks": [
     {
      "sel": ".group__toggle",
-     "count": 4
+     "count": 3,
+     "note": "owner change 18/12/2026 (layout v3), order 19/12/2026: Lịch & Thời tiết, Thị trường, Tin tức"
     },
     {
      "sel": ".group__toggle",
      "attrs": "aria-expanded",
      "list": [
-      "true",
       "true",
       "true",
       "true"
@@ -573,14 +609,15 @@
   },
   {
    "id": "A16",
-   "title": "Every card and tile has an about control that opens by tap, click and keyboard",
+   "title": "Every card has an about control that opens by tap, click and keyboard; an app's about box opens from the apps card's about box (no \"i\" on tiles)",
    "ships": "R1-02, R1-14",
    "by": "B",
    "checks": [
     {
      "custom": "about-controls"
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the tiles' dot and \"i\" are gone; a tile shows its hint as a tooltip; owner change 20/12/2026: a mouse (after 300 ms) or keyboard focus on a tile shows one large tooltip with the name, the full hint, the address and the status when slow or down; a long press keeps the tile's own tooltip"
   },
   {
    "id": "A17",
@@ -644,11 +681,12 @@
      }
     },
     {
-     "sel": ".alm .seal [data-qd-text=\"quality\"]",
+     "sel": ".alm .seal [data-qd-text=\"quality_day\"]",
      "text": {
-      "vi": "Hoàng đạo",
-      "en": "Auspicious"
-     }
+      "vi": "Ngày hoàng đạo",
+      "en": "Auspicious day"
+     },
+     "note": "owner change 19/12/2026: a star or crescent mark with these words instead of the seal"
     },
     {
      "sel": ".count__l li",
@@ -672,7 +710,7 @@
   },
   {
    "id": "B1a",
-   "title": "Month grid with lunar days, month start \"1/11\", navigation, today marked, \"Mở lịch\"",
+   "title": "Month grid with lunar days, month start \"1/11\", navigation, today marked, \"Mở lịch\" (owner 20/12/2026: the day of the month large, the lunar day small in the cell corner)",
    "ships": "R1-10",
    "by": "B",
    "also": "C card-calendar; R: /api/calendar",
@@ -786,7 +824,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, moon phase, season, Open-Meteo credit",
+   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",
@@ -813,17 +851,107 @@
      }
     },
     {
-     "sel": ".sky .moon span",
+     "sel": ".today .date .tmoon",
+     "attr": "aria-label",
+     "eq": {
+      "fluent": "today-moon-label"
+     },
+     "visible": true,
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".today .date .tmoon__tip > b",
      "text": {
-      "vi": "Trăng thượng huyền · sáng 49%",
-      "en": "First quarter · 49% lit"
+      "vi": "Trăng thượng huyền",
+      "en": "First quarter"
      }
+    },
+    {
+     "sel": ".today .date .tmoon__tip > span",
+     "texts": {
+      "vi": [
+       "Sáng 49%",
+       "Trăng tròn tiếp theo: 24/12"
+      ],
+      "en": [
+       "49% lit",
+       "Next full moon: 24 Dec"
+      ]
+     },
+     "note": "owner change 20/12/2026: the moon leaves the sky for the Today card, beside the date; moonrise and moonset are not in the data (no moon ephemeris), so the tooltip has none"
+    },
+    {
+     "sel": ".today__line > .tmoon",
+     "visible": true,
+     "widths": [
+      390
+     ]
     },
     {
      "sel": ".sky__season",
      "text": {
       "vi": "Mùa khô · Tiết Đại tuyết",
       "en": "Dry season · Solar term: Major Snow"
+     }
+    },
+    {
+     "sel": ".hours__l .hours__h",
+     "texts": {
+      "vi": [
+       "Bây giờ",
+       "11h",
+       "12h",
+       "13h",
+       "14h",
+       "15h"
+      ],
+      "en": [
+       "Now",
+       "11:00",
+       "12:00",
+       "13:00",
+       "14:00",
+       "15:00"
+      ]
+     }
+    },
+    {
+     "sel": ".hours__l .hours__p",
+     "texts": [
+      "5%",
+      "5%",
+      "10%",
+      "20%",
+      "35%",
+      "40%"
+     ]
+    },
+    {
+     "sel": ".hours__l li",
+     "attrs": "data-l",
+     "list": [
+      "0",
+      "0",
+      "1",
+      "1",
+      "2",
+      "2"
+     ]
+    },
+    {
+     "sel": "[data-qd-text=\"hi_lo\"]",
+     "text": {
+      "vi": "Cao 32° · thấp 24°",
+      "en": "High 32° · low 24°"
+     }
+    },
+    {
+     "sel": "[data-qd-text=\"uv\"]",
+     "text": {
+      "vi": "UV 6 · cao nhất 9",
+      "en": "UV 6 · max 9"
      }
     },
     {
@@ -838,7 +966,8 @@
       "en": "Weather data: Open-Meteo.com"
      }
     }
-   ]
+   ],
+   "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card"
   },
   {
    "id": "B2a",
@@ -1011,13 +1140,13 @@
   },
   {
    "id": "B5",
-   "title": "Five AI links with the contract hosts on the first screen",
+   "title": "Five AI links with the contract hosts, named under their logos in the Shortcut zone of the overview (first screen from 1440 px)",
    "ships": "R1-14",
    "by": "B",
    "also": "C card-door",
    "checks": [
     {
-     "sel": ".tile--ai a.tile__link",
+     "sel": "#sc-ai a.tile__link",
      "attrs": "href",
      "list": [
       "https://chatgpt.com/",
@@ -1028,21 +1157,42 @@
      ]
     },
     {
-     "sel": ".tile--ai a.tile__link",
+     "sel": "#sc-ai .tile__name",
+     "texts": [
+      "ChatGPT",
+      "Gemini",
+      "Copilot",
+      "Claude",
+      "Grok"
+     ]
+    },
+    {
+     "sel": "#sc-ai a.tile__link",
      "inView": true,
-     "visible": "all"
+     "visible": "all",
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": "#sc-ai a.tile__link",
+     "visible": "all",
+     "widths": [
+      390
+     ]
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the AI links moved from the front door to the Shortcut zone"
   },
   {
    "id": "B6",
-   "title": "VPBS, VCBS, VPS with the contract hosts",
+   "title": "VPBS, VCBS, VPS with the contract hosts, named under their badges in the Shortcut zone (no brokers card)",
    "ships": "R1-12",
    "by": "B",
    "also": "C card-markets",
    "checks": [
     {
-     "sel": ".brokers a.links__a",
+     "sel": "#sc-brokers a.tile__link",
      "attrs": "href",
      "list": [
       "https://neoinvest.vpbanks.com.vn/",
@@ -1051,18 +1201,31 @@
      ]
     },
     {
-     "sel": ".brokers a.links__a span",
+     "sel": "#sc-brokers .tile__name",
      "texts": [
       "VPBS",
       "VCBS",
       "VPS"
      ]
+    },
+    {
+     "sel": "#sc-brokers a.tile__link",
+     "inView": true,
+     "visible": "all",
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".brokers",
+     "absent": true
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the brokers card of the markets page is gone; owner 19/12/2026 (R2-L4): beside the AI links in one Shortcut block, on the first screen from 1440 px"
   },
   {
    "id": "B7",
-   "title": "Đu đỉnh: latest video, age, channel link, warning",
+   "title": "Đu đỉnh: latest video, age, channel link, warning (the markets card and the overview's own zone)",
    "ships": "R1-07, R1-12",
    "by": "B",
    "also": "C card-markets",
@@ -1099,10 +1262,32 @@
      "re": "^[hd]\\d+$"
     },
     {
-     "sel": ".tile--dd .dd__latest",
+     "sel": ".ddc--zone .ddz__ago",
      "re": "\\d"
+    },
+    {
+     "sel": ".ddc--zone .ddz__name",
+     "attr": "href",
+     "eq": "https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos"
+    },
+    {
+     "sel": ".ddc--zone .ddc__video",
+     "attr": "href",
+     "re": "^https://www\\.youtube\\.com/watch\\?v="
+    },
+    {
+     "sel": ".ddc--zone .ddc__warn",
+     "re": ".{20,}"
+    },
+    {
+     "sel": ".ddc--zone",
+     "inView": true,
+     "widths": [
+      1440
+     ]
     }
-   ]
+   ],
+   "note": "owner change 18/12/2026 (layout v3): the front-door tile became a zone of the overview; owner 19/12/2026 (R2-L4): a small card under Shortcut (video, channel name as its link, age, one warning line), the full card stays on the markets page, on the first screen from 1440 px"
   },
   {
    "id": "B8",
@@ -1297,7 +1482,7 @@
     {
      "sel": "li.tile[data-svc=\"passwords\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"passwords\"]",
@@ -1348,7 +1533,7 @@
     {
      "sel": "li.tile[data-svc=\"files\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"files\"]",
@@ -1399,7 +1584,7 @@
     {
      "sel": "li.tile[data-svc=\"photos\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"photos\"]",
@@ -1450,7 +1635,7 @@
     {
      "sel": "li.tile[data-svc=\"music\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"music\"]",
@@ -1501,7 +1686,7 @@
     {
      "sel": "li.tile[data-svc=\"films\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"films\"]",
@@ -1552,7 +1737,7 @@
     {
      "sel": "li.tile[data-svc=\"plans\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"plans\"]",
@@ -1603,7 +1788,7 @@
     {
      "sel": "li.tile[data-svc=\"astrology\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"astrology\"]",
@@ -1654,7 +1839,7 @@
     {
      "sel": "li.tile[data-svc=\"stocks\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"stocks\"]",
@@ -1705,7 +1890,7 @@
     {
      "sel": "li.tile[data-svc=\"law\"] .tile__icon img",
      "attr": "src",
-     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)$"
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
     },
     {
      "sel": "li.tile[data-svc=\"law\"]",
@@ -1862,6 +2047,274 @@
     },
     {
      "custom": "layers"
+    }
+   ]
+  },
+  {
+   "id": "E1",
+   "title": "Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene, small and low at the foot, with no sun or moon (owner, 20/12/2026), and Auto follows the sun",
+   "ships": "R0, R2-03, R2-04",
+   "by": "B",
+   "also": "scene.spec (drawing of the theme), theme.spec",
+   "checks": [
+    {
+     "sel": ".scene",
+     "count": 1
+    },
+    {
+     "sel": "html",
+     "attr": "data-sky",
+     "re": "^(dawn|day|golden|dusk|night)$"
+    },
+    {
+     "sel": "html",
+     "attr": "data-sunrise",
+     "re": "^\\d+$"
+    },
+    {
+     "sel": "html",
+     "attr": "data-sunset",
+     "re": "^\\d+$"
+    },
+    {
+     "sel": "meta[name=\"theme-color\"]",
+     "attr": "content",
+     "re": "^#[0-9a-f]{6}$"
+    },
+    {
+     "custom": "sky-slots"
+    }
+   ]
+  },
+  {
+   "id": "E2",
+   "title": "Seasonal touches: an ordinary day has none; Tết, Trung thu and Noel bring decoration, outfit, greeting and one effect; the rain look has the straw hat and no effect",
+   "ships": "R2-05, R2-11",
+   "by": "B",
+   "also": "occasion.spec; R: occasions 2026 to 2030",
+   "checks": [
+    {
+     "sel": "html[data-occasion]",
+     "absent": true
+    },
+    {
+     "sel": ".deco",
+     "absent": true
+    },
+    {
+     "sel": ".mascot[data-outfit]",
+     "absent": true
+    },
+    {
+     "sel": ".scene__life",
+     "count": 1
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "tet"
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "trung-thu"
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "noel"
+    },
+    {
+     "custom": "seasonal-touch",
+     "kind": "rain"
+    }
+   ]
+  },
+  {
+   "id": "E3",
+   "title": "Shooting star: in the night sky only, once, 0.9 s, leaves no node and no animation; not by day, not with effects off",
+   "ships": "R2-04, R2-10",
+   "by": "B",
+   "also": "scene.spec",
+   "checks": [
+    {
+     "sel": "template#qd-actors-night",
+     "count": 1
+    },
+    {
+     "sel": "template#qd-actors-day",
+     "count": 1
+    },
+    {
+     "sel": ".scene__life",
+     "count": 1
+    },
+    {
+     "custom": "shooting-star"
+    }
+   ]
+  },
+  {
+   "id": "E4",
+   "title": "Glass: frosted header or bar, clear cards, a flat palette, at most three glass surfaces at every page and with the palette open",
+   "ships": "R2-00, R2-13, R2-G2",
+   "by": "B",
+   "also": "glass.spec at every scroll position, contrast.spec",
+   "checks": [
+    {
+     "sel": ".hdr > .lg__lens, .jump > .lg__lens",
+     "min": 1
+    },
+    {
+     "sel": "#qd-search.lg",
+     "count": 1
+    },
+    {
+     "custom": "glass"
+    }
+   ]
+  },
+  {
+   "id": "E5",
+   "title": "The layers stop under effects off and reduced motion: no animation, no actor, no effect, the still decoration stays",
+   "ships": "R0, R2-14",
+   "by": "B",
+   "also": "motion.spec (idle and effects off), occasion.spec",
+   "checks": [
+    {
+     "sel": "html",
+     "attr": "data-motion",
+     "eq": "full"
+    },
+    {
+     "custom": "quiet"
+    }
+   ]
+  },
+  {
+   "id": "F1",
+   "title": "Today card (owner, 20/12/2026): clear glass of the cards' family, no blur, no heading or greeting, the mascot in its top right corner, the moon beside the date",
+   "ships": "R2-S3",
+   "by": "B",
+   "also": "glass.spec, card-today.spec, contrast receipts",
+   "checks": [
+    {
+     "sel": ".today",
+     "visible": true,
+     "inView": true
+    },
+    {
+     "sel": ".today .clock",
+     "visible": true
+    },
+    {
+     "custom": "today-card"
+    }
+   ],
+   "note": "R2-S3 had Today on the open sky with the sun or moon beside the clock; owner change 20/12/2026, items 1 to 5"
+  },
+  {
+   "id": "F2",
+   "title": "Scenery mode: the header button (a controls-sheet row under 390 px), the cards fade without moving, any input brings them back, a minute of rest starts it",
+   "ships": "R2-S3",
+   "by": "B",
+   "removed": "by the owner on 20/12/2026",
+   "note": "04-DESIGN-DIRECTIONS § Owner changes, 20/12/2026, item 8: the header button, the controls-sheet row and the idle fade are gone; idle mode (A6) is unchanged",
+   "checks": []
+  },
+  {
+   "id": "F3",
+   "title": "Markets page: two columns from 900 px (Đu đỉnh and prices left, ticker right), one column on a phone, the ticker frame at least 352 px",
+   "ships": "R2-M2",
+   "by": "B",
+   "also": "card-markets.spec",
+   "checks": [
+    {
+     "sel": ".pg__grid--markets > .card",
+     "count": 3
+    },
+    {
+     "sel": ".pg__grid--markets > .ddc",
+     "count": 1
+    },
+    {
+     "sel": ".pg__grid--markets > .prices",
+     "count": 1
+    },
+    {
+     "sel": ".pg__grid--markets > .ticker",
+     "count": 1
+    },
+    {
+     "custom": "markets-grid"
+    }
+   ]
+  },
+  {
+   "id": "F4",
+   "title": "Section bands: the heading of each lower page is a tinted band with a toggle of at least 40 px",
+   "ships": "R2-17",
+   "by": "B",
+   "also": "targets.spec, kit.spec",
+   "checks": [
+    {
+     "sel": ".group__head",
+     "count": 3
+    },
+    {
+     "sel": ".group__head h2",
+     "texts": [
+      {
+       "fluent": "nav-calendar"
+      },
+      {
+       "fluent": "nav-markets"
+      },
+      {
+       "fluent": "nav-news"
+      }
+     ]
+    },
+    {
+     "custom": "bands"
+    }
+   ]
+  },
+  {
+   "id": "F5",
+   "title": "Number roll: a new value rolls in transform only, its text is the new value, the rolling boxes are hidden from readers and gone after",
+   "ships": "R2-12",
+   "by": "B",
+   "also": "motion.spec (number roll)",
+   "checks": [
+    {
+     "sel": ".pstrip__i[data-k=\"usd\"] [data-qd-text=\"strip\"]",
+     "count": 1
+    },
+    {
+     "custom": "number-roll"
+    }
+   ]
+  },
+  {
+   "id": "F6",
+   "title": "Command palette: Ctrl K or the header chip opens a combobox over a listbox of labelled groups, Google is the last row, Escape gives focus back",
+   "ships": "R2-07",
+   "by": "B",
+   "also": "card-palette.spec",
+   "checks": [
+    {
+     "sel": "#qd-search input[type=\"search\"]",
+     "count": 1
+    },
+    {
+     "sel": "#qd-search [data-qd=\"palette\"]",
+     "count": 1
+    },
+    {
+     "sel": "#qd-search",
+     "attr": "role",
+     "eq": "dialog"
+    },
+    {
+     "custom": "palette-roles"
     }
    ]
   },

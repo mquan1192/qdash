@@ -231,8 +231,9 @@ details.group__fold:not([open]) .group__chev::before,
   }
 }
 
-/* offline banner: fixed (it moves nothing), solid (not glass); above the
-   jump bar on a phone, under the header from 760 px */
+/* offline banner: fixed (it moves nothing), solid (not glass); at the foot of
+   the screen, above the jump bar on a phone (R2-25f m7: from 760 px it stood
+   under the header, over the mascot and the heads of the first cards) */
 .offline {
   position: fixed;
   z-index: 40;
@@ -274,12 +275,6 @@ details.group__fold:not([open]) .group__chev::before,
   font-size: 13px;
   font-weight: 600;
 }
-@media (min-width: 760px) {
-  .offline {
-    top: calc(var(--hdr-h) + 10px);
-    bottom: auto;
-  }
-}
 
 /* the kit's test cards (test build only) */
 .kit-demo {
@@ -287,6 +282,7 @@ details.group__fold:not([open]) .group__chev::before,
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 14px;
   padding-block: 18px calc(40px + var(--bar-h) + var(--safe-b));
+  scroll-snap-align: start;
 }
 .kit-demo .embed {
   grid-column: 1 / -1;
@@ -301,4 +297,28 @@ details.group__fold:not([open]) .group__chev::before,
   margin-top: 6px;
   font-size: 14px;
   color: var(--muted);
+}
+
+/* A page the service worker stored, shown more than 120 s after it was
+   stored or rendered (R2-06, R2-PLAN § 2.6; the worker or boot.js sets
+   <html data-shell="old">, R2-sec m1).
+   Until core/live.js has aged a block from its own data (data-qd-aged),
+   every live block shows its loading placeholder in its own box: an old
+   value is never painted as fresh. The occasion's decoration, the outfit
+   and the effects hide too: the day may have changed. The selectors outrank
+   each card's own state rules (later files included). */
+[data-shell="old"] [data-qd-src]:not([data-qd-aged]) :is([data-qd-text], .live__value, .live__msg, .live__msg > p, .live__foot, .tb__v, .tb__msg, .tb__dash, .tb__foot, .wxnow__g, .seal span, .seal__orn, .prow__val, .prow__sub, .prow__none, .prow__src, .pstrip__v, .pstrip__none, .pstrip__d, .pstrip__age, .ddc__value, .ddc__empty) {
+  visibility: hidden;
+}
+[data-shell="old"] [data-qd-src]:not([data-qd-aged]) :is(.live__skel, .tb__skel, .prow__skel, .pstrip__skel, .ddc__skel) {
+  visibility: visible;
+}
+[data-shell="old"] .alm[data-qd-src]:not([data-qd-aged]) .seal {
+  border: 0;
+  background: var(--skel);
+  box-shadow: none;
+  rotate: none;
+}
+[data-shell="old"] :is(.scene__fx, .deco, .mascot #acc) {
+  visibility: hidden;
 }

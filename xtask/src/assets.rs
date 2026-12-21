@@ -3,7 +3,18 @@
 //!
 //! - `css/*.css` are concatenated in `css/order.txt` order into
 //!   `css/app.css` (one file name per line, `#` comments; every CSS file
-//!   listed exactly once). Disk mode in `qplat-web` concatenates the same way.
+//!   listed exactly once), then comments and indentation are dropped
+//!   ([`strip_css`]): they were a third of the stylesheet's gzip bytes, and
+//!   the stylesheet blocks the first paint (R2-01). Disk mode in `qplat-web`
+//!   concatenates the same way and keeps them.
+//! - Every script (`*.js`, `*.mjs`, the bootstrap and the worker template)
+//!   loses its comments, indentation and blank lines before anything else
+//!   reads it ([`strip_js`], R2-20b); line breaks between statements stay.
+//!   Disk mode serves `web/` as written.
+//! - `icons/sprite.svg` is built from the icons that `icons/sprite.txt`
+//!   lists ([`crate::sprite`]): one request for every tile (R2-01);
+//!   `icons/logos.svg` from `icons/logos.txt` (the brokers' wordmarks,
+//!   asked for after load: R2-L4).
 //! - Every other file keeps its folder and gets `<stem>.<hash>.<ext>`, the
 //!   hash being the first 16 hex digits of the SHA-256 of its final bytes.
 //! - References are rewritten leaf-first, so a changed font changes the
@@ -16,9 +27,12 @@
 //!   `boot.js`; `templates/`, hidden files, `*.md` and `*.txt` are skipped.
 //! - Text files get `.br` (quality 11) and `.gz` (level 9, no time stamp)
 //!   copies when they are smaller. Output is byte-reproducible.
+//! - `sw.js` (the service worker, R2-PLAN § 2.6) is a template, written
+//!   last as `sw.js` (served at `/sw.js`, never hashed): the release
+//!   version and the precache list replace its two markers ([`worker`]).
 //! - `manifest.json` lists every file (logical name, URL, file, hash, sizes
-//!   raw / br / gzip) and the bootstrap's SHA-256; `crates/qdash/build.rs`
-//!   reads it.
+//!   raw / br / gzip), the bootstrap's SHA-256 and the worker (file,
+//!   version, precache list, sizes); `crates/qdash/build.rs` reads it.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -28,15 +42,37 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+use crate::jsstrip::strip_js;
+
 /// Kept in step with `qplat_web::assets::FIXED_NAMES` (the closed route list).
-const FIXED_NAMES: [&str; 4] = [
+const FIXED_NAMES: [&str; 7] = [
     "favicon.ico",
     "apple-touch-icon.png",
     "manifest.webmanifest",
     "og.png",
+    // the web app icons of manifest.webmanifest (R2-06)
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
 ];
 const STYLESHEET: &str = "css/app.css";
 const BOOT_SCRIPT: &str = "js/boot.js";
+/// The service worker template, relative to `web/`.
+const WORKER: &str = "sw.js";
+/// Its markers: a JS string and a JS array of one string.
+const WORKER_VERSION: &str = "\"__QD_VERSION__\"";
+const WORKER_PRECACHE: &str = "[\"__QD_PRECACHE__\"]";
+/// The module that lists the features (`when: "boot"` ones are first-load).
+const REGISTRY: &str = "js/registry.js";
+const MAIN_SCRIPT: &str = "js/main.js";
+/// First-screen pictures the worker stores at install: the tile and logos
+/// sprites and the header's QN marks (`crates/qdash/src/views/icons.rs`).
+const PRECACHE_ICONS: [&str; 4] = [
+    crate::sprite::SPRITE,
+    crate::sprite::LOGOS,
+    "icons/qn-mark-light.svg",
+    "icons/qn-mark-dark.svg",
+];
 const COMPRESSIBLE: [&str; 9] = [
     "css",
     "js",
@@ -108,7 +144,7 @@ struct Ref {
 /// Builds `out` from `web`. `out` is replaced only when it is empty or an
 /// earlier output (holds `manifest.json`).
 pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
-    let (mut sources, fixed, boot) = collect(web)?;
+    let (mut sources, fixed, boot, template) = collect(web)?;
 
     // Leaf-first: each file's references are final before its hash.
     let mut done: BTreeMap<String, (String, Vec<u8>)> = BTreeMap::new();
@@ -137,6 +173,23 @@ pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
     }
     entries.sort_by(|a, b| a["logical"].as_str().cmp(&b["logical"].as_str()));
     write(&out.join("boot.js"), boot.as_bytes())?;
+    let worker_entry = match template {
+        Some(template) => {
+            let w = worker(&template, &sources, &done, &fixed)?;
+            let mut entry = write_file(
+                out,
+                WORKER,
+                "/sw.js",
+                WORKER,
+                w.script.as_bytes(),
+                &mut summary,
+            )?;
+            entry["version"] = json!(w.version);
+            entry["precache"] = json!(w.precache);
+            entry
+        }
+        None => Value::Null,
+    };
     let manifest = json!({
         "version": 1,
         "boot": {
@@ -145,6 +198,7 @@ pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
             "raw": boot.len(),
         },
         "files": entries,
+        "worker": worker_entry,
     });
     let mut text = serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?;
     text.push('\n');
@@ -152,9 +206,15 @@ pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
     Ok(summary)
 }
 
-type Collected = (BTreeMap<String, Source>, BTreeMap<String, Vec<u8>>, String);
+type Collected = (
+    BTreeMap<String, Source>,
+    BTreeMap<String, Vec<u8>>,
+    String,
+    Option<String>,
+);
 
-/// Sorts `web/` into hashed sources, fixed-name files and the bootstrap.
+/// Sorts `web/` into hashed sources, fixed-name files, the bootstrap and
+/// the worker template.
 fn collect(web: &Path) -> Result<Collected, String> {
     if !web.is_dir() {
         return Err(format!("{}: not a folder", web.display()));
@@ -165,6 +225,7 @@ fn collect(web: &Path) -> Result<Collected, String> {
     let mut fixed = BTreeMap::new();
     let mut css_files = Vec::new();
     let mut boot = None;
+    let mut template = None;
     for rel in files {
         let read = || std::fs::read(web.join(&rel)).map_err(|e| format!("{rel}: {e}"));
         let ext = rel.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
@@ -180,7 +241,9 @@ fn collect(web: &Path) -> Result<Collected, String> {
             }
             fixed.insert(name.to_owned(), read()?);
         } else if rel == BOOT_SCRIPT {
-            boot = Some(String::from_utf8(read()?).map_err(|_| format!("{rel}: not UTF-8"))?);
+            boot = Some(script(&rel, read()?)?);
+        } else if rel == WORKER {
+            template = Some(script(&rel, read()?)?);
         } else if rel.starts_with("css/") && ext == "css" {
             if rel == STYLESHEET || rel["css/".len()..].contains('/') {
                 return Err(format!(
@@ -189,18 +252,12 @@ fn collect(web: &Path) -> Result<Collected, String> {
             }
             css_files.push(rel);
         } else {
-            let kind = if matches!(ext, "js" | "mjs") {
-                Kind::Js
+            let (bytes, kind) = if matches!(ext, "js" | "mjs") {
+                (script(&rel, read()?)?.into_bytes(), Kind::Js)
             } else {
-                Kind::Other
+                (read()?, Kind::Other)
             };
-            sources.insert(
-                rel.clone(),
-                Source {
-                    bytes: read()?,
-                    kind,
-                },
-            );
+            sources.insert(rel.clone(), Source { bytes, kind });
         }
     }
     let boot = boot.ok_or_else(|| format!("{BOOT_SCRIPT}: missing"))?;
@@ -213,7 +270,127 @@ fn collect(web: &Path) -> Result<Collected, String> {
             },
         );
     }
-    Ok((sources, fixed, boot))
+    for (sprite, svg) in crate::sprite::build_all(web)? {
+        sources.insert(
+            sprite.to_owned(),
+            Source {
+                bytes: svg,
+                kind: Kind::Other,
+            },
+        );
+    }
+    Ok((sources, fixed, boot, template))
+}
+
+/// A script's text without comments and indentation ([`strip_js`]).
+fn script(rel: &str, bytes: Vec<u8>) -> Result<String, String> {
+    let text = String::from_utf8(bytes).map_err(|_| format!("{rel}: not UTF-8"))?;
+    strip_js(rel, &text)
+}
+
+/// The filled service worker.
+struct Worker {
+    script: String,
+    version: String,
+    precache: Vec<String>,
+}
+
+/// Fills the worker template. Precache list (URLs, sorted): the
+/// stylesheet and the fonts it names, `main.js` and the features the
+/// registry starts at `boot` with their static imports (the page's
+/// `modulepreload` set), and [`PRECACHE_ICONS`]; lazy modules are stored by
+/// the worker on first use. Version: the first 16 hex digits of the SHA-256
+/// of the template and of every output file's name and hash, so any change
+/// in a release gives a new worker (and new caches).
+fn worker(
+    template: &str,
+    sources: &BTreeMap<String, Source>,
+    done: &BTreeMap<String, (String, Vec<u8>)>,
+    fixed: &BTreeMap<String, Vec<u8>>,
+) -> Result<Worker, String> {
+    for marker in [WORKER_VERSION, WORKER_PRECACHE] {
+        if template.matches(marker).count() != 1 {
+            return Err(format!("{WORKER}: needs {marker} exactly once"));
+        }
+    }
+    let mut logical: Vec<String> = Vec::new();
+    if let Some(css) = sources.get(STYLESHEET) {
+        logical.push(STYLESHEET.to_owned());
+        for r in css_refs(STYLESHEET, &css.bytes)? {
+            if r.target.starts_with("fonts/") {
+                logical.push(r.target);
+            }
+        }
+    }
+    let mut roots = vec![MAIN_SCRIPT.to_owned()];
+    if let Some(registry) = sources.get(REGISTRY) {
+        let text =
+            std::str::from_utf8(&registry.bytes).map_err(|_| format!("{REGISTRY}: not UTF-8"))?;
+        let refs = js_refs(REGISTRY, &registry.bytes)?;
+        // One entry per line (the registry's own rule, `cargo xtask lint`).
+        let mut end = 0;
+        for line in text.split_inclusive('\n') {
+            let start = end;
+            end += line.len();
+            if line.contains("when: \"boot\"") && !line.contains("stub: true") {
+                roots.extend(
+                    refs.iter()
+                        .filter(|r| r.start >= start && r.end <= end)
+                        .map(|r| r.target.clone()),
+                );
+            }
+        }
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(name) = roots.pop() {
+        let Some(source) = sources.get(&name) else {
+            continue;
+        };
+        if !seen.insert(name.clone()) {
+            continue;
+        }
+        for r in js_refs(&name, &source.bytes)? {
+            let before = source.bytes[..r.start - 1].trim_ascii_end();
+            if !before.ends_with(b"import(") {
+                roots.push(r.target);
+            }
+        }
+    }
+    logical.extend(seen);
+    logical.extend(PRECACHE_ICONS.iter().map(|s| (*s).to_owned()));
+    let mut precache: Vec<String> = logical
+        .iter()
+        .filter_map(|name| {
+            done.get(name)
+                .map(|(hashed, _)| format!("/assets/{hashed}"))
+        })
+        .collect();
+    precache.sort();
+    precache.dedup();
+
+    let mut h = Sha256::new();
+    h.update(template.as_bytes());
+    for (name, (hashed, _)) in done {
+        h.update(name.as_bytes());
+        h.update([0]);
+        h.update(hashed.as_bytes());
+        h.update([0]);
+    }
+    for (name, bytes) in fixed {
+        h.update(name.as_bytes());
+        h.update([0]);
+        h.update(Sha256::digest(bytes));
+    }
+    let version = hex(&h.finalize())[..16].to_owned();
+    let list = serde_json::to_string(&precache).map_err(|e| e.to_string())?;
+    let script = template
+        .replacen(WORKER_VERSION, &format!("\"{version}\""), 1)
+        .replacen(WORKER_PRECACHE, &list, 1);
+    Ok(Worker {
+        script,
+        version,
+        precache,
+    })
 }
 
 /// Every file under `dir` as a `/`-separated path, hidden entries skipped.
@@ -283,7 +460,64 @@ fn stylesheet(web: &Path, css_files: &[String]) -> Result<Option<Vec<u8>>, Strin
     if let Some(missing) = css_files.iter().find(|f| !listed.contains(f)) {
         return Err(format!("{missing}: not listed in css/order.txt"));
     }
-    Ok(Some(out))
+    let text = String::from_utf8(out).map_err(|_| "css/app.css: not UTF-8".to_owned())?;
+    Ok(Some(strip_css(&text)?.into_bytes()))
+}
+
+/// The stylesheet without its comments and with every run of white space
+/// cut to one character (a newline if the run held one, else a space), so
+/// indentation and blank lines go. Strings are copied as they are. Nothing
+/// else changes: no token is joined or split (a comment is only ever written
+/// between declarations or rules), so the rules mean what they meant.
+pub(crate) fn strip_css(text: &str) -> Result<String, String> {
+    let mut out = String::with_capacity(text.len() / 2);
+    // White space seen since the last token: None, Some(false) a space,
+    // Some(true) a newline. Written before the next token, never at the start.
+    let mut space: Option<bool> = None;
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if c == '/' && text[i..].starts_with("/*") {
+            let end = text[i + 2..]
+                .find("*/")
+                .ok_or_else(|| format!("css/app.css:{}: comment not closed", line(text, i)))?;
+            let stop = i + 2 + end + 2;
+            while chars.peek().is_some_and(|(j, _)| *j < stop) {
+                chars.next();
+            }
+            continue;
+        }
+        if c.is_whitespace() {
+            space = Some(space == Some(true) || c == '\n');
+            continue;
+        }
+        if let Some(newline) = space.take()
+            && !out.is_empty()
+        {
+            out.push(if newline { '\n' } else { ' ' });
+        }
+        out.push(c);
+        if c == '"' || c == '\'' {
+            let mut closed = false;
+            while let Some((_, d)) = chars.next() {
+                out.push(d);
+                if d == '\\' {
+                    if let Some((_, e)) = chars.next() {
+                        out.push(e);
+                    }
+                } else if d == c {
+                    closed = true;
+                    break;
+                } else if d == '\n' {
+                    break;
+                }
+            }
+            if !closed {
+                return Err(format!("css/app.css:{}: string not closed", line(text, i)));
+            }
+        }
+    }
+    out.push('\n');
+    Ok(out)
 }
 
 /// Gives `name` its final bytes and hashed name, after its references.
@@ -941,6 +1175,85 @@ mod tests {
         }
     }
 
+    /// R2-06: the worker template gets the version and the first-load set.
+    #[test]
+    fn worker_gets_version_and_first_load_precache() {
+        let template =
+            "const VERSION = \"__QD_VERSION__\";\nconst PRECACHE = [\"__QD_PRECACHE__\"];\n";
+        let mut files = site();
+        files.retain(|(name, _)| *name != "js/registry.js");
+        files.extend([
+            ("sw.js", template),
+            (
+                "js/registry.js",
+                "export const list = [\n  { id: \"theme\", when: \"boot\", load: () => import(\"./features/theme.js\") },\n  { id: \"late\", when: \"idle\", load: () => import(\"./features/late.js\") },\n  { id: \"stub\", when: \"boot\", stub: true, load: () => import(\"./features/stub.js\") },\n];\n",
+            ),
+            ("js/features/late.js", "export function init() {}\n"),
+            ("js/features/stub.js", "export function init() {}\n"),
+        ]);
+        let t = Temp::new("worker", &files);
+        t.build().unwrap();
+        let u = urls(&t.out());
+        assert!(
+            !u.contains_key("sw.js") || u["sw.js"] == "/sw.js",
+            "never hashed"
+        );
+        let text = std::fs::read_to_string(t.out().join("manifest.json")).unwrap();
+        let manifest: Value = serde_json::from_str(&text).unwrap();
+        let worker = &manifest["worker"];
+        assert_eq!(worker["file"], "sw.js");
+        assert_eq!(worker["url"], "/sw.js");
+        let version = worker["version"].as_str().unwrap();
+        assert_eq!(version.len(), 16);
+        let precache: Vec<&str> = worker["precache"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let mut want: Vec<&str> = [
+            "css/app.css",
+            "fonts/f.woff2",
+            "js/main.js",
+            "js/registry.js",
+            "js/core/dom.js",
+            "js/features/theme.js",
+        ]
+        .iter()
+        .map(|n| u[*n].as_str())
+        .collect();
+        want.sort_unstable();
+        assert_eq!(
+            precache, want,
+            "lazy, stub and non-font CSS pictures stay out"
+        );
+        let script = std::fs::read_to_string(t.out().join("sw.js")).unwrap();
+        assert!(script.starts_with(&format!(
+            "const VERSION = \"{version}\";\nconst PRECACHE = [\""
+        )));
+        assert!(!script.contains("__QD_"));
+        assert!(t.out().join("sw.js.gz").is_file());
+
+        // Same input, same worker; any asset change, a new version.
+        t.build().unwrap();
+        assert_eq!(
+            std::fs::read_to_string(t.out().join("sw.js")).unwrap(),
+            script
+        );
+        write(
+            &t.web().join("js/features/late.js"),
+            b"export function init() { return 1; }\n",
+        )
+        .unwrap();
+        t.build().unwrap();
+        let again = std::fs::read_to_string(t.out().join("sw.js")).unwrap();
+        assert_ne!(again, script, "a lazy module's change gives a new version");
+
+        // A template without its markers is refused.
+        write(&t.web().join("sw.js"), b"const VERSION = 1;\n").unwrap();
+        assert!(t.build().unwrap_err().contains("__QD_VERSION__"));
+    }
+
     #[test]
     fn refuses_to_replace_a_folder_it_did_not_write() {
         let t = Temp::new("guard", &site());
@@ -948,5 +1261,29 @@ mod tests {
         let err = t.build().unwrap_err();
         assert!(err.contains("refusing to replace"), "{err}");
         assert!(t.out().join("keep.txt").exists());
+    }
+
+    #[test]
+    fn stylesheet_loses_comments_and_indentation_but_not_strings() {
+        let css = "/* head */\n:root {\n  --a: 1px;  /* note */\n}\n\n\n.b::before {\n  content: \"/* kept */  x\";\n  font-family: 'A  B', sans-serif;\n}\n.c .d{margin:0 auto}\n";
+        assert_eq!(
+            strip_css(css).unwrap(),
+            ":root {\n--a: 1px;\n}\n.b::before {\ncontent: \"/* kept */  x\";\nfont-family: 'A  B', sans-serif;\n}\n.c .d{margin:0 auto}\n"
+        );
+        assert!(
+            strip_css("a{}/* open")
+                .unwrap_err()
+                .contains("comment not closed")
+        );
+        assert!(
+            strip_css("a{content:\"x}")
+                .unwrap_err()
+                .contains("string not closed")
+        );
+        // Escaped quotes stay inside the string.
+        assert_eq!(
+            strip_css("a{content:\"\\\"/*\"}").unwrap(),
+            "a{content:\"\\\"/*\"}\n"
+        );
     }
 }

@@ -5,13 +5,9 @@
 
 nav-label = Các mục
 nav-overview = Tổng quan
-nav-apps = Ứng dụng
 nav-markets = Thị trường
-nav-calendar = Lịch
+nav-calendar = Lịch & Thời tiết
 nav-news = Tin tức
-# Jump bar (A14): short words, the contract's five items.
-nav-ai = AI
-nav-news-short = Tin
 
 lang-switch = English
     .aria-label = Xem trang bằng tiếng Anh
@@ -40,10 +36,29 @@ search-hint = Kết quả mở ở tab mới.
 search-submit = Tìm
 search-group-apps = Ứng dụng
 search-group-links = Lối tắt
+# Command palette (R2-07): its other groups, the result count read out after
+# a pause, and the line of a typed date.
+search-group-sections = Mục
+search-group-days = Ngày
+search-group-commands = Lệnh
+search-group-web = Web
+search-count = { $n } kết quả
+search-day = Xem trên lịch
 
 # Control sheet (A12, A13).
 mascot = Linh vật
 mascot-note = Con giáp của năm
+# The mascot's tooltip (R2-11; owner 20/12/2026: inside the Today card, a tap
+# opens it): the day's greeting, the hello, a search tip by input kind, close.
+mascot-open = Linh vật: lời chào và mẹo
+mascot-hi-ngo = Em là bé Ngọ, linh vật của năm.
+mascot-hi-mui = Em là bé Mùi, linh vật của năm.
+mascot-tip-key = Bấm Ctrl K để tìm nhanh.
+mascot-tip-key-mac = Bấm ⌘K để tìm nhanh.
+mascot-tip-touch = Chạm kính lúp để tìm nhanh.
+mascot-hint-close = Đóng lời chào
+# Replays the occasion effect of the day (R2-11; also a palette command).
+fx-replay = Xem lại hiệu ứng
 refresh = Làm mới dữ liệu
 refresh-done = Đã làm mới dữ liệu.
 to-top = Lên đầu trang
@@ -51,4 +66,7 @@ to-top = Lên đầu trang
 # Header chip (A10). $up and $total: numbers.
 svc-chip = Dịch vụ: { $up }/{ $total } đang chạy
 svc-chip-short = { $up }/{ $total }
+# Until every app has had its first check, a count would read as failures.
+svc-chip-checking = Dịch vụ: đang kiểm tra…
+svc-chip-checking-short = …
 svc-chip-label = Xem trạng thái các ứng dụng

@@ -1,0 +1,8 @@
+# The brokers' wordmarks, drawn from icons/logos.svg (built like
+# icons/sprite.svg, see sprite.txt). They are a third of the tile pictures'
+# bytes, so they have their own file, which the page asks for only after
+# load (R2-L4: nothing before the first paint; door.css, features/tips.js).
+# The files are the owners' marks, unchanged: never redraw or reshape them.
+vcbs.svg
+vpbs.svg
+vps.svg

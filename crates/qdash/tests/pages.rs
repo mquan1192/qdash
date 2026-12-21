@@ -329,8 +329,9 @@ async fn not_found_is_rendered_once_per_second_and_language() {
 #[tokio::test]
 async fn home_is_rendered_once_per_second_until_the_data_changes() {
     let (app, state) = app();
-    // Twenty requests in one second: one render (retried if the second
-    // turns during the loop).
+    // Twenty requests in one second: at most one render (retried if the
+    // second turns during the loop; on a retry the new second may already
+    // hold the copy the late requests of the last round made, so 0 renders).
     loop {
         let (second, before) = (state.now(), state.home.renders());
         let mut bodies = BTreeSet::new();
@@ -340,27 +341,32 @@ async fn home_is_rendered_once_per_second_until_the_data_changes() {
             bodies.insert(r.body);
         }
         if state.now() == second {
-            assert_eq!(state.home.renders() - before, 1);
+            assert!(state.home.renders() - before <= 1);
+            assert!(state.home.renders() >= 1);
             assert_eq!(bodies.len(), 1);
             break;
         }
     }
     // A finished check changes the status: rendered again at once, with it.
-    loop {
+    // Each round brings another app up: a retry (the second turned) must not
+    // record a status the page already shows.
+    for id in ["astrology", "law", "plans", "stocks", "passwords", "files"] {
         let second = state.now();
         let before = call(&app, Method::GET, "/en/", None).await.body;
         let renders = state.home.renders();
-        assert!(state.health.record(
-            "astrology",
-            qdash_data::health::Outcome::Ok { latency_ms: 20 }
-        ));
+        assert!(
+            state
+                .health
+                .record(id, qdash_data::health::Outcome::Ok { latency_ms: 20 })
+        );
         let after = call(&app, Method::GET, "/en/", None).await.body;
         if state.now() == second {
             assert_eq!(state.home.renders(), renders + 1);
             assert_ne!(before, after, "the new status is on the page");
-            break;
+            return;
         }
     }
+    panic!("the second turned in every round");
 }
 
 #[tokio::test]
@@ -433,7 +439,8 @@ fn boot_modules_follow_the_registry() {
     .unwrap();
     let boot: BTreeSet<String> = registry
         .lines()
-        .filter(|l| l.contains("when: \"boot\""))
+        // A stub is never started, so it is not preloaded either.
+        .filter(|l| l.contains("when: \"boot\"") && !l.contains("stub: true"))
         .filter_map(|l| {
             let s = l.find("import(\"./")? + "import(\"./".len();
             Some(format!("js/{}", &l[s..s + l[s..].find('"')?]))

@@ -30,6 +30,10 @@ pub struct Config {
     pub utc_offset: Spanned<String>,
     #[serde(default = "default_data_dir")]
     pub data_dir: PathBuf,
+    /// The host's site list (`version: 1` JSON, see [`crate::sites`]): read
+    /// at start and on every reload; a missing or broken file is a warning.
+    #[serde(default)]
+    pub sites_file: Option<Spanned<String>>,
     /// `X-Forwarded-*` is honoured only from these IP addresses.
     #[serde(default)]
     pub trusted_proxies: Vec<Spanned<String>>,
@@ -63,6 +67,18 @@ pub struct Config {
     /// Days the page decorates and counts down to; the owner adds family days here.
     #[serde(default)]
     pub occasions: Vec<Occasion>,
+    /// The drawn sky of the hero: landmarks, occasional animations, rain (R2-PLAN § 2.1, § 2.3).
+    #[serde(default)]
+    pub scene: Scene,
+    /// The zodiac mascot on the Today card (A13, R2-PLAN § 2.4).
+    #[serde(default)]
+    pub mascot: Mascot,
+    /// Idle mode (R2-PLAN § 2.8).
+    #[serde(default)]
+    pub idle: Idle,
+    /// The installable app and its service worker (R2-PLAN § 2.6).
+    #[serde(default)]
+    pub pwa: Pwa,
 }
 
 fn default_listen() -> Spanned<String> {
@@ -98,6 +114,11 @@ pub struct Text {
 }
 
 impl Text {
+    /// A text built in code (the site list): `en: None` falls back to `vi`.
+    pub fn new(vi: impl Into<String>, en: Option<String>) -> Self {
+        Self { vi: vi.into(), en }
+    }
+
     /// The text in `lang`; English falls back to Vietnamese.
     pub fn get(&self, lang: Lang) -> &str {
         match lang {
@@ -376,6 +397,10 @@ pub struct App {
     pub name: Spanned<Text>,
     /// One line under the name: the app's product name and job.
     pub subtitle: Spanned<Text>,
+    /// The tile's hover and long-press hint ("Vaultwarden: két mật khẩu",
+    /// the old site's description); defaults to `subtitle`.
+    #[serde(default)]
+    pub hint: Option<Spanned<Text>>,
     /// Longer text of the about popover (A16).
     #[serde(default)]
     pub about: Option<Spanned<Text>>,
@@ -385,10 +410,75 @@ pub struct App {
     /// Without `check`, the link itself is checked with the `[health]` defaults.
     #[serde(default)]
     pub check: Option<Check>,
+    /// The large tooltip's full description (`[apps.tip]`, owner
+    /// 21/12/2026, as on the old site); without it the tooltip shows the
+    /// hint.
+    #[serde(default)]
+    pub tip: Option<Tip>,
+    /// Id of the app's entry in the host's site list (`khk`, `qlaw`, …): its
+    /// address comes from `QHOME_URL_<ID>`, else the list, else `href`
+    /// ([`crate::sites`]).
+    #[serde(default)]
+    pub site: Option<Spanned<String>>,
+    /// Set from the site list, never from the file.
+    #[serde(skip)]
+    pub listed: Listed,
+}
+
+/// What the site list adds to an app (see [`crate::sites::resolve`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Listed {
+    /// The site sits behind a sign-in (the tooltip says so).
+    pub access: bool,
+    /// The app is not in the file: the list added it. Its description is
+    /// Vietnamese only, so English pages show no hint for it.
+    pub added: bool,
+}
+
+impl App {
+    /// The tile's hint in `lang` (`hint`, else `subtitle`); `None` on English
+    /// pages for an app the site list added (its text is Vietnamese only).
+    pub fn hint_in(&self, lang: Lang) -> Option<&str> {
+        if self.listed.added && lang == Lang::En {
+            return None;
+        }
+        Some(
+            self.hint
+                .as_ref()
+                .unwrap_or(&self.subtitle)
+                .get_ref()
+                .get(lang),
+        )
+    }
+}
+
+/// An app's full description in its large tooltip (`[apps.tip]`): a title
+/// line ("QTask — không gian kế hoạch riêng"), an optional one-line lede, an
+/// optional list whose items start with a bold label ("Sự kiện: lịch trình
+/// từng ngày") and an optional muted note. The badge on the title line
+/// comes from the app's kind, not from the file.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tip {
+    pub title: Spanned<Text>,
+    #[serde(default)]
+    pub lede: Option<Spanned<Text>>,
+    #[serde(default)]
+    pub items: Vec<TipItem>,
+    #[serde(default)]
+    pub note: Option<Spanned<Text>>,
+}
+
+/// One item of a tooltip's list: `label` is shown in bold before `text`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TipItem {
+    pub label: Spanned<Text>,
+    pub text: Spanned<Text>,
 }
 
 /// Per-app health check overrides.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
     /// Defaults to the app's `href`.
@@ -471,6 +561,161 @@ pub struct Embed {
     pub about: Option<Spanned<Text>>,
 }
 
+/// `[scene]`: what the drawn sky shows and how often it comes alive.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scene {
+    /// Landmarks of the day scene, left to right; unknown ids are errors.
+    #[serde(default = "default_landmarks")]
+    pub landmarks: Vec<Spanned<Landmark>>,
+    /// Occasional short animations (a plane, a boat, a fish jump, …).
+    #[serde(default = "yes")]
+    pub life: bool,
+    /// Seconds between two of them: the shortest and the longest gap (two
+    /// numbers; read it through [`Scene::life_gap`]).
+    #[serde(default = "default_life_gap_s")]
+    pub life_gap_s: Spanned<Vec<u32>>,
+    /// Light rain layer and the mascot's nón lá while the weather source
+    /// reports rain (May to November, no dated occasion active).
+    #[serde(default = "yes")]
+    pub rain: bool,
+}
+
+impl Default for Scene {
+    fn default() -> Self {
+        Self {
+            landmarks: default_landmarks(),
+            life: true,
+            life_gap_s: default_life_gap_s(),
+            rain: true,
+        }
+    }
+}
+
+fn default_landmarks() -> Vec<Spanned<Landmark>> {
+    Landmark::ALL
+        .iter()
+        .map(|l| Spanned::new(0..0, *l))
+        .collect()
+}
+
+fn default_life_gap_s() -> Spanned<Vec<u32>> {
+    Spanned::new(0..0, vec![60, 180])
+}
+
+impl Scene {
+    /// The shortest and the longest gap between two animations, seconds (validated).
+    pub fn life_gap(&self) -> (u32, u32) {
+        match self.life_gap_s.get_ref().as_slice() {
+            [low, high] => (*low, *high),
+            _ => panic!("validated: life_gap_s has two numbers"),
+        }
+    }
+}
+
+/// A landmark the day scene can draw (R2-PLAN § 2.1, owner question Q1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+pub enum Landmark {
+    #[serde(rename = "golden-gate")]
+    GoldenGate,
+    #[serde(rename = "big-ben")]
+    BigBen,
+    #[serde(rename = "eiffel")]
+    Eiffel,
+    #[serde(rename = "landmark-81")]
+    Landmark81,
+    #[serde(rename = "cau-rong")]
+    CauRong,
+    #[serde(rename = "tokyo-tower")]
+    TokyoTower,
+    #[serde(rename = "sydney-opera")]
+    SydneyOpera,
+}
+
+impl Landmark {
+    /// Every landmark, in the default order (left to right).
+    pub const ALL: [Landmark; 7] = [
+        Landmark::GoldenGate,
+        Landmark::BigBen,
+        Landmark::Eiffel,
+        Landmark::Landmark81,
+        Landmark::CauRong,
+        Landmark::TokyoTower,
+        Landmark::SydneyOpera,
+    ];
+
+    /// The id as written in the file.
+    pub fn id(self) -> &'static str {
+        match self {
+            Landmark::GoldenGate => "golden-gate",
+            Landmark::BigBen => "big-ben",
+            Landmark::Eiffel => "eiffel",
+            Landmark::Landmark81 => "landmark-81",
+            Landmark::CauRong => "cau-rong",
+            Landmark::TokyoTower => "tokyo-tower",
+            Landmark::SydneyOpera => "sydney-opera",
+        }
+    }
+}
+
+/// `[mascot]`: the zodiac mascot of the Today card.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mascot {
+    /// Default of the mascot switch (A13); the browser's stored choice wins.
+    #[serde(default = "yes")]
+    pub show: bool,
+    /// The first-visit hint and the occasion greeting.
+    #[serde(default = "yes")]
+    pub hints: bool,
+}
+
+impl Default for Mascot {
+    fn default() -> Self {
+        Self {
+            show: true,
+            hints: true,
+        }
+    }
+}
+
+/// `[idle]`: when the page rests (motion off, polling paused, dimmed).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Idle {
+    /// Minutes without input; `0` never rests.
+    #[serde(default = "default_idle_after_min")]
+    pub after_min: Spanned<u32>,
+}
+
+impl Default for Idle {
+    fn default() -> Self {
+        Self {
+            after_min: default_idle_after_min(),
+        }
+    }
+}
+
+fn default_idle_after_min() -> Spanned<u32> {
+    Spanned::new(0..0, 5)
+}
+
+/// `[pwa]`: the installable app.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pwa {
+    /// `false`: the page stops registering and `/sw.js` answers a worker
+    /// that deletes its caches and unregisters itself.
+    #[serde(default = "yes")]
+    pub enabled: bool,
+}
+
+impl Default for Pwa {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
+}
+
 /// A day the page marks: a countdown and, in its window, decorations.
 ///
 /// Dates are `MM-DD` in the calendar named by the key: `solar = "12-25"` or
@@ -495,6 +740,15 @@ pub struct Occasion {
     /// Shown in the "coming days" countdown.
     #[serde(default = "yes")]
     pub countdown: bool,
+    /// Built-in accessory the mascot wears in the window; none when absent.
+    #[serde(default)]
+    pub outfit: Option<Outfit>,
+    /// Built-in corner or strip piece over the scene; none when absent.
+    #[serde(default)]
+    pub decoration: Option<Decoration>,
+    /// The mascot's line in the window, at most 60 characters per language.
+    #[serde(default)]
+    pub greeting: Option<Spanned<Text>>,
 }
 
 fn yes() -> bool {
@@ -511,6 +765,77 @@ pub enum Effect {
     Petal,
     Lantern,
     Snow,
+}
+
+/// Built-in accessories of the mascot (R2-PLAN § 2.4; drawn in `web/art/`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Outfit {
+    Tet,
+    TetDuongLich,
+    GioTo,
+    KhanDo,
+    VuLan,
+    TrungThu,
+    Hoa,
+    Sach,
+    Noel,
+    NonLa,
+}
+
+impl Outfit {
+    /// The id as written in the file.
+    pub fn id(self) -> &'static str {
+        match self {
+            Outfit::Tet => "tet",
+            Outfit::TetDuongLich => "tet-duong-lich",
+            Outfit::GioTo => "gio-to",
+            Outfit::KhanDo => "khan-do",
+            Outfit::VuLan => "vu-lan",
+            Outfit::TrungThu => "trung-thu",
+            Outfit::Hoa => "hoa",
+            Outfit::Sach => "sach",
+            Outfit::Noel => "noel",
+            Outfit::NonLa => "non-la",
+        }
+    }
+}
+
+/// Built-in decorations over the scene (R2-PLAN § 2.4; drawn in `web/art/`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Decoration {
+    Tet,
+    TrungThu,
+    Noel,
+    /// Small red flags with the yellow star (30/4, 2/9).
+    CoDo,
+}
+
+impl Decoration {
+    /// The id as written in the file.
+    pub fn id(self) -> &'static str {
+        match self {
+            Decoration::Tet => "tet",
+            Decoration::TrungThu => "trung-thu",
+            Decoration::Noel => "noel",
+            Decoration::CoDo => "co-do",
+        }
+    }
+}
+
+impl Effect {
+    /// The id as written in the file (`data-fx` on the page).
+    pub fn id(self) -> &'static str {
+        match self {
+            Effect::Mai => "mai",
+            Effect::Spark => "spark",
+            Effect::Star => "star",
+            Effect::Petal => "petal",
+            Effect::Lantern => "lantern",
+            Effect::Snow => "snow",
+        }
+    }
 }
 
 /// A month and day, as checked by validation.

@@ -1,10 +1,12 @@
 // Header and controls (R1-15; contract A3–A6, A8, A12–A14). Search is Google
 // only (owner, 18/12/2026): the A3 row's "picker when ≥ 2 engines" is
 // superseded, so this checks one plain GET form in a new tab, with and
-// without script, Ctrl K, focus back to the opener and the filter over the
-// page's apps and shortcuts. Then the control sheet (theme label, mascot
+// without script, Ctrl K, focus back to the opener and the command
+// palette's rows for the page's apps (R2-07; its own spec is
+// card-palette.spec). Then the control sheet (theme label, mascot
 // switch remembered, "Làm mới dữ liệu" re-reading /api/* only, "Lên đầu
-// trang"), the jump bar (five items, current item follows the scroll, smooth
+// trang"), the jump bar (the four pages of layout v3, owner 18/12/2026;
+// current item follows the scroll, smooth
 // scroll only under data-motion="full", phone bar with safe area and "Mở tìm
 // kiếm"), idle mode (dims, pauses /api/*, wakes on input), at most three
 // glass surfaces with the dialog open, axe, and the event time of opening the
@@ -25,7 +27,7 @@ const WORDS = {
   vi: {
     auto: "Tự động, theo mặt trời ở TP.HCM",
     open: "Mở tìm kiếm",
-    jump: ["Tổng quan", "Ứng dụng", "AI", "Thị trường", "Tin"],
+    jump: ["Tổng quan", "Lịch & Thời tiết", "Thị trường", "Tin tức"],
     refresh: "Làm mới dữ liệu",
     top: "Lên đầu trang",
     mascot: "Linh vật",
@@ -35,7 +37,7 @@ const WORDS = {
   en: {
     auto: "Auto, by the sun in Ho Chi Minh City",
     open: "Open search",
-    jump: ["Overview", "Apps", "AI", "Markets", "News"],
+    jump: ["Overview", "Calendar & Weather", "Markets", "News"],
     refresh: "Refresh data",
     top: "Back to top",
     mascot: "Mascot",
@@ -195,14 +197,15 @@ for (const p of PAGES) {
       await page.keyboard.press("Meta+k");
       await expect(dialog).toBeVisible();
 
-      // the filter lists the page's apps; ↓ moves into the list
+      // the command palette lists the page's apps; ↓ moves the chosen row,
+      // focus stays in the field (the full path: card-palette.spec)
       await page.keyboard.type(w.find);
-      const hit = dialog.locator(".srch__hit", { hasText: w.found });
+      const hit = dialog.locator('[role="option"]', { hasText: w.found });
       await expect(hit).toBeVisible();
       await page.keyboard.press("ArrowDown");
-      await expect(dialog.locator(".srch__hit").first()).toBeFocused();
       await page.keyboard.press("ArrowUp");
       await expect(dialog.locator("input")).toBeFocused();
+      await expect(dialog.locator("input")).toHaveAttribute("aria-activedescendant", (await hit.getAttribute("id")) || "");
 
       // Enter searches Google in a new tab; this page stays
       const here = page.url();
@@ -251,7 +254,7 @@ for (const p of PAGES) {
         await page.locator('[popovertarget="qd-theme"]').click();
         await expect(page.locator('#qd-theme [data-theme-set="auto"]')).toHaveAccessibleName(w.auto);
         // the switch: the handler's own time gates here (median of four);
-        // the full event time includes the view transition's paint, which
+        // the full event time includes the theme's repaint, which
         // vitals.spec gates on the release build without parallel tests
         const times = [];
         const full = [];
@@ -365,15 +368,24 @@ for (const p of PAGES) {
       await expect(links).toHaveText(w.jump);
       await expect(links.first()).toHaveAttribute("aria-current", "true");
 
-      // current item follows the scroll
+      // current item follows the scroll, one item per page (layout v3)
       await page.evaluate(() => document.getElementById("news").scrollIntoView({ block: "start" }));
-      await expect(links.nth(4)).toHaveAttribute("aria-current", "true");
-      await page.evaluate(() => document.getElementById("markets").scrollIntoView({ block: "start" }));
       await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
+      // page order of 19/12/2026: Lịch & Thời tiết, then Thị trường
+      await page.evaluate(() => document.getElementById("markets").scrollIntoView({ block: "start" }));
+      await expect(links.nth(2)).toHaveAttribute("aria-current", "true");
       await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(1);
-      // the calendar has no item: none is marked while it is current (R1-1 m2)
       await page.evaluate(() => document.getElementById("calendar").scrollIntoView({ block: "start" }));
-      await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(0);
+      await expect(links.nth(1)).toHaveAttribute("aria-current", "true");
+      await expect(page.locator('[data-qd="jump"] > a[aria-current]')).toHaveCount(1);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(links.first()).toHaveAttribute("aria-current", "true");
+      // the mark changes colour and fill only: no item changes width
+      const widths = () => links.evaluateAll((as) => as.map((a) => a.getBoundingClientRect().width));
+      const before = await widths();
+      await page.evaluate(() => document.getElementById("news").scrollIntoView({ block: "start" }));
+      await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
+      expect(await widths(), "item widths unchanged by the mark").toEqual(before);
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(links.first()).toHaveAttribute("aria-current", "true");
 
@@ -381,7 +393,7 @@ for (const p of PAGES) {
       // the click), an instant jump when effects are off
       const clickNews = () =>
         page.evaluate(() => {
-          const a = document.querySelectorAll('[data-qd="jump"] > a')[4];
+          const a = document.querySelectorAll('[data-qd="jump"] > a')[3];
           a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, button: 0 }));
           return { y: window.scrollY, target: document.getElementById("news").getBoundingClientRect().top + window.scrollY };
         });
@@ -389,7 +401,7 @@ for (const p of PAGES) {
       const smooth = await clickNews();
       expect(smooth.y, "smooth: not there yet").toBeLessThan(smooth.target / 2);
       await expect.poll(() => page.evaluate(() => location.hash)).toBe("#news");
-      await expect(links.nth(4)).toHaveAttribute("aria-current", "true");
+      await expect(links.nth(3)).toHaveAttribute("aria-current", "true");
       await page.evaluate(() => {
         window.scrollTo({ top: 0, behavior: "instant" });
         localStorage.setItem("qdash:effects", "off");
@@ -435,9 +447,19 @@ for (const p of PAGES) {
         Array.from(nav.querySelectorAll("a span, button span")).filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent),
       );
       expect(cut, "labels cut in the phone bar").toEqual([]);
+      // the search dialog opens at the top and keeps the bar; a bottom sheet
+      // covers its place, so the bar steps aside until the sheet closes
+      await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\bjump\b/);
       await page.locator(".jump__search").click();
       await expect(page.locator("#qd-search")).toBeVisible();
+      await expect(bar).toBeVisible();
       await page.keyboard.press("Escape");
+      await page.locator('.hdr__end [popovertarget="qd-controls"]').click();
+      await expect(page.locator("#qd-controls")).toBeVisible();
+      await expect(bar).toBeHidden();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#qd-controls")).toBeHidden();
+      await expect(bar).toBeVisible();
       await shot(page, `chrome-bar-390-${p.lang}`, { locator: bar });
     });
 
@@ -470,5 +492,33 @@ for (const p of PAGES) {
       await page.clock.runFor(500);
       await expect.poll(() => api.length, "a wake reads /api/* again").toBeGreaterThan(0);
     });
+  });
+}
+
+// The search key hint (header chip from 1240 px, the control sheet's row,
+// the mascot's tip on a keyboard screen): "Ctrl K", and "⌘K" on Apple
+// platforms. The bootstrap decides it before the first paint
+// (<html data-keys="mac">), so the hint never changes on screen.
+for (const platform of ["Win32", "MacIntel", "iPhone"]) {
+  test(`search key hint on ${platform}`, async ({ page }, testInfo) => {
+    await page.addInitScript((pf) => Object.defineProperty(Navigator.prototype, "platform", { get: () => pf }), platform);
+    await guard(page);
+    await open(page, "/", { theme: "light" });
+    const mac = platform !== "Win32";
+    const keys = await page.evaluate(() => document.documentElement.dataset.keys ?? null);
+    expect(keys).toBe(mac ? "mac" : null);
+    const hints = await page.evaluate(() => Array.from(document.querySelectorAll("kbd[data-k]"), (k) => getComputedStyle(k, "::after").content));
+    expect(hints).toEqual([mac ? '"⌘K"' : '"Ctrl K"', mac ? '"⌘K"' : '"Ctrl K"']);
+    if (testInfo.project.name === "1440") {
+      // the mascot's tooltip (a tap opens it) with its keyboard tip
+      await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
+      await page.locator(".mascot").click();
+      await page.locator(".mhint").waitFor({ state: "visible" });
+      const tips = await page.locator(".mhint__tip").evaluateAll((els) => els.filter((el) => el.checkVisibility()).map((el) => el.textContent.trim()));
+      const ctrl = await page.evaluate(() => document.querySelector(".mhint__tip--key").textContent.trim());
+      expect(tips).toHaveLength(1);
+      if (mac) expect(tips[0]).toContain("⌘K");
+      else expect(tips[0]).toBe(ctrl);
+    }
   });
 }

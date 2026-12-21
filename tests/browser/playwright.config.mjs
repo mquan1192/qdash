@@ -5,11 +5,20 @@
 // each spec loops over `/`, `/en/` and both themes itself.
 // QDASH_VITALS=1: only the `vitals` project (timings), on the release build,
 // one worker, no retry (RQ-07 D4); run.sh runs it as a second pass.
+// R2 projects (R2-PLAN § 2.6, § 4.3, § 6): `raster-phone` and
+// `raster-desktop` run the GPU scenarios (gpu.spec.mjs) at the device scale
+// forced on the command line (RQ-04 trap 1); `pwa` runs pwa.spec.mjs, the
+// only spec with service workers allowed. Every other project blocks service
+// workers, so timings and functional specs never meet one. The demo clips are
+// a script, not a project: tests/browser/demo.sh.
 
 import { defineConfig } from "@playwright/test";
 
 const CI = Boolean(process.env.CI);
 const VITALS = process.env.QDASH_VITALS === "1";
+// Specs that belong to one R2 project only.
+const OWN = ["vitals.spec.mjs", "gpu.spec.mjs", "pwa.spec.mjs"];
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
 export default defineConfig({
   testDir: "specs",
@@ -32,6 +41,7 @@ export default defineConfig({
     navigationTimeout: 15_000,
     locale: "vi-VN",
     timezoneId: "Asia/Ho_Chi_Minh",
+    serviceWorkers: "block",
   },
   projects: VITALS
     ? [{ name: "vitals", testMatch: "vitals.spec.mjs" }]
@@ -44,13 +54,36 @@ export default defineConfig({
         },
         {
           name: "390",
-          testIgnore: "vitals.spec.mjs",
-          use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+          testIgnore: OWN,
+          use: PHONE,
         },
         {
           name: "1440",
-          testIgnore: "vitals.spec.mjs",
+          testIgnore: OWN,
           use: { viewport: { width: 1440, height: 900 } },
+        },
+        {
+          name: "raster-phone",
+          testMatch: "gpu.spec.mjs",
+          use: {
+            ...PHONE,
+            deviceScaleFactor: 3,
+            launchOptions: { args: ["--force-device-scale-factor=3"] },
+          },
+        },
+        {
+          name: "raster-desktop",
+          testMatch: "gpu.spec.mjs",
+          use: {
+            viewport: { width: 1440, height: 900 },
+            deviceScaleFactor: 2,
+            launchOptions: { args: ["--force-device-scale-factor=2"] },
+          },
+        },
+        {
+          name: "pwa",
+          testMatch: "pwa.spec.mjs",
+          use: { ...PHONE, serviceWorkers: "allow" },
         },
       ],
 });

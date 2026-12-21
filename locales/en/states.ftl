@@ -21,7 +21,7 @@ retry = Try again
 # $name: the publisher ("Open-Meteo.com").
 source-link = Source: { $name }
 
-offline = Connection lost. Showing the data already here.
+offline = No connection. Showing saved data.
 offline-retry = Reconnect
 
 # $name: what the frame shows ("Rain map").

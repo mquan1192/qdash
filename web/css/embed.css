@@ -64,6 +64,12 @@
   height: 100%;
   border: 0;
   background: var(--surface);
+  /* the frame's own scheme is light, whatever its panel's: a frame whose
+     page does not load (a blocked host, a lost connection) still fires
+     load and shows the browser's error page, light, which in a light
+     frame has a transparent canvas, so the dark panel shows, never a
+     white box (R2-art m7); a dark page gets the dark canvas */
+  color-scheme: light;
 }
 /* until it has loaded, the script's frame stays invisible over the
    placeholder (the <noscript> one is a grandchild and always shows) */

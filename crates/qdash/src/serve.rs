@@ -125,8 +125,9 @@ async fn serve(reloader: Reloader) -> Result<(), Error> {
     let data_dir = hooks.data_dir.as_ref().unwrap_or(&config.data_dir);
     let hub = Hub::new(clock, http, Store::new(data_dir), zone);
     let assets = crate::assets::load().map_err(|e| Error::Runtime(format!("assets: {e}")))?;
-    let state =
-        AppState::new(config.clone(), assets, hub.clone(), hooks, true).map_err(Error::Runtime)?;
+    let site_env = qdash_config::sites::Env::from_process();
+    let state = AppState::with_sites(config.clone(), assets, hub.clone(), hooks, true, site_env)
+        .map_err(Error::Runtime)?;
     log::info!("page CSP: {}", state.policy.current().page_csp());
 
     let load_time = LoadTime::default();
@@ -319,7 +320,8 @@ fn clock() -> SharedClock {
 }
 
 /// Test hooks (feature `test-hooks` only): `QDASH_TEST_CHECKS` =
-/// `id=url;id=never;…`, `QDASH_TEST_SOURCES` = `data=dir;id=url;id=never;…`.
+/// `id=url;id=never;…`, `QDASH_TEST_SOURCES` = `data=dir;id=url;id=never;…`,
+/// `QDASH_TEST_LIFE` = `actor@seconds,…`.
 fn hooks() -> Hooks {
     #[cfg(feature = "test-hooks")]
     {
@@ -329,6 +331,9 @@ fn hooks() -> Hooks {
         if let Ok(spec) = std::env::var("QDASH_TEST_SOURCES") {
             crate::hooks::parse_sources(&spec, &mut hooks);
         }
+        hooks.life = std::env::var("QDASH_TEST_LIFE")
+            .ok()
+            .and_then(|spec| crate::hooks::parse_life(&spec));
         hooks
     }
     #[cfg(not(feature = "test-hooks"))]

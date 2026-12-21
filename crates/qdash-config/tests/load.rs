@@ -3,7 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use qdash_config::model::{AppKind, Calendar, Mode, MonthDay, Section};
+use qdash_config::model::{
+    AppKind, Calendar, Decoration, Effect, Landmark, Mode, MonthDay, Outfit, Section,
+};
 use qdash_config::{Lang, Problem, Severity, load, load_str};
 
 fn workspace_file(rel: &str) -> PathBuf {
@@ -151,6 +153,78 @@ fn example_loads_without_any_warning() {
         ))
     );
 
+    // R2-PLAN § 2.4: effect, outfit and decoration of each built-in occasion.
+    type Look<'a> = (&'a str, Option<Effect>, Option<Outfit>, Option<Decoration>);
+    let looks: Vec<Look<'_>> = cfg
+        .occasions
+        .iter()
+        .map(|o| (o.id.get_ref().as_str(), o.effect, o.outfit, o.decoration))
+        .collect();
+    assert_eq!(
+        looks,
+        [
+            (
+                "tet",
+                Some(Effect::Mai),
+                Some(Outfit::Tet),
+                Some(Decoration::Tet)
+            ),
+            (
+                "tet-duong-lich",
+                Some(Effect::Spark),
+                Some(Outfit::TetDuongLich),
+                None
+            ),
+            (
+                "gio-to-hung-vuong",
+                Some(Effect::Spark),
+                Some(Outfit::GioTo),
+                None
+            ),
+            (
+                "thong-nhat",
+                Some(Effect::Star),
+                Some(Outfit::KhanDo),
+                Some(Decoration::CoDo)
+            ),
+            ("vu-lan", Some(Effect::Petal), Some(Outfit::VuLan), None),
+            (
+                "quoc-khanh",
+                Some(Effect::Star),
+                Some(Outfit::KhanDo),
+                Some(Decoration::CoDo)
+            ),
+            (
+                "trung-thu",
+                Some(Effect::Lantern),
+                Some(Outfit::TrungThu),
+                Some(Decoration::TrungThu)
+            ),
+            (
+                "phu-nu-viet-nam",
+                Some(Effect::Petal),
+                Some(Outfit::Hoa),
+                None
+            ),
+            ("nha-giao", Some(Effect::Petal), Some(Outfit::Sach), None),
+            (
+                "noel",
+                Some(Effect::Snow),
+                Some(Outfit::Noel),
+                Some(Decoration::Noel)
+            ),
+        ]
+    );
+    let greeting = tet.greeting.as_ref().expect("Tết has a greeting");
+    assert_eq!(greeting.get_ref().get(Lang::En), "Happy Lunar New Year!");
+    // The R2 tables spell out their defaults.
+    let landmarks: Vec<Landmark> = cfg.scene.landmarks.iter().map(|l| *l.get_ref()).collect();
+    assert_eq!(landmarks, Landmark::ALL);
+    assert!(cfg.scene.life && cfg.scene.rain);
+    assert_eq!(*cfg.scene.life_gap_s.get_ref(), [60, 180]);
+    assert!(cfg.mascot.show && cfg.mascot.hints && cfg.pwa.enabled);
+    assert_eq!(*cfg.idle.after_min.get_ref(), 5);
+
     // Derived values (CSP inputs, ARCHITECTURE-D0 § 8).
     assert_eq!(cfg.listen_addr().port(), 8080);
     assert_eq!(cfg.utc_offset_minutes(), 420);
@@ -172,6 +246,47 @@ fn smallest_file_gets_the_defaults() {
     assert_eq!(*cfg.health.timeout_ms.get_ref(), 5000);
     assert_eq!(*cfg.health.slow_ms.get_ref(), 1000);
     assert!(cfg.apps.is_empty() && cfg.sources.iter().next().is_none());
+}
+
+/// A file written before R2 (no `[scene]`, `[mascot]`, `[idle]`, `[pwa]`,
+/// no outfit, decoration or greeting) loads unchanged and gets the defaults.
+#[test]
+fn files_without_the_r2_keys_get_the_defaults() {
+    for path in [
+        fixture("minimal.toml"),
+        workspace_file("tests/fixtures/qdash.toml"),
+    ] {
+        let loaded = load(&path).unwrap_or_else(|p| panic!("{}:\n{}", path.display(), render(&p)));
+        let cfg = loaded.config;
+        let landmarks: Vec<&str> = cfg
+            .scene
+            .landmarks
+            .iter()
+            .map(|l| l.get_ref().id())
+            .collect();
+        assert_eq!(
+            landmarks,
+            [
+                "golden-gate",
+                "big-ben",
+                "eiffel",
+                "landmark-81",
+                "cau-rong",
+                "tokyo-tower",
+                "sydney-opera"
+            ]
+        );
+        assert!(cfg.scene.life && cfg.scene.rain, "{}", path.display());
+        assert_eq!(*cfg.scene.life_gap_s.get_ref(), [60, 180]);
+        assert!(cfg.mascot.show && cfg.mascot.hints);
+        assert_eq!(*cfg.idle.after_min.get_ref(), 5);
+        assert!(cfg.pwa.enabled);
+        assert!(
+            cfg.occasions
+                .iter()
+                .all(|o| o.outfit.is_none() && o.decoration.is_none() && o.greeting.is_none())
+        );
+    }
 }
 
 // --- RQ-02: the five-problem file ------------------------------------------
@@ -557,4 +672,305 @@ fn caret_counts_characters_not_bytes() {
     let at = p.location().unwrap();
     assert_eq!((at.line, at.column), (8, 12));
     assert_eq!(at.width, "{ vi = \"Mật\", en = \"\" }".chars().count());
+}
+
+/// `hint` (layout v3, owner 18/12/2026): optional; when written it is a text
+/// like the others (Vietnamese required, English expected).
+#[test]
+fn app_hint_is_optional_and_checked_like_any_text() {
+    let cfg = load_str(&format!("{HEAD}{APP}"), "t.toml").unwrap().config;
+    assert!(cfg.apps[0].hint.is_none());
+
+    let body = APP.replace(
+        "href = \"https://luupass",
+        "hint = { vi = \"Vaultwarden: két mật khẩu\", en = \"Vaultwarden: password vault\" }\nhref = \"https://luupass",
+    );
+    let cfg = load_str(&format!("{HEAD}{body}"), "t.toml").unwrap().config;
+    let hint = cfg.apps[0].hint.as_ref().expect("hint").get_ref();
+    assert_eq!(hint.get(Lang::En), "Vaultwarden: password vault");
+
+    let p = one_error(&APP.replace(
+        "href = \"https://luupass",
+        "hint = { vi = \" \", en = \"Vault\" }\nhref = \"https://luupass",
+    ));
+    assert!(
+        p.message().contains("`hint`: the `vi` text is empty"),
+        "{p}"
+    );
+}
+
+/// `[apps.tip]` (owner, 21/12/2026): optional; a title, an optional lede
+/// and note, up to ten labelled items, every text like the others and
+/// within its line's room; unknown keys are errors.
+#[test]
+fn app_tip_is_optional_and_checked() {
+    let cfg = load_str(&format!("{HEAD}{APP}"), "t.toml").unwrap().config;
+    assert!(cfg.apps[0].tip.is_none());
+
+    let tip = r#"
+[apps.tip]
+title = { vi = "Vaultwarden — trình quản lý mật khẩu riêng", en = "Vaultwarden — a private password manager" }
+lede = { vi = "Tạo, lưu và đồng bộ mật khẩu.", en = "Create, store and sync passwords." }
+note = { vi = "Chỉ cho cả nhà.", en = "For the family only." }
+
+[[apps.tip.items]]
+label = { vi = "Tự điền", en = "Autofill" }
+text = { vi = "ứng dụng và tiện ích Bitwarden", en = "the Bitwarden apps and extension" }
+
+[[apps.tip.items]]
+label = "2FA"
+text = { vi = "mã xác thực hai lớp", en = "two-factor codes" }
+"#;
+    let loaded = load_str(&format!("{HEAD}{APP}{tip}"), "t.toml").unwrap();
+    assert!(loaded.warnings.is_empty(), "{}", render(&loaded.warnings));
+    let t = loaded.config.apps[0].tip.as_ref().expect("tip");
+    assert_eq!(
+        t.title.get_ref().get(Lang::En),
+        "Vaultwarden — a private password manager"
+    );
+    assert_eq!(t.items.len(), 2);
+    assert_eq!(t.items[1].label.get_ref().get(Lang::Vi), "2FA");
+    assert_eq!(
+        t.note.as_ref().unwrap().get_ref().get(Lang::Vi),
+        "Chỉ cho cả nhà."
+    );
+
+    // the title alone is enough
+    let only = "\n[apps.tip]\ntitle = { vi = \"Két mật khẩu\", en = \"Password vault\" }\n";
+    let cfg = load_str(&format!("{HEAD}{APP}{only}"), "t.toml")
+        .unwrap()
+        .config;
+    let t = cfg.apps[0].tip.as_ref().unwrap();
+    assert!(t.lede.is_none() && t.note.is_none() && t.items.is_empty());
+
+    // no title, an unknown key, an empty text, a missing English text
+    let p = one_error(&format!("{APP}\n[apps.tip]\nlede = \"x\"\n"));
+    assert!(p.message().contains("title"), "{p}");
+    let p = one_error(&format!("{APP}{only}badge = \"QHome\"\n"));
+    assert!(p.message().contains("badge"), "{p}");
+    let p = one_error(&format!(
+        "{APP}{only}\n[[apps.tip.items]]\nlabel = {{ vi = \" \", en = \"X\" }}\ntext = \"y\"\n"
+    ));
+    assert!(
+        p.message()
+            .contains("app `passwords`: `tip`.items[1].label: the `vi` text is empty"),
+        "{p}"
+    );
+    let p = problems(&format!(
+        "{APP}{only}note = {{ vi = \"Chỉ cho cả nhà.\" }}\n"
+    ));
+    assert_eq!(p.len(), 1, "{}", render(&p));
+    assert!(
+        !p[0].is_error() && p[0].message().contains("`tip`.note: no `en` text"),
+        "{}",
+        p[0]
+    );
+
+    // each text within its line's room, at most ten items
+    let long = "ầ".repeat(81);
+    let p = one_error(&format!(
+        "{APP}\n[apps.tip]\ntitle = {{ vi = \"{long}\", en = \"Vault\" }}\n"
+    ));
+    assert!(
+        p.message()
+            .contains("`tip`.title: the `vi` text has 81 characters, more than 80"),
+        "{p}"
+    );
+    let item = "\n[[apps.tip.items]]\nlabel = \"A\"\ntext = \"b\"\n";
+    let p = one_error(&format!("{APP}{only}{}", item.repeat(11)));
+    assert!(p.message().contains("11 items, more than 10"), "{p}");
+    assert!(problems(&format!("{APP}{only}{}", item.repeat(10))).is_empty());
+}
+
+// --- R2 keys (R2-PLAN § 2.4): one test per key ------------------------------
+
+#[test]
+fn scene_landmarks_are_known_ids_listed_once() {
+    let cfg = |body: &str| load_str(&format!("{HEAD}{body}"), "t.toml").map(|l| l.config);
+    let picked = cfg("[scene]\nlandmarks = [\"cau-rong\", \"landmark-81\"]\n").unwrap();
+    let ids: Vec<&str> = picked
+        .scene
+        .landmarks
+        .iter()
+        .map(|l| l.get_ref().id())
+        .collect();
+    assert_eq!(ids, ["cau-rong", "landmark-81"], "order is the file's");
+    assert!(
+        cfg("[scene]\nlandmarks = []\n")
+            .unwrap()
+            .scene
+            .landmarks
+            .is_empty()
+    );
+
+    let p = one_error("[scene]\nlandmarks = [\"eiffel\", \"ben-thanh\"]\n");
+    assert!(p.message().contains("unknown variant `ben-thanh`"), "{p}");
+    for id in Landmark::ALL {
+        assert!(
+            p.message().contains(id.id()),
+            "the known ids are listed: {p}"
+        );
+    }
+    let p = one_error("[scene]\nlandmarks = [\"eiffel\", \"big-ben\", \"eiffel\"]\n");
+    assert!(p.message().contains("lists `eiffel` twice"), "{p}");
+    assert_eq!(
+        p.location().unwrap().column,
+        35,
+        "points at the second one: {p}"
+    );
+}
+
+#[test]
+fn scene_life_is_a_switch() {
+    let cfg = load_str(&format!("{HEAD}[scene]\nlife = false\n"), "t.toml")
+        .unwrap()
+        .config;
+    assert!(!cfg.scene.life && cfg.scene.rain);
+    let p = one_error("[scene]\nlife = \"yes\"\n");
+    assert!(p.message().contains("expected a boolean"), "{p}");
+}
+
+#[test]
+fn scene_life_gap_is_a_range_of_seconds() {
+    for ok in ["[30, 3600]", "[90, 90]"] {
+        assert!(
+            problems(&format!("[scene]\nlife_gap_s = {ok}\n")).is_empty(),
+            "{ok}"
+        );
+    }
+    for bad in ["[10, 60]", "[200, 100]", "[60, 4000]"] {
+        let p = one_error(&format!("[scene]\nlife_gap_s = {bad}\n"));
+        assert!(
+            p.message()
+                .contains("is not a range of seconds from 30 to 3600"),
+            "{bad}: {p}"
+        );
+        assert_eq!(line(&p), 4, "{p}");
+    }
+    for bad in ["[]", "[60]", "[60, 120, 180]", "60", "[60, -1]"] {
+        let p = one_error(&format!("[scene]\nlife_gap_s = {bad}\n"));
+        assert_eq!(line(&p), 4, "{bad}: {p}");
+    }
+}
+
+#[test]
+fn scene_rain_is_a_switch() {
+    let cfg = load_str(&format!("{HEAD}[scene]\nrain = false\n"), "t.toml")
+        .unwrap()
+        .config;
+    assert!(!cfg.scene.rain && cfg.scene.life);
+    let p = one_error("[scene]\nrain = 1\n");
+    assert!(p.message().contains("expected a boolean"), "{p}");
+    let p = one_error("[scene]\nsnow = true\n");
+    assert!(p.message().contains("unknown field `snow`"), "{p}");
+}
+
+#[test]
+fn mascot_show_and_hints_are_switches() {
+    let cfg = load_str(&format!("{HEAD}[mascot]\nshow = false\n"), "t.toml")
+        .unwrap()
+        .config;
+    assert!(!cfg.mascot.show && cfg.mascot.hints);
+    let cfg = load_str(&format!("{HEAD}[mascot]\nhints = false\n"), "t.toml")
+        .unwrap()
+        .config;
+    assert!(cfg.mascot.show && !cfg.mascot.hints);
+    for bad in ["show = \"off\"", "hints = 0"] {
+        let p = one_error(&format!("[mascot]\n{bad}\n"));
+        assert!(p.message().contains("expected a boolean"), "{bad}: {p}");
+    }
+    let p = one_error("[mascot]\nname = \"ngựa\"\n");
+    assert!(p.message().contains("unknown field `name`"), "{p}");
+}
+
+#[test]
+fn idle_after_min_is_checked() {
+    for (body, minutes) in [("after_min = 0", 0), ("after_min = 1440", 1440)] {
+        let cfg = load_str(&format!("{HEAD}[idle]\n{body}\n"), "t.toml")
+            .unwrap()
+            .config;
+        assert_eq!(*cfg.idle.after_min.get_ref(), minutes);
+    }
+    let p = one_error("[idle]\nafter_min = 1441\n");
+    assert!(p.message().contains("more than 1440 minutes"), "{p}");
+    assert_eq!(line(&p), 4, "{p}");
+    let p = one_error("[idle]\nafter_min = -1\n");
+    assert!(p.is_error(), "{p}");
+}
+
+#[test]
+fn pwa_enabled_is_a_switch() {
+    let cfg = load_str(&format!("{HEAD}[pwa]\nenabled = false\n"), "t.toml")
+        .unwrap()
+        .config;
+    assert!(!cfg.pwa.enabled);
+    let p = one_error("[pwa]\nenabled = \"no\"\n");
+    assert!(p.message().contains("expected a boolean"), "{p}");
+}
+
+fn occasion_with(extra: &str) -> String {
+    format!(
+        "\n[[occasions]]\nid = \"noel\"\nname = {{ vi = \"Giáng sinh\", en = \"Christmas\" }}\nsolar = \"12-25\"\n{extra}\n"
+    )
+}
+
+#[test]
+fn occasion_outfit_is_built_in() {
+    let cfg = load_str(
+        &format!("{HEAD}{}", occasion_with("outfit = \"non-la\"")),
+        "t.toml",
+    )
+    .unwrap()
+    .config;
+    assert_eq!(cfg.occasions[0].outfit, Some(Outfit::NonLa));
+    assert_eq!(Outfit::NonLa.id(), "non-la");
+    let p = one_error(&occasion_with("outfit = \"crown\""));
+    assert!(p.message().contains("unknown variant `crown`"), "{p}");
+    assert!(
+        p.message().contains("tet-duong-lich"),
+        "the known ids are listed: {p}"
+    );
+}
+
+#[test]
+fn occasion_decoration_is_built_in() {
+    let cfg = load_str(
+        &format!("{HEAD}{}", occasion_with("decoration = \"trung-thu\"")),
+        "t.toml",
+    )
+    .unwrap()
+    .config;
+    assert_eq!(cfg.occasions[0].decoration, Some(Decoration::TrungThu));
+    assert_eq!(Decoration::TrungThu.id(), "trung-thu");
+    assert_eq!(Decoration::CoDo.id(), "co-do");
+    let p = one_error(&occasion_with("decoration = \"balloons\""));
+    assert!(p.message().contains("unknown variant `balloons`"), "{p}");
+}
+
+#[test]
+fn occasion_greeting_is_short_text_in_both_languages() {
+    let ok =
+        occasion_with("greeting = { vi = \"Giáng sinh an lành!\", en = \"Merry Christmas!\" }");
+    assert!(problems(&ok).is_empty());
+    // 60 characters is the limit, counted in characters, not bytes.
+    let sixty = "ầ".repeat(60);
+    assert!(problems(&occasion_with(&format!("greeting = \"{sixty}\""))).is_empty());
+
+    let p = one_error(&occasion_with(&format!(
+        "greeting = {{ vi = \"{sixty}ầ\", en = \"Hi\" }}"
+    )));
+    assert!(
+        p.message()
+            .contains("occasion `noel`: `greeting`: the `vi` text has 61 characters, more than 60"),
+        "{p}"
+    );
+    let p = one_error(&occasion_with("greeting = { vi = \" \", en = \"Hi\" }"));
+    assert!(
+        p.message().contains("`greeting`: the `vi` text is empty"),
+        "{p}"
+    );
+    let p = problems(&occasion_with("greeting = { vi = \"Chúc mừng!\" }"));
+    assert_eq!(p.len(), 1, "{}", render(&p));
+    assert_eq!(p[0].severity(), Severity::Warning);
+    assert!(p[0].message().contains("no `en` text"), "{}", p[0]);
 }

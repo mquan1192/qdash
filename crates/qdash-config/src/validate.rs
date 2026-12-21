@@ -216,9 +216,43 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         }
     }
 
+    if let Some(file) = &cfg.sites_file
+        && !file.get_ref().starts_with('/')
+    {
+        r.error(
+            file.span(),
+            format!("`sites_file` is not an absolute path: {:?}", file.get_ref()),
+            Some("write the full path, like \"/etc/qhome/sites.json\""),
+        );
+    }
+    let mut sites: HashMap<&str, &str> = HashMap::new();
     for app in &cfg.apps {
         ids.claim(r, &app.id);
         check_app(r, &cfg.health, app);
+        let Some(site) = &app.site else {
+            continue;
+        };
+        if !crate::sites::valid_id(site.get_ref()) {
+            r.error(
+                site.span(),
+                format!(
+                    "app `{}`: site {:?} is not a site id",
+                    app.id.get_ref(),
+                    site.get_ref()
+                ),
+                Some("use the id of the site list, like \"khk\""),
+            );
+        } else if let Some(first) = sites.insert(site.get_ref(), app.id.get_ref()) {
+            r.error(
+                site.span(),
+                format!(
+                    "app `{}`: site `{}` is already named by app `{first}`",
+                    app.id.get_ref(),
+                    site.get_ref()
+                ),
+                Some("one app per site"),
+            );
+        }
     }
 
     for group in &cfg.bookmarks {
@@ -283,6 +317,64 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
     for occasion in &cfg.occasions {
         ids.claim(r, &occasion.id);
         check_occasion(r, occasion);
+    }
+    check_scene(r, &cfg.scene);
+    let idle = *cfg.idle.after_min.get_ref();
+    if idle > IDLE_MAX_MIN {
+        r.error(
+            cfg.idle.after_min.span(),
+            format!("`idle.after_min` {idle} is more than {IDLE_MAX_MIN} minutes (a day)"),
+            Some("write the minutes without input before the page rests; 0 never rests"),
+        );
+    }
+}
+
+/// Bounds of `[scene] life_gap_s`: the shortest gap keeps the animations
+/// occasional, the longest is an hour.
+pub const LIFE_GAP_MIN_S: u32 = 30;
+pub const LIFE_GAP_MAX_S: u32 = 3600;
+/// Longest `[idle] after_min`.
+pub const IDLE_MAX_MIN: u32 = 1440;
+/// Longest occasion greeting, in characters, per language.
+pub const GREETING_MAX_CHARS: usize = 60;
+
+fn check_scene(r: &mut Report<'_>, scene: &crate::model::Scene) {
+    for (i, landmark) in scene.landmarks.iter().enumerate() {
+        if scene.landmarks[..i]
+            .iter()
+            .any(|l| l.get_ref() == landmark.get_ref())
+        {
+            r.error(
+                landmark.span(),
+                format!(
+                    "`scene.landmarks` lists `{}` twice",
+                    landmark.get_ref().id()
+                ),
+                Some("each landmark is drawn once; remove the second one"),
+            );
+        }
+    }
+    let help = Some(
+        "write the shortest and the longest gap, like [60, 180]; `life = false` turns the animations off",
+    );
+    match scene.life_gap_s.get_ref().as_slice() {
+        &[low, high] => {
+            if low < LIFE_GAP_MIN_S || high > LIFE_GAP_MAX_S || low > high {
+                r.error(
+                    scene.life_gap_s.span(),
+                    format!("`scene.life_gap_s` [{low}, {high}] is not a range of seconds from {LIFE_GAP_MIN_S} to {LIFE_GAP_MAX_S}"),
+                    help,
+                );
+            }
+        }
+        other => r.error(
+            scene.life_gap_s.span(),
+            format!(
+                "`scene.life_gap_s` has {} numbers; it takes two, the shortest and the longest gap",
+                other.len()
+            ),
+            help,
+        ),
     }
 }
 
@@ -480,11 +572,17 @@ fn check_app(r: &mut Report<'_>, defaults: &Health, app: &App) {
     let what = format!("app `{}`", app.id.get_ref());
     check_text(r, &format!("{what}: `name`"), &app.name);
     check_text(r, &format!("{what}: `subtitle`"), &app.subtitle);
+    if let Some(hint) = &app.hint {
+        check_text(r, &format!("{what}: `hint`"), hint);
+    }
     if let Some(about) = &app.about {
         check_text(r, &format!("{what}: `about`"), about);
     }
     check_https(r, &format!("{what}: `href`"), &app.href);
     check_icon(r, &what, &app.icon);
+    if let Some(tip) = &app.tip {
+        check_tip(r, &what, tip);
+    }
     let Some(check) = &app.check else {
         return;
     };
@@ -532,6 +630,53 @@ fn check_app(r: &mut Report<'_>, defaults: &Health, app: &App) {
     }
 }
 
+/// Most items in a tooltip's list: more would not fit a screen.
+pub const TIP_MAX_ITEMS: usize = 10;
+
+/// `[apps.tip]`: every text like the others, each within its line's room.
+fn check_tip(r: &mut Report<'_>, what: &str, tip: &crate::model::Tip) {
+    let what = format!("{what}: `tip`");
+    check_sized(r, &format!("{what}.title"), &tip.title, 80);
+    if let Some(lede) = &tip.lede {
+        check_sized(r, &format!("{what}.lede"), lede, 240);
+    }
+    for (i, item) in tip.items.iter().enumerate() {
+        let n = i + 1;
+        check_sized(r, &format!("{what}.items[{n}].label"), &item.label, 30);
+        check_sized(r, &format!("{what}.items[{n}].text"), &item.text, 120);
+    }
+    if tip.items.len() > TIP_MAX_ITEMS {
+        r.error(
+            tip.items[TIP_MAX_ITEMS].label.span(),
+            format!(
+                "{what}: {} items, more than {TIP_MAX_ITEMS}",
+                tip.items.len()
+            ),
+            Some("the tooltip must fit a phone screen; keep the main items"),
+        );
+    }
+    if let Some(note) = &tip.note {
+        check_sized(r, &format!("{what}.note"), note, 160);
+    }
+}
+
+/// A text (`check_text`) of at most `max` characters in each language.
+fn check_sized(r: &mut Report<'_>, what: &str, text: &Spanned<Text>, max: usize) {
+    check_text(r, what, text);
+    let t = text.get_ref();
+    for (lang, value) in [("vi", Some(t.vi())), ("en", t.en())] {
+        let Some(value) = value else { continue };
+        let chars = value.chars().count();
+        if chars > max {
+            r.error(
+                text.span(),
+                format!("{what}: the `{lang}` text has {chars} characters, more than {max}"),
+                Some("the tooltip is a short summary; shorten it"),
+            );
+        }
+    }
+}
+
 fn check_icon(r: &mut Report<'_>, what: &str, icon: &Spanned<String>) {
     let name = icon.get_ref();
     if name.contains("://") {
@@ -556,6 +701,9 @@ fn check_icon(r: &mut Report<'_>, what: &str, icon: &Spanned<String>) {
 fn check_occasion(r: &mut Report<'_>, o: &Occasion) {
     let what = format!("occasion `{}`", o.id.get_ref());
     check_text(r, &format!("{what}: `name`"), &o.name);
+    if let Some(greeting) = &o.greeting {
+        check_greeting(r, &format!("{what}: `greeting`"), greeting);
+    }
     let (calendar, day) = match (&o.solar, &o.lunar) {
         (Some(d), None) => (Calendar::Solar, d),
         (None, Some(d)) => (Calendar::Lunar, d),
@@ -594,6 +742,24 @@ fn check_occasion(r: &mut Report<'_>, o: &Occasion) {
                 value.span(),
                 format!("{what}: {:?} is not a {cal} {key}", value.get_ref()),
                 Some(help),
+            );
+        }
+    }
+}
+
+fn check_greeting(r: &mut Report<'_>, what: &str, greeting: &Spanned<Text>) {
+    check_text(r, what, greeting);
+    let text = greeting.get_ref();
+    for (lang, value) in [("vi", Some(text.vi())), ("en", text.en())] {
+        let Some(value) = value else { continue };
+        let chars = value.chars().count();
+        if chars > GREETING_MAX_CHARS {
+            r.error(
+                greeting.span(),
+                format!(
+                    "{what}: the `{lang}` text has {chars} characters, more than {GREETING_MAX_CHARS}"
+                ),
+                Some("the mascot says one short line; shorten it"),
             );
         }
     }

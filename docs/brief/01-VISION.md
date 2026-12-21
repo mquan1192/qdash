@@ -16,7 +16,7 @@ It replaces a Homepage (Next.js) install that is fast for users but costs ~200 M
 The owner's words: people must say "wow" when they open the page, and the small details matter. That is a requirement, not decoration. A step is not done until REVIEW scores polish 8/10 or higher.
 
 **First impression**
-- The first visit plays a short entrance (under 600 ms): sky, then the "Today" card, then the app grid, staggered. Later visits in the same day skip it.
+- Every page open and every page change plays a short card entrance (under 0.9 s since 20/12/2026 21:23 VN, 04-DESIGN-DIRECTIONS addendum): the cards after the "Today" card, staggered 80 ms; the Today card never moves.
 - Nothing jumps: placeholders have the final size; fonts do not swap visibly; images have their box.
 - The page feels alive without moving all the time: the sky matches the real hour and weather in Ho Chi Minh City; the greeting matches the hour and season.
 

@@ -4,6 +4,9 @@ A qdash release is built and published only by GitHub Actions
 (`.github/workflows/release.yml`) from a tag `vX.Y.Z` on `main`. No person or
 agent builds, signs or uploads a release by hand. Background and decisions:
 [RQ-11](../docs/research/RQ-11.md), [05-ARCHITECTURE § Release](../docs/brief/05-ARCHITECTURE.md).
+Where a release goes on the web host (`/opt/dashboard/releases/<tag>`, the
+`current` symlink, config, data, the `qdash.service` unit):
+[docs/ops/HOST.md](../docs/ops/HOST.md).
 
 ## What a release contains
 
@@ -90,6 +93,43 @@ gh attestation verify qdash-x86_64-linux.tar.gz -R mquan1192/qdash \
   --bundle qdash-x86_64-linux.tar.gz.sigstore.json --custom-trusted-root trusted_root.jsonl
 ```
 
+## Cutover and rollback: `/sw.js` keeps answering
+
+From the first release with the installable app (`[pwa] enabled = true`,
+R2 and later) that has served `https://qhome.cloud/`, visitors' browsers keep
+its service worker. At each visit they ask `/sw.js` for an update, and they
+keep the installed worker while the answer is not a script: a `404`, an
+error page, another program's page. That worker goes on answering `/` and
+`/en/` from its stored copy when the network is slow or down, and
+`/assets/*` from its cache, for a site that may no longer be this qdash
+(R2-sec m2).
+
+So, for as long as anything is served at `/` of that origin:
+
+- `/sw.js` answers a worker script with status 200: the release's worker,
+  or the kill worker that `[pwa] enabled = false` serves (it deletes
+  qdash's caches and unregisters itself; no request is handled).
+- A rollback goes to a release that has the `/sw.js` route (R2 or later).
+  To go back to an older build (R1 answers `404` there) or to hand `/` to
+  another program, first run qdash with `[pwa] enabled = false` and keep it
+  until returning visitors have had their next visit; afterwards, whatever
+  serves the origin answers `/sw.js` with the same kill worker (the
+  constant `KILL` in `crates/qdash/src/routes/sw.rs`, served as
+  `text/javascript; charset=utf-8` with `Cache-Control: no-cache`). Keep
+  that answer for good: a browser that comes back after months still asks.
+
+The check, after every cutover and every rollback (a `GET` from outside the
+home network):
+
+```sh
+curl -sS -o sw.js -w '%{http_code} %{content_type}\n' https://qhome.cloud/sw.js
+grep -cE '^const VERSION = |self\.registration\.unregister\(\)' sw.js
+```
+
+The first line must print `200 text/javascript; charset=utf-8` and the second
+a number other than `0` (the worker or the kill worker). Anything else:
+visitors keep the old worker; fix `/sw.js` before anything else.
+
 ## Cleaning up old releases on the deploy host
 
 `prune-releases.sh` (in this folder and in every archive) removes old release
@@ -129,6 +169,27 @@ sh prune-releases.sh --apply "$RELEASES"  # then delete
 
 If a process may still run an older release than the one `current` names,
 keep it with `--protect vX.Y.Z`.
+
+What the dry run looks like right after a rollback (`current` points at
+v1.10.1 while v1.11.0 and v2.0.0 are installed but not running). Only the
+oldest folder is listed for deletion, so the cleanup is safe to run in this
+state; check that the `keep    … (current)` line names the release you expect
+before you add `--apply`:
+
+```text
+keep    v2.0.0 (newer than current)
+keep    v1.11.0 (newer than current)
+keep    v1.10.1 (current)
+keep    v1.10.0 (rollback 1)
+keep    v1.9.0 (rollback 2)
+would delete v1.8.0
+dry run: kept 5, would delete 1. Nothing was deleted; pass --apply to delete.
+```
+
+The bucket side needs no operator action: CI prunes it after each release and
+never deletes the version `channels/qdash.json` points to. To see its plan by
+hand, run `release/prune-r2.sh --pubkey release/minisign.pub` with the
+storage settings of `release/lib.sh`; without `--apply` it only prints.
 
 ## Cleaning up old versions in the bucket
 
