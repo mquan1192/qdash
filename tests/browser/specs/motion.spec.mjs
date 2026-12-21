@@ -577,6 +577,12 @@ test.describe("pager (one notch, one page)", () => {
     expect(await rest(page), "one notch from the top").toBe(second);
     await page.mouse.wheel(0, 100);
     expect(await rest(page), "the next notch").toBe(third);
+    // since 1.1.0 the world prices frame takes 60 % of the markets page
+    // (owner change 7) and lies under the mouse's point; a frame keeps its
+    // own wheel (features/jump.js), so the notch up is turned over the
+    // left column
+    const left = await page.locator(".ddc:not(.ddc--zone)").boundingBox();
+    await page.mouse.move(left.x + left.width / 2, Math.min(left.y + left.height / 2, 600));
     await page.mouse.wheel(0, -120);
     expect(await rest(page), "a notch up").toBe(second);
     await page.mouse.wheel(0, -120);

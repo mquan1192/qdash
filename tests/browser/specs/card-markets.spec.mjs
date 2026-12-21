@@ -745,7 +745,7 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
 
   test("left column Đu đỉnh over the prices, right column the ticker; one column below 900 px", async ({ browser }, testInfo) => {
     const phone = testInfo.project.name !== "1440";
-    const sizes = phone ? [[390, 844]] : [[1024, 768], [1360, 820], [1440, 900], [1920, 1080]];
+    const sizes = phone ? [[390, 844]] : [[960, 800], [1024, 768], [1360, 820], [1440, 900], [1920, 1080]];
     for (const path of ["/", "/en/"]) {
       const page = await browser.newPage({ viewport: testInfo.project.use.viewport });
       await openCase(page, "fresh", path);
@@ -771,8 +771,14 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
           expect(l.prices.y - l.dd.bottom, `${at}: gap`).toBeLessThanOrEqual(24);
           expect(l.ticker.x, `${at}: ticker right of both`).toBeGreaterThanOrEqual(l.dd.right + 12);
           expect(Math.abs(l.ticker.y - l.dd.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
-          expect(l.ticker.w, `${at}: a narrow column`).toBeLessThanOrEqual(445);
-          expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
+          if (width >= 1024) {
+            // owner change 7 (1.1.0): world prices about 60 %, the left column about 40 %
+            const share = l.ticker.w / (l.ticker.w + l.dd.w);
+            expect(Math.abs(share - 0.6), `${at}: world prices take ~60 % (${share.toFixed(3)})`).toBeLessThanOrEqual(0.02);
+          } else {
+            expect(l.ticker.w, `${at}: a narrow column`).toBeLessThanOrEqual(445);
+            expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
+          }
           expect(l.ticker.right, `${at}: ticker inside the page`).toBeLessThanOrEqual(width - 12);
           expect(l.ticker.bottom, `${at}: ticker no lower than the left column`).toBeLessThanOrEqual(l.prices.bottom + 1);
         }
