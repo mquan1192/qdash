@@ -7,12 +7,18 @@
     link, whose hit area covers the panel) and one warning line. The same
     live node and state classes as the card of the markets page
     (components/dudinh.html, css/markets.css), where the full card and the
-    owner's whole note stay. Variable: dd (views/markets.rs DuDinhTile). -#}
+    owner's whole note stay. Owner change 11 of 21/12/2026: the card is
+    marked by the video's age (data-age, css/markets.css): h12 a red-orange
+    ring with a soft glow (two pulses as the page opens, full motion only)
+    and a red "Mới" label; h24 an orange ring and the label; h48 a thin
+    amber edge; h72 only a small amber dot beside the name; older nothing.
+    Only the edge and the label change; the card never grows.
+    Variable: dd (views/markets.rs DuDinhTile). -#}
 <section class="card ddc ddc--zone" data-qd="dudinh" data-qd-src="dudinh" data-state="{{ dd.live.state }}" data-age="{{ dd.age }}"{% if dd.live.busy %} aria-busy="true"{% endif %} aria-labelledby="ddz-h">
 <div class="ddc__body">
 <span class="ddc__play" aria-hidden="true"></span>
 <div class="ddz__head">
-<h2 id="ddz-h"><a class="ddz__name" href="{{ dd.channel.href }}" target="_blank" rel="noopener" title="{{ dd.channel.label }}">{{ dd.name }}</a></h2>
+<h2 id="ddz-h"><a class="ddz__name" href="{{ dd.channel.href }}" target="_blank" rel="noopener" title="{{ dd.channel.label }}">{{ dd.name }}</a></h2><span class="ddz__mark" aria-hidden="true"></span>
 <span class="ddz__new"><span class="dd__dot" aria-hidden="true"></span>{{ i18n.t(lang, "dudinh-age-h24") }}</span>
 <span class="ddz__ago tnum" data-qd-text="ago">{{ dd.val("ago") }}</span>
 <span class="ddc__age" data-qd-age data-age-s="{{ dd.live.age_s }}" data-stale-s="{{ dd.live.stale_s }}" data-expire-s="{{ dd.live.expire_s }}"><span class="live__badge">{{ dd.live.badge }}</span><span class="live__age">{{ dd.live.foot }}</span></span>

@@ -446,10 +446,15 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     await ddReady(page);
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
     expect(await pulsing(page), "pulse on the first sight of the video").toBe(true);
-    // a ring animation runs on the dot, and stops: nothing moves at rest
+    // a ring animation is set on the markets card's dot, and stops: nothing
+    // moves at rest. Read from the style: at 390 px the card is off screen
+    // and skipped, so it has no running animation to list. (Since 1.1.0 the
+    // overview's small card shows the age ring instead, tested below.)
     expect(
-      await page.evaluate(() => document.getAnimations().some((a) => a.animationName === "qd-dd-pulse")),
-    ).toBe(true);
+      await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.dd--pulse:not(.ddc--zone) .dd__dot')).map((d) => getComputedStyle(d, "::after").animationName),
+      ),
+    ).toContain("qd-dd-pulse");
     await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
     await page.reload();
     await ddReady(page);
@@ -465,24 +470,19 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
   });
 
-  // owner 19/12/2026 (R2-L4): the overview's "Mới" dot pulses a few times
-  // under full motion, then stays still; under reduced motion it never moves
-  test("the overview's small card: a few pulses, none under reduced motion", async ({ page }) => {
+  // owner 19/12/2026 (R2-L4), changed by owner change 11 (1.1.0): the
+  // overview's small card no longer pulses its dot on a new video; its age
+  // ring does the work (the "by age" tests below). The new video is still
+  // marked, and nothing on the small card runs the dot pulse.
+  test("the overview's small card: no dot pulse, the new video still marked", async ({ page }) => {
     const inZone = () =>
       page.evaluate(() =>
-        document.getAnimations().filter((a) => a.animationName === "qd-dd-pulse" && a.effect?.target?.closest(".ddc--zone")).map((a) => a.effect.getTiming().iterations),
+        document.getAnimations().filter((a) => a.animationName === "qd-dd-pulse" && a.effect?.target?.closest(".ddc--zone")).length,
       );
     await openCase(page, "fresh");
     await ddReady(page);
-    expect(await inZone(), "three pulses on the zone's dot").toEqual([3]);
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
-    await page.evaluate(() => localStorage.removeItem("qdash:dudinh-seen"));
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.reload();
-    await ddReady(page);
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
-    expect(await pulsing(page), "the new video is still marked").toBe(true);
-    expect(await inZone(), "no pulse under reduced motion").toEqual([]);
+    expect(await pulsing(page), "the new video is marked").toBe(true);
+    expect(await inZone(), "no dot pulse on the small card").toBe(0);
   });
 
   test("at rest after 3 s: no animation, glass within budget", async ({ page }) => {
@@ -837,4 +837,111 @@ test("both languages name every row", async ({ page }) => {
     for (const k of ROWS) await expect(row(page, k).locator('[data-qd-text="sell"]')).toHaveText(api[k].text.sell);
     await expect(ddCard(page).locator('[data-qd-text="latest"]')).toHaveText(api.dudinh.text.latest);
   }
+});
+
+/**
+ * Owner change 11 of 21/12/2026: the overview's Đu đỉnh card is marked by the
+ * video's age (seeded video published 01:30 UTC; the server's clock moved):
+ * h12 a 2 px red-orange ring with a glow that pulses twice and stops, and a
+ * red "Mới"; h24 a 2 px orange ring and "Mới"; h48 a 1 px amber edge; h72
+ * only a small dot by the name; older nothing. The card's box never changes;
+ * the ring holds 3:1 against the page, the label 4.5:1.
+ */
+test.describe("Đu đỉnh zone by age (owner change 11)", () => {
+  const AGES = [
+    { age: "h12", at: NOW, ring: 2, label: true, mark: false },
+    { age: "h24", at: later(12.5 * HOUR), ring: 2, label: true, mark: false },
+    { age: "h48", at: later(30 * HOUR), ring: 1, label: false, mark: false },
+    { age: "h72", at: later(54 * HOUR), ring: 0, label: false, mark: true },
+    { age: "older", at: later(96 * HOUR), ring: 0, label: false, mark: false },
+  ];
+  const ratio = (a, b) => {
+    const [x, y] = [luma(a), luma(b)].sort((p, q) => p - q);
+    return (y + 0.05) / (x + 0.05);
+  };
+  /** An `rgb()`/`rgba()` over an opaque `rgb()`. */
+  const over = (top, base) => {
+    const t = top.match(/[\d.]+/g).map(Number);
+    const b = base.match(/[\d.]+/g).map(Number);
+    const a = t.length > 3 ? t[3] : 1;
+    return `rgb(${[0, 1, 2].map((i) => Math.round(t[i] * a + b[i] * (1 - a))).join(", ")})`;
+  };
+  const started = [];
+  test.afterAll(async () => {
+    for (const s of started) await s.stop();
+  });
+
+  for (const theme of ["light", "dark"]) test(`ring, label and dot per age class, ${theme}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    let ref = null;
+    for (const c of AGES) {
+      const q = await startQdash({ seed: "fresh", now: c.at, config: TICKER });
+      started.push(q);
+      const outside = await guardOrigin(page, new URL(q.base).origin);
+      await open(page, new URL("/", q.base).href, { theme, at: c.at });
+      await settle(page);
+      const zone = ddZone(page);
+      await expect(zone, c.age).toHaveAttribute("data-age", c.age);
+      const colors = await zone.evaluate(srgbOf, {
+        ringColor: [null, "outlineColor"],
+        card: [null, "backgroundColor"],
+        labelInk: [".ddz__new", "color"],
+        labelBg: [".ddz__new", "backgroundColor"],
+      });
+      const got = await zone.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const label = el.querySelector(".ddz__new");
+        const mark = el.querySelector(".ddz__mark");
+        const r = el.getBoundingClientRect();
+        return {
+          ring: cs.outlineStyle === "none" ? 0 : parseFloat(cs.outlineWidth),
+          label: label.checkVisibility() && label.getBoundingClientRect().width > 0,
+          mark: mark.checkVisibility() && mark.getBoundingClientRect().width > 0,
+          box: { w: r.width, h: r.height },
+          running: document.getAnimations().filter((a) => a.animationName === "qd-ddz-glow" && a.playState === "running").length,
+        };
+      });
+      Object.assign(got, colors);
+      expect(got.ring, `${c.age} ring width`).toBe(c.ring);
+      expect(got.label, `${c.age} "Mới"`).toBe(c.label);
+      expect(got.mark, `${c.age} dot by the name`).toBe(c.mark);
+      expect(got.running, `${c.age}: nothing runs at rest`).toBe(0);
+      // the page around the card: the theme's canvas (tokens.css --canvas)
+      const canvas = theme === "light" ? "rgb(238, 246, 242)" : "rgb(7, 10, 9)";
+      if (c.ring) expect(ratio(got.ringColor, canvas), `${c.age} ring against the page`).toBeGreaterThanOrEqual(3);
+      // the label on its pill, on the card's fill over the canvas
+      if (c.label) expect(ratio(got.labelInk, over(got.labelBg, over(got.card, canvas))), `${c.age} label text`).toBeGreaterThanOrEqual(4.5);
+      // the card never grows
+      if (!ref) ref = got.box;
+      expect(Math.abs(got.box.w - ref.w), `${c.age} width`).toBeLessThanOrEqual(1);
+      expect(Math.abs(got.box.h - ref.h), `${c.age} height`).toBeLessThanOrEqual(1);
+      expect(outside).toEqual([]);
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("h12 pulses twice as the page opens, then stays still; never with effects off", async ({ page }) => {
+    const q = await startQdash({ seed: "fresh", config: TICKER });
+    started.push(q);
+    await open(page, new URL("/", q.base).href, { theme: "light" });
+    const glow = (p) =>
+      ddZone(p).evaluate((el) => {
+        const a = getComputedStyle(el, "::after");
+        return { name: a.animationName, count: a.animationIterationCount, opacity: a.opacity };
+      });
+    const first = await glow(page);
+    expect({ name: first.name, count: first.count }).toEqual({ name: "qd-ddz-glow", count: "2" });
+    await page.waitForFunction(() => !document.getAnimations().some((x) => x.animationName === "qd-ddz-glow" && x.playState === "running"), null, { timeout: 5000 });
+    // then still: the glow layer rests unseen, the ring stays
+    expect((await glow(page)).opacity, "the glow at rest").toBe("0");
+    // effects off: no pulse at all
+    const off2 = await page.context().newPage();
+    await off2.addInitScript(() => localStorage.setItem("qdash:effects", "off"));
+    await open(off2, new URL("/", q.base).href, { theme: "light" });
+    await settle(off2);
+    expect(await off2.evaluate(() => document.getAnimations().filter((x) => x.animationName === "qd-ddz-glow").length)).toBe(0);
+    expect((await glow(off2)).name).toBe("none");
+    await expect(ddZone(off2)).toHaveCSS("outline-width", "2px");
+    await off2.close();
+  });
 });
