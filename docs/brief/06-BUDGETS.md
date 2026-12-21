@@ -30,3 +30,5 @@ These are merge gates from R0 on. A PR that breaks one does not merge; raising a
 ## GPU scenarios
 
 Port the idea (not code) of the current `tools/gpu-scenarios.cjs`: open the page in Chromium with GPU process metrics, record 10 s for each of: idle top, idle scrolled, hover sweep over cards, theme switch, effects off. Compare to the effects-off baseline. Store the numbers in the PR report.
+
+- Note 21/12/2026 (R2-25e, T-103; owner decision): the theme-switch scenario is measured on the browser's real frame clock. Playwright's fake clock had made `requestAnimationFrame` a 16 ms timer, which added about 10 ms to every theme-switch figure that a real browser does not pay. The limit stays at 100 ms, from the click to the first frame on screen with the new theme, raster included; no warm-up, no pre-raster, no visual change. `QDASH_GPU_FAKE_RAF=1` brings the old method back for comparison.

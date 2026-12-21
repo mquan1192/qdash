@@ -10,6 +10,8 @@
 //                               the theme switch, whose gate is a wall time, always runs 3 or more)
 //   QDASH_GPU_REPORT=1 ...      also write docs/reports/R2-gpu.md after the run
 //   QDASH_GPU_REAL=1 ...        real-GPU run (tests/browser/gpu-real.sh sets it)
+//   QDASH_GPU_FAKE_RAF=1 ...    theme switch only: keep Playwright's fake frame timer
+//                               (the method before R2-25e), for comparison
 //
 // One worker is part of the method: two browsers on the same cores disturb
 // each other's timings; the worker count is written into the report.
@@ -176,7 +178,7 @@ async function quiet(page, extra = 1000, { late = true } = {}) {
  * clock of the test server. `startMark`: the window opens just before the
  * navigation (a load window), marked from the page that is still showing.
  */
-async function openPage(c, { effects = "on", at = c.at, initScript = null, settle = true, late = true, startMark = false } = {}) {
+async function openPage(c, { effects = "on", at = c.at, initScript = null, settle = true, late = true, startMark = false, realFrames = false } = {}) {
   const origin = new URL(c.base).origin;
   await guardOrigin(c.page, origin);
   await c.page.addInitScript(
@@ -190,7 +192,28 @@ async function openPage(c, { effects = "on", at = c.at, initScript = null, settl
     },
     { theme: c.theme, effects },
   );
+  // realFrames: Playwright's clock replaces requestAnimationFrame by a 16 ms
+  // timer, so a page that waits for a frame (the theme switch does, before it
+  // applies the theme) would wait 16 ms where a real browser waits for the
+  // next vsync (about 4 ms on average at 60 Hz). The native function is kept
+  // before the clock is installed and put back after it; Date stays fixed.
+  if (realFrames) {
+    await c.page.addInitScript(() => {
+      Object.defineProperty(window, "__qdNativeFrames", {
+        value: { raf: window.requestAnimationFrame.bind(window), caf: window.cancelAnimationFrame.bind(window) },
+        configurable: true,
+      });
+    });
+  }
   await c.page.clock.setFixedTime(new Date(at));
+  if (realFrames) {
+    await c.page.addInitScript(() => {
+      const native = window.__qdNativeFrames;
+      delete window.__qdNativeFrames;
+      window.requestAnimationFrame = native.raf;
+      window.cancelAnimationFrame = native.caf;
+    });
+  }
   // after the clock: its script replaces the timer functions, ours wraps them
   if (initScript) await c.page.addInitScript(initScript);
   if (startMark) await c.mark("gpu-start");
@@ -302,7 +325,12 @@ const DEFS = {
     },
   },
   "theme-switch": {
-    prepare: (c) => openPage(c),
+    // The window runs on the browser's real frame clock: the figure is the
+    // time from the click to the first frame on screen with the new theme,
+    // and the page's own wait for a frame must cost what it costs in a real
+    // browser (R2-25e, owner decision 21/12/2026). QDASH_GPU_FAKE_RAF=1 puts
+    // Playwright's 16 ms frame timer back, to compare with the old method.
+    prepare: (c) => openPage(c, { realFrames: process.env.QDASH_GPU_FAKE_RAF !== "1" }),
     run: async (c) => {
       const other = c.theme === "light" ? "dark" : "light";
       const click = (value) => c.page.evaluate((v) => document.querySelector(`[data-theme-set="${v}"]`).click(), value);
