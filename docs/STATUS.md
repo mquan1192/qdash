@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-21 06:06 UTC, worker R2-25h (header lines only)
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: release 1.1.1 in progress (owner changes 21/12 23:52 VN: T-120, T-121, T-122). 1.1.0 = PR #6 + PR #7 (3c69b4e), tagged and installed on the host by the owner.
+Phase: released. 1.1.1 merged as PR #8 (e3e6a1f), CI 13/13 green. Next: the owner tags v1.1.1 on e3e6a1f, then pastes the deploy prompt (project file qdash/deploy-v1.1.1-allinone.md; the host ticker embed config must change) into QHome-ALLinONE, then checks TradingView data on the host.
 
 ## Owner decisions needed
 - (answered 19/12/2026: A + B) Scene reveal: A) open sky: the Today block loses its card frame and sits on the sky beside the sun/moon, a ~120 px scene band at the bottom stays free of cards; B) scenery mode: cards fade out after ~1 min idle or on a button, any input brings them back. Task T-085 starts after T-081 and T-084 merge (same CSS).
