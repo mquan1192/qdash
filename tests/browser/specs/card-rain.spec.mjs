@@ -194,7 +194,7 @@ test.describe("layout", () => {
   test("beside the calendar from 1000 px, under it on phones", async ({ page }, testInfo) => {
     await openCase(page, "fresh");
     await card(page).scrollIntoViewIfNeeded();
-    // the page's cards wait for it with a rise offset (cardfx.js) until it
+    // the page's cards wait for it with a light scale (cardfx.js) until it
     // is on screen: measure once they have settled, both in one frame
     await expect(page.locator("#calendar [data-rv]")).toHaveCount(0);
     const [cal, rain] = await page.evaluate(() =>
