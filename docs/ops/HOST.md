@@ -23,7 +23,7 @@ web files built in, and every path it uses comes from the config. Logs go to
 standard output (journald). Install and roll back by switching the symlink:
 
 ```sh
-ln -sfn /opt/dashboard/releases/v1.0.1 /opt/dashboard/current.new
+ln -sfn /opt/dashboard/releases/v1.1.0 /opt/dashboard/current.new
 mv -T /opt/dashboard/current.new /opt/dashboard/current
 systemctl restart qdash.service
 ```
