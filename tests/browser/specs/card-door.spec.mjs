@@ -223,6 +223,74 @@ function tileBoxes() {
 const meets = (a, b) => a && b && a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5;
 
 /** Shows a tile's tooltip: hover with a mouse, a long press on touch. */
+/**
+ * Where the large tooltip sits against its tile (coordinator, 21/12/2026,
+ * after the owner's pictures): under the tile with a small gap, its left
+ * edge on the tile's unless the window's edge moves it left; above the
+ * tile only when there is no room below; never over the header or the
+ * Today card's clock. Returns what is wrong ([] when right).
+ */
+async function tipPlace(page, tile) {
+  return tile.evaluate((li) => {
+    const bad = [];
+    const t = li.getBoundingClientRect();
+    const box = document.querySelector(".tipx");
+    const b = box.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    const roomBelow = vh - t.bottom - 8 - 6 >= b.height;
+    if (roomBelow && box.dataset.at !== "below") bad.push(`room below, opened ${box.dataset.at}`);
+    if (box.dataset.at === "below" && (b.top < t.bottom || b.top - t.bottom > 12)) bad.push(`not just under the tile: ${b.top - t.bottom}`);
+    if (box.dataset.at === "above" && (b.bottom > t.top || t.top - b.bottom > 12)) bad.push(`not just above the tile: ${t.top - b.bottom}`);
+    const left = Math.min(t.left, vw - 6 - b.width);
+    if (Math.abs(b.left - Math.max(6, left)) > 1.5) bad.push(`left edge ${b.left}, tile ${t.left}`);
+    const hdr = document.querySelector(".hdr")?.getBoundingClientRect();
+    if (hdr && b.top < hdr.bottom) bad.push("over the header");
+    for (const c of document.querySelectorAll(".today .clock")) {
+      const k = c.getBoundingClientRect();
+      if (k.width && k.left < b.right && k.right > b.left && k.top < b.bottom && k.bottom > b.top) bad.push("over the clock");
+    }
+    return bad;
+  });
+}
+
+/** WCAG ratios of every text of the large tooltip against its opaque fill, as "class: ratio" below `min`. */
+async function tipContrast(page, min = 4.5) {
+  return page.locator(".tipx").evaluate((box, min) => {
+    const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const rgb = (css) => {
+      c.clearRect(0, 0, 1, 1);
+      c.fillStyle = css;
+      c.fillRect(0, 0, 1, 1);
+      return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const lum = ([r, g, b]) => {
+      const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (a, b) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const fill = rgb(getComputedStyle(box).backgroundColor);
+    const out = [];
+    for (const el of box.querySelectorAll("*")) {
+      if (!el.offsetWidth || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      let bg = fill;
+      for (let e = el; e !== box; e = e.parentElement) {
+        const own = getComputedStyle(e).backgroundColor;
+        if (own !== "rgba(0, 0, 0, 0)") {
+          bg = rgb(own);
+          break;
+        }
+      }
+      const r = ratio(rgb(getComputedStyle(el).color), bg);
+      if (r < min) out.push(`${el.className || el.tagName}: ${r.toFixed(2)}`);
+    }
+    return out;
+  }, min);
+}
+
 async function showTip(page, item, touch) {
   if (!touch) {
     await item.hover();
@@ -376,19 +444,7 @@ test.describe("tiles", () => {
         });
         if (!touch) expect(look.mw, "about 24 rem wide at most").toBeCloseTo(24, 0);
         expect(look.bg, "an opaque fill (R2-1 m2)").toMatch(/^rgb\(\d+, \d+, \d+\)$/);
-        if (!touch) {
-          // beside the card or above the tile, never over the other tiles (R2-1 m10)
-          const over = await shown.evaluate((el) => {
-            const b = el.getBoundingClientRect();
-            return [...document.querySelectorAll("#apps .tile__icon")]
-              .filter((t) => {
-                const r = t.getBoundingClientRect();
-                return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
-              })
-              .map((t) => t.closest(".tile").dataset.svc);
-          });
-          expect(over, "icons under the tooltip").toEqual([]);
-        }
+        expect(await tipPlace(page, tile)).toEqual([]);
         // inside the window
         const tb = await shown.boundingBox();
         expect(tb.x).toBeGreaterThanOrEqual(0);
@@ -458,7 +514,8 @@ test.describe("rich tooltip", () => {
   test.use({ bypassCSP: true });
   for (const p of PAGES) {
     test(`rich tooltip ${p.lang}: title, badge, lede, labelled list, note; focus, hover, long press; Escape; axe`, async ({ page }, testInfo) => {
-      await openDoor(page, "fresh", p);
+      // Vietnamese on the light card, English on the dark one
+      await openDoor(page, "fresh", p, { theme: p.lang === "en" ? "dark" : "light" });
       await settle(page);
       const touch = phone(testInfo);
       const w = words(p.lang);
@@ -492,6 +549,8 @@ test.describe("rich tooltip", () => {
         expect(b.x + b.width).toBeLessThanOrEqual(vp.width);
         expect(b.y).toBeGreaterThanOrEqual(Math.floor(hdr.y + hdr.height));
         expect(b.y + b.height).toBeLessThanOrEqual(vp.height);
+        expect(await tipPlace(page, tile), `${id}: placement`).toEqual([]);
+        expect(await tipContrast(page), `${id}: text on the tooltip >= 4.5:1`).toEqual([]);
         if (id === "plans") {
           expect(await axe(page, ["#apps"]), "axe with the tooltip open").toEqual([]);
           await shot(page, `card-door-rich-${testInfo.project.name}-${p.lang}`);

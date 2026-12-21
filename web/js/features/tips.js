@@ -14,10 +14,11 @@
 //   bold labels, muted note; rendered by the server in the tile's own
 //   tooltip) shows a copy of it in place of the name and the hint. It is
 //   built once, filled with textContent or a clone of server markup (never
-//   innerHTML), and read for its size only when it shows. It opens beside
-//   the tile's card when there is room (so it never covers the next row of
-//   icons, R2-1 m10), else above the tile, else below, always inside the
-//   window and under the header. The tile's own tooltip stays for screen
+//   innerHTML), and read for its size only when it shows. It opens under
+//   the tile, aligned to its left edge, and above it only when there is no
+//   room below (coordinator, 21/12/2026, after the owner's pictures; it may
+//   cover the next row of icons, never the Today card's clock), always
+//   inside the window and under the header. The tile's own tooltip stays for screen
 //   readers (aria-describedby) and without script; <html data-tipx> hides
 //   it.
 // Layout is read once when a tooltip shows, never in a move handler.
@@ -83,24 +84,30 @@ function address(href) {
   }
 }
 
-/** Where the large tooltip goes: beside the card, else above, else below the tile. */
+/**
+ * Where the large tooltip goes (as on the old site): under the tile, its
+ * left edge on the tile's (moved left only to stay in the window); above
+ * it only when there is no room below. It may cover the next row of
+ * icons, never the header or the Today card's clock.
+ */
 function spot(item, b) {
   const r = item.getBoundingClientRect();
-  const card = (item.closest(".door, .sc") || item).getBoundingClientRect();
   const vw = document.documentElement.clientWidth;
   const vh = document.documentElement.clientHeight;
   const top = Math.max(0, document.querySelector(".hdr")?.getBoundingClientRect().bottom ?? 0) + EDGE;
-  const clampX = (x) => Math.min(Math.max(EDGE, x), vw - b.width - EDGE);
-  const clampY = (y) => Math.max(top, Math.min(y, vh - b.height - EDGE));
-  // beside the card, level with the tile: the side with room, the wider first
-  const right = vw - EDGE - card.right - GAP;
-  const left = card.left - GAP - EDGE;
-  const side = right >= left ? [right, card.right + GAP] : [left, card.left - GAP - b.width];
-  if (side[0] >= b.width && b.height <= vh - top - EDGE) return [side[1], clampY(r.top - 4), "side"];
-  const x = clampX(r.left + r.width / 2 - b.width / 2);
-  const above = r.top - b.height - GAP;
-  if (above >= top) return [x, above, "above"];
-  return [x, Math.max(top, Math.min(r.bottom + GAP, vh - b.height - EDGE)), "below"];
+  const x = Math.max(EDGE, Math.min(r.left, vw - b.width - EDGE));
+  const below = r.bottom + GAP;
+  if (below + b.height <= vh - EDGE) return [x, below, "below"];
+  let ceil = top;
+  for (const c of document.querySelectorAll(".today .clock")) {
+    const k = c.getBoundingClientRect();
+    if (k.width && k.bottom <= r.top && k.right > x && k.left < x + b.width) ceil = Math.max(ceil, k.bottom + EDGE);
+  }
+  const above = r.top - GAP - b.height;
+  if (above >= ceil) return [x, above, "above"];
+  // room on neither side: the larger one, inside the window
+  if (vh - below >= r.top - ceil) return [x, Math.max(top, vh - b.height - EDGE), "below"];
+  return [x, ceil, "above"];
 }
 
 function showBig(item) {
