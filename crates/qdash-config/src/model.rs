@@ -241,7 +241,7 @@ pub struct Site {
     /// Google only, no picker), and only its origin joins `form-action`.
     #[serde(default)]
     pub search: Vec<SearchEngine>,
-    /// Images of the donate popover (A9, A12).
+    /// The donate popover's QR image (A9, A12).
     #[serde(default)]
     pub donate: Option<Donate>,
 }
@@ -266,6 +266,8 @@ fn default_param() -> String {
 #[serde(deny_unknown_fields)]
 pub struct Donate {
     pub qr: Spanned<String>,
+    /// Unused since 1.1.0 (the popover shows only the QR code); still read
+    /// so an older config loads.
     #[serde(default)]
     pub beer: Option<Spanned<String>>,
 }
@@ -929,10 +931,7 @@ impl Config {
                     .iter()
                     .filter_map(|d| d.icon.as_ref().map(|i| i.get_ref().as_str())),
             );
-        let donate = self.site.donate.iter().flat_map(|d| {
-            std::iter::once(d.qr.get_ref().as_str())
-                .chain(d.beer.as_ref().map(|b| b.get_ref().as_str()))
-        });
+        let donate = self.site.donate.iter().map(|d| d.qr.get_ref().as_str());
         collect_origins(icons.chain(donate))
     }
 

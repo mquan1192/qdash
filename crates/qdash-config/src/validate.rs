@@ -20,6 +20,7 @@ const OWN_ROUTES: &[&str] = &[
     "version",
     "sw.js",
     "favicon.ico",
+    "favicon.svg",
     "apple-touch-icon.png",
     "manifest.webmanifest",
     "og.png",

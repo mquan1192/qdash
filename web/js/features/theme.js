@@ -74,8 +74,6 @@ function paint(theme) {
   root.dataset.themePref = preference();
   const meta = document.querySelector("meta[data-qd-theme-color]");
   if (meta) meta.setAttribute("content", COLORS[theme]);
-  const icon = document.querySelector("link[data-qd-icon]");
-  if (icon) icon.setAttribute("href", theme === "dark" ? icon.dataset.dark : icon.dataset.light);
 }
 
 function current() {

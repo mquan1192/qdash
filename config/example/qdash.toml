@@ -28,7 +28,9 @@ repo = "https://github.com/mquan1192/qdash"
 search = [
     { id = "google", name = "Google", action = "https://www.google.com/search", param = "q" },
 ]
-donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg", beer = "https://r2.qhome.cloud/qhome-imgs-beer.png" }
+# The popover shows only the QR code. `beer` is still accepted but unused
+# since 1.1.0, so it is left out here.
+donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg" }
 
 # Live data. mode = "native": qdash fetches and parses the upstream itself;
 # mode = "feed": qdash reads a file written by a feed job. This build has:

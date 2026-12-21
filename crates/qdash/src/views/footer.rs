@@ -1,7 +1,7 @@
 //! Footer (A9; task R1-17, layout v3): "QHome Dashboard · Bản dựng N" (the
 //! maintainer line was removed by the owner on 18/12/2026),
 //! the "Mã nguồn qdash" link, the version linking to the README (owner,
-//! 18/12/2026) and the donate popover, whose two images load only when it
+//! 18/12/2026) and the donate popover, whose QR image loads only when it
 //! opens (`loading="lazy"` inside a closed popover). Also the section links
 //! of the 404 page, which shares this frame. Template:
 //! `components/footer.html`, `404.html`; strings: `footer.ftl`.
@@ -27,10 +27,10 @@ pub struct Footer {
     pub sections: Vec<SectionLink>,
 }
 
-/// The donate popover (A9): a boxed QR code and the beer picture.
+/// The donate popover (A9): the QR code alone (owner, 21/12/2026: the beer
+/// picture is gone; the config key `beer` is read and ignored).
 pub struct Donate {
     pub qr: String,
-    pub beer: Option<String>,
 }
 
 pub struct SectionLink {
@@ -60,7 +60,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Footer {
         version_label: i18n.t_args(l, "footer-version", &args(&[("version", Text(version))])),
         donate: inp.config.site.donate.as_ref().map(|d| Donate {
             qr: d.qr.get_ref().clone(),
-            beer: d.beer.as_ref().map(|b| b.get_ref().clone()),
         }),
         sections: sections(inp, lang),
     }

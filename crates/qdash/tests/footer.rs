@@ -136,6 +136,21 @@ async fn fixed_name_icons_and_the_manifest_are_served_for_a_day() {
     assert_eq!(manifest.content_type, "application/manifest+json");
     assert_eq!(manifest.cache, fixed_cache());
 
+    // the SVG favicon: small, adaptive to the browser's colour scheme
+    // (1.1.0 item 5), served like the other fixed names
+    let svg = call(&app, Method::GET, "/favicon.svg").await;
+    assert_eq!(svg.status, StatusCode::OK);
+    assert_eq!(svg.content_type, "image/svg+xml");
+    assert_eq!(svg.cache, fixed_cache());
+    assert!(
+        svg.body.len() < 4096,
+        "favicon.svg is {} bytes",
+        svg.body.len()
+    );
+    let text = String::from_utf8(svg.body).expect("utf-8");
+    assert!(text.contains("prefers-color-scheme:dark"));
+    assert!(!text.contains("<script") && !text.contains("href"));
+
     // HEAD answers like GET
     let head = call(&app, Method::HEAD, "/favicon.ico").await;
     assert_eq!(head.status, StatusCode::OK);
@@ -213,7 +228,12 @@ async fn the_head_has_icons_manifest_description_and_robots() {
             r#"<link rel="apple-touch-icon" href="/apple-touch-icon.png">"#,
             r#"<link rel="manifest" href="/manifest.webmanifest">"#,
             r#"<meta name="robots" content="noindex, nofollow">"#,
-            r#"<link rel="icon" type="image/svg+xml" href=""#,
+            r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
+            // Dark Reader and similar extensions leave the page alone (1.1.0
+            // item 1); the colour-scheme meta stays so Chrome's auto dark
+            // mode stays off
+            r#"<meta name="darkreader-lock">"#,
+            r#"<meta name="color-scheme" content="light dark">"#,
         ] {
             assert!(head.contains(line), "{path}: {line}");
         }
@@ -277,7 +297,6 @@ async fn the_footer_names_the_build_and_links_source_readme_and_donate() {
     let repo = cfg.site.repo.as_ref().unwrap().get_ref().as_str();
     let donate = cfg.site.donate.as_ref().expect("example has donate images");
     let qr = donate.qr.get_ref().as_str();
-    let beer = donate.beer.as_ref().unwrap().get_ref().as_str();
     let version = env!("CARGO_PKG_VERSION");
     // no maintainer line (owner change 18/12/2026)
     for (path, lang, by, build) in [
@@ -310,14 +329,25 @@ async fn the_footer_names_the_build_and_links_source_readme_and_donate() {
             "{path}"
         );
         let pop = &foot[foot.find(r#"id="qd-donate" popover"#).expect("popover")..];
-        assert!(pop.contains(&state.i18n.t(lang, "donate-title")), "{path}");
-        for src in [qr, beer] {
-            let at = pop.find(&format!(r#"src="{src}""#)).expect("donate image");
+        // the dialog is named by an aria-label; no visible title, text or beer
+        assert!(
+            pop.contains(&format!(
+                r#"aria-label="{}""#,
+                state.i18n.t(lang, "donate-title")
+            )),
+            "{path}"
+        );
+        assert!(
+            !pop.contains("<h3") && !pop.contains("dn__beer") && pop.matches("<img").count() == 1,
+            "{path}"
+        );
+        {
+            let at = pop.find(&format!(r#"src="{qr}""#)).expect("donate image");
             let tag = &pop[at..at + pop[at..].find('>').unwrap()];
-            assert!(tag.contains(r#"loading="lazy""#), "{path}: {src} lazy");
+            assert!(tag.contains(r#"loading="lazy""#), "{path}: {qr} lazy");
             assert!(
                 tag.contains("width=") && tag.contains("height="),
-                "{path}: {src} sized"
+                "{path}: {qr} sized"
             );
         }
     }
@@ -351,10 +381,7 @@ async fn no_icon_leaves_the_origin_but_the_donate_pictures() {
     let (app, state) = app();
     let config = state.config();
     let donate = config.site.donate.as_ref().unwrap();
-    let allowed = [
-        donate.qr.get_ref().as_str(),
-        donate.beer.as_ref().unwrap().get_ref().as_str(),
-    ];
+    let allowed = [donate.qr.get_ref().as_str()];
     for path in ["/", "/en/", "/nope"] {
         let reply = call(&app, Method::GET, path).await;
         let body = reply.text();
@@ -376,7 +403,7 @@ async fn no_icon_leaves_the_origin_but_the_donate_pictures() {
             assert!(tag.contains(r#"loading="lazy""#), "{path}: {src}");
             seen += 1;
         }
-        assert_eq!(seen, 2, "{path}: the two donate pictures");
+        assert_eq!(seen, 1, "{path}: the donate QR picture");
     }
 }
 

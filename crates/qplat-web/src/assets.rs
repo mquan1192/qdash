@@ -51,8 +51,9 @@ pub const NO_STORE: &str = "no-store";
 pub const HTML_TYPE: &str = "text/html; charset=utf-8";
 /// Files clients ask for by convention, served at `/<name>` from
 /// `web/static/` (ARCHITECTURE-D0 § 3.1). The list is closed.
-pub const FIXED_NAMES: [&str; 7] = [
+pub const FIXED_NAMES: [&str; 8] = [
     "favicon.ico",
+    "favicon.svg",
     "apple-touch-icon.png",
     "manifest.webmanifest",
     "og.png",
@@ -767,6 +768,7 @@ mod tests {
             ("a.woff2", "font/woff2"),
             ("og.png", "image/png"),
             ("favicon.ico", "image/x-icon"),
+            ("favicon.svg", "image/svg+xml"),
             ("a.json", "application/json"),
             ("noext", "application/octet-stream"),
         ] {
