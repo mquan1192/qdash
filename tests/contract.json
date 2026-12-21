@@ -44,7 +44,7 @@
      "sel": ".today__line > span:first-of-type",
      "re": {
       "vi": "^Thứ Năm, 17/12$",
-      "en": "^Thursday, 17 Dec$"
+      "en": "^Thu, 17 Dec$"
      },
      "visible": true,
      "widths": [

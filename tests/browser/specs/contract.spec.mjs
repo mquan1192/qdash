@@ -24,6 +24,7 @@ import { animationsNow, glassInView, scrollStops } from "../lib/measure.mjs";
 import { nextFrames, settle } from "../lib/page.mjs";
 import { DAYS } from "../lib/r2-states.mjs";
 import { ROOT, startQdash } from "../lib/seed.mjs";
+import { startUpstream } from "../lib/upstream.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 
 const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, "tests/contract.json"), "utf8"));
@@ -593,7 +594,16 @@ for (const p of PAGES) {
     test.setTimeout(300_000);
     const use = testInfo.project.use;
     const width = use.viewport.width;
-    const q = await startQdash({ seed: CONTRACT.seed, configFile: CONTRACT.config });
+    // every app answers its check (mock upstream): the chip of A10 gives a
+    // count only once every app has had its first check (R2-2 m17); before
+    // that it says "checking", which states.spec covers
+    const upstream = await startUpstream();
+    const appIds = [...EXAMPLE.matchAll(/\[\[apps\]\]\s*\nid = "([^"]+)"/g)].map((m) => m[1]);
+    const q = await startQdash({
+      seed: CONTRACT.seed,
+      configFile: CONTRACT.config,
+      env: { QDASH_TEST_CHECKS: appIds.map((id) => `${id}=${upstream.origin}/up`).join(";") },
+    });
     const origin = new URL(q.base).origin;
     const contexts = [];
     const ctx = {
@@ -705,6 +715,7 @@ for (const p of PAGES) {
       await Promise.all(contexts.map((c) => c.close().catch(() => {})));
       await Promise.all([...servers.values()].map(async (s) => (await s.catch(() => null))?.stop()));
       await q.stop();
+      await upstream.close();
     }
   });
 }
