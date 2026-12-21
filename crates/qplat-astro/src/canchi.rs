@@ -193,6 +193,30 @@ pub const fn day_stem_branch(date: SolarDate) -> StemBranch {
     }
 }
 
+/// The six auspicious double hours (giờ hoàng đạo) of a day with branch
+/// `day`, from Tý on. The twelve double hours follow the cycle of twelve
+/// day gods; six are auspicious, at steps 0, 1, 4, 5, 7 and 10 of the cycle.
+/// The cycle starts at Thân on Tý and Ngọ days and two branches later for
+/// each next pair (Sửu and Mùi: Tuất, Dần and Thân: Tý, and so on).
+#[must_use]
+pub fn auspicious_hours(day: Branch) -> [Branch; 6] {
+    const STEPS: [i32; 6] = [0, 1, 4, 5, 7, 10];
+    let start = 8 + 2 * (day as i32 % 6);
+    let mut out = STEPS.map(|s| Branch::from_index(start + s));
+    out.sort_by_key(|b| *b as i32);
+    out
+}
+
+impl Branch {
+    /// The double hour of the branch as local clock hours, start and end
+    /// (Tý: 23 to 1, Sửu: 1 to 3, … Hợi: 21 to 23).
+    #[must_use]
+    pub const fn hours(self) -> (u8, u8) {
+        let start = (self as i32 * 2 + 23) % 24;
+        (start as u8, ((start + 2) % 24) as u8)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -230,5 +254,29 @@ mod tests {
         assert_eq!(d(2026, 12, 18), "Bính Dần");
         // Sixty days later the cycle repeats.
         assert_eq!(d(2027, 2, 15), "Ất Sửu");
+    }
+
+    #[test]
+    fn auspicious_hours_by_day_branch() {
+        use Branch::*;
+        assert_eq!(auspicious_hours(Ty), [Ty, Suu, Mao, Ngo, Than, Dau]);
+        assert_eq!(auspicious_hours(Ngo), auspicious_hours(Ty));
+        assert_eq!(auspicious_hours(Suu), [Dan, Mao, Ti, Than, Tuat, Hoi]);
+        assert_eq!(auspicious_hours(Dan), [Ty, Suu, Thin, Ti, Mui, Tuat]);
+        assert_eq!(auspicious_hours(Mao), [Ty, Dan, Mao, Ngo, Mui, Dau]);
+        assert_eq!(auspicious_hours(Thin), [Dan, Thin, Ti, Than, Dau, Hoi]);
+        assert_eq!(auspicious_hours(Ti), [Suu, Thin, Ngo, Mui, Tuat, Hoi]);
+        assert_eq!(auspicious_hours(Hoi), auspicious_hours(Ti));
+        // 17/12/2026 is an Ất Sửu day
+        let day = day_stem_branch(SolarDate::new(2026, 12, 17).unwrap()).branch;
+        assert_eq!(auspicious_hours(day), [Dan, Mao, Ti, Than, Tuat, Hoi]);
+    }
+
+    #[test]
+    fn double_hours_on_the_clock() {
+        assert_eq!(Branch::Ty.hours(), (23, 1));
+        assert_eq!(Branch::Suu.hours(), (1, 3));
+        assert_eq!(Branch::Ngo.hours(), (11, 13));
+        assert_eq!(Branch::Hoi.hours(), (21, 23));
     }
 }

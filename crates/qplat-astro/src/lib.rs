@@ -16,7 +16,9 @@ pub mod moon;
 pub mod sun;
 pub mod terms;
 
-pub use canchi::{StemBranch, day_stem_branch, month_stem_branch, year_stem_branch};
+pub use canchi::{
+    Branch, StemBranch, auspicious_hours, day_stem_branch, month_stem_branch, year_stem_branch,
+};
 pub use date::{LocalTime, SolarDate, Weekday};
 pub use lunar::{LunarDate, lunar_from_solar, month_grid, solar_from_lunar, tet};
 pub use moon::{MoonPhase, moon_phase, next_principal_phase};
