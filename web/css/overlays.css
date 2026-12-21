@@ -471,6 +471,22 @@
 .srch__q::-webkit-search-cancel-button {
   cursor: pointer;
 }
+/* the close button: a phone has no Escape, and its keyboard leaves little
+   room to tap outside (owner, 21/12/2026) */
+.srch__x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 52px;
+  border-radius: 16px;
+  background: var(--glass-press);
+  color: var(--glass-text);
+}
+.srch__x .ico {
+  width: 20px;
+  height: 20px;
+}
 .srch__go {
   flex: none;
   min-height: 52px;

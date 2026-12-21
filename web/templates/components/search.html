@@ -9,6 +9,8 @@
     list gets its listbox role from the script, only while it shows rows.
     A frosted glass surface (css/glass.css, RQ-05); the backdrop is a plain
     tint, so the page keeps at most three glass surfaces. View:
+    The close button is there for touch screens, which have no Escape and
+    whose keyboard leaves little room to tap outside (owner, 21/12/2026).
     views/chrome.rs. -#}
 {%- if let Some(s) = page.chrome.search %}
 <div class="pop srch lg" id="qd-search" popover role="dialog" aria-labelledby="qd-search-h" data-qd="search">
@@ -18,6 +20,7 @@
 <svg class="ico srch__ico" aria-hidden="true"><use href="#g-search"/></svg>
 <input class="srch__q" type="search" name="{{ s.param }}" aria-label="{{ s.title }}" aria-describedby="qd-search-hint" placeholder="{{ s.title }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" required autofocus>
 <button class="srch__go" type="submit">{{ i18n.t(lang, "search-submit") }}</button>
+<button class="srch__x" type="button" popovertarget="qd-search" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button>
 </form>
 <p class="srch__hint" id="qd-search-hint">{{ s.hint }}</p>
 <div class="srch__hits pal" id="qd-pal" data-qd="palette" hidden></div>

@@ -453,6 +453,17 @@ for (const p of PAGES) {
       await page.locator(".jump__search").click();
       await expect(page.locator("#qd-search")).toBeVisible();
       await expect(bar).toBeVisible();
+      // a touch screen has no Escape: the dialog's own close button, at
+      // least 44 x 44 px, closes it (owner, 21/12/2026)
+      const close = page.locator("#qd-search .srch__x");
+      await expect(close).toBeVisible();
+      await expect(close).toHaveAccessibleName(p.lang === "en" ? "Close" : "Đóng");
+      const xBox = await close.boundingBox();
+      expect(xBox.width >= 44 && xBox.height >= 44, `close button ${xBox.width} x ${xBox.height}`).toBe(true);
+      await close.click();
+      await expect(page.locator("#qd-search")).toBeHidden();
+      await page.locator(".jump__search").click();
+      await expect(page.locator("#qd-search")).toBeVisible();
       await page.keyboard.press("Escape");
       await page.locator('.hdr__end [popovertarget="qd-controls"]').click();
       await expect(page.locator("#qd-controls")).toBeVisible();

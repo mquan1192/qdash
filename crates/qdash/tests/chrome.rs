@@ -100,8 +100,13 @@ async fn one_google_form_and_form_action_follows_it() {
             assert!(html.contains("type=\"search\" name=\"q\""));
             assert!(html.contains(&format!("aria-label=\"{title}\"")), "{path}");
             assert!(!html.contains("duckduckgo"), "no picker, no second engine");
-            // three openers: header chip, phone bar, control sheet
-            assert_eq!(html.matches("popovertarget=\"qd-search\"").count(), 3);
+            // three openers (header chip, phone bar, control sheet) and one closer
+            assert_eq!(html.matches("popovertarget=\"qd-search\"").count(), 4);
+            assert_eq!(
+                html.matches("popovertarget=\"qd-search\" popovertargetaction=\"hide\"")
+                    .count(),
+                1
+            );
         }
     }
 }
