@@ -197,11 +197,16 @@ for (const p of PAGES) {
       await expect(page.locator("[data-pal-say]")).toHaveText(said);
       await expect(page.locator("[data-pal-say]")).toHaveAttribute("aria-live", "polite");
 
-      // Tab stays in the dialog: field → button → field, and back
+      // Tab stays in the dialog: field → button → close → field, and back
+      // (the close button: owner, 21/12/2026)
       await page.keyboard.press("Tab");
       await expect(dialog.locator("button[type=submit]")).toBeFocused();
       await page.keyboard.press("Tab");
+      await expect(dialog.locator(".srch__x")).toBeFocused();
+      await page.keyboard.press("Tab");
       await expect(input).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(dialog.locator(".srch__x")).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect(dialog.locator("button[type=submit]")).toBeFocused();
       await page.keyboard.press("Shift+Tab");

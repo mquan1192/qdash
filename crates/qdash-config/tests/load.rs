@@ -228,10 +228,8 @@ fn example_loads_without_any_warning() {
     // Derived values (CSP inputs, ARCHITECTURE-D0 § 8).
     assert_eq!(cfg.listen_addr().port(), 8080);
     assert_eq!(cfg.utc_offset_minutes(), 420);
-    assert_eq!(
-        cfg.frame_origins(),
-        ["https://embed.windy.com", "https://feeds.qhome.cloud"]
-    );
+    assert_eq!(cfg.frame_origins(), ["https://embed.windy.com"]);
+    assert!(cfg.frames_self("/embed/tv"));
     assert_eq!(cfg.image_origins(), ["https://r2.qhome.cloud"]);
     assert_eq!(cfg.form_origins(), ["https://www.google.com"]);
 }
@@ -618,6 +616,26 @@ href = "https://www.tradingview.com/"
         "{}",
         render(&problems(&other_port))
     );
+}
+
+#[test]
+fn embed_src_may_name_a_frame_page_of_qdash() {
+    let body = r#"
+[[embeds]]
+id = "ticker"
+title = "Ticker"
+src = "/embed/tv"
+href = "https://www.tradingview.com/"
+"#;
+    assert!(problems(body).is_empty(), "{}", render(&problems(body)));
+    for bad in ["/embed/other", "/embed/tv?x=1", "//evil.example/x"] {
+        let p = one_error(&body.replace("/embed/tv", bad));
+        assert!(
+            p.message()
+                .contains("neither an https:// URL nor a frame page"),
+            "{bad}: {p}"
+        );
+    }
 }
 
 #[test]

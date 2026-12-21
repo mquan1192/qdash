@@ -2,9 +2,11 @@
     placeholder of the frame's size with the "Mở …" link. features/embed.js
     adds the frame (four sandbox tokens, a title) when it nears the
     viewport, and shows the failure text and "Thử lại" when it does not
-    load in time. Without script the <noscript> frame loads lazily.
+    load in time. Without script the <noscript> frame loads lazily. A frame
+    page qdash serves itself (data-themed) gets the page's theme in its
+    address and is reloaded when the theme changes.
     Variable: embed (views/kit.rs Embed). -#}
-<div class="embed" data-qd="embed" data-size="{{ embed.size }}" data-state="pending" data-src="{{ embed.src }}" data-title="{{ embed.title }}" data-sandbox="{{ embed.sandbox() }}" data-timeout="{{ embed.timeout_ms }}">
+<div class="embed" data-qd="embed" data-size="{{ embed.size }}" data-state="pending" data-src="{{ embed.src }}" data-title="{{ embed.title }}" data-sandbox="{{ embed.sandbox() }}" data-timeout="{{ embed.timeout_ms }}"{% if embed.themed %} data-themed{% endif %}>
 <div class="embed__ph"><p class="embed__msg"><span data-m="pending">{{ embed.loading }}</span><span data-m="error">{{ embed.failed }}</span></p>
 <p class="embed__acts"><a class="lnk" href="{{ embed.href }}" target="_blank" rel="noopener">{{ embed.open }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a><button class="btn btn--ghost press" type="button" data-qd-embed-retry>{{ embed.retry }}</button></p></div>
 <noscript><iframe class="embed__frame" src="{{ embed.src }}" title="{{ embed.title }}" sandbox="{{ embed.sandbox() }}" loading="lazy"></iframe></noscript>

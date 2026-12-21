@@ -135,6 +135,14 @@ html {
     grid-area: auto;
   }
 }
+/* a desktop (1024 px and up; owner change 7 of 21/12/2026): the world
+   prices take about 60 % of the width, Đu đỉnh and the domestic prices
+   about 40 %; tablets and phones as above */
+@media (min-width: 1024px) {
+  .pg__grid--markets:has(> .ticker):not(:has(> :only-child)) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
 /* the pager (1360 × 820 and up): the grid takes the snapport's height under
    the group head (76 px = the page's top padding and the head) less the
    scene band, at most 740 px, so the page fills its snapport and never
@@ -143,9 +151,6 @@ html {
   .pg__grid--markets:has(> .ddc):has(> .prices) {
     height: min(calc(100svh - var(--hdr-h) - 76px - var(--foot-band)), 740px);
     grid-template-rows: minmax(min-content, 1fr) auto;
-  }
-  .pg__grid--markets:has(> .ticker) {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
   }
 }
 /* Lịch & Thời tiết: the month and the rain, 7 : 5 */

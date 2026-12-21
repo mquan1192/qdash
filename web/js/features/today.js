@@ -1,7 +1,7 @@
 // Today card (B1, B2, B2a; R1-09): keeps the source blocks current through
 // core/live.js (/api/today, one envelope per block), mirrors four keys of
 // the answer's `text` into attributes (weather glyph, day mark, AQI dot, the
-// rain strip's bar levels),
+// rain strip's area and its dry mark),
 // opens the phone's details, shows the moon's tooltip on a tap, moves the
 // sun arc once a minute, and at local
 // midnight reloads the page (the almanac and the dates change) or, offline,
@@ -33,10 +33,8 @@ export function init({ nodes }) {
       const block = el.closest("[data-qd-src]");
       if (!v || !block) continue;
       if (el.dataset.qdSet === "glyph") one("[data-qd-glyph]", block)?.setAttribute("href", `#tg-${v}`);
-      // a rain strip hour: its bar level on its own cell
-      else if (el.dataset.qdSet === "l") {
-        if (el.parentElement.dataset.l !== v) el.parentElement.dataset.l = v;
-      }
+      // the rain strip's area
+      else if (el.dataset.qdSet === "d") one("[data-qd-area]", block)?.setAttribute("d", v);
       else if (block.dataset[el.dataset.qdSet] !== v) block.dataset[el.dataset.qdSet] = v;
     }
   };

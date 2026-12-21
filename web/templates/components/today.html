@@ -3,7 +3,8 @@
     arc and times, moon, solar term and season (computed). Each source is a
     sub-block with its own state (data-qd-src, core/live.js): the day's
     quality (almanac), weather now, its details, and the rain strip of the
-    next six hours with today's high and low (weather, three blocks of one
+    next six hours (an area of mm per hour, the peak at its end, owner
+    change 4 of 21/12/2026) with today's high and low (weather, three blocks of one
     envelope), AQI and UV (air) and the countdown (holidays). Overview
     redesign (owner, 19/12/2026): the card is the overview's left column,
     with the time large and room for the day's sky. On a phone the card is
@@ -64,7 +65,7 @@
 {%- let live = b.live %}
 <div class="tb__msg"><p>{{ live.expired }}</p><form method="get" action="{{ live.action }}" data-qd-retry><button class="btn btn--ghost press" type="submit">{{ live.retry }}</button></form></div>
 <p class="wxmore__src">{% include "components/today-foot.html" %}
-{%- if let Some(src) = today.weather_source %}<a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a>{% endif %}</p>
+{%- if let Some(c) = today.weather_credit %}{% include "components/credit.html" %}{% endif %}</p>
 </div>
 {%- let b = today.air %}
 <div class="tb aqi" data-qd-src="air" data-state="{{ b.live.state }}" data-aqi="{{ b.tx("aqi_key") }}" data-qd-twin="weather"{% if b.same_age %} data-same-age{% endif %}{% if b.live.busy %} aria-busy="true"{% endif %}>
@@ -76,15 +77,11 @@
 </div>
 </div>
 {%- let b = today.weather %}
-<div class="tb hours" data-qd-src="weather" data-state="{{ b.live.state }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
+<div class="tb hours" data-qd-src="weather" data-state="{{ b.live.state }}" data-dry="{{ b.tx("strip_dry") }}"{% if b.live.busy %} aria-busy="true"{% endif %}>
 <p class="hours__cap" id="today-hours-h">{{ today.hours_label }}</p>
 <p class="hours__hl tb__v"><svg class="ico" aria-hidden="true"><use href="#tg-hilo"/></svg><span data-qd-text="hi_lo">{{ b.tx("hi_lo") }}</span></p>
-<ol class="hours__l tb__v" aria-labelledby="today-hours-h">
-{%- for c in today.hours %}
-<li data-l="{{ c.level }}"><span class="hours__h" data-qd-text="{{ c.h }}">{{ b.tx(c.h) }}</span><i class="hours__bar" aria-hidden="true"></i><span class="hours__p tnum" data-qd-text="{{ c.p }}">{{ b.tx(c.p) }}</span><span hidden data-qd-text="{{ c.l }}" data-qd-set="l">{{ c.level }}</span></li>
-{%- endfor %}
-</ol>
-<p class="tb__skel" aria-hidden="true">{% for _c in today.hours %}<i></i>{% endfor %}</p>
+<div class="hours__l tb__v"><svg class="hours__svg" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path class="hours__area" data-qd-area d="{{ b.tx("strip_d") }}"/><path class="hours__base" d="M0 31.5H120"/></svg><p class="hours__peak tnum" aria-hidden="true" data-qd-text="strip_peak">{{ b.tx("strip_peak") }}</p><p class="sr" data-qd-text="strip_sr">{{ b.tx("strip_sr") }}</p><span hidden data-qd-text="strip_d" data-qd-set="d">{{ b.tx("strip_d") }}</span><span hidden data-qd-text="strip_dry" data-qd-set="dry">{{ b.tx("strip_dry") }}</span></div>
+<p class="tb__skel" aria-hidden="true"><i></i></p>
 <p class="tb__dash" aria-hidden="true">—</p>
 {% include "components/today-foot.html" %}
 </div>

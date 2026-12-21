@@ -11,12 +11,17 @@
 // đỉnh card and zone, ticker, strip) equal across states ± 1 px; the key
 // numbers large over a small source line; the strip's symbols and the
 // card's share one look; the drawn Đu đỉnh panel fills the card (no empty
-// band); the ticker box a dark panel in both themes; the page inside its
+// band); the page inside its
 // snapport from 1360 × 820 to 2560 × 1440. R2-M2 (owner 19/12/2026): the
 // left column is the Đu đỉnh card over the prices, the right column the
 // ticker, one column in that order below 900 px; the ticker frame is at
 // least the old dashboard's 352 px and a ready frame leaves the "Mở
-// TradingView" link in a strip under it. Private servers with seeded data and a moved
+// TradingView" link in a strip under it. 1.1.0 (owner change 2 of
+// 21/12/2026): the frame is qdash's own /embed/tv on the theme's surface, its
+// address carries the theme and changes with it, without same-origin access;
+// with TradingView's hosts out of reach (blocked here) it shows its waiting
+// line. Owner change 7: from 1024 px the ticker takes about 60 % of the
+// width. Private servers with seeded data and a moved
 // clock; words come from the island and the rendered page, not from here.
 
 import { createRequire } from "node:module";
@@ -31,9 +36,29 @@ import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
-const FRAME = "https://feeds.qhome.cloud/tradingview-ticker-lite.html";
-const SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
-const BLANK = { status: 200, contentType: "text/html", body: "<!doctype html><title>ticker</title><p>ticker" };
+const FRAME = "/embed/tv";
+const SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+/** Any CSS colour of `el`'s style as `rgba(r, g, b, a)` in sRGB, read back from a canvas (in the page). */
+const srgbOf = (el, props) => {
+  const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const out = {};
+  for (const [k, [target, prop]] of Object.entries(props)) {
+    c.clearRect(0, 0, 1, 1);
+    c.fillStyle = getComputedStyle(target ? el.querySelector(target) : el)[prop];
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data;
+    out[k] = `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+  }
+  return out;
+};
+/** Relative luminance of an `rgb(...)` colour. */
+const luma = (css) => {
+  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
 const TICKER = `[[embeds]]
 id = "ticker"
 title = { vi = "Giá thế giới", en = "World prices" }
@@ -82,7 +107,7 @@ test.afterAll(async () => {
 async function openCase(page, name, path = "/", opts = {}) {
   const q = await server(name);
   const outside = await guardOrigin(page, new URL(q.base).origin);
-  await page.route(FRAME, (route) => (opts.holdFrame ? undefined : route.fulfill(BLANK)));
+  if (opts.holdFrame) await page.route(`**${FRAME}?*`, () => undefined);
   const at = opts.at === undefined ? CASES[name].opts.now || NOW : opts.at;
   await open(page, new URL(path, q.base).href, { theme: opts.theme ?? "light", at });
   // the empty case: the first failed read may land just after the page
@@ -421,10 +446,15 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     await ddReady(page);
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
     expect(await pulsing(page), "pulse on the first sight of the video").toBe(true);
-    // a ring animation runs on the dot, and stops: nothing moves at rest
+    // a ring animation is set on the markets card's dot, and stops: nothing
+    // moves at rest. Read from the style: at 390 px the card is off screen
+    // and skipped, so it has no running animation to list. (Since 1.1.0 the
+    // overview's small card shows the age ring instead, tested below.)
     expect(
-      await page.evaluate(() => document.getAnimations().some((a) => a.animationName === "qd-dd-pulse")),
-    ).toBe(true);
+      await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.dd--pulse:not(.ddc--zone) .dd__dot')).map((d) => getComputedStyle(d, "::after").animationName),
+      ),
+    ).toContain("qd-dd-pulse");
     await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
     await page.reload();
     await ddReady(page);
@@ -440,24 +470,19 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     expect(await page.evaluate(() => localStorage.getItem("qdash:dudinh-seen"))).toBe("qdTestVid01");
   });
 
-  // owner 19/12/2026 (R2-L4): the overview's "Mới" dot pulses a few times
-  // under full motion, then stays still; under reduced motion it never moves
-  test("the overview's small card: a few pulses, none under reduced motion", async ({ page }) => {
+  // owner 19/12/2026 (R2-L4), changed by owner change 11 (1.1.0): the
+  // overview's small card no longer pulses its dot on a new video; its age
+  // ring does the work (the "by age" tests below). The new video is still
+  // marked, and nothing on the small card runs the dot pulse.
+  test("the overview's small card: no dot pulse, the new video still marked", async ({ page }) => {
     const inZone = () =>
       page.evaluate(() =>
-        document.getAnimations().filter((a) => a.animationName === "qd-dd-pulse" && a.effect?.target?.closest(".ddc--zone")).map((a) => a.effect.getTiming().iterations),
+        document.getAnimations().filter((a) => a.animationName === "qd-dd-pulse" && a.effect?.target?.closest(".ddc--zone")).length,
       );
     await openCase(page, "fresh");
     await ddReady(page);
-    expect(await inZone(), "three pulses on the zone's dot").toEqual([3]);
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
-    await page.evaluate(() => localStorage.removeItem("qdash:dudinh-seen"));
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.reload();
-    await ddReady(page);
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
-    expect(await pulsing(page), "the new video is still marked").toBe(true);
-    expect(await inZone(), "no pulse under reduced motion").toEqual([]);
+    expect(await pulsing(page), "the new video is marked").toBe(true);
+    expect(await inZone(), "no dot pulse on the small card").toBe(0);
   });
 
   test("at rest after 3 s: no animation, glass within budget", async ({ page }) => {
@@ -482,7 +507,7 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     const outside = await openCase(page, "fresh");
     await settle(page);
     const embed = page.locator('.ticker [data-qd="embed"]');
-    await expect(embed).toHaveAttribute("data-src", FRAME);
+    await expect(embed).toHaveAttribute("data-src", `${FRAME}?lang=vi`);
     // the frame comes only near the viewport (embed.js: 300 px margin)
     const far = await embed.evaluate((el) => el.getBoundingClientRect().top > innerHeight + 320);
     if (far) expect(await embed.locator("iframe").count(), "no frame far below the viewport").toBe(0);
@@ -492,8 +517,61 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     await expect(embed).toHaveAttribute("data-state", "ready");
     const frame = embed.locator("iframe");
     await expect(frame).toHaveAttribute("sandbox", SANDBOX);
-    await expect(frame).toHaveAttribute("src", FRAME);
+    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=vi&theme=light`);
     await expect(frame).toHaveAttribute("title", (await embed.getAttribute("data-title")) || "");
+    expect(outside).toEqual([]);
+  });
+
+  test("the frame follows the theme: its address, its scheme, a reload only on a real change", async ({ page }) => {
+    const outside = await openCase(page, "fresh", "/en/", { theme: "dark" });
+    await settle(page);
+    const embed = page.locator('.ticker [data-qd="embed"]');
+    await expect(embed).toHaveAttribute("data-src", `${FRAME}?lang=en`);
+    await embed.scrollIntoViewIfNeeded();
+    await expect(embed).toHaveAttribute("data-state", "ready");
+    const frame = embed.locator("iframe");
+    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=en&theme=dark`);
+    await expect(frame).toHaveAttribute("sandbox", SANDBOX);
+    const inner = async () => {
+      const f = await (await frame.elementHandle()).contentFrame();
+      await f.waitForLoadState();
+      return f.evaluate(() => ({
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+        // an opaque origin: no storage, no reach into the page
+        opaque: origin === "null",
+        wait: getComputedStyle(document.querySelector(".wait")).display,
+        text: document.querySelector(".wait").textContent,
+        bg: getComputedStyle(document.body).backgroundColor,
+      }));
+    };
+    let got = await inner();
+    expect(got.scheme).toBe("dark");
+    expect(got.opaque, "opaque origin").toBe(true);
+    // TradingView out of reach: the waiting line, the frame stays ready
+    expect(got.wait).toBe("block");
+    expect(got.text).toContain("TradingView");
+    expect(got.bg, "transparent page").toBe("rgba(0, 0, 0, 0)");
+    // a switch to light loads it again with the new theme
+    const loads = [];
+    page.on("request", (r) => r.url().includes(FRAME) && loads.push(r.url()));
+    const invoker = page.locator('[popovertarget="qd-theme"]').filter({ visible: true }).first();
+    if (await invoker.count()) {
+      await invoker.click();
+      await page.locator('#qd-theme [data-theme-set="light"]').click();
+    } else {
+      await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    }
+    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=en&theme=light`);
+    await expect(embed).toHaveAttribute("data-state", "ready");
+    got = await inner();
+    expect(got.scheme).toBe("light");
+    // the same theme again: no reload
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    await nextFrames(page);
+    expect(loads.length, `one reload: ${loads.join(", ")}`).toBe(1);
+    // the box is the theme's own surface (no dark panel in the light theme)
+    const { panel } = await embed.evaluate(srgbOf, { panel: [null, "backgroundColor"] });
+    expect(luma(panel), "light panel").toBeGreaterThan(0.5);
     expect(outside).toEqual([]);
   });
 
@@ -556,7 +634,7 @@ test.describe("the markets page (R2-15)", () => {
       // the value large, the source line small
       const f = await row(page, k).evaluate((r) => ({
         v: parseFloat(getComputedStyle(r.querySelector(".prow__v")).fontSize),
-        src: parseFloat(getComputedStyle(r.querySelector(".prow__src .lnk")).fontSize),
+        src: parseFloat(getComputedStyle(r.querySelector(".prow__src")).fontSize),
       }));
       expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 20);
       expect(f.src, `${k} source size`).toBeLessThanOrEqual(12.5);
@@ -667,7 +745,7 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
 
   test("left column Đu đỉnh over the prices, right column the ticker; one column below 900 px", async ({ browser }, testInfo) => {
     const phone = testInfo.project.name !== "1440";
-    const sizes = phone ? [[390, 844]] : [[1024, 768], [1360, 820], [1440, 900], [1920, 1080]];
+    const sizes = phone ? [[390, 844]] : [[960, 800], [1024, 768], [1360, 820], [1440, 900], [1920, 1080]];
     for (const path of ["/", "/en/"]) {
       const page = await browser.newPage({ viewport: testInfo.project.use.viewport });
       await openCase(page, "fresh", path);
@@ -693,8 +771,14 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
           expect(l.prices.y - l.dd.bottom, `${at}: gap`).toBeLessThanOrEqual(24);
           expect(l.ticker.x, `${at}: ticker right of both`).toBeGreaterThanOrEqual(l.dd.right + 12);
           expect(Math.abs(l.ticker.y - l.dd.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
-          expect(l.ticker.w, `${at}: a narrow column`).toBeLessThanOrEqual(445);
-          expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
+          if (width >= 1024) {
+            // owner change 7 (1.1.0): world prices about 60 %, the left column about 40 %
+            const share = l.ticker.w / (l.ticker.w + l.dd.w);
+            expect(Math.abs(share - 0.6), `${at}: world prices take ~60 % (${share.toFixed(3)})`).toBeLessThanOrEqual(0.02);
+          } else {
+            expect(l.ticker.w, `${at}: a narrow column`).toBeLessThanOrEqual(445);
+            expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
+          }
           expect(l.ticker.right, `${at}: ticker inside the page`).toBeLessThanOrEqual(width - 12);
           expect(l.ticker.bottom, `${at}: ticker no lower than the left column`).toBeLessThanOrEqual(l.prices.bottom + 1);
         }
@@ -753,4 +837,111 @@ test("both languages name every row", async ({ page }) => {
     for (const k of ROWS) await expect(row(page, k).locator('[data-qd-text="sell"]')).toHaveText(api[k].text.sell);
     await expect(ddCard(page).locator('[data-qd-text="latest"]')).toHaveText(api.dudinh.text.latest);
   }
+});
+
+/**
+ * Owner change 11 of 21/12/2026: the overview's Đu đỉnh card is marked by the
+ * video's age (seeded video published 01:30 UTC; the server's clock moved):
+ * h12 a 2 px red-orange ring with a glow that pulses twice and stops, and a
+ * red "Mới"; h24 a 2 px orange ring and "Mới"; h48 a 1 px amber edge; h72
+ * only a small dot by the name; older nothing. The card's box never changes;
+ * the ring holds 3:1 against the page, the label 4.5:1.
+ */
+test.describe("Đu đỉnh zone by age (owner change 11)", () => {
+  const AGES = [
+    { age: "h12", at: NOW, ring: 2, label: true, mark: false },
+    { age: "h24", at: later(12.5 * HOUR), ring: 2, label: true, mark: false },
+    { age: "h48", at: later(30 * HOUR), ring: 1, label: false, mark: false },
+    { age: "h72", at: later(54 * HOUR), ring: 0, label: false, mark: true },
+    { age: "older", at: later(96 * HOUR), ring: 0, label: false, mark: false },
+  ];
+  const ratio = (a, b) => {
+    const [x, y] = [luma(a), luma(b)].sort((p, q) => p - q);
+    return (y + 0.05) / (x + 0.05);
+  };
+  /** An `rgb()`/`rgba()` over an opaque `rgb()`. */
+  const over = (top, base) => {
+    const t = top.match(/[\d.]+/g).map(Number);
+    const b = base.match(/[\d.]+/g).map(Number);
+    const a = t.length > 3 ? t[3] : 1;
+    return `rgb(${[0, 1, 2].map((i) => Math.round(t[i] * a + b[i] * (1 - a))).join(", ")})`;
+  };
+  const started = [];
+  test.afterAll(async () => {
+    for (const s of started) await s.stop();
+  });
+
+  for (const theme of ["light", "dark"]) test(`ring, label and dot per age class, ${theme}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    let ref = null;
+    for (const c of AGES) {
+      const q = await startQdash({ seed: "fresh", now: c.at, config: TICKER });
+      started.push(q);
+      const outside = await guardOrigin(page, new URL(q.base).origin);
+      await open(page, new URL("/", q.base).href, { theme, at: c.at });
+      await settle(page);
+      const zone = ddZone(page);
+      await expect(zone, c.age).toHaveAttribute("data-age", c.age);
+      const colors = await zone.evaluate(srgbOf, {
+        ringColor: [null, "outlineColor"],
+        card: [null, "backgroundColor"],
+        labelInk: [".ddz__new", "color"],
+        labelBg: [".ddz__new", "backgroundColor"],
+      });
+      const got = await zone.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const label = el.querySelector(".ddz__new");
+        const mark = el.querySelector(".ddz__mark");
+        const r = el.getBoundingClientRect();
+        return {
+          ring: cs.outlineStyle === "none" ? 0 : parseFloat(cs.outlineWidth),
+          label: label.checkVisibility() && label.getBoundingClientRect().width > 0,
+          mark: mark.checkVisibility() && mark.getBoundingClientRect().width > 0,
+          box: { w: r.width, h: r.height },
+          running: document.getAnimations().filter((a) => a.animationName === "qd-ddz-glow" && a.playState === "running").length,
+        };
+      });
+      Object.assign(got, colors);
+      expect(got.ring, `${c.age} ring width`).toBe(c.ring);
+      expect(got.label, `${c.age} "Mới"`).toBe(c.label);
+      expect(got.mark, `${c.age} dot by the name`).toBe(c.mark);
+      expect(got.running, `${c.age}: nothing runs at rest`).toBe(0);
+      // the page around the card: the theme's canvas (tokens.css --canvas)
+      const canvas = theme === "light" ? "rgb(238, 246, 242)" : "rgb(7, 10, 9)";
+      if (c.ring) expect(ratio(got.ringColor, canvas), `${c.age} ring against the page`).toBeGreaterThanOrEqual(3);
+      // the label on its pill, on the card's fill over the canvas
+      if (c.label) expect(ratio(got.labelInk, over(got.labelBg, over(got.card, canvas))), `${c.age} label text`).toBeGreaterThanOrEqual(4.5);
+      // the card never grows
+      if (!ref) ref = got.box;
+      expect(Math.abs(got.box.w - ref.w), `${c.age} width`).toBeLessThanOrEqual(1);
+      expect(Math.abs(got.box.h - ref.h), `${c.age} height`).toBeLessThanOrEqual(1);
+      expect(outside).toEqual([]);
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("h12 pulses twice as the page opens, then stays still; never with effects off", async ({ page }) => {
+    const q = await startQdash({ seed: "fresh", config: TICKER });
+    started.push(q);
+    await open(page, new URL("/", q.base).href, { theme: "light" });
+    const glow = (p) =>
+      ddZone(p).evaluate((el) => {
+        const a = getComputedStyle(el, "::after");
+        return { name: a.animationName, count: a.animationIterationCount, opacity: a.opacity };
+      });
+    const first = await glow(page);
+    expect({ name: first.name, count: first.count }).toEqual({ name: "qd-ddz-glow", count: "2" });
+    await page.waitForFunction(() => !document.getAnimations().some((x) => x.animationName === "qd-ddz-glow" && x.playState === "running"), null, { timeout: 5000 });
+    // then still: the glow layer rests unseen, the ring stays
+    expect((await glow(page)).opacity, "the glow at rest").toBe("0");
+    // effects off: no pulse at all
+    const off2 = await page.context().newPage();
+    await off2.addInitScript(() => localStorage.setItem("qdash:effects", "off"));
+    await open(off2, new URL("/", q.base).href, { theme: "light" });
+    await settle(off2);
+    expect(await off2.evaluate(() => document.getAnimations().filter((x) => x.animationName === "qd-ddz-glow").length)).toBe(0);
+    expect((await glow(off2)).name).toBe("none");
+    await expect(ddZone(off2)).toHaveCSS("outline-width", "2px");
+    await off2.close();
+  });
 });

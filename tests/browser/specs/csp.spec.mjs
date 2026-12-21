@@ -17,7 +17,14 @@ function watch(page) {
   page.on("console", (msg) => {
     if (msg.type() === "error") problems.push(`console error: ${msg.text()} (${msg.location().url})`);
   });
-  page.on("pageerror", (err) => problems.push(`uncaught: ${err.message}`));
+  page.on("pageerror", (err) => {
+    // Playwright's own service-worker block (serviceWorkers: "block") reads
+    // navigator.serviceWorker in every frame, which throws in the sandboxed
+    // ticker frame (no allow-same-origin, 1.1.0). Not the page's code: a
+    // context that allows service workers shows nothing (checked by hand).
+    if (err.message.startsWith("Failed to read the 'serviceWorker' property from 'Navigator'")) return;
+    problems.push(`uncaught: ${err.message}`);
+  });
   page.on("requestfailed", (req) => {
     const why = req.failure()?.errorText || "";
     if (!why.includes("BLOCKED_BY_CLIENT")) problems.push(`request failed: ${req.url()} ${why}`);
@@ -90,7 +97,8 @@ for (const p of PAGES) {
 // details, a news fold, the next calendar month (a /api/calendar read), the
 // refresh action (all /api/* again) and the donate box. No policy violation,
 // no console error, no failed feature; the only requests that leave the origin
-// are the two frames and the two donate pictures.
+// are the Windy frame and the two donate pictures (since 1.1.0 the ticker is
+// qdash's own frame page; its TradingView scripts are its own, see ownFrame).
 let seeded;
 test.beforeAll(async () => {
   seeded = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml" });
@@ -148,7 +156,7 @@ for (const p of PAGES) {
     await page.locator('#qd-controls [data-act="refresh"] button').click();
     await expect.poll(() => api.length, "refresh re-reads the /api/* data").toBeGreaterThan(before);
     await closePopovers(page);
-    // Donate box (the two pictures leave the origin by design).
+    // Donate box (the QR picture leaves the origin by design).
     await page.locator("button.foot__donate").scrollIntoViewIfNeeded();
     await openPopover(page, "qd-donate");
     await page.waitForTimeout(500);
@@ -159,9 +167,9 @@ for (const p of PAGES) {
     expect(await violations(page), "securitypolicyviolation events").toEqual([]);
     // The aborted donate pictures log ERR_BLOCKED_BY_CLIENT: that is this test's own guard.
     expect(problems.filter((m) => !m.includes("ERR_BLOCKED_BY_CLIENT")), "console errors, exceptions, failed requests").toEqual([]);
-    const allowed = [/^https:\/\/embed\.windy\.com\//, /^https:\/\/feeds\.qhome\.cloud\/tradingview-ticker-lite\.html$/, /^https:\/\/r2\.qhome\.cloud\/qhome-imgs-(QRdonate\.jpeg|beer\.png)$/];
+    const allowed = [/^https:\/\/embed\.windy\.com\//, /^https:\/\/r2\.qhome\.cloud\/qhome-imgs-(QRdonate\.jpeg|beer\.png)$/];
     const stray = outside.filter((u) => !allowed.some((re) => re.test(u)));
-    expect(stray, "requests that leave the origin besides the two frames and the donate pictures").toEqual([]);
+    expect(stray, "requests that leave the origin besides the Windy frame and the donate pictures").toEqual([]);
     testInfo.annotations.push({ type: "api", description: [...new Set(api)].join(" ") });
   });
 
@@ -200,7 +208,7 @@ test.describe("R2 states", () => {
     await stopServers(servers);
   });
 
-  const allowed = [/^https:\/\/embed\.windy\.com\//, /^https:\/\/feeds\.qhome\.cloud\/tradingview-ticker-lite\.html$/];
+  const allowed = [/^https:\/\/embed\.windy\.com\//];
   for (const state of R2_STATES) {
     for (const lang of ["vi", "en"]) {
       test(`csp state ${state.id} ${lang}`, async ({ page }) => {
@@ -216,7 +224,7 @@ test.describe("R2 states", () => {
         expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), "features that failed to start").toBe("");
         expect(await violations(page), "securitypolicyviolation events").toEqual([]);
         expect(problems.filter((m) => !m.includes("ERR_BLOCKED_BY_CLIENT")), "console errors, exceptions, failed requests").toEqual([]);
-        expect(outside.filter((u) => !allowed.some((re) => re.test(u))), "requests that leave the origin besides the two frames").toEqual([]);
+        expect(outside.filter((u) => !allowed.some((re) => re.test(u))), "requests that leave the origin besides the Windy frame").toEqual([]);
       });
     }
   }

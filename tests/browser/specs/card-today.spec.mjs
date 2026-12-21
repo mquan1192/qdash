@@ -115,7 +115,7 @@ async function boxes(page) {
  */
 async function overlaps(page) {
   return card(page).evaluate((root) => {
-    const parts = [".wxmore__l", ".wxmore .live__badge", ".wxmore .live__age", ".wxmore__src .lnk", ".aqi .tb__v", ".aqi .live__badge"]
+    const parts = [".wxmore__l", ".wxmore .live__badge", ".wxmore .live__age", ".wxmore__src .cred__a", ".aqi .tb__v", ".aqi .live__badge"]
       .map((sel) => [sel, root.querySelector(sel)])
       .filter(([, el]) => el && el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0)
       .map(([sel, el]) => [sel, el.getBoundingClientRect()]);

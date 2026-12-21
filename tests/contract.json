@@ -621,7 +621,7 @@
   },
   {
    "id": "A17",
-   "title": "Head: icon, apple-touch icon, manifest, description, noindex",
+   "title": "Head: icon, apple-touch icon, manifest, description, noindex, darkreader-lock",
    "ships": "R1-17",
    "by": "B",
    "also": "R: footer.rs",
@@ -632,6 +632,11 @@
     },
     {
      "sel": "link[rel=\"icon\"][type=\"image/svg+xml\"]",
+     "attr": "href",
+     "eq": "/favicon.svg"
+    },
+    {
+     "sel": "meta[name=\"darkreader-lock\"]",
      "count": 1
     },
     {
@@ -824,7 +829,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit",
+   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' rain in mm (an area strip with its peak), the day's high and low, UV, Open-Meteo credit (an icon link)",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",
@@ -897,48 +902,29 @@
      }
     },
     {
-     "sel": ".hours__l .hours__h",
-     "texts": {
-      "vi": [
-       "Bây giờ",
-       "11h",
-       "12h",
-       "13h",
-       "14h",
-       "15h"
-      ],
-      "en": [
-       "Now",
-       "11:00",
-       "12:00",
-       "13:00",
-       "14:00",
-       "15:00"
-      ]
+     "sel": ".hours__peak",
+     "text": {
+      "vi": "0,4 mm",
+      "en": "0.4 mm"
+     },
+     "note": "owner change 4 of 21/12/2026: the rain strip is an area of the next six hours' rain in mm with the peak at its end (it was the chance per hour); the mock feed peaks at 0.4 mm at 15:00"
+    },
+    {
+     "sel": ".hours .sr[data-qd-text=\"strip_sr\"]",
+     "text": {
+      "vi": "Mưa nhiều nhất 0,4 mm lúc 15h.",
+      "en": "Most rain 0.4 mm at 15:00."
      }
     },
     {
-     "sel": ".hours__l .hours__p",
-     "texts": [
-      "5%",
-      "5%",
-      "10%",
-      "20%",
-      "35%",
-      "40%"
-     ]
+     "sel": ".hours",
+     "attr": "data-dry",
+     "eq": "0"
     },
     {
-     "sel": ".hours__l li",
-     "attrs": "data-l",
-     "list": [
-      "0",
-      "0",
-      "1",
-      "1",
-      "2",
-      "2"
-     ]
+     "sel": ".hours__area",
+     "attr": "d",
+     "re": "^M0 32(L\\d+ [\\d.]+){7}Z$"
     },
     {
      "sel": "[data-qd-text=\"hi_lo\"]",
@@ -961,10 +947,12 @@
     },
     {
      "sel": ".wxmore__src a",
-     "text": {
-      "vi": "Dữ liệu thời tiết: Open-Meteo.com",
-      "en": "Weather data: Open-Meteo.com"
-     }
+     "attr": "aria-label",
+     "eq": {
+      "vi": "Nguồn: Open-Meteo.com",
+      "en": "Source: Open-Meteo.com"
+     },
+     "note": "owner change 3 of 21/12/2026: the credit is an icon link named by its source; the words show in its tooltip"
     }
    ],
    "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card"
@@ -1113,7 +1101,7 @@
   },
   {
    "id": "B4",
-   "title": "World ticker frame from feeds.qhome.cloud, \"Mở TradingView\", retry",
+   "title": "World prices frame: qdash's own /embed/tv page (TradingView chart and tickers), \"Mở TradingView\", retry",
    "ships": "R1-12",
    "by": "B",
    "also": "C card-markets",
@@ -1121,12 +1109,21 @@
     {
      "sel": ".embed[data-size=\"ticker\"]",
      "attr": "data-src",
-     "eq": "https://feeds.qhome.cloud/tradingview-ticker-lite.html"
+     "eq": {
+      "vi": "/embed/tv?lang=vi",
+      "en": "/embed/tv?lang=en"
+     },
+     "note": "owner change 2 of 21/12/2026: the frame is qdash's own page with the TradingView chart and tickers, following the theme (the page adds &theme=); it was the old feeds page"
     },
     {
      "sel": ".embed[data-size=\"ticker\"]",
      "attr": "data-sandbox",
-     "re": "allow-scripts"
+     "eq": "allow-scripts allow-popups allow-popups-to-escape-sandbox"
+    },
+    {
+     "sel": ".embed[data-size=\"ticker\"]",
+     "attr": "data-themed",
+     "eq": ""
     },
     {
      "sel": ".ticker a.lnk[href=\"https://www.tradingview.com/\"]",
@@ -1446,7 +1443,7 @@
      }
     },
     {
-     "sel": ".prow__src a.lnk",
+     "sel": ".prow__src a.cred__a",
      "attrs": "href",
      "list": [
       "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia",
@@ -2249,7 +2246,7 @@
   },
   {
    "id": "F4",
-   "title": "Section bands: the heading of each lower page is a tinted band with a toggle of at least 40 px",
+   "title": "Page titles: the heading of each lower page is text only (bold, haloed, a short mint bar under it) with a toggle of at least 40 px",
    "ships": "R2-17",
    "by": "B",
    "also": "targets.spec, kit.spec",

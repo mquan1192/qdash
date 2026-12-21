@@ -317,7 +317,7 @@ export function init({ nodes }) {
     moved = true;
     pick(i, true);
   });
-  // Tab and Shift+Tab go round the dialog's own controls (the field, the button).
+  // Tab and Shift+Tab go round the dialog's own controls (the field, the buttons).
   dialog.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;
     const stops = all("input, button, a[href]", dialog).filter((x) => x.checkVisibility?.() ?? true);

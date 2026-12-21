@@ -7,6 +7,8 @@
 // `attempted` a fetch, `empty` value, `age` seconds, `stale` / `expire`
 // limits in seconds (null: never by age), `expect`ed data-state.
 
+import { ownFrame } from "./page.mjs";
+
 export const STATE_TABLE = /* table:begin */ [
   { "held": false, "attempted": false, "empty": false, "age": 0, "stale": 3600, "expire": 21600, "expect": "pending" },
   { "held": false, "attempted": true, "empty": false, "age": 0, "stale": 3600, "expire": 21600, "expect": "empty" },
@@ -71,7 +73,8 @@ export function boxDiff(a, b) {
 
 /**
  * Like page.mjs guard(), for a private server (lib/seed.mjs): every request
- * not to `origin` is aborted and recorded. Routes added later win, so a
+ * not to `origin` is aborted and recorded (bar those of qdash's own frame
+ * page, see ownFrame). Routes added later win, so a
  * spec routes a frame after this.
  */
 export async function guardOrigin(page, origin) {
@@ -79,7 +82,7 @@ export async function guardOrigin(page, origin) {
   await page.route(
     (url) => url.origin !== origin && url.protocol !== "data:" && url.protocol !== "blob:",
     (route) => {
-      outside.push(route.request().url());
+      if (!ownFrame(route, origin)) outside.push(route.request().url());
       return route.abort("blockedbyclient");
     },
   );

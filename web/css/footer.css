@@ -1,6 +1,6 @@
 /* Footer: "QHome Dashboard · Duy trì bởi … · Bản dựng N", the source link,
    the version (to the README) and the donate button. On a phone it keeps
-   room for the section bar. The donate popover (.pop--donate) boxes both
+   room for the section bar. The donate popover (.pop--donate) boxes
    pictures at their final size, so nothing moves when they arrive or fail. */
 .foot {
   position: relative;
@@ -77,55 +77,35 @@
   }
 }
 
-/* Donate popover: the QR code on a white box (it must scan in the dark
-   theme too), the beer picture beside it, both at their final size. A
-   browser draws an image's ::before and ::after only when the image failed:
-   they cover the broken-image mark with the QR code's words or the beer
-   glyph. */
+/* Donate popover: only the QR code, on a white box (it must scan in the dark
+   theme too), at its final size: 240 px on a desktop, 200 px on a phone
+   (1.1.0 item 6). The top padding clears the close button. A browser draws
+   an image's ::before and ::after only when the image failed: they cover the
+   broken-image mark with the QR code's words. */
 .pop--donate {
-  width: min(320px, calc(100dvw - 24px));
-}
-.pop--donate h3 {
-  padding-right: 40px;
-}
-.dn {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 10px;
-}
-.dn__qr,
-.dn__beer {
-  position: relative;
-  flex: none;
-  overflow: hidden;
+  width: fit-content;
+  max-width: calc(100dvw - 24px);
+  padding: 44px 14px 14px;
 }
 .dn__qr {
-  width: 146px;
-  height: 146px;
+  position: relative;
+  display: block;
+  box-sizing: content-box;
+  width: 240px;
+  height: 240px;
+  padding: 6px;
+  overflow: hidden;
   border-radius: 12px;
   background: #fbfdfc;
   border: 1px solid var(--line);
 }
-.dn__beer {
-  width: 72px;
-  height: 72px;
-  border-radius: 16px;
-  background: var(--surface-2);
-}
 .dn img {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   background: inherit;
   color: transparent;
-}
-.dn__qr img {
-  inset: 6px;
-  width: calc(100% - 12px);
-  height: calc(100% - 12px);
 }
 .dn img::before,
 .dn img::after {
@@ -134,14 +114,9 @@
 }
 .dn img::before {
   content: "";
-}
-.dn__qr img::before {
   background: #fbfdfc;
 }
-.dn__beer img::before {
-  background: var(--surface-2);
-}
-.dn__qr img::after {
+.dn img::after {
   content: attr(alt);
   display: grid;
   place-items: center;
@@ -150,12 +125,6 @@
   font-size: 12.5px;
   line-height: 1.4;
   text-align: center;
-}
-.dn__beer img::after {
-  content: "";
-  inset: 20px;
-  background: var(--gold-ink);
-  mask: url("../icons/beer.svg") center / contain no-repeat;
 }
 .dn__x {
   position: absolute;
@@ -189,7 +158,11 @@
     width: 44px;
     height: 44px;
   }
-  .pop--donate h3 {
-    padding-right: 44px;
+  .pop--donate {
+    padding-top: 50px;
+  }
+  .dn__qr {
+    width: 200px;
+    height: 200px;
   }
 }

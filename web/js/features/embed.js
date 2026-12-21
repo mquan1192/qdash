@@ -7,7 +7,9 @@
 // its `load` event (a refused or unreachable address fires it too, with the
 // browser's own error page), so only a frame that never loads is reported;
 // offline, the placeholder and its link stay until the browser is back.
-// data-state: pending → ready | error.
+// data-state: pending → ready | error. A frame page qdash serves itself
+// (data-themed: the TradingView chart) gets `&theme=` with the page's theme
+// and is loaded again when the theme really changes.
 
 const MARGIN = "300px 0px";
 
@@ -36,7 +38,8 @@ function load(node) {
       frame.remove();
     }
   }, timeout);
-  frame.src = node.dataset.src;
+  const theme = (node._qdTheme = document.documentElement.dataset.theme);
+  frame.src = node.dataset.src + ("themed" in node.dataset ? `&theme=${theme}` : "");
   node.append(frame);
 }
 
@@ -53,6 +56,12 @@ export function init({ nodes }) {
   window.addEventListener("online", () => {
     for (const node of nodes) if (started.has(node) && node.dataset.state !== "ready") load(node);
   });
+  const mo = new MutationObserver(() => {
+    for (const node of nodes) {
+      if (started.has(node) && "themed" in node.dataset && node._qdTheme !== document.documentElement.dataset.theme) load(node);
+    }
+  });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   if (!("IntersectionObserver" in window)) {
     nodes.forEach(start);
     return;
@@ -68,5 +77,8 @@ export function init({ nodes }) {
     { rootMargin: MARGIN },
   );
   nodes.forEach((n) => io.observe(n));
-  return () => io.disconnect();
+  return () => {
+    io.disconnect();
+    mo.disconnect();
+  };
 }

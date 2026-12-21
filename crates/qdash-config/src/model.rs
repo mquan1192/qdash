@@ -241,7 +241,7 @@ pub struct Site {
     /// Google only, no picker), and only its origin joins `form-action`.
     #[serde(default)]
     pub search: Vec<SearchEngine>,
-    /// Images of the donate popover (A9, A12).
+    /// The donate popover's QR image (A9, A12).
     #[serde(default)]
     pub donate: Option<Donate>,
 }
@@ -266,6 +266,8 @@ fn default_param() -> String {
 #[serde(deny_unknown_fields)]
 pub struct Donate {
     pub qr: Spanned<String>,
+    /// Unused since 1.1.0 (the popover shows only the QR code); still read
+    /// so an older config loads.
     #[serde(default)]
     pub beer: Option<Spanned<String>>,
 }
@@ -547,6 +549,12 @@ pub struct DuDinh {
     pub about: Option<Spanned<Text>>,
 }
 
+/// Frame pages qdash serves itself (`src = "/embed/tv"`): the TradingView
+/// chart and tickers, framed without `allow-same-origin` (an opaque origin,
+/// so the third-party script never acts as the page). Such a `src` adds
+/// `'self'` to `frame-src`.
+pub const OWN_FRAMES: &[&str] = &["/embed/tv"];
+
 /// A sandboxed third-party frame.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -554,11 +562,19 @@ pub struct Embed {
     pub id: Spanned<String>,
     pub title: Spanned<Text>,
     /// Frame URL; its origin joins `frame-src`. Must not be `public_origin`.
+    /// Or one of [`OWN_FRAMES`], a page qdash serves for the frame.
     pub src: Spanned<String>,
     /// "Open …" link shown beside the frame and when it fails.
     pub href: Spanned<String>,
     #[serde(default)]
     pub about: Option<Spanned<Text>>,
+}
+
+impl Embed {
+    /// `src` is one of [`OWN_FRAMES`] (validated: a path is nothing else).
+    pub fn is_own(&self) -> bool {
+        self.src.get_ref().starts_with('/')
+    }
 }
 
 /// `[scene]`: what the drawn sky shows and how often it comes alive.
@@ -908,8 +924,16 @@ impl Config {
     }
 
     /// Origins of every frame (`frame-src`), sorted, without duplicates.
+    /// A frame page qdash serves itself is not among them (see
+    /// [`Config::frames_self`]).
     pub fn frame_origins(&self) -> Vec<String> {
         collect_origins(self.embeds.iter().map(|e| e.src.get_ref().as_str()))
+    }
+
+    /// The page frames one of qdash's own frame pages ([`OWN_FRAMES`]):
+    /// `frame-src` gains `'self'` and that page is answered.
+    pub fn frames_self(&self, path: &str) -> bool {
+        self.embeds.iter().any(|e| e.src.get_ref() == path)
     }
 
     /// Origins of remote images: icons given as URLs and donate images (`img-src`).
@@ -929,10 +953,7 @@ impl Config {
                     .iter()
                     .filter_map(|d| d.icon.as_ref().map(|i| i.get_ref().as_str())),
             );
-        let donate = self.site.donate.iter().flat_map(|d| {
-            std::iter::once(d.qr.get_ref().as_str())
-                .chain(d.beer.as_ref().map(|b| b.get_ref().as_str()))
-        });
+        let donate = self.site.donate.iter().map(|d| d.qr.get_ref().as_str());
         collect_origins(icons.chain(donate))
     }
 

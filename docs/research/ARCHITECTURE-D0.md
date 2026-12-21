@@ -87,6 +87,7 @@ One Tokio runtime (2 worker threads, to be confirmed by the RSS test), Axum, HTT
 | `GET /assets/*` | embedded file | `public, max-age=31536000, immutable` | hashed names only; unknown name → 404 |
 | `GET /favicon.ico`, `/apple-touch-icon.png`, `/manifest.webmanifest`, `/og.png`, `/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png` | embedded file | `public, max-age=86400` | fixed names that clients ask for by convention; the three icons are the web app manifest's (R2-06) |
 | `GET /sw.js` | service worker (R2-06, RQ-09), built by `cargo xtask assets` from `web/sw.js` | `no-cache` | own CSP (§ 8) for a script answer at this path; `[pwa] enabled = false` answers a worker that removes itself |
+| `GET /embed/tv` | the world prices frame's page (owner change 2 of 21/12/2026): TradingView's chart and ticker row in the page's theme | `public, max-age=3600` | only when `[[embeds]] src = "/embed/tv"`, else plain 404; `?theme=light\|dark`, `?lang=vi\|en`, other values ignored; own CSP with `sandbox` and `frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`; the page's `frame-src` gains `'self'` (§ 8) |
 | `GET /robots.txt` | only when `robots_txt` is set in config | `public, max-age=3600` | default: not answered by qdash (RQ-12 point 5) |
 | a reserved prefix (`/khk`, `/luat`, `/chung-khoan`) | plain 404 | `no-store` | the route in front is missing; never cacheable |
 | anything else | the designed 404 page, English under `/en/`, else Vietnamese | `no-store` | same headers as a page |
@@ -300,6 +301,7 @@ X-Content-Type-Options: nosniff
 
 - Derived parts: `frame-src` = origins of `embed` cards; `img-src` = `'self'` + origins of configured remote images and icons; `form-action` = `'self'` + the search engine's origin. A golden test pins the string above for `config/example/`; the effective header is logged at start and after a reload.
 - Not sent: `Cross-Origin-Embedder-Policy` (would block both frames), `upgrade-insecure-requests`, `X-XSS-Protection`. `Strict-Transport-Security` belongs to the TLS proxy.
+- 1.1.0 (owner change 2 of 21/12/2026): the sample config frames qdash's own `/embed/tv` for the ticker, so its `frame-src` reads `'self' https://embed.windy.com`; that frame's sandbox drops `allow-same-origin` (an opaque origin for TradingView's script) and the page's own policy sandboxes it again. The rest of this section is the R0 record.
 - Both iframes: `sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"`, a `title`, `loading="lazy"` for the map, no `allow` attribute. Never `allow-top-navigation`, `allow-forms`, `allow-modals`, `allow-downloads`. The ticker page stays on `feeds.qhome.cloud`; validation enforces that no frame shares the page's origin. Behaviour of the real frames under this sandbox is INFERRED (RQ-06): test both from a browser with internet access in R1.
 - Cookies: only `qdash_lang`. No tracking, no third-party script.
 
