@@ -16,6 +16,6 @@ donate-text = Quét mã QR bằng ứng dụng ngân hàng.
 donate-qr = Mã QR ủng hộ
 
 not-found-title = Không tìm thấy trang
-not-found-text = Trang này không có trong { -brand }. Liên kết có thể đã cũ hoặc gõ sai.
+not-found-text = Trang này không có trong { -brand }. Liên kết có thể đã cũ hoặc bị gõ sai.
 not-found-home = Về trang chủ
 not-found-sections = Hoặc tới thẳng một mục

@@ -405,7 +405,7 @@ to = "05-01"
 effect = "star"
 outfit = "khan-do"
 decoration = "co-do"
-greeting = { vi = "Chúc cả nhà kỳ nghỉ lễ 30/4 và 1/5 vui vẻ!", en = "Happy Reunification Day and Labour Day!" }
+greeting = { vi = "Chúc cả nhà nghỉ lễ 30/4, 1/5 vui vẻ!", en = "Happy Reunification Day and Labour Day!" }
 
 [[occasions]]
 id = "vu-lan"
@@ -433,7 +433,7 @@ to = "08-18"
 effect = "lantern"
 outfit = "trung-thu"
 decoration = "trung-thu"
-greeting = { vi = "Chúc cả nhà Trung thu vui vẻ!", en = "Happy Mid-Autumn Festival!" }
+greeting = { vi = "Chúc cả nhà Trung thu đoàn viên!", en = "Happy Mid-Autumn Festival!" }
 
 [[occasions]]
 id = "phu-nu-viet-nam"

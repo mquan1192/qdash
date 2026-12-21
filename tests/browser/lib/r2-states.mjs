@@ -41,7 +41,8 @@ export const DAYS = {
 
 /** The fixed occasion of each occasion server (config/example/qdash.toml). */
 export const OCCASIONS = {
-  // only Tết has a greeting in the example config
+  // every example occasion has a greeting; only Tết's is waited for here
+  // (it opens by itself and closes after 6 s, features/mascot.js)
   tet: { occasion: "tet", fx: "mai", deco: "tet", outfit: "tet", theme: "light", greeting: true },
   "trung-thu": { occasion: "trung-thu", fx: "lantern", deco: "trung-thu", outfit: "trung-thu", theme: "dark", greeting: false },
   noel: { occasion: "noel", fx: "snow", deco: "noel", outfit: "noel", theme: "dark", greeting: false },
