@@ -449,14 +449,17 @@ test.describe("Đu đỉnh pulse (B7)", () => {
     expect(await pulsing(page), "pulse on the first sight of the video").toBe(true);
     // a ring animation is set on the markets card's dot, and stops: nothing
     // moves at rest. Read from the style: at 390 px the card is off screen
-    // and skipped, so it has no running animation to list. (Since 1.1.0 the
-    // overview's small card shows the age ring instead, tested below.)
+    // and skipped, so it may have no running animation to list, or keep its
+    // ended one listed as finished (a skipped page's style is not updated;
+    // with the entrance of 1.1.0, which no longer moves the zone, the
+    // scroll above ends nearer the top). (Since 1.1.0 the overview's small
+    // card shows the age ring instead, tested below.)
     expect(
       await page.evaluate(() =>
         Array.from(document.querySelectorAll('.dd--pulse:not(.ddc--zone) .dd__dot')).map((d) => getComputedStyle(d, "::after").animationName),
       ),
     ).toContain("qd-dd-pulse");
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse"), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== "qd-dd-pulse" || a.playState === "finished"), null, { timeout: 5000 });
     await page.reload();
     await ddReady(page);
     expect(await pulsing(page), "no pulse for a video already seen").toBe(false);
