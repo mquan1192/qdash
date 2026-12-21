@@ -209,3 +209,48 @@ fn mascot_changes_at_tet_not_on_new_year() {
         assert!(art.contains(animal), "{instant}: {art}");
     }
 }
+
+/// R2-2 m17: while an app has no first check yet the header chip does not
+/// give a count ("1/9" reads as eight apps down); once every app has been
+/// checked it does.
+#[test]
+fn chip_says_checking_until_the_first_round_is_complete() {
+    let cfg = config(false);
+    let i18n = qdash::state::i18n().expect("locales");
+    let assets = qdash::assets::load().expect("assets");
+    let mut st = status();
+    st.summary.total = 9;
+    st.summary.up = 1;
+    st.summary.unknown = 8;
+    for (state, long, short) in [
+        ("starting", "Dịch vụ: đang kiểm tra…", "…"),
+        ("ok", "Dịch vụ: 1/9 đang chạy", "1/9"),
+    ] {
+        st.checker.state = state;
+        let inp = Inputs {
+            config: &cfg,
+            i18n: &i18n,
+            assets: &assets,
+            status: &st,
+            sources: &Default::default(),
+            now: 0,
+        };
+        let chip = views::chrome::build(&inp, Lang::Vi).chip;
+        assert_eq!(
+            (chip.long.as_str(), chip.short.as_str()),
+            (long, short),
+            "{state}"
+        );
+    }
+    st.checker.state = "starting";
+    let inp = Inputs {
+        config: &cfg,
+        i18n: &i18n,
+        assets: &assets,
+        status: &st,
+        sources: &Default::default(),
+        now: 0,
+    };
+    let chip = views::chrome::build(&inp, Lang::En).chip;
+    assert_eq!(chip.long, "Services: checking…");
+}

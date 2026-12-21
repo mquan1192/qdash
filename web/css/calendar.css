@@ -159,6 +159,17 @@
   text-decoration: underline 2px var(--dot-down);
   text-underline-offset: 4px;
 }
+/* on a phone the lunar day sits close under the day number: the line moves
+   up to the digits' foot and the lunar day down a pixel, so the two stay
+   apart (R2-2 m15); the sizes are the owner's */
+@media (max-width: 759.98px) {
+  .cal__grid td.is-hol .cal__s {
+    text-underline-offset: 2px;
+  }
+  .cal__l {
+    bottom: 1px;
+  }
+}
 .cal__grid td[aria-selected="true"] {
   background: color-mix(in oklab, var(--accent) 14%, transparent);
   box-shadow: inset 0 0 0 2px var(--accent);

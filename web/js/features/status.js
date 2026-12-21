@@ -11,7 +11,7 @@
 // badge follows its data-state (css/door.css), its words are the link's
 // screen-reader text and the tooltip's status line.
 
-import { poll, secondsSince } from "../core/api.js";
+import { poll, readNow, secondsSince } from "../core/api.js";
 import { all, change, fill, island, one, root, text } from "../core/dom.js";
 
 const ORDER = ["down", "slow", "unknown", "up"];
@@ -28,7 +28,7 @@ export function init({ nodes }) {
     if (el && el.dataset.state !== state) el.dataset.state = state;
   };
 
-  const show = (services) => {
+  const show = (services, checking = false) => {
     const counts = { up: 0, slow: 0, down: 0, unknown: 0 };
     for (const svc of services) {
       const state = svc.state in counts ? svc.state : "unknown";
@@ -55,9 +55,10 @@ export function init({ nodes }) {
     const numbers = { up: nf.format(running), total: nf.format(total) };
     if (chip) {
       setState(chip, worst);
-      const long = fill(s.chip, numbers);
+      // before every app has had its first check there is no count to give
+      const long = checking ? s.chip_checking : fill(s.chip, numbers);
       change(one('[data-qd-text="chip"]', chip), long);
-      change(one('[data-qd-text="chip-short"]', chip), fill(s.chip_short, numbers));
+      change(one('[data-qd-text="chip-short"]', chip), checking ? s.chip_checking_short : fill(s.chip_short, numbers));
       const label = chip.getAttribute("aria-label") || "";
       const rest = label.includes(". ") ? label.slice(label.indexOf(". ")) : "";
       chip.setAttribute("aria-label", long + rest);
@@ -66,8 +67,13 @@ export function init({ nodes }) {
 
   const onData = (body) => {
     if (!body || !Array.isArray(body.services)) return;
-    show(body.services);
+    const checking = body.checker?.state === "starting";
+    show(body.services, checking);
+    // the first round is a few seconds long: read again soon, not in 30 s
+    clearTimeout(soon);
+    if (checking) soon = setTimeout(() => readNow(s.url), 3000);
   };
+  let soon = 0;
 
   // No answer for too long (offline, server gone): every app is unknown.
   const onError = () => {
@@ -77,5 +83,11 @@ export function init({ nodes }) {
     }
   };
 
-  return poll(s.url, s.every_s, onData, onError, false, true);
+  const stop = poll(s.url, s.every_s, onData, onError, false, true);
+  // the page may have been rendered while the first round was under way
+  if (chip && chip.querySelector('[data-qd-text="chip"]')?.textContent === s.chip_checking) soon = setTimeout(() => readNow(s.url), 3000);
+  return () => {
+    clearTimeout(soon);
+    stop();
+  };
 }

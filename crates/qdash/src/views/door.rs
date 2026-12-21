@@ -150,6 +150,8 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> serde_json::Value {
         "latency": i18n.t_args(l, "status-with-latency", &ph(&[("label", "{label}"), ("ms", "{ms}")])),
         "chip": i18n.t_args(l, "svc-chip", &counts),
         "chip_short": i18n.t_args(l, "svc-chip-short", &counts),
+        "chip_checking": i18n.t(l, "svc-chip-checking"),
+        "chip_checking_short": i18n.t(l, "svc-chip-checking-short"),
         "checked": i18n.t_args(l, "checked-ago", &ph(&[("ago", "{ago}")])),
     })
 }

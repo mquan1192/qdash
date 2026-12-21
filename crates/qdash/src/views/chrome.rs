@@ -114,6 +114,9 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
     let s = &inp.status.summary;
     let running = (s.up + s.slow) as f64;
     let chip_args = args(&[("up", Num(running)), ("total", Num(s.total as f64))]);
+    // before every app has had its first check a count would read as
+    // failures ("1/9"): say that checking is under way instead
+    let checking = inp.status.checker.state == "starting";
     let (other_lang, other_lang_href) = match lang {
         Lang::Vi => ("en", "/en/"),
         Lang::En => ("vi", "/"),
@@ -135,8 +138,16 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
         themes,
         chip: Chip {
             state: worst(inp.status),
-            long: i18n.t_args(l, "svc-chip", &chip_args),
-            short: i18n.t_args(l, "svc-chip-short", &chip_args),
+            long: if checking {
+                i18n.t(l, "svc-chip-checking")
+            } else {
+                i18n.t_args(l, "svc-chip", &chip_args)
+            },
+            short: if checking {
+                i18n.t(l, "svc-chip-checking-short")
+            } else {
+                i18n.t_args(l, "svc-chip-short", &chip_args)
+            },
         },
         search,
     }
