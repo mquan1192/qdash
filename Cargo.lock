@@ -721,7 +721,7 @@ dependencies = [
 
 [[package]]
 name = "qdash"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "askama",
  "axum",
@@ -745,7 +745,7 @@ dependencies = [
 
 [[package]]
 name = "qdash-config"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -755,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "qdash-data"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytes",
  "http",
@@ -777,11 +777,11 @@ dependencies = [
 
 [[package]]
 name = "qplat-astro"
-version = "0.1.0"
+version = "1.0.0"
 
 [[package]]
 name = "qplat-web"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "axum",
  "brotli",
@@ -1425,7 +1425,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "brotli",
  "flate2",
