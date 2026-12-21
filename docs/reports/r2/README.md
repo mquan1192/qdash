@@ -1,89 +1,62 @@
-# R2 demo clips (R2-22, T-097)
+# R2 gate pictures (R2-25g, T-108)
 
-Four clips of the real page, recorded by `tests/browser/demo.sh` (about 2.5
-minutes on a machine without a GPU): Playwright's recorder (WebM), the
-test-hooks build, the example config with the seeded data moved to each clip's
-day, the health checks answered by the mock upstream, the server clock fixed
-at the clip's instant. Nothing leaves the machine. A pointer dot and a tap
-ripple are drawn in the recording only (`tests/browser/demo/pointer.mjs`).
-The captions below are the ones the player page shows (in Vietnamese).
+Stills of the final R2 page, taken from the commit that carries them. They
+replace the earlier stills and highlight clips, which showed features the owner
+removed on 20/12/2026 (the sun, the open sky, scenery mode, the hello bubble).
+No video: the owner asked for no more video.
 
-Committed here: WebP stills (phone: 390 px at scale 2, so 780 px wide;
-desktop: 1440 px) and one short highlight per clip (`highlight-N.webm`, about
-1 MB together; made by `tests/browser/demo/publish.sh`). The full clips
-(`clip-1.webm` to `clip-4.webm`, 2.7 to 3.7 MB each) and `index.html`, the
-player that plays them in order with captions, are in `target/demo/`
-(ignored by git) and in the CI artifact `qdash-demo-<sha>`.
+How they were made: the test-hooks build with the example configuration
+(`config/example/qdash.toml`) and the seeded data of `tests/fixtures/seed/fresh`,
+moved to the day of each picture; the mock upstream answers the health checks;
+Chromium, locale `vi-VN`, time zone Asia/Ho_Chi_Minh, service worker blocked,
+all other network blocked (so the world-prices frame is empty). Phone pictures
+are 390 px wide at scale 2 (780 px), desktop pictures 1440 x 900. WebP, quality
+76. This folder is 1.2 MB (limit 4 MB).
 
-Software rendering: Chromium in a container has no GPU, so frames can drop
-where there is glass or many moving parts. These clips were recorded that
-way. A local run on a laptop with a GPU looks smoother.
+Clock: the ordinary day is 17/12/2026 10:12 (Ho Chi Minh City), the browser
+clock fixed to the server's. The Tết picture uses the server clock set to
+06/02/2027 10:12 and the real browser clock: with the browser clock fixed on an
+occasion day the page marks itself `data-shell="old"` (a page kept from another
+day), so the occasion would not show. The night picture is 17/12/2026 22:40,
+theme on automatic.
 
-## Clip 1: phone, light, Tết 06/02/2027 10:12 (33 s)
+## Pictures
 
-| Stills | `clip-1-entrance-390`, `clip-1-palette-390`, `clip-1-dark-390` |
+Vietnamese, the four pages (`overview`, `calendar` = Lịch & Thời tiết,
+`markets` = Thị trường, `news` = Tin tức), two widths, two themes:
+`390-light-vi-<page>`, `390-dark-vi-<page>`, `1440-light-vi-<page>`,
+`1440-dark-vi-<page>` (16 files).
+
+English: `1440-light-en-overview`, `390-dark-en-overview`.
+
+Occasion and night: `390-light-vi-tet-overview` (Tết 06/02/2027 at 390 px, the
+mascot's greeting open), `1440-night-vi-overview` (an ordinary night at 1440 px).
+
+Details: `1440-light-vi-rich-tooltip` (the rich tooltip of the first QHome tile,
+Tử Vi, hovered), `print-a4-page1` (first page of the print PDF, A4, made from
+the dark theme: print uses the light tokens).
+
+| File | Size |
 |---|---|
-| Highlight | `highlight-1.webm`: the first 6 s |
-
-Opens on the morning of the first day of Tết: the 2027 goat in the Tết
-outfit, the greeting, the mai petals once. A held press on an app tile (let go
-away from it, so nothing opens). Two swipes with the blocks revealing; the
-bottom bar to Lịch & Thời tiết, Thị trường, Tin tức and back. The palette:
-"tet" finds Tết without the tone marks. Then the control sheet, theme Tối.
-
-## Clip 2: phone, dark, ordinary night 21:30 (39 s)
-
-| Stills | `clip-2-night-390`, `clip-2-stale-390`, `clip-2-scenery-390` |
-|---|---|
-| Highlight | `highlight-2.webm`: scenery mode with the shooting star |
-
-The open sky Today with the moon (first quarter, 54 %) and the stars. The Today block
-expanded: the weather is 90 minutes old, so it carries the "Cũ · 1 giờ"
-badge. The cards on the dark sky. Scenery mode (Ngắm cảnh) once: the cards
-fade, the village shows, a shooting star and a jumping fish (the test
-sequence `star@21,fish@26`). Five idle minutes (the browser clock is moved):
-motion stops and the page dims; a tap wakes it. Effects switched off in the
-control sheet.
-
-## Clip 3: desktop, light, ordinary day 10:12 (36 s)
-
-| Stills | `clip-3-entrance-1440`, `clip-3-markets-1440`, `clip-3-english-1440` |
-|---|---|
-| Highlight | `highlight-3.webm`: the markets page and a price rolling |
-
-The open sky Today with the sun, the landmark band at the foot and the plane
-(`plane@6`). The pointer moves over the cards (hover light). One wheel notch
-per page: Lịch & Thời tiết, Thị trường (left Đu đỉnh and the three prices,
-right the ticker frame; it cannot load offline, so its empty placeholder
-shows), Tin tức. On the markets page a new USD value comes in and its digits
-roll. Ctrl K: a date ("24/12" finds the day), then a command ("toi" runs
-Tối, so the clip ends in dark). The EN chip: the whole page in English.
-
-## Clip 4: desktop, dark, Christmas Eve 24/12 20:00 (32 s)
-
-| Stills | `clip-4-entrance-1440`, `clip-4-glass-1440`, `clip-4-offline-1440` |
-|---|---|
-| Highlight | `highlight-4.webm`: the reload from the worker, server gone |
-
-The two Christmas trees in the scene band, snow once, the mascot in the
-Santa hat. Glass on the header, the Today block and the search dialog (the
-palette typed with "gi"). The reduced-motion pass: pages change by fade
-only. Then the server is stopped and the browser goes offline: the reload
-opens from the worker's store with the offline bar and the age of each value.
-
-## Where the clips differ from R2-PLAN § 6
-
-- Clip 1: the tile press is held and let go away from the tile, so no app
-  opens. The theme is changed in the control sheet: the phone header has no
-  theme chip.
-- Clip 2: the idle dim is reached by moving the browser clock (five minutes),
-  not by waiting. The stale badge is the weather's, in the expanded Today block.
-- Clip 3: the "landmarks" are the band of cities at the foot of the page
-  (the landmark list of the example config), not an animation of their own.
-  The palette's command row is the theme command; the clip ends in dark.
-- Clip 4: the garland of lights hangs only on phones (under 1100 px); on
-  desktop the Noel decoration is the two trees in the scene band, which is
-  what this clip shows. The offline pass comes last so the clip ends on it;
-  the reduced-motion pass comes before it.
-- Not shown in any clip: the 360 px layout, the Trung thu decoration, rain,
-  the ticker frame with real content (it needs the network).
+| `1440-dark-vi-calendar.webp` | 46 KB |
+| `1440-dark-vi-markets.webp` | 43 KB |
+| `1440-dark-vi-news.webp` | 52 KB |
+| `1440-dark-vi-overview.webp` | 60 KB |
+| `1440-light-en-overview.webp` | 60 KB |
+| `1440-light-vi-calendar.webp` | 45 KB |
+| `1440-light-vi-markets.webp` | 44 KB |
+| `1440-light-vi-news.webp` | 52 KB |
+| `1440-light-vi-overview.webp` | 60 KB |
+| `1440-light-vi-rich-tooltip.webp` | 71 KB |
+| `1440-night-vi-overview.webp` | 62 KB |
+| `390-dark-en-overview.webp` | 55 KB |
+| `390-dark-vi-calendar.webp` | 49 KB |
+| `390-dark-vi-markets.webp` | 62 KB |
+| `390-dark-vi-news.webp` | 66 KB |
+| `390-dark-vi-overview.webp` | 56 KB |
+| `390-light-vi-calendar.webp` | 49 KB |
+| `390-light-vi-markets.webp` | 61 KB |
+| `390-light-vi-news.webp` | 62 KB |
+| `390-light-vi-overview.webp` | 55 KB |
+| `390-light-vi-tet-overview.webp` | 56 KB |
+| `print-a4-page1.webp` | 25 KB |
