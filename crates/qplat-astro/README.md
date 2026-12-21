@@ -16,6 +16,7 @@ dependencies, no `unsafe`. Valid range: Gregorian years 1900 to 2100.
 | `lunar::tet(year, offset_min)` | the Gregorian date of 1 Giêng of the lunar year that starts in that Gregorian year |
 | `lunar::leap_month(year, offset_min)`, `lunar::lunar_month_days(…)` | the leap month of a lunar year; 29 or 30 |
 | `canchi::{year_stem_branch, month_stem_branch, day_stem_branch}` | `StemBranch { stem, branch }`, `name_vi()` such as "Bính Ngọ" |
+| `canchi::auspicious_hours(branch)`, `Branch::hours()` | the six auspicious double hours (giờ hoàng đạo) of a day, from Tý on; a double hour as clock hours (Tý: 23 to 1) |
 | `terms::SolarTerm` | the 24 terms in calendar order, `key()` (ASCII, for Fluent), `name_vi()`, `longitude()` |
 | `terms::{solar_term_on, solar_term_of, solar_term_date}` | term that starts on a day, term in force on a day, start day of a term |
 | `sun::sun_times(date, lat, lon, offset_min)` | sunrise, solar noon, sunset as seconds after local midnight (`None` for polar day or night) |

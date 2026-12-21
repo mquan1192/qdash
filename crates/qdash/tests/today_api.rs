@@ -190,14 +190,24 @@ async fn seeded_answer_has_words_and_feed_sun_times() {
     assert_eq!(t["sun"]["from"], "feed");
     assert_eq!(t["sun"]["sunrise"], "2026-12-16T23:05:00Z");
     assert_eq!(t["sun"]["sunset"], "2026-12-17T10:34:00Z");
-    // the rain strip (owner change 4 of 21/12/2026): the seed's next six
-    // hours, 0.1 to 0.4 mm, peak at 15:00
+    // the rain columns (owner, 21/12/2026 20:30): the seed's next six
+    // hours, 0.1 to 0.4 mm, peak at 15:00 (the sixth column)
     assert_eq!(wx["strip_peak"], "0,4 mm");
     assert_eq!(wx["strip_dry"], "0");
+    assert_eq!(wx["strip_top"], "5");
     assert_eq!(wx["strip_sr"], "Mưa nhiều nhất 0,4 mm lúc 15h.");
+    let col = |k: &str| wx[k].as_str().unwrap().to_owned();
     assert_eq!(
-        wx["strip_d"],
-        "M0 32L0 26.0L24 26.0L48 26.0L72 24.4L96 23.1L120 22.1L120 32Z"
+        ["hr_v0", "hr_v1", "hr_v2", "hr_v3", "hr_v4", "hr_v5"].map(col),
+        ["0,1", "0,1", "0,1", "0,2", "0,3", "0,4"]
+    );
+    assert_eq!(
+        ["hr_h0", "hr_h1", "hr_h5"].map(col),
+        ["Bây giờ", "11h", "15h"]
+    );
+    assert_eq!(
+        ["hr_l0", "hr_l3", "hr_l4", "hr_l5"].map(col),
+        ["1", "2", "2", "3"]
     );
     // English words for the same day; Hợp and Kỵ stay Vietnamese
     let en = today(NOW, Some("fresh"), "?lang=en").await;

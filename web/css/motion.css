@@ -21,49 +21,50 @@
    data-entrance="" on each load, features/cardfx.js sets "done" when the
    last of these has ended (at once without them), so a later change of
    motion (waking from idle, effects back on) never plays it again within
-   the page view. Owner, 21/12/2026, 09:01 VN (stronger than the 28 px
-   rise of 20/12): the cards fly in from outside, one after another, 90 ms
-   apart, 0.6 s each, growing from 0.92: on two columns (1000 px and up,
-   the grid of pages.css) the left column's cards from the left and the
-   right column's from the right, 80 px; on one column from below, 60 px.
-   They go from soft (opacity 0.3, never 0: a card painted in the first
-   frame can be the LCP element) to sharp; all has ended by 0.9 s. The
-   Today card (the clock, the LCP element on most screens) never moves and
-   never fades: it is painted in the first frame, and so is every other
-   card. Transform and opacity only, fill "backwards" only, nothing left on
-   an element after its end. Under "reduced" the cards only fade; nothing
-   without script, under "off" or in print. The sky stays still (owner
-   19/12/2026). */
+   the page view. Owner, 21/12/2026 20:30 VN: the cards fade in from the
+   centre of the screen outwards, the same as a page change
+   (features/cardfx.js): 110 ms apart by their distance from the centre
+   (measured at 360 to 2560 px, below), 0.8 s each, from 30 % opacity and
+   98 % of their size, never moved aside; all has ended by 1.2 s. The
+   Today card (the clock, the LCP element) never moves and never fades:
+   it is painted in the first frame. Transform and opacity only, fill
+   "backwards" only, nothing left on an element after its end. Only under
+   "full": nothing under reduced motion, "off", without script or in
+   print. The sky stays still (owner 19/12/2026). */
 [data-motion="full"][data-entrance=""] .hero__body > :not(.today-wrap) {
-  animation: qd-card-in 0.6s var(--ease-out) var(--in-d, 0s) backwards;
+  animation: qd-card-in 0.8s var(--ease-out) var(--in-d, 0s) backwards;
 }
-[data-motion="reduced"][data-entrance=""] .hero__body > :not(.today-wrap) {
-  animation: qd-card-soft 0.3s linear var(--in-d, 0s) backwards;
+/* the order: a phone's column (the apps card is nearest the centre, then
+   the price strip, Shortcut, Đu đỉnh); a tablet's column (the strip, the
+   apps, Shortcut, Đu đỉnh); two columns from 1000 px (Shortcut in the
+   middle of the right column, then the apps and Đu đỉnh above and below
+   it together, the strip last) */
+.hero__body > .pstrip {
+  --in-d: 0.11s;
 }
-/* the stagger: the first card after the Today card starts at once */
-.hero__body > :nth-child(3) {
-  --in-d: 0.09s;
+.hero__body > .sc {
+  --in-d: 0.22s;
 }
-.hero__body > :nth-child(4) {
-  --in-d: 0.18s;
+.hero__body > .ddc--zone {
+  --in-d: 0.33s;
 }
-.hero__body > :nth-child(n + 5) {
-  --in-d: 0.27s;
-}
-/* where each card comes from: one column from below; two columns (the
-   overview's grid from 1000 px, pages.css: Today and the price strip on
-   the left, the rest on the right) from its own side */
-.hero__body > * {
-  --in-x: 0px;
-  --in-y: 60px;
+@media (min-width: 760px) {
+  .hero__body > .pstrip {
+    --in-d: 0s;
+  }
+  .hero__body > .door {
+    --in-d: 0.11s;
+  }
 }
 @media (min-width: 1000px) {
-  .hero__body > * {
-    --in-x: 80px;
-    --in-y: 0px;
+  .hero__body > .sc {
+    --in-d: 0s;
+  }
+  .hero__body > .ddc--zone {
+    --in-d: 0.11s;
   }
   .hero__body > .pstrip {
-    --in-x: -80px;
+    --in-d: 0.22s;
   }
 }
 /* a tooltip on hover fades in after a moment; on focus or long press at
@@ -76,7 +77,7 @@
 [data-motion] :is(.tile, .sc__i, .cred):is(:has(> a:focus-visible), [data-tip]) > .tip {
   animation: qd-fade 0.12s linear backwards;
 }
-/* a page change: features/cardfx.js plays the same motion with Web
+/* a page change: features/cardfx.js fades the cards out and in with Web
    Animations; nothing waits hidden in CSS */
 [data-motion="off"] *,
 [data-motion="off"] *::before,
@@ -99,18 +100,16 @@
     opacity: 0;
   }
 }
-/* the entrance starts soft, never transparent: a card painted in the
-   first frame can be the LCP element (the Đu đỉnh card's words on a phone
-   in English), and one that starts at opacity 0 moves LCP to the end of
-   its fade (RQ-07 finding 7) */
+/* the entrance starts at 30 % opacity, not 0: a card at opacity 0 is not
+   an LCP candidate until it shows (RQ-07 finding 7), and the LCP element
+   is not always the clock. With the Đu đỉnh card's empty text on an English
+   phone it is that text, and a start from 0 put LCP at the end of its fade
+   (1.28 s against 0.72 s, vitals 21/12/2026). From 0.3 every card is
+   painted in the first frame and still visibly fades in. Page changes
+   (features/cardfx.js) start from 0: they happen after the load. */
 @keyframes qd-card-in {
   from {
     opacity: 0.3;
-    transform: translate(var(--in-x), var(--in-y)) scale(0.92);
-  }
-}
-@keyframes qd-card-soft {
-  from {
-    opacity: 0.3;
+    transform: scale(0.98);
   }
 }

@@ -64,6 +64,19 @@ export async function startQdash({ seed = null, sources = "*=never", config = ""
     configPath = path.join(data, "qdash.toml");
     fs.writeFileSync(configPath, `${fs.readFileSync(path.join(ROOT, configFile), "utf8")}\n${config}\n`);
   }
+  // A port from freePort() is free when asked, but another worker's server
+  // (or any socket) may take it before qdash binds. qdash then exits at once
+  // with "Address already in use" while /healthz may still answer, from the
+  // other server. So a start counts only if the child is still alive a
+  // moment after /healthz answers; a lost port is retried with a new one.
+  for (let attempt = 1; ; attempt++) {
+    const started = await spawnQdash(bin, configPath, data, now, sources, env);
+    if (started.ok) return started.server;
+    if (!started.portTaken || attempt === 5) throw started.error;
+  }
+}
+
+async function spawnQdash(bin, configPath, data, now, sources, env) {
   const port = await freePort();
   const logPath = path.join(data, "qdash.log");
   const log = fs.openSync(logPath, "w");
@@ -92,9 +105,17 @@ export async function startQdash({ seed = null, sources = "*=never", config = ""
     }
     fs.rmSync(data, { recursive: true, force: true });
   };
+  const failed = () => {
+    const text = fs.readFileSync(logPath, "utf8");
+    return {
+      ok: false,
+      portTaken: text.includes("Address already in use"),
+      error: new Error(`qdash exited ${JSON.stringify(exited)}: ${text.slice(-2000)}`),
+    };
+  };
   const until = Date.now() + 15_000;
   for (;;) {
-    if (exited) throw new Error(`qdash exited ${JSON.stringify(exited)}: ${fs.readFileSync(logPath, "utf8").slice(-2000)}`);
+    if (exited) return failed();
     try {
       if ((await fetch(`${base}/healthz`)).ok) break;
     } catch {
@@ -102,9 +123,12 @@ export async function startQdash({ seed = null, sources = "*=never", config = ""
     }
     if (Date.now() > until) {
       await stop();
-      throw new Error("qdash did not answer /healthz in 15 s");
+      return { ok: false, portTaken: false, error: new Error("qdash did not answer /healthz in 15 s") };
     }
     await sleep(100);
   }
-  return { base, data, stop };
+  // a bind failure exits within a few tens of ms
+  await sleep(250);
+  if (exited) return failed();
+  return { ok: true, server: { base, data, stop } };
 }

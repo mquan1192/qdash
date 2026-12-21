@@ -1,11 +1,12 @@
 //! The rain card (B3, B3a; owner task R1-11): a native summary from the
 //! `weather` source (the six-hour sentence, three days with high, low and
-//! rain chance, hourly bars, one screen-reader sentence) above the sandboxed
-//! Windy frame (config `[[embeds]]` id `rain-map`, `kit::Embed`). The two
-//! fail independently: the summary has the kit's states, the frame its own
-//! placeholder, timeout and "Thử lại". Template: `components/rain.html`;
-//! strings: `rain.ftl`; script: `features/rain.js` (bar heights after a live
-//! update). It sits in the calendar group until the coordinator moves it.
+//! rain chance, one screen-reader sentence) above the sandboxed Windy frame
+//! (config `[[embeds]]` id `rain-map`, `kit::Embed`). The hourly bars are
+//! gone (owner, 21/12/2026 20:30): the Today card has the next six hours,
+//! and the map takes their height. The two fail independently: the summary
+//! has the kit's states, the frame its own placeholder, timeout and "Thử
+//! lại". Template: `components/rain.html`; strings: `rain.ftl`; script:
+//! `features/rain.js` (the drop's level after a live update).
 //!
 //! Live updates: [`rain_text`] is the `text` map of the `weather` envelope
 //! for this card (keys `rain_*`); the summary is `data-qd-src="weather"`.
@@ -23,22 +24,11 @@ use super::{Inputs, Num, Text, args, locale, tag};
 
 /// The config `[[embeds]]` id of the Windy frame.
 pub const MAP_ID: &str = "rain-map";
-/// Most hourly bars (`rainChartHours`).
-pub const BARS: usize = 12;
 /// Days in the forecast row.
 pub const DAYS: usize = 3;
 /// How often the script re-reads `/api/today` when no other card does.
 pub const EVERY_S: u32 = 300;
 
-/// `text` keys of the hourly bars: chance (`rain_pN`) and hour (`rain_hN`).
-const BAR_P: [&str; BARS] = [
-    "rain_p0", "rain_p1", "rain_p2", "rain_p3", "rain_p4", "rain_p5", "rain_p6", "rain_p7",
-    "rain_p8", "rain_p9", "rain_p10", "rain_p11",
-];
-const BAR_H: [&str; BARS] = [
-    "rain_h0", "rain_h1", "rain_h2", "rain_h3", "rain_h4", "rain_h5", "rain_h6", "rain_h7",
-    "rain_h8", "rain_h9", "rain_h10", "rain_h11",
-];
 /// `text` keys of a day: name, "32° / 24°", "Mưa 30%".
 const DAY_KEYS: [[&str; 3]; DAYS] = [
     ["rain_d0", "rain_d0_t", "rain_d0_p"],
@@ -67,11 +57,6 @@ pub struct Summary {
     /// The `rain_*` strings at render ([`rain_text`]); empty without a value.
     pub text: kit::Text,
     pub days: Vec<DayCell>,
-    pub bars: Vec<Bar>,
-    /// "Khả năng mưa theo giờ, %".
-    pub caption: String,
-    /// "Bây giờ": the label of the current hour's bar.
-    pub now: String,
 }
 
 impl Summary {
@@ -87,27 +72,12 @@ pub struct DayCell {
     pub pct: &'static str,
 }
 
-pub struct Bar {
-    pub pk: &'static str,
-    pub hk: &'static str,
-    /// `data-p`: the chance rounded to 5 % (rain.css maps it to a height).
-    pub p: u8,
-    /// The bar of the current hour (its hour label reads "Bây giờ").
-    pub now: bool,
-}
-
 /// A copy of a link (`kit::Link` is not `Clone`).
 fn dup(link: Option<&Link>) -> Option<Link> {
     link.map(|l| Link {
         href: l.href.clone(),
         label: l.label.clone(),
     })
-}
-
-/// The chance rounded to the nearest 5 % (the bar heights of `rain.css`).
-pub fn step(pct: u8) -> u8 {
-    let p = pct.min(100);
-    (p + 2) / 5 * 5
 }
 
 pub(crate) fn hour_label(cx: &Cx<'_>, t: Timestamp) -> String {
@@ -135,26 +105,10 @@ fn pct(cx: &Cx<'_>, n: u8) -> String {
         .t_args(tag(cx.lang), "rain-pct", &args(&[("n", Num(f64::from(n)))]))
 }
 
-/// The index of the bar whose hour holds `now` (seconds), if any.
-pub fn now_bar(hours: &[Hour], now: i64) -> Option<usize> {
-    hours.iter().position(|h| {
-        let t = h.t.as_second();
-        t <= now && now < t + 3600
-    })
-}
-
-/// The bars' hours: the 12-hour chart, or the six-hour rows without it.
-fn bar_hours(w: &Weather) -> &[Hour] {
-    let hours = w.rain.hourly.as_deref().unwrap_or(&w.rain.next);
-    &hours[..hours.len().min(BARS)]
-}
-
 /// The `text` map of the rain card for a `weather` value (keys `rain_*`):
 /// `rain_6h` (the six-hour sentence), `rain_level` (`unlikely`, `possible`,
 /// `likely`), `rain_peak`, `rain_sr` (the whole forecast in one sentence),
-/// `rain_dN`, `rain_dN_t`, `rain_dN_p` per day, `rain_pN`, `rain_hN`
-/// per hourly bar and `rain_now` (the index of the current hour's bar, ""
-/// when no bar holds it).
+/// `rain_dN`, `rain_dN_t`, `rain_dN_p` per day.
 pub fn rain_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
     let l = tag(cx.lang);
     let i18n = cx.i18n;
@@ -221,34 +175,11 @@ pub fn rain_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
         m.insert(keys[0], name);
     }
 
-    // hourly bars
-    let hours = bar_hours(w);
-    for (i, h) in hours.iter().enumerate() {
-        m.insert(BAR_P[i], qfmt::integer(locale(cx.lang), i64::from(h.pct)));
-        m.insert(BAR_H[i], hour_label(cx, h.t));
-    }
-    m.insert(
-        "rain_now",
-        now_bar(hours, cx.now).map_or_else(String::new, |i| i.to_string()),
-    );
-
     // one sentence for screen readers
     let mut parts = vec![now_line.clone()];
     parts.extend(peak6);
     if !said_days.is_empty() {
         parts.push(said_days.join("; "));
-    }
-    if let (Some(first), Some(top)) = (hours.first(), peak(hours)) {
-        parts.push(i18n.t_args(
-            l,
-            "rain-sr-hours",
-            &args(&[
-                ("n", Num(hours.len() as f64)),
-                ("time", Text(&hour_label(cx, first.t))),
-                ("first", Text(&pct(cx, top.pct))),
-                ("second", Text(&hour_label(cx, top.t))),
-            ]),
-        ));
     }
     m.insert("rain_sr", format!("{}.", parts.join(". ")));
     m.insert("rain_6h", now_line);
@@ -318,20 +249,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Rain {
     // the message's link: Windy when there is a map, else the data's source
     let live = Live::new(&cx, "weather", &env, dup(open.as_ref().or(credit.as_ref())))
         .messages(i18n.t(l, "rain-expired"), i18n.t(l, "rain-empty"));
-    let n_bars = value.as_ref().map_or(BARS, |w| bar_hours(w).len());
-    let pcts: Vec<u8> = value
-        .as_ref()
-        .map(|w| bar_hours(w).iter().map(|h| h.pct).collect())
-        .unwrap_or_default();
-    let now = value.as_ref().and_then(|w| now_bar(bar_hours(w), inp.now));
-    let bars = (0..n_bars)
-        .map(|i| Bar {
-            pk: BAR_P[i],
-            hk: BAR_H[i],
-            p: step(pcts.get(i).copied().unwrap_or(0)),
-            now: now == Some(i),
-        })
-        .collect();
     // without a value the three day boxes stay (empty), so every state
     // keeps the fresh box; a value without the 3-day block hides them
     let n_days = match &value {
@@ -352,14 +269,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Rain {
         shown: true,
         title,
         about: Some(about),
-        sum: Some(Summary {
-            live,
-            text,
-            days,
-            bars,
-            caption: i18n.t(l, "rain-caption"),
-            now: i18n.t(l, "rain-now"),
-        }),
+        sum: Some(Summary { live, text, days }),
         embed,
         open,
         credit,
@@ -381,17 +291,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn steps_of_five() {
-        assert_eq!(step(0), 0);
-        assert_eq!(step(2), 0);
-        assert_eq!(step(3), 5);
-        assert_eq!(step(37), 35);
-        assert_eq!(step(38), 40);
-        assert_eq!(step(100), 100);
-        assert_eq!(step(250), 100);
-    }
-
-    #[test]
     fn the_first_highest_hour() {
         let at = |s| Timestamp::from_second(s).unwrap();
         let h = |s, pct| Hour {
@@ -402,22 +301,5 @@ mod tests {
         let hours = [h(0, 5), h(3600, 40), h(7200, 40), h(10800, 10)];
         assert_eq!(peak(&hours).map(|h| h.t), Some(at(3600)));
         assert!(peak(&[]).is_none());
-    }
-
-    #[test]
-    fn the_bar_of_the_current_hour() {
-        let h = |s| Hour {
-            t: Timestamp::from_second(s).unwrap(),
-            pct: 0,
-            mm: 0.0,
-        };
-        let hours = [h(7200), h(10800), h(14400)];
-        assert_eq!(now_bar(&hours, 7200), Some(0));
-        assert_eq!(now_bar(&hours, 10799), Some(0));
-        assert_eq!(now_bar(&hours, 10800), Some(1));
-        assert_eq!(now_bar(&hours, 17999), Some(2));
-        assert_eq!(now_bar(&hours, 18000), None);
-        assert_eq!(now_bar(&hours, 7199), None);
-        assert_eq!(now_bar(&[], 0), None);
     }
 }

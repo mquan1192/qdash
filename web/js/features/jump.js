@@ -3,10 +3,11 @@
 // 19/12/2026) and marks the one on
 // screen: the last page whose top has passed the middle of the viewport
 // (at the very bottom, the last page). The mark is colour and fill only
-// (css/header.css), so no item changes width. A click scrolls smoothly only
-// under data-motion="full" (css/pages.css sets scroll-behavior the same
-// way); a keyboard press keeps the browser's own jump, so focus moves on to
-// the page as without script.
+// (css/header.css), so no item changes width. Under data-motion="full" a
+// click or Enter turns the page through features/cardfx.js (the cards fade
+// out, the page moves at once, the new cards fade in) and the landing is
+// the link's own fragment navigation, so focus moves on to the page as
+// without script; otherwise the browser's own jump, at once.
 //
 // Pager (owner 18/12/2026: one wheel notch, the next page). Where the snap
 // is mandatory (the query of css/pages.css), one wheel gesture moves exactly
@@ -20,20 +21,38 @@
 // the browser: zoom (Ctrl or ⌘ + wheel), a mostly horizontal wheel, a wheel
 // over a box that can still scroll that way, an open popover or dialog (an
 // iframe keeps its own wheel), and every screen where the snap is only
-// proximity (a phone scrolls as always): the listener is not passive only
-// while the query matches. Keys (Page Down, Space, arrows) and the jump bar
-// keep the browser's own snap, which lands on the same positions. The move
-// is smooth under data-motion="full", instant otherwise. This module is
+// proximity (a phone scrolls as always): the listeners are active only
+// while the query matches. The scroll keys (Page Down and Up, Space, the
+// arrows, Home, End) turn the page the same way, to the same positions as
+// the browser's own snap, unless a form field, a button (Space), a box
+// that still scrolls or an open popover has them. The page always moves at
+// once: under data-motion="full" through features/cardfx.js (the cards
+// fade out, then in); a gesture or key that comes while the old page fades
+// out goes on from the page it will land on, so nothing is lost and
+// nothing turns twice. This module is
 // idle-loaded; at 1440 × 900 it runs within about 50 ms of load, before a
 // hand can turn the wheel (a notch earlier would fall to the CSS snap).
-// Nothing is measured until a wheel event.
+// Nothing is measured until a wheel event or a key.
 
 import { allows } from "../core/motion.js";
+import { change } from "./cardfx.js";
 
 const SNAP = "(min-width: 1360px) and (min-height: 820px)";
 const QUIET_MS = 240;
-const MOVE_MS = 1000;
 const MIN_PX = 24; // a resting finger on a trackpad turns no page
+// a key's step: one page down or up, or to the first or last stop
+const STEPS = { PageDown: 1, PageUp: -1, ArrowDown: 1, ArrowUp: -1, Home: -9, End: 9 };
+
+// where the page will land while a change waits for its fade out
+let aim = null;
+
+/** Turns the page through the card effects; every landing clears `aim`. */
+function move(land) {
+  change(() => {
+    aim = null;
+    land();
+  });
+}
 
 /** Can a box between the target and the page still scroll that way? */
 function scrolls(el, down) {
@@ -81,17 +100,26 @@ function pager() {
   if (!pages.length) return undefined;
   const mq = window.matchMedia(SNAP);
   let last = -Infinity; // the previous wheel event
-  let until = 0; // a smooth move holds the next gesture until then
   let sum = 0; // the gesture's delta so far, in pixels
   let turned = false; // the gesture has moved its page
 
+  /** One step down (1) or up (-1), or to the first (-9) or last (9) stop. */
+  const turn = (dir) => {
+    const y = aim ?? Math.round(window.scrollY);
+    const list = stops(pages);
+    const to = dir > 1 ? list.at(-1) : dir < -1 ? list[0] : dir > 0 ? list.find((s) => s.y > y + 1) : list.reverse().find((s) => s.y < y - 1);
+    if (!to || to.y === y) return;
+    aim = to.y;
+    // a page top through its element: the browser's snap rule places it
+    move(() => (to.el ? to.el.scrollIntoView({ behavior: "instant", block: "start" }) : window.scrollTo({ top: to.y, behavior: "instant" })));
+  };
   const onWheel = (e) => {
     const dy = e.deltaY;
     if (e.ctrlKey || e.metaKey || e.defaultPrevented || !dy || Math.abs(e.deltaX) > Math.abs(dy)) return;
     if (scrolls(e.target, dy > 0) || overlayOpen()) return;
     e.preventDefault();
     const now = e.timeStamp;
-    if (now - last > QUIET_MS && now >= until) {
+    if (now - last > QUIET_MS) {
       sum = 0;
       turned = false;
     }
@@ -100,31 +128,28 @@ function pager() {
     sum += dy * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
     if (Math.abs(sum) < MIN_PX) return;
     turned = true;
-    const y = window.scrollY;
-    const list = stops(pages);
-    const to = sum > 0 ? list.find((s) => s.y > y + 1) : list.reverse().find((s) => s.y < y - 1);
-    if (!to) return;
-    const smooth = allows("decorative");
-    const behavior = smooth ? "smooth" : "instant";
-    until = smooth ? now + MOVE_MS : 0;
-    // a page top through its element: the browser's snap rule places it
-    if (to.el) to.el.scrollIntoView({ behavior, block: "start" });
-    else window.scrollTo({ top: to.y, behavior });
+    turn(sum > 0 ? 1 : -1);
   };
-  const onEnd = () => {
-    until = 0;
+  const onKey = (e) => {
+    const t = e.target;
+    const dir = e.key === " " ? (e.shiftKey ? -1 : 1) : STEPS[e.key];
+    if (!dir || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (t.closest?.("input, textarea, select, [contenteditable]") || (e.key === " " && t.closest?.("button, summary"))) return;
+    if (scrolls(t, dir > 0) || overlayOpen()) return;
+    e.preventDefault();
+    turn(dir);
   };
   const sync = () => {
-    if (mq.matches) window.addEventListener("wheel", onWheel, { passive: false });
-    else window.removeEventListener("wheel", onWheel);
+    const how = mq.matches ? "addEventListener" : "removeEventListener";
+    window[how]("wheel", onWheel, { passive: false });
+    window[how]("keydown", onKey);
   };
   mq.addEventListener("change", sync);
-  window.addEventListener("scrollend", onEnd, { passive: true });
   sync();
   return () => {
     mq.removeEventListener("change", sync);
     window.removeEventListener("wheel", onWheel);
-    window.removeEventListener("scrollend", onEnd);
+    window.removeEventListener("keydown", onKey);
   };
 }
 
@@ -170,13 +195,17 @@ function bar(nodes) {
 
   for (const it of items) {
     it.a.addEventListener("click", (event) => {
-      // detail 0: Enter on the link; modifier: a new tab or window
-      if (event.detail === 0 || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // a modifier: a new tab or window
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (!allows("decorative")) return;
       event.preventDefault();
-      it.el.scrollIntoView({ behavior: "smooth", block: "start" });
-      history.pushState(null, "", it.a.hash);
       mark(it.a);
+      // the fragment navigation moves the focus start as the browser's own
+      // jump does; the scroll after it makes sure the landing is instant
+      move(() => {
+        location.hash = it.a.hash;
+        it.el.scrollIntoView({ behavior: "instant", block: "start" });
+      });
     });
   }
   update();

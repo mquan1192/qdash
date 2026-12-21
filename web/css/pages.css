@@ -135,12 +135,12 @@ html {
     grid-area: auto;
   }
 }
-/* a desktop (1024 px and up; owner change 7 of 21/12/2026): the world
-   prices take about 60 % of the width, Đu đỉnh and the domestic prices
-   about 40 %; tablets and phones as above */
+/* a desktop (1024 px and up; owner, 21/12/2026 20:30 VN, replacing the
+   60 % of change 7): two equal columns, the world prices one half, Đu
+   đỉnh and the domestic prices the other; tablets and phones as above */
 @media (min-width: 1024px) {
   .pg__grid--markets:has(> .ticker):not(:has(> :only-child)) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 /* the pager (1360 × 820 and up): the grid takes the snapport's height under

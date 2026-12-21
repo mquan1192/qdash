@@ -41,6 +41,15 @@ today-more = Chi tiết hôm nay
 # About popover; $place: "TP.HCM".
 today-about = Giờ, ngày dương và âm, can chi, ngày tốt xấu từ QMystic, thời tiết { $place } và các ngày lễ sắp tới.
 today-about-sky = Mặt trời, mặt trăng, tiết khí và mùa do qdash tự tính.
+# The about popover's groups (owner, 21/12/2026 20:30).
+today-about-lunar = Âm lịch
+today-about-season = Mùa và tiết khí
+today-about-hours = Giờ hoàng đạo
+today-about-moon = Mặt trăng
+today-about-air = Không khí
+# One auspicious double hour; $name: its branch ("Dần", never translated),
+# $first and $second: its clock hours ("3", "5").
+today-lucky-hour = { $name } ({ $first }–{ $second }h)
 
 # Day quality (almanac, QMystic). $name: hoang-dao or hac-dao.
 today-quality = { $name ->
@@ -74,9 +83,9 @@ today-humidity = Độ ẩm { $label }
 today-wind = Gió { $label }
 # Today's high and low from the forecast; $first: high, $second: low.
 today-hi-lo = Cao { $first }° · thấp { $second }°
-# The rain strip: the next six hours, rain in mm per hour (owner change 4 of
-# 21/12/2026).
-today-hours = Lượng mưa 6 giờ tới
+# The rain chart: one column per hour for the next six hours, rain in mm
+# (owner, 21/12/2026 20:30).
+today-hours = Lượng mưa 6 giờ tới (mm)
 # $n: the peak, one decimal at most ("0,4").
 today-rain-mm = { $n } mm
 today-rain-dry = Không mưa
