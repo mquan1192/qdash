@@ -298,33 +298,23 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         ids.claim(r, &embed.id);
         let what = format!("embed `{}`", embed.id.get_ref());
         check_text(r, &format!("{what}: `title`"), &embed.title);
-        if embed.src.get_ref().starts_with('/') {
-            if !crate::model::OWN_FRAMES.contains(&embed.src.get_ref().as_str()) {
-                r.error(
-                    embed.src.span(),
-                    format!(
-                        "{what}: `src` is neither an https:// URL nor a frame page of qdash: {:?}",
-                        embed.src.get_ref()
-                    ),
-                    Some("the frame pages qdash serves: \"/embed/tv\" (TradingView)"),
-                );
-            }
-        } else {
-            check_https(r, &format!("{what}: `src`"), &embed.src);
+        if embed.below.len() > crate::model::EMBED_BELOW_MAX {
+            r.error(
+                embed.below[crate::model::EMBED_BELOW_MAX].span(),
+                format!(
+                    "{what}: `below` stacks at most {} frames",
+                    crate::model::EMBED_BELOW_MAX
+                ),
+                None,
+            );
+        }
+        for (i, src) in embed.frames().enumerate() {
+            let key = if i == 0 { "`src`" } else { "`below`" };
+            check_frame(r, &format!("{what}: {key}"), src, own_origin.as_deref());
         }
         check_https(r, &format!("{what}: `href`"), &embed.href);
         if let Some(about) = &embed.about {
             check_text(r, &format!("{what}: `about`"), about);
-        }
-        if own_origin.is_some() && canonical_origin(embed.src.get_ref()) == own_origin {
-            r.error(
-                embed.src.span(),
-                format!("{what}: a frame may not have the page's own origin"),
-                Some(
-                    "the sandbox allows scripts and same-origin access, so a frame from \
-                     `public_origin` could act as the page; serve it from another host",
-                ),
-            );
         }
     }
 
@@ -816,6 +806,57 @@ fn check_text(r: &mut Report<'_>, what: &str, text: &Spanned<Text>) {
             Some("write the English text, or remove `en` to fall back to Vietnamese"),
         ),
         Some(_) => {}
+    }
+}
+
+/// Where TradingView's world prices are framed from since 1.1.1 (the
+/// sample config's `[[embeds]] ticker`), named when a config still has
+/// qdash's old frame page.
+const TRADINGVIEW_HINT: &str = "qdash no longer serves \"/embed/tv\" (release 1.1.1); frame TradingView's \
+     own widget pages instead, as config/example/qdash.toml does: \
+     src = 'https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{\"symbol\":\"OANDA:XAUUSD\",\"dateRange\":\"1M\",\"isTransparent\":true,\"autosize\":true,\"width\":\"100%\",\"height\":\"100%\"}' \
+     and below = ['https://www.tradingview-widget.com/embed-widget/tickers/#{\"symbols\":[{\"proName\":\"OANDA:XAUUSD\",\"title\":\"XAU/USD\"},{\"proName\":\"TVC:USOIL\",\"title\":\"WTI\"},{\"proName\":\"TVC:DXY\",\"title\":\"DXY\"},{\"proName\":\"BITSTAMP:BTCUSD\",\"title\":\"BTC/USD\"}],\"isTransparent\":true,\"showSymbolLogo\":true}']";
+
+/// One frame address of an `[[embeds]]` entry: https, not the page's own
+/// origin (the sandbox keeps same-origin access), and a TradingView widget
+/// page carries its settings as a JSON object after `#`.
+fn check_frame(r: &mut Report<'_>, what: &str, src: &Spanned<String>, own_origin: Option<&str>) {
+    let value = src.get_ref();
+    if value.starts_with('/') && !value.starts_with("//") {
+        r.error(
+            src.span(),
+            format!("{what} is a path of this site, not an https:// URL: {value:?}"),
+            Some(if value.starts_with("/embed/") {
+                TRADINGVIEW_HINT
+            } else {
+                "a frame comes from another https:// host"
+            }),
+        );
+        return;
+    }
+    check_https(r, what, src);
+    if own_origin.is_some() && canonical_origin(value).as_deref() == own_origin {
+        r.error(
+            src.span(),
+            format!("{what}: a frame may not have the page's own origin"),
+            Some(
+                "the sandbox allows scripts and same-origin access, so a frame from \
+                 `public_origin` could act as the page; serve it from another host",
+            ),
+        );
+    }
+    if crate::tradingview::is_widget(value)
+        && let Err(e) = crate::tradingview::settings(value)
+    {
+        r.error(
+            src.span(),
+            format!("{what}: a TradingView widget page: {e}"),
+            Some(
+                "write the widget's settings as one JSON object after `#`, like \
+                 #{\"symbol\":\"OANDA:XAUUSD\",\"isTransparent\":true}; \
+                 qdash sets colorTheme and locale itself",
+            ),
+        );
     }
 }
 

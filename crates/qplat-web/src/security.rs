@@ -7,10 +7,7 @@
 //! ([`Sources`]); nothing about the request goes into a header.
 //!
 //! [`layer`] sets the headers on every response by kind: HTML responses
-//! (pages, the 404 page, error pages) get the full page set; an HTML answer
-//! under [`FRAME_PAGE_PREFIX`] (a page the page itself frames, such as the
-//! TradingView embed) gets the same set with its own policy
-//! ([`Sources::frame_page`]) and `X-Frame-Options: SAMEORIGIN`; the service
+//! (pages, the 404 page, error pages) get the full page set; the service
 //! worker script gets its own small policy; everything else (`/api/*`,
 //! assets, plain 404s) gets `default-src 'none'; frame-ancestors 'none'`
 //! and `nosniff`. Headers a handler set itself are overwritten.
@@ -55,9 +52,6 @@ pub const REPORT_BODY_LIMIT: usize = 16 * 1024;
 /// (R0-sec n3): an HTML answer there (a 404 page) gets the page set, any
 /// other answer the set of everything else.
 pub const SERVICE_WORKER_PATH: &str = "/sw.js";
-/// Pages the page frames itself (`frame-src 'self'`): an HTML answer under
-/// this prefix gets [`Sources::frame_page`] as its policy.
-pub const FRAME_PAGE_PREFIX: &str = "/embed/";
 
 const SW_CSP: &str = "default-src 'none'; connect-src 'self'; frame-ancestors 'none'";
 const OTHER_CSP: &str = "default-src 'none'; frame-ancestors 'none'";
@@ -82,12 +76,6 @@ pub struct Sources {
     /// Trusted Types policy names the page creates (`qdash-sw`); empty →
     /// `trusted-types 'none'`.
     pub trusted_types: Vec<String>,
-    /// The policy of the HTML pages under [`FRAME_PAGE_PREFIX`], which the
-    /// page frames itself: `Some` adds `'self'` to `frame-src`. It must
-    /// name `frame-ancestors 'self'` and a `sandbox` (the page runs in an
-    /// opaque origin even when opened by itself); the report endpoint is
-    /// appended. `None`: no such page, those paths get the page set.
-    pub frame_page: Option<String>,
 }
 
 /// The headers of every response, built once from the bootstrap script and
@@ -97,8 +85,6 @@ pub struct Policy {
     script_hash: String,
     page_csp: String,
     page: Vec<(HeaderName, HeaderValue)>,
-    /// The page set with the frame page's policy (see [`Sources::frame_page`]).
-    frame_page: Option<Vec<(HeaderName, HeaderValue)>>,
 }
 
 impl Policy {
@@ -136,23 +122,6 @@ impl Policy {
         }
         trusted_types.sort();
         trusted_types.dedup();
-        let frame_csp = sources.frame_page.as_deref().map(|csp| {
-            format!(
-                "{}; report-uri {REPORT_PATH}; report-to csp",
-                csp.trim_end_matches([';', ' '])
-            )
-        });
-        if let Some(csp) = &frame_csp {
-            let has = |d: &str| csp.split(';').any(|p| p.trim().starts_with(d));
-            if !csp.contains("frame-ancestors 'self'") || has("frame-ancestors 'self' ") {
-                problems.push("frame page: its policy must be framed by 'self' only".to_owned());
-            }
-            if !has("sandbox") || !has("default-src 'none'") {
-                problems.push(
-                    "frame page: its policy needs default-src 'none' and a sandbox".to_owned(),
-                );
-            }
-        }
         if !problems.is_empty() {
             return Err(problems);
         }
@@ -178,14 +147,7 @@ impl Policy {
             format!("img-src {}", with_self(&img)),
             "font-src 'self'".to_owned(),
             "connect-src 'self'".to_owned(),
-            format!(
-                "frame-src {}",
-                if frame_csp.is_some() {
-                    with_self(&frame)
-                } else {
-                    or_none(&frame)
-                }
-            ),
+            format!("frame-src {}", or_none(&frame)),
             "worker-src 'self'".to_owned(),
             "manifest-src 'self'".to_owned(),
             format!("form-action {}", with_self(&form)),
@@ -230,33 +192,10 @@ impl Policy {
                 Err(_) => return Err(vec![format!("{name}: not a valid header value")]),
             }
         }
-        let frame_page = match frame_csp {
-            Some(csp) => {
-                let Ok(csp) = HeaderValue::from_str(&csp) else {
-                    return Err(vec!["frame page: not a valid header value".to_owned()]);
-                };
-                let set = page
-                    .iter()
-                    .map(|(name, value)| {
-                        let value = if *name == CONTENT_SECURITY_POLICY {
-                            csp.clone()
-                        } else if *name == X_FRAME_OPTIONS {
-                            HeaderValue::from_static("SAMEORIGIN")
-                        } else {
-                            value.clone()
-                        };
-                        (name.clone(), value)
-                    })
-                    .collect();
-                Some(set)
-            }
-            None => None,
-        };
         Ok(Self {
             script_hash,
             page_csp,
             page,
-            frame_page,
         })
     }
 
@@ -276,13 +215,7 @@ impl Policy {
         &self.page
     }
 
-    /// The header set of an HTML answer under [`FRAME_PAGE_PREFIX`], when
-    /// the config has such a page.
-    pub fn frame_page_headers(&self) -> Option<&[(HeaderName, HeaderValue)]> {
-        self.frame_page.as_deref()
-    }
-
-    fn apply(&self, service_worker_path: bool, frame_page_path: bool, response: &mut Response) {
+    fn apply(&self, service_worker_path: bool, response: &mut Response) {
         // A 304 carries no Content-Type, and the browser merges its headers
         // into the copy it keeps: at the worker's path it must name the
         // worker's policy, or the next install from that copy is refused
@@ -300,11 +233,7 @@ impl Policy {
                 || media.starts_with("application/javascript")
                 || (not_modified && media.is_empty()));
         if is_html {
-            let set = match &self.frame_page {
-                Some(set) if frame_page_path => set,
-                _ => &self.page,
-            };
-            for (name, value) in set {
+            for (name, value) in &self.page {
                 headers.insert(name.clone(), value.clone());
             }
         } else {
@@ -382,14 +311,12 @@ where
     }
 
     fn call(&mut self, request: Request) -> Self::Future {
-        let path = request.uri().path();
-        let service_worker = path == SERVICE_WORKER_PATH;
-        let frame_page = path.starts_with(FRAME_PAGE_PREFIX);
+        let service_worker = request.uri().path() == SERVICE_WORKER_PATH;
         let policy = self.policy.current();
         let future = self.inner.call(request);
         Box::pin(async move {
             let mut response = future.await?;
-            policy.apply(service_worker, frame_page, &mut response);
+            policy.apply(service_worker, &mut response);
             Ok(response)
         })
     }
@@ -858,7 +785,6 @@ mod tests {
             ],
             form_action: vec!["https://www.google.com/search".into()],
             trusted_types: vec!["qdash-sw".into()],
-            frame_page: None,
         }
     }
 
@@ -911,10 +837,6 @@ mod tests {
             .route(
                 "/api/status",
                 get(|| async { axum::Json(serde_json::json!({"ok": true})) }),
-            )
-            .route(
-                "/embed/x",
-                get(|| async { Html("<!doctype html><p>frame</p>") }),
             )
             .route(
                 "/sw.js",
@@ -1004,59 +926,6 @@ mod tests {
         );
     }
 
-    /// A page the page frames itself (`/embed/…`): its own policy and
-    /// `SAMEORIGIN`, `'self'` in the page's `frame-src`; JSON there and
-    /// pages elsewhere keep their sets; without one, `/embed/…` is a page.
-    #[tokio::test]
-    async fn frame_page_gets_its_own_policy() {
-        const FRAME: &str = "default-src 'none'; script-src https://widgets.example; \
-                             frame-ancestors 'self'; sandbox allow-scripts";
-        let sources = Sources {
-            frame_page: Some(FRAME.to_owned()),
-            ..example_sources()
-        };
-        let policy = Policy::new(BOOT, &sources).unwrap();
-        assert!(
-            policy
-                .page_csp()
-                .contains("frame-src 'self' https://embed.windy.com https://feeds.qhome.cloud; "),
-            "{}",
-            policy.page_csp()
-        );
-        let handle = PolicyHandle::new(policy);
-        let got = headers_of(app(&handle), "/embed/x").await;
-        let get = |k: &str| got.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
-        assert_eq!(
-            get("content-security-policy").as_deref(),
-            Some(&*format!(
-                "{FRAME}; report-uri /api/csp-report; report-to csp"
-            ))
-        );
-        assert_eq!(get("x-frame-options").as_deref(), Some("SAMEORIGIN"));
-        assert_eq!(get("x-content-type-options").as_deref(), Some("nosniff"));
-        assert_eq!(got.len(), golden_page_headers().len(), "{got:?}");
-        // the page itself keeps DENY and frame-ancestors 'none'
-        let page = headers_of(app(&handle), "/").await;
-        assert!(page.contains(&("x-frame-options".to_owned(), "DENY".to_owned())));
-        // no frame page configured: the path is an ordinary page
-        let plain = PolicyHandle::new(Policy::new(BOOT, &example_sources()).unwrap());
-        let got = headers_of(app(&plain), "/embed/x").await;
-        assert!(got.contains(&("x-frame-options".to_owned(), "DENY".to_owned())));
-        // a frame page policy must be framed by 'self' only and sandboxed
-        for bad in [
-            "default-src 'none'; frame-ancestors *; sandbox allow-scripts",
-            "default-src 'none'; frame-ancestors 'self' https://a.example; sandbox",
-            "default-src 'none'; frame-ancestors 'self'",
-            "script-src *; frame-ancestors 'self'; sandbox allow-scripts",
-        ] {
-            let sources = Sources {
-                frame_page: Some(bad.to_owned()),
-                ..example_sources()
-            };
-            assert!(Policy::new(BOOT, &sources).is_err(), "{bad}");
-        }
-    }
-
     /// R0-sec n3: the worker policy needs the path and a script answer.
     #[tokio::test]
     async fn worker_policy_needs_the_path_and_a_script() {
@@ -1141,7 +1010,6 @@ mod tests {
             ],
             form_action: vec!["https://www.google.com:0".into()],
             trusted_types: vec!["qdash-sw 'allow-duplicates'".into()],
-            frame_page: None,
         };
         let problems = Policy::new(BOOT, &bad).unwrap_err();
         assert_eq!(problems.len(), 6, "{problems:?}");
