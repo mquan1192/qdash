@@ -347,9 +347,24 @@ export function renderReport(soft, real) {
   parts.push("## Real GPU", "");
   if (!real || !real.rows.length) {
     parts.push(
-      "**NOT CHECKED.** No `target/budget/gpu-real.json`. Run `tests/browser/gpu-real.sh` on a machine with a GPU, then `node tests/browser/lib/gpu-report.mjs` (see the header of `gpu-real.sh`). Until then the structural gates above are the only gates, and the owner is asked to watch the page on a phone for one minute (R2-PLAN § 8 Q5).",
+      "**No real-GPU run is stored with this report** (no `target/budget/gpu-real.json` when it was generated). What exists, from the STATUS record T-095 (PR #4 comment, run of `gpu-real.yml` on commit `c44e140`, before the fixes of T-096 and T-103):",
+      "",
+      "- Device: a GitHub macOS runner (macos-15), Chromium on `ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device)`, GPU compositing `enabled`, rasterization `enabled_force`; the verdict of the harness is \"real GPU run\". 3 runs per row, no view transition on the theme switch.",
+      "- 93 gates passed and 7 failed. The failures were the theme switch to pixels (desktop light 101 ms and 66.1 ms against the limit of 100 ms; first run: phone light 78.1 / 115.1 ms, desktop dark 61.4 / 192.9 ms) and one harness miss (\"no gpu-start / gpu-end mark\" on the entrance, dark). Over the 48 scenario rows the theme switch to pixels was 27 to 178 ms per run (medians 83 to 146 ms).",
+      "- **Verdict on \"idle GPU within ± 5 % of effects off\": it cannot be judged on this machine.** The idle GPU process was busy 5 to 45 ms per 10 s window (under 0.5 % busy), and the run-to-run noise of a shared paravirtual VM is far over ± 5 % (idle top against effects off: −58 % to +211 %). The claim stays NOT CHECKED on real hardware; the structural gates above (0 frames at rest, the same layer count as with effects off) hold in the software run.",
+      "- Since that run the theme switch measure was fixed (T-096, T-103: the scenario keeps the native frame clock) and the flat light sky was applied (T-103). **A new `gpu-real.yml` run was dispatched on 21/12/2026 on the gate commit; its result is added by the coordinator** (to this section, or in the PR). No number of that run is in this file.",
+      "- A look at the page on a real phone and a real laptop by the owner is still needed (R2-PLAN § 8 Q5).",
       "",
     );
+    const pg = soft.rows.filter((r) => r.scenario === "pages" && r.profile === "phone" && r.timing);
+    if (pg.length) {
+      parts.push(
+        "### Open item of T-101: phone page-scroll raster",
+        "",
+        `The scenario "Scroll through the four pages" on the phone profile cost ${pg.map((r) => `${r.theme} ${f1(r.timing.rasterMs)} ms`).join(", ")} of raster time in this run (software run, one timing run per row). T-101 recorded the rise from 127 ms to 277 ms with the new card entrance, the calendar numbers and the darker cards. It is not a gate and stays open: the raster work is the software rasterizer's; the real-GPU run above has no phone-raster figure that can be compared.`,
+        "",
+      );
+    }
   } else {
     parts.push(
       "Run by `tests/browser/gpu-real.sh`. The verdict line of each environment says whether the run really had a GPU: a software run cannot pass as a GPU run.",
