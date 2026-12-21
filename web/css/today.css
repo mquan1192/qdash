@@ -6,9 +6,9 @@
    data-qd-src) keeps its box in every state: value, placeholder and
    message share one cell. Overview redesign (owner, 19/12/2026): from
    1000 px the card is the overview's left column (45 %) with the time
-   large, the lunar date, the weather with today's high and low, AQI and
-   UV, the rain strip of the next six hours, the sun, the season, and the
-   countdown; the spare height spreads between the rows. Owner changes of
+   large, the weather with today's high and low, AQI and UV, the day's
+   quality and the sun side by side, the rain chart of the next six hours
+   and the countdown; the spare height spreads between the rows. Owner changes of
    20/12/2026: a clear glass card again, the same surface as the other
    cards (css/glass.css; the words were hard to read on the open sky), no
    heading and no greeting line; the mascot in the top right corner
@@ -466,160 +466,151 @@
   color: var(--sky-muted);
 }
 
-/* the almanac row: lunar date, can chi, Trực and god, and the day's mark */
-.alm {
+/* the day's row (owner, 21/12/2026 20:30): the day's quality and the sun,
+   half and half at every width; a narrow phone keeps the halves and takes
+   a smaller type */
+.tday {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 10px;
-  align-items: center;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  column-gap: 12px;
+  /* room for the box's corner tag, which sits on its top edge */
+  padding-top: 8px;
 }
-.alm > .tb__foot {
-  grid-area: 4 / 1 / 5 / 3;
+/* the day's quality: lunar date, can chi, Trực and god in a framed box, its
+   frame and wash by the day (hoàng đạo a pale gold edge and a faint gold
+   wash, hắc đạo a deep red-black edge and wash) and a small tag on the top
+   right corner that names it. Every state keeps the box: the god's line is
+   one line, its placeholder the same height; without a value the frame is
+   the card's line and the tag hides. Contrast: text 4.5:1, tag 4.5:1,
+   edge 3:1 against the card (tests/browser/specs/contrast.spec.mjs). */
+.alm {
+  --alm-edge: color-mix(in srgb, var(--sky-text) 16%, transparent);
+  --alm-wash: transparent;
+  --alm-tag-bg: var(--skel);
+  --alm-tag-ink: transparent;
+  --alm-tag-edge: transparent;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  row-gap: 1px;
+  min-width: 0;
+  padding: 12px 12px 9px;
+  border: 1.5px solid var(--alm-edge);
+  border-radius: 14px;
+  background: var(--alm-wash);
 }
-/* the day's mark (owner, 19/12/2026: "a symbol, or a lighter frame"): a
-   light pill beside the lunar date, a gold star for hoàng đạo, an indigo
-   crescent for hắc đạo, sized to its words ("Ngày hoàng đạo", as on the
-   calendar page). The words are the accessible text; the glyph is
-   decoration (contrast: tests/browser receipts). */
-.seal {
-  grid-area: 1 / 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 24px;
-  padding: 2px 10px 2px 7px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-  visibility: visible;
+.alm:is([data-state="fresh"], [data-state="stale"]) {
+  --alm-edge: #a07614;
+  --alm-wash: linear-gradient(160deg, rgb(230 180 60 / 0.16), rgb(230 180 60 / 0.06));
+  --alm-tag-bg: #f6e4ad;
+  --alm-tag-ink: var(--glass-gold);
+  --alm-tag-edge: #a07614;
 }
-.seal__orn {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  opacity: 0;
-}
-.seal__star {
-  fill: #e6ad2e;
-  stroke: #7a4a06;
-  stroke-width: 0.9;
-  stroke-linejoin: round;
-}
-.seal__moon,
-.alm[data-q="hac-dao"] .seal__star {
-  display: none;
-}
-.alm[data-q="hac-dao"] .seal__moon {
-  display: inline;
-  fill: #4a3d9e;
-}
-.alm[data-state="pending"] .seal {
-  background: var(--skel);
-}
-.alm:is([data-state="fresh"], [data-state="stale"]) .seal {
-  color: var(--sky-gold);
-  background: color-mix(in srgb, #e6ad2e 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c98a12 30%, transparent);
-}
-.alm:is([data-state="fresh"], [data-state="stale"]) .seal__orn {
-  opacity: 1;
-}
-.alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
-  color: #3d3190;
-  background: color-mix(in srgb, #6a58b8 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a58b8 28%, transparent);
-}
-[data-theme="dark"] .seal__star {
-  fill: #f0c868;
-  stroke: none;
-}
-[data-theme="dark"] .alm[data-q="hac-dao"] .seal__moon {
-  fill: #b3a6f2;
+.alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] {
+  --alm-edge: #4a1414;
+  --alm-wash: linear-gradient(160deg, rgb(74 20 20 / 0.12), rgb(74 20 20 / 0.05));
+  --alm-tag-bg: #4a1414;
+  --alm-tag-ink: #fbe9e4;
+  --alm-tag-edge: #4a1414;
 }
 /* :where keeps the old-shell placeholder (cards.css) stronger */
-:where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] .seal {
-  color: #d3cbf7;
-  background: color-mix(in srgb, #8f80e0 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #b3a6f2 26%, transparent);
+:where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"]) {
+  --alm-edge: #d8b45e;
+  --alm-wash: linear-gradient(160deg, rgb(216 180 94 / 0.16), rgb(216 180 94 / 0.05));
+  --alm-tag-bg: #3a2c0c;
+  --alm-tag-ink: var(--glass-gold);
+  --alm-tag-edge: #d8b45e;
 }
-.alm:not([data-state="fresh"], [data-state="stale"]) .seal span {
+:where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] {
+  --alm-edge: #a8574f;
+  --alm-wash: linear-gradient(160deg, rgb(60 6 6 / 0.55), rgb(40 4 4 / 0.4));
+  --alm-tag-bg: #3c0b0b;
+  --alm-tag-ink: #f6d9d2;
+  --alm-tag-edge: #a8574f;
+}
+.alm__tag {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  max-width: calc(100% - 20px);
+  min-height: 18px;
+  overflow: hidden;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--alm-tag-bg);
+  box-shadow: inset 0 0 0 1px var(--alm-tag-edge);
+  color: var(--alm-tag-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  translate: 0 -50%;
+}
+.alm:not([data-state="pending"], [data-state="fresh"], [data-state="stale"]) .alm__tag {
   visibility: hidden;
 }
-.alm:is([data-state="expired"], [data-state="empty"]) .seal {
-  visibility: hidden;
+.alm__tag:has(> span:empty) {
+  min-width: 64px;
 }
-/* the lines join the row's grid, so only the lunar date shares its line
-   with the mark; the lines below use the whole width */
-.alm__txt {
-  display: contents;
+.alm > .tb__foot {
+  margin-top: 2px;
 }
 .lunar__d {
-  grid-area: 1 / 1;
   min-width: 0;
-}
-.lunar__c {
-  grid-area: 2 / 1 / 3 / 3;
-}
-.alm__txt > :is(.alm__god, .alm__skel, .tb__msg) {
-  grid-area: 3 / 1 / 4 / 3;
-  min-height: 20px;
-}
-.lunar__d {
+  text-wrap: balance;
   font-size: 15px;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--sky-gold);
+}
+.alm[data-q="hac-dao"]:is([data-state="fresh"], [data-state="stale"]) .lunar__d {
+  color: var(--sky-text);
 }
 .lunar__c,
 .alm__god {
   font-size: 13px;
+  line-height: 1.4;
   color: var(--sky-muted);
 }
+.lunar__c {
+  text-wrap: pretty;
+}
+/* the god's line, its placeholder and the message share one cell */
+.alm > :is(.alm__god, .alm__skel, .tb__msg) {
+  grid-area: 3 / 1;
+  min-height: 20px;
+}
 .alm__god {
+  overflow: hidden;
   font-weight: 500;
   color: var(--sky-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .alm .tb__msg {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 10px;
   font-size: 12.5px;
+  line-height: 1.4;
 }
+/* the message's source link takes the tag's corner (the tag hides without
+   a value), so the message keeps to the god's line where there is room */
 .alm .tb__msg .lnk {
+  position: absolute;
+  top: 0;
+  right: 10px;
   min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--alm-edge);
+  font-size: 11.5px;
+  translate: 0 -50%;
 }
 .alm .tb__skel i {
   width: 60%;
-}
-/* phones: the mark on its own line above the lunar date, so the date never
-   wraps beside it in one state and not in another (the mark's words are
-   empty while loading): every state keeps one box (CI 19/12/2026) */
-@media (max-width: 759.98px) {
-  .alm {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 2px;
-  }
-  .seal {
-    grid-area: 1 / 1;
-    justify-self: start;
-    margin-bottom: 4px;
-  }
-  .lunar__d {
-    grid-area: 2 / 1;
-  }
-  .lunar__c {
-    grid-area: 3 / 1;
-  }
-  .alm__txt > :is(.alm__god, .alm__skel, .tb__msg) {
-    grid-area: 4 / 1;
-  }
-  .alm > .tb__foot {
-    grid-area: 5 / 1;
-  }
 }
 
 /* weather details, AQI and the attribution */
@@ -753,14 +744,16 @@
   color: var(--sky-muted);
 }
 
-/* the rain strip: the next six hours (below) */
+/* the rain chart: the next six hours (below) */
 .hours {
   display: grid;
   gap: 6px 10px;
-  --rain: #3d7fa3;
+  --rain: #2f7398;
+  --rain-soft: color-mix(in srgb, #2f7398 55%, transparent);
 }
 [data-theme="dark"] .hours {
   --rain: #8cc3e0;
+  --rain-soft: color-mix(in srgb, #8cc3e0 55%, transparent);
 }
 /* the caption, and today's high and low on its right */
 .hours {
@@ -799,7 +792,7 @@
 .hours__hl:has(> span:empty) {
   visibility: hidden;
 }
-.hours > :is(.hours__l, .tb__skel, .tb__dash) {
+.hours > :is(.hours__c, .tb__skel, .tb__dash) {
   grid-area: 2 / 1 / 3 / 3;
 }
 /* a narrow phone: the high and low go under the caption, so neither has to
@@ -812,63 +805,134 @@
     grid-area: 2 / 1;
     justify-self: start;
   }
-  .hours > :is(.hours__l, .tb__skel, .tb__dash) {
+  .hours > :is(.hours__c, .tb__skel, .tb__dash) {
     grid-area: 3 / 1;
   }
 }
-/* the strip (owner change 4 of 21/12/2026): a low area of the next six
-   hours' rain in mm, 32 px high, the peak at its end in a column of its own
-   width (a new value moves nothing); flat on its baseline with "Không mưa"
-   when dry (data-dry, features/today.js keeps it and the path current) */
+/* the columns (owner, 21/12/2026 20:30, back from the strip of 21/12): one
+   per hour, the mm above it and the hour under it, 56 px in all; the
+   height from data-l (0 to 10, a square-root scale, features/today.js keeps
+   it current), the wettest column (data-top) in the full ink. Dry: no
+   column, the baseline drawn stronger and "Không mưa" over it. */
+.hours__c {
+  position: relative;
+  min-width: 0;
+  height: 56px;
+}
 .hours__l {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5.4em;
-  align-items: center;
-  column-gap: 10px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* the baseline, under the columns from edge to edge */
+  background: linear-gradient(var(--hours-base), var(--hours-base)) 0 calc(100% - 15px) / 100% 1px no-repeat;
+  --hours-base: color-mix(in srgb, var(--sky-text) 28%, transparent);
+}
+.hours__l li {
+  display: grid;
+  grid-template-rows: 14px minmax(0, 1fr) 14px;
+  justify-items: center;
+  row-gap: 1px;
   min-width: 0;
-  height: 32px;
+  font-size: 11.5px;
+  line-height: 14px;
 }
-.hours__svg {
-  display: block;
-  width: 100%;
-  height: 32px;
-  overflow: visible;
-}
-.hours__area {
-  fill: color-mix(in srgb, var(--rain) 45%, transparent);
-  stroke: var(--rain);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.hours__base {
-  stroke: color-mix(in srgb, var(--sky-text) 28%, transparent);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.hours[data-dry="1"] .hours__area {
-  stroke: none;
-}
-.hours[data-dry="1"] .hours__base {
-  stroke: color-mix(in srgb, var(--rain) 70%, transparent);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.hours__peak {
+.hours__v,
+.hours__h {
+  max-width: 100%;
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.3;
-  text-align: right;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.hours[data-dry="1"] .hours__peak {
-  font-weight: 600;
+.hours__v {
+  font-weight: 650;
+}
+.hours__h {
   color: var(--sky-muted);
 }
+.hours__l li:first-child .hours__h {
+  color: var(--sky-text);
+  font-weight: 600;
+}
+.hours__bar {
+  align-self: end;
+  width: min(22px, 70%);
+  height: calc(var(--lv, 0) * 10%);
+  border-radius: 4px 4px 0 0;
+  background: var(--rain-soft);
+}
+.hours__l [data-l="1"] {
+  --lv: 1;
+}
+.hours__l [data-l="2"] {
+  --lv: 2;
+}
+.hours__l [data-l="3"] {
+  --lv: 3;
+}
+.hours__l [data-l="4"] {
+  --lv: 4;
+}
+.hours__l [data-l="5"] {
+  --lv: 5;
+}
+.hours__l [data-l="6"] {
+  --lv: 6;
+}
+.hours__l [data-l="7"] {
+  --lv: 7;
+}
+.hours__l [data-l="8"] {
+  --lv: 8;
+}
+.hours__l [data-l="9"] {
+  --lv: 9;
+}
+.hours__l [data-l="10"] {
+  --lv: 10;
+}
+/* a drizzle is at least 3 px */
+.hours__l li:not([data-l="0"]) .hours__bar {
+  min-height: 3px;
+}
+.hours[data-top="0"] li:nth-child(1),
+.hours[data-top="1"] li:nth-child(2),
+.hours[data-top="2"] li:nth-child(3),
+.hours[data-top="3"] li:nth-child(4),
+.hours[data-top="4"] li:nth-child(5),
+.hours[data-top="5"] li:nth-child(6) {
+  --rain-soft: var(--rain);
+  --top: visible;
+}
+.hours[data-dry="1"] .hours__l {
+  --hours-base: color-mix(in srgb, var(--rain) 70%, transparent);
+  background-size: 100% 3px;
+  background-position: 0 calc(100% - 14px);
+}
+.hours__dry {
+  position: absolute;
+  inset: 0 0 18px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sky-muted);
+  visibility: hidden;
+}
+.hours[data-dry="1"] .hours__dry {
+  visibility: inherit;
+}
+/* no room for six values (under 360 px): only the wettest one shows */
+@media (max-width: 359.98px) {
+  .hours:is([data-state="fresh"], [data-state="stale"]) .hours__v {
+    visibility: var(--top, hidden);
+  }
+}
 .hours .tb__skel {
-  height: 32px;
+  height: 56px;
 }
 .hours .tb__skel i {
   width: auto;
@@ -880,12 +944,14 @@
   font-size: 20px;
 }
 
-/* sun arc, moon, season and solar term (computed: never a state) */
+/* the sun (computed: never a state): the arc over its sentence and its
+   times, the right half of the day's row */
 .sky {
   display: grid;
-  grid-template-columns: 118px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 14px;
+  align-content: center;
+  justify-items: start;
+  row-gap: 4px;
+  min-width: 0;
   padding: 4px 0;
 }
 .arc {
@@ -918,9 +984,14 @@
 .arc__sun--down {
   display: none;
 }
+/* room for a sun sentence on two lines ("Mặt trời mọc ngày mai 06:04"
+   wraps, the day's may not), so the row keeps its height from day to night
+   (R1-1 m7) */
 .sky__txt {
   display: grid;
+  align-content: start;
   min-width: 0;
+  min-height: 4.5em;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -932,12 +1003,12 @@
   font-weight: 600;
 }
 .sunline .ico {
+  flex: none;
   width: 18px;
   height: 18px;
   color: var(--gold);
 }
-.sky__times,
-.sky__season {
+.sky__times {
   color: var(--sky-muted);
 }
 
@@ -1015,28 +1086,39 @@
   .tb__msg .btn {
     min-height: 44px;
   }
-  /* the sun's two lines beside a smaller arc; the season below */
-  .sky {
-    grid-template-columns: 96px minmax(0, 1fr);
-    row-gap: 2px;
+  /* the halves of the day's row a step smaller: a smaller arc, the type
+     down a step, the box's padding tighter */
+  .tday {
+    column-gap: 8px;
+  }
+  .alm {
+    padding: 11px 9px 8px;
+  }
+  .lunar__d {
+    font-size: 13.5px;
+  }
+  .lunar__c,
+  .alm__god {
+    font-size: 12px;
+  }
+  .alm__tag {
+    right: 8px;
+    font-size: 11px;
   }
   .arc {
-    grid-row: 1 / 3;
     width: 96px;
     height: 31px;
   }
-  .sky__txt,
-  .sky__night {
-    display: contents;
+  .sky__txt {
+    font-size: 12px;
   }
-  .sunline,
-  .sky__times {
-    grid-column: 2;
-  }
-  .sky__season {
-    grid-column: 1 / -1;
-    margin-top: 4px;
+  .sunline {
+    gap: 4px;
     font-size: 13px;
+  }
+  .sunline .ico {
+    width: 16px;
+    height: 16px;
   }
 }
 @media (min-width: 760px) {
@@ -1099,30 +1181,6 @@
   .count {
     margin-top: 0;
   }
-  /* the sun (arc, sentence, times) and the season and term side by side; room for a sun sentence on two lines ("Mặt trời mọc
-     ngày mai 06:04" wraps, the day's does not), so the card keeps its
-     height from day to night (R1-1 m7) */
-  .sky {
-    grid-template-columns: 118px minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    padding: 6px 0;
-  }
-  .arc {
-    align-self: center;
-  }
-  .sky__txt {
-    align-content: start;
-    min-height: 63px;
-  }
-  .sky__night {
-    display: grid;
-    align-content: start;
-    min-width: 0;
-    padding-left: 14px;
-    border-left: 1px solid color-mix(in srgb, var(--sky-text) 12%, transparent);
-    font-size: 13px;
-    line-height: 1.5;
-  }
   /* the AQI takes what the attribution leaves: the same box with a badge */
   .wxrow {
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -1174,15 +1232,12 @@
   .wxnow__s {
     font-size: 14px;
   }
-  .sky {
-    padding-block: 4px;
-  }
   /* one grid of rows: the clock and its about button, then the weather
      now opens the weather line */
   .today {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "time time" "wx wxd" "alm alm" "hours hours" "sky sky" "count count";
+    grid-template-areas: "time time" "wx wxd" "day day" "hours hours" "count count";
     /* the weather row keeps its height in every state (placeholder,
        message, value) */
     grid-template-rows: auto minmax(96px, auto);
@@ -1230,23 +1285,27 @@
   .aqi .tb__foot {
     grid-area: 1 / 3;
   }
-  .alm {
-    grid-area: alm;
+  .tday {
+    grid-area: day;
   }
   .hours {
     grid-area: hours;
-  }
-  .sky {
-    grid-area: sky;
   }
   .count {
     grid-area: count;
   }
 }
+/* a tall screen: the rain chart takes more of the column's spare height */
+@media (min-width: 1000px) and (min-height: 900px) {
+  .hours__c,
+  .hours .tb__skel {
+    height: 72px;
+  }
+}
 /* a narrow column: the weather details under the weather now, whole */
 @media (min-width: 1000px) and (max-width: 1279.98px) {
   .today {
-    grid-template-areas: "time time" "wx wx" "wxd wxd" "alm alm" "hours hours" "sky sky" "count count";
+    grid-template-areas: "time time" "wx wx" "wxd wxd" "day day" "hours hours" "count count";
     grid-template-rows: auto minmax(96px, auto);
   }
 }
@@ -1259,9 +1318,6 @@
     gap: 10px;
     margin-top: 8px;
   }
-  .alm {
-    padding-top: 10px;
-  }
   .hours {
     row-gap: 4px;
   }
@@ -1271,18 +1327,10 @@
   .today__top .clock {
     font-size: 60px;
   }
-  /* a smaller arc leaves the sun's and the moon's words more room, so
-     they stay on fewer lines in English too */
-  .sky {
-    grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 12px;
-  }
+  /* a smaller arc */
   .arc {
-    width: 84px;
-    height: 27px;
-  }
-  .sky__night {
-    padding-left: 12px;
+    width: 96px;
+    height: 31px;
   }
 }
 @media (min-width: 1700px) and (min-height: 1000px) {
@@ -1363,4 +1411,53 @@
   display: flex;
   flex-wrap: wrap;
   gap: 9px 20px;
+}
+/* the about popover's details in titled groups with short lists (owner,
+   21/12/2026 20:30): the season and solar term beside the moon from
+   480 px; the lunar date, the auspicious hours and the air across */
+.pop.pop--today {
+  width: min(460px, calc(100dvw - 24px));
+}
+.pop__grps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.pop__grp {
+  min-width: 0;
+  padding: 8px 10px 9px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.pop__grp--wide {
+  grid-column: 1 / -1;
+}
+.pop__grp .pop__h {
+  margin: 0 0 2px;
+}
+.pop__list {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+/* one hour never breaks; columns as wide as the longest entry ("Thân
+   (15–17h)", "Dần (03:00–05:00)"), as many as fit */
+.pop__hours {
+  --hr-w: 7em;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--hr-w)), 1fr));
+  column-gap: 12px;
+  white-space: nowrap;
+}
+.pop__hours:lang(en) {
+  --hr-w: 9.6em;
+}
+@media (max-width: 479.98px) {
+  .pop__grps {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

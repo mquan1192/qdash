@@ -156,11 +156,11 @@ test.describe("first HTML", () => {
         // day details: the summary from the almanac, the "Mở lịch" link
         await expect(day(page)).toHaveAttribute("data-state", "fresh");
         await expect(day(page).locator(".cal__tone--good")).toBeVisible();
-        // the mark wears the overview day pill's ink (gold tint for hoàng đạo)
+        // the mark wears the ink of the overview day tag (gold for hoàng đạo)
         const inks = await page.evaluate(() =>
-          [".alm .seal", ".cal__tone--good"].map((q) => getComputedStyle(document.querySelector(q)).color),
+          [".alm__tag", ".cal__tone--good"].map((q) => getComputedStyle(document.querySelector(q)).color),
         );
-        expect(inks[1], "seal ink").toBe(inks[0]);
+        expect(inks[1], "tag ink").toBe(inks[0]);
         await expect(page.locator(".cal__foot a")).toHaveAttribute("href", "https://qhome.cloud/khk/");
         // Hợp and Kỵ stay Vietnamese on the English page (owner, 18/12)
         const acts = day(page).locator(".cal__act span");

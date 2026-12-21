@@ -66,7 +66,7 @@ const CARDS = ".card, .door, .sc, .pstrip";
 const HIDE_CARD = `:is(${CARDS}) *, .mascot, .mhint { visibility: hidden !important; }`;
 // What the Today card's words sit on: its glass over the scene, without
 // the mascot and the card's own drawings (the moon, the rain bars).
-const HIDE_SKY = ".mascot, .mhint, .today svg, .today .hours *, .today .seal { visibility: hidden !important; }";
+const HIDE_SKY = ".mascot, .mhint, .today svg, .today .hours *, .today .alm__tag { visibility: hidden !important; }";
 // The Today block's inks, read inside the block.
 const SKY_TOKENS = {
   skyText: "--sky-text",
@@ -242,7 +242,7 @@ async function sample(page, where, acc, selectors = SURFACES, finder = boxes) {
 
 const HIDE = `*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important;
   text-shadow: none !important; caret-color: transparent !important; }
-  img, svg.ico, .mark, .tile__icon, .pal__i, .srch__go, .live__skel, .tb__skel, .seal, .today__sky, kbd { visibility: hidden !important; }
+  img, svg.ico, .mark, .tile__icon, .pal__i, .srch__go, .live__skel, .tb__skel, .alm__tag, .today__sky, kbd { visibility: hidden !important; }
   input::placeholder { color: transparent !important; }
   :focus, :focus-visible { outline: none !important; box-shadow: none !important; }`;
 

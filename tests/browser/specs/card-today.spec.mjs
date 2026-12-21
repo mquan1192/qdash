@@ -5,14 +5,19 @@
 // with the same box as fresh; the countdown always reaches Tết; Hợp and Kỵ
 // stay Vietnamese on the English page; the phone shows two lines and the
 // chevron opens the rest, and the first screen at 390 × 844 still holds the
-// whole front door. Words come from the page, the island or /api/today,
+// whole front door. Owner, 21/12/2026 20:30: the day's quality (a framed
+// box with a corner tag) and the sun share one row half and half, the rain
+// is six columns of mm, the season and the solar term are in the about
+// popover's groups. Words come from the page, the island or /api/today,
 // never from this file.
 
 import { createRequire } from "node:module";
 
 import { expect, test } from "@playwright/test";
 
+import { ratio } from "../lib/contrast.mjs";
 import { NOW, PAGES } from "../lib/fixture.mjs";
+import { decodePng } from "../lib/png.mjs";
 import { island, nextFrames, open, settle, shot } from "../lib/page.mjs";
 import { assetUrl, startQdash } from "../lib/seed.mjs";
 import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
@@ -64,7 +69,7 @@ const card = (page) => page.locator('[data-qd="today"]');
 const blocks = (page, src) => card(page).locator(`[data-qd-src="${src}"]`);
 const phone = (testInfo) => testInfo.project.name === "390";
 /** The blocks with a box of their own (the weather details sit in the row's grid). */
-const BOXES = [".wxnow", ".alm", ".wxrow", ".aqi", ".hours", ".sky", ".count"];
+const BOXES = [".wxnow", ".tday", ".alm", ".wxrow", ".aqi", ".hours", ".sky", ".count"];
 
 async function openToday(page, server, p, { theme = "light", at = NOW } = {}) {
   const outside = await guardOrigin(page, new URL(server.base).origin);
@@ -147,7 +152,7 @@ test.describe("first HTML", () => {
       }
       // the block's words are the answer's words
       await expect(card(page).locator('.wxnow [data-qd-text="temp"]')).toHaveText(api.weather.text.temp);
-      await expect(card(page).locator('.alm [data-qd-text="quality_day"]')).toHaveText(api.almanac.text.quality_day);
+      await expect(card(page).locator('.alm__tag [data-qd-text="quality"]')).toHaveText(api.almanac.text.quality);
       await expect(card(page).locator('.aqi [data-qd-text="aqi"]')).toHaveText(api.air.text.aqi);
       await expect(card(page).locator(".alm")).toHaveAttribute("data-q", api.almanac.text.q);
       await expect(card(page).locator(".aqi")).toHaveAttribute("data-aqi", api.air.text.aqi_key);
@@ -179,6 +184,13 @@ test.describe("first HTML", () => {
     await expect(vi).toHaveCount(2);
     await expect(vi.first()).toHaveText(api.almanac.text.good_for);
     await expect(vi.last()).toHaveText(api.almanac.text.avoid);
+    // titled groups with short lists (owner, 21/12/2026 20:30): the lunar
+    // date, season and solar term, the six auspicious hours, the moon
+    const heads = pop.locator(".pop__grp > h4");
+    expect(await heads.count()).toBeGreaterThanOrEqual(4);
+    for (const g of await pop.locator(".pop__grp").all()) expect(await g.locator("li").count(), "a group lists something").toBeGreaterThan(0);
+    await expect(pop.locator(".pop__hours li")).toHaveCount(6);
+    await expect(pop.locator(".pop__grp").nth(1).locator("li")).toHaveCount(2);
     expect(await axe(page, "#about-today"), "about axe").toEqual([]);
     await shot(page, `card-today-about-${testInfo.project.name}-en`);
     await page.keyboard.press("Escape");
@@ -368,6 +380,119 @@ test("the sun arc and sentence follow the clock", async ({ page }) => {
   expect(Number(await sky.locator(".arc__sun").getAttribute("cx"))).toBeGreaterThan(before);
 });
 
+// Owner, 21/12/2026 20:30, items 3 and 4: the day's quality and the sun
+// share one row, half and half, on phones too; the day's box is framed by
+// the day (pale gold, deep red-black) with a corner tag. Text and tag
+// 4.5:1, the edge 3:1 against the card, in both themes and both days.
+test.describe("day row", () => {
+  for (const theme of ["light", "dark"]) {
+    test(`halves, frame and tag ${theme}`, async ({ page }, testInfo) => {
+      await openToday(page, servers.fresh, PAGES[0], { theme });
+      await expand(page, testInfo);
+      await expect(card(page).locator(".sky__season")).toHaveCount(0);
+      const halves = await card(page).locator(".tday").evaluate((row) => {
+        const r = row.getBoundingClientRect();
+        const [a, b] = [row.querySelector(".alm"), row.querySelector(".sky")].map((e) => e.getBoundingClientRect());
+        return { row: r.width, a: a.width, b: b.width, top: Math.abs(a.top - b.top), right: r.right - b.right };
+      });
+      expect(Math.abs(halves.a - halves.b), "two equal halves").toBeLessThanOrEqual(1);
+      expect(halves.a, "each about half the row").toBeGreaterThan(halves.row * 0.45);
+      expect(halves.top, "one row").toBeLessThanOrEqual(1);
+      expect(halves.right).toBeLessThanOrEqual(1);
+      const tag = card(page).locator(".alm__tag");
+      await expect(tag).toBeVisible();
+      for (const q of ["hoang-dao", "hac-dao"]) {
+        await card(page).locator(".alm").evaluate((el, q) => {
+          el.dataset.q = q;
+        }, q);
+        await nextFrames(page);
+        const m = await card(page).locator(".alm").evaluate((el) => {
+          const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+          const r = el.getBoundingClientRect();
+          const t = el.querySelector(".alm__tag");
+          const tr = t.getBoundingClientRect();
+          return {
+            box: { left: r.left, right: r.right, top: r.top, bottom: r.bottom },
+            tagOnEdge: tr.top < r.top && tr.bottom > r.top && tr.right <= r.right,
+            tag: [rgb(getComputedStyle(t).color), rgb(getComputedStyle(t).backgroundColor)],
+            inks: [".lunar__d", ".lunar__c", ".alm__god"].map((q) => rgb(getComputedStyle(el.querySelector(q)).color)),
+          };
+        });
+        expect(m.tagOnEdge, "the tag sits on the box's top edge").toBe(true);
+        expect(ratio(...m.tag), `${q} tag text`).toBeGreaterThanOrEqual(4.5);
+        const png = decodePng(await page.screenshot({ animations: "disabled" }));
+        const px = (x, y) => {
+          const i = (Math.round(y) * png.width + Math.round(x)) * 3;
+          return [png.rgb[i], png.rgb[i + 1], png.rgb[i + 2]];
+        };
+        const midY = (m.box.top + m.box.bottom) / 2;
+        const edge = px(Math.floor(m.box.right) - 1, midY);
+        const outside = px(Math.floor(m.box.right) + 3, midY);
+        const inside = px((m.box.left + m.box.right) / 2, m.box.bottom - 4);
+        expect(ratio(edge, outside), `${q} edge against the card`).toBeGreaterThanOrEqual(3);
+        for (const ink of m.inks) expect(ratio(ink, inside), `${q} text in the box`).toBeGreaterThanOrEqual(4.5);
+        await shot(page, `card-today-day-${q}-${testInfo.project.name}-${theme}`, { locator: card(page).locator(".tday") });
+      }
+    });
+  }
+});
+
+// Item 6: six columns, one per hour, the mm above each and the hour under
+// it; the wettest in the full ink; a dry spell is a flat baseline with
+// "Không mưa". One sentence for a screen reader, the columns hidden from it.
+test("rain columns: wet from the feed, then dry", async ({ page }, testInfo) => {
+  await openToday(page, servers.fresh, PAGES[0]);
+  await expand(page, testInfo);
+  const api = await page.evaluate(async () => (await fetch("/api/today?lang=vi")).json());
+  const hours = card(page).locator(".hours");
+  const cols = hours.locator(".hours__l li");
+  await expect(cols).toHaveCount(6);
+  await expect(hours.locator(".hours__l")).toHaveAttribute("aria-hidden", "true");
+  await expect(hours.locator('.sr[data-qd-text="strip_sr"]')).toHaveText(api.weather.text.strip_sr);
+  await expect(hours).toHaveAttribute("data-top", api.weather.text.strip_top);
+  const got = await cols.evaluateAll((lis) =>
+    lis.map((li) => ({
+      v: li.querySelector(".hours__v").textContent.trim(),
+      h: li.querySelector(".hours__h").textContent.trim(),
+      l: Number(li.dataset.l),
+      bar: li.querySelector(".hours__bar").getBoundingClientRect().height,
+      foot: li.querySelector(".hours__bar").getBoundingClientRect().bottom,
+      shown: getComputedStyle(li.querySelector(".hours__v")).visibility === "visible",
+    })),
+  );
+  for (const [i, c] of got.entries()) {
+    expect(c.v).toBe(api.weather.text[`hr_v${i}`]);
+    expect(c.h).toBe(api.weather.text[`hr_h${i}`]);
+    expect(String(c.l)).toBe(api.weather.text[`hr_l${i}`]);
+    expect(c.shown, "the value shows at 390 px too").toBe(true);
+  }
+  expect(Math.max(...got.map((c) => c.foot)) - Math.min(...got.map((c) => c.foot)), "one baseline").toBeLessThanOrEqual(0.5);
+  for (let i = 1; i < got.length; i++) if (got[i].l > got[i - 1].l) expect(got[i].bar).toBeGreaterThan(got[i - 1].bar);
+  const top = Number(api.weather.text.strip_top);
+  expect(got[top].bar).toBe(Math.max(...got.map((c) => c.bar)));
+  const chart = await hours.locator(".hours__c").boundingBox();
+  expect(chart.height, "about 56 px").toBeGreaterThanOrEqual(54);
+  await expect(hours.locator(".hours__dry")).toBeHidden();
+  // a dry spell through the live path: flat, no values, the words
+  const url = assetUrl("js/core/live.js");
+  await page.evaluate(
+    async ({ url, env }) => {
+      const live = await import(url);
+      const text = { ...env.text, strip_dry: "1", strip_top: "", strip_peak: "Không mưa" };
+      for (let i = 0; i < 6; i++) Object.assign(text, { [`hr_v${i}`]: "", [`hr_l${i}`]: "0" });
+      live.apply(document.querySelector(".hours"), { ...env, text });
+    },
+    { url, env: api.weather },
+  );
+  await expect(hours).toHaveAttribute("data-dry", "1");
+  await expect(hours).toHaveAttribute("data-top", "");
+  await expect(hours.locator(".hours__dry")).toBeVisible();
+  await expect(hours.locator(".hours__dry")).toHaveText("Không mưa");
+  const bars = await cols.locator(".hours__bar").evaluateAll((is) => is.map((i) => i.getBoundingClientRect().height));
+  expect(Math.max(...bars), "no column when dry").toBe(0);
+  await shot(page, `card-today-rain-dry-${testInfo.project.name}`, { locator: hours });
+});
+
 test.describe("phone", () => {
   test("two lines; the chevron opens the rest by tap and keyboard; the front door fits 390 × 844", async ({ page }, testInfo) => {
     test.skip(!phone(testInfo), "phone layout");
@@ -414,7 +539,7 @@ test.describe("phone", () => {
   // tablet step compares loading with fresh, open, in both languages.
   test("narrow phones: loading keeps the open card's boxes in vi and en", async ({ browser }, testInfo) => {
     test.skip(!phone(testInfo), "phone layout");
-    const parts = ["", ".today__line", ".alm", ".hours", ".wxrow", ".sky", ".count"];
+    const parts = ["", ".today__line", ".tday", ".alm", ".hours", ".wxrow", ".sky", ".count"];
     const measure = async (server, p, width) => {
       const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
       const page = await ctx.newPage();
