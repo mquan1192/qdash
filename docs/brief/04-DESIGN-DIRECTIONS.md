@@ -153,3 +153,4 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 8. Light cards a bit clearer and darker: fill from 70 % to about 60 %, a slightly greyer green tint; text contrast stays >= 4.5:1.
 9. Page titles (Lịch & Thời tiết, Thị trường, Tin tức): text only, no frame and no drawing on the right. Style A: bold 32 px desktop / 24 px phone, a soft halo (light in the light theme, dark in the dark theme) so the text reads on any scene, and a short 28 px mint bar under it.
 10. Tin tức: no highlighted latest item; every item the same size, ordered by time; the small "mới" dot stays.
+11. Overview Đu đỉnh card (approved 16:54 VN): highlighted by the video's age class, never larger. Under 12 h: red-orange ring, soft glow pulsing twice when the page opens then still, red "Mới" label. 12–24 h: orange ring, "Mới". 24–48 h: thin amber edge. 48–72 h: a small amber dot beside the channel name. Older: plain. No pulse under reduced motion or effects off.
