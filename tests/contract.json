@@ -666,7 +666,7 @@
   },
   {
    "id": "B1",
-   "title": "Today: lunar date, can chi, day quality, holiday countdown",
+   "title": "Today: lunar date, can chi, day quality (a framed box with its Hoàng đạo or Hắc đạo tag, half the row beside the sun times), holiday countdown",
    "ships": "R1-03, R1-04, R1-09",
    "by": "B",
    "also": "C card-today; R: almanac and holidays parsers",
@@ -686,12 +686,21 @@
      }
     },
     {
-     "sel": ".alm .seal [data-qd-text=\"quality_day\"]",
+     "sel": ".alm__tag [data-qd-text=\"quality\"]",
      "text": {
-      "vi": "Ngày hoàng đạo",
-      "en": "Auspicious day"
+      "vi": "Hoàng đạo",
+      "en": "Auspicious"
      },
-     "note": "owner change 19/12/2026: a star or crescent mark with these words instead of the seal"
+     "note": "owner 21/12/2026 20:30: the day's quality is a framed box (pale gold for hoàng đạo, deep red-black for hắc đạo) with this small tag on its top right corner; the seal and its star or crescent are gone"
+    },
+    {
+     "sel": ".alm .seal",
+     "absent": true
+    },
+    {
+     "sel": ".tday > .alm + .sky",
+     "count": 1,
+     "note": "owner 21/12/2026 20:30: the day's quality and the sun share one row, half and half, at every width"
     },
     {
      "sel": ".count__l li",
@@ -711,7 +720,8 @@
       "en": "^In \\d+ days$"
      }
     }
-   ]
+   ],
+   "note": "owner 21/12/2026 20:30: day quality and sun times share the lower row half and half; the day-quality box is framed pale gold or deep red-black with a small corner tag"
   },
   {
    "id": "B1a",
@@ -829,7 +839,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' rain in mm (an area strip with its peak), the day's high and low, UV, Open-Meteo credit (an icon link)",
+   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season and solar term and the auspicious hours in the about popover's groups, the next six hours' rain in mm (six columns with their values), the day's high and low, UV, Open-Meteo credit (an icon link)",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",
@@ -896,18 +906,127 @@
     },
     {
      "sel": ".sky__season",
-     "text": {
-      "vi": "Mùa khô · Tiết Đại tuyết",
-      "en": "Dry season · Solar term: Major Snow"
+     "absent": true,
+     "note": "owner 21/12/2026 20:30: the season and the solar term leave the card for the about popover"
+    },
+    {
+     "sel": "#about-today .pop__h",
+     "texts": {
+      "vi": [
+       "Âm lịch",
+       "Mùa và tiết khí",
+       "Mặt trăng",
+       "Giờ hoàng đạo",
+       "Không khí"
+      ],
+      "en": [
+       "Lunar date",
+       "Season and solar term",
+       "Moon",
+       "Auspicious hours",
+       "Air"
+      ]
+     },
+     "note": "owner 21/12/2026 20:30: the about popover in titled groups with short lists; the air group shows while the AQI feed has a value"
+    },
+    {
+     "sel": "#about-today .pop__grp:nth-child(2) li",
+     "texts": {
+      "vi": [
+       "Mùa khô",
+       "Tiết Đại tuyết"
+      ],
+      "en": [
+       "Dry season",
+       "Solar term: Major Snow"
+      ]
      }
     },
     {
-     "sel": ".hours__peak",
-     "text": {
-      "vi": "0,4 mm",
-      "en": "0.4 mm"
+     "sel": "#about-today .pop__hours li",
+     "texts": {
+      "vi": [
+       "Dần (3–5h)",
+       "Mão (5–7h)",
+       "Tỵ (9–11h)",
+       "Thân (15–17h)",
+       "Tuất (19–21h)",
+       "Hợi (21–23h)"
+      ],
+      "en": [
+       "Dần (03:00–05:00)",
+       "Mão (05:00–07:00)",
+       "Tỵ (09:00–11:00)",
+       "Thân (15:00–17:00)",
+       "Tuất (19:00–21:00)",
+       "Hợi (21:00–23:00)"
+      ]
      },
-     "note": "owner change 4 of 21/12/2026: the rain strip is an area of the next six hours' rain in mm with the peak at its end (it was the chance per hour); the mock feed peaks at 0.4 mm at 15:00"
+     "note": "computed from the day's branch (17/12/2026 is an Ất Sửu day), qplat-astro auspicious_hours"
+    },
+    {
+     "sel": ".hours__l li",
+     "count": 6,
+     "note": "owner 21/12/2026 20:30: the rain strip is columns again, one per hour for the next six hours with the mm above each (replaces the area of 21/12 morning); the mock feed has 0.1 to 0.4 mm, the peak at 15:00"
+    },
+    {
+     "sel": ".hours__v",
+     "texts": {
+      "vi": [
+       "0,1",
+       "0,1",
+       "0,1",
+       "0,2",
+       "0,3",
+       "0,4"
+      ],
+      "en": [
+       "0.1",
+       "0.1",
+       "0.1",
+       "0.2",
+       "0.3",
+       "0.4"
+      ]
+     }
+    },
+    {
+     "sel": ".hours__h",
+     "texts": {
+      "vi": [
+       "Bây giờ",
+       "11h",
+       "12h",
+       "13h",
+       "14h",
+       "15h"
+      ],
+      "en": [
+       "Now",
+       "11:00",
+       "12:00",
+       "13:00",
+       "14:00",
+       "15:00"
+      ]
+     }
+    },
+    {
+     "sel": ".hours__l li",
+     "attrs": "data-l",
+     "list": [
+      "1",
+      "1",
+      "1",
+      "2",
+      "2",
+      "3"
+     ]
+    },
+    {
+     "sel": ".hours",
+     "attr": "data-top",
+     "eq": "5"
     },
     {
      "sel": ".hours .sr[data-qd-text=\"strip_sr\"]",
@@ -920,11 +1039,6 @@
      "sel": ".hours",
      "attr": "data-dry",
      "eq": "0"
-    },
-    {
-     "sel": ".hours__area",
-     "attr": "d",
-     "re": "^M0 32(L\\d+ [\\d.]+){7}Z$"
     },
     {
      "sel": "[data-qd-text=\"hi_lo\"]",
@@ -955,7 +1069,7 @@
      "note": "owner change 3 of 21/12/2026: the credit is an icon link named by its source; the words show in its tooltip"
     }
    ],
-   "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card"
+   "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card; owner 21/12/2026 20:30: the season line moves into the about popover's titled groups, the rain strip goes back to six columns"
   },
   {
    "id": "B2a",
@@ -1047,7 +1161,7 @@
   },
   {
    "id": "B3a",
-   "title": "Rain summary: six-hour sentence, three days, hourly bars, screen-reader sentence, \"Mở Windy\"",
+   "title": "Rain summary: six-hour sentence, three days, screen-reader sentence, \"Mở Windy\"",
    "ships": "R1-11",
    "by": "B",
    "also": "C card-rain",
@@ -1064,8 +1178,9 @@
      "count": 3
     },
     {
-     "sel": ".rain__bars li",
-     "count": 12
+     "sel": ".rain__bars",
+     "absent": true,
+     "note": "owner 21/12/2026 20:30: the hourly bars leave the rain card (the Today card has the next six hours); the Windy frame takes their height"
     },
     {
      "sel": "[data-qd-text=\"rain_sr\"]",
@@ -1097,7 +1212,8 @@
       "en": "Try again"
      }
     }
-   ]
+   ],
+   "note": "owner 21/12/2026 20:30: the hourly bars leave the weather page (the Today card has the six hours) and the Windy frame grows"
   },
   {
    "id": "B4",
