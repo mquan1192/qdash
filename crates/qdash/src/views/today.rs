@@ -33,7 +33,7 @@ use super::{Inputs, Moment, Num, Text, args, hm, locale, placeholders, tag};
 /// How many days the countdown lists.
 pub const UPCOMING: usize = 3;
 
-/// Hours of the card's rain strip, from the current one on.
+/// Hours of the card's rain columns, from the current one on.
 pub const HOURS: usize = 6;
 
 /// A sub-block of the card fed by one source (or part): its state for
@@ -90,6 +90,17 @@ pub struct Coming {
     pub tet: bool,
 }
 
+/// One column of the rain chart: the `data-qd-text` keys of its value
+/// (`hr_vN`, "0,4", empty for a dry hour), its hour (`hr_hN`, "11h", "Bây
+/// giờ" for the current one) and its height level (`hr_lN`, 0–10, mirrored
+/// into `data-l` by `features/today.js`), and the level at render.
+pub struct HourCell {
+    pub v: &'static str,
+    pub h: &'static str,
+    pub l: &'static str,
+    pub level: u8,
+}
+
 /// The Today card.
 pub struct Today {
     pub greeting: String,
@@ -144,58 +155,47 @@ pub struct Today {
     pub almanac_source: Option<kit::Link>,
     pub about: kit::About,
     pub more: String,
-    /// Detail lines of the about popover (B2a "details by tap and focus").
-    pub details: Vec<String>,
+    /// The six auspicious double hours of the day ("Dần (3–5h)"), for the
+    /// about popover's "Giờ hoàng đạo" group (owner, 21/12/2026 20:30).
+    pub lucky_hours: Vec<String>,
     pub uv: String,
     pub pm: String,
-    /// "Lượng mưa 6 giờ tới": the caption of the rain strip (owner change 4
-    /// of 21/12/2026: a low area of the next six hours' rain in mm, the
-    /// peak at its end, a flat strip and "Không mưa" when dry). Its values
-    /// are `data-qd-text` keys of the weather block ([`strip_text`]).
+    /// The rain chart (owner, 21/12/2026 20:30, item 6): one column per
+    /// hour for the next six hours, its mm above it, a flat baseline and
+    /// "Không mưa" when dry ([`strip_text`]). Empty cells without a value,
+    /// so every state keeps the box.
+    pub hours: Vec<HourCell>,
+    /// "Lượng mưa 6 giờ tới (mm)": the chart's caption.
     pub hours_label: String,
 }
 
-/// The rain strip's drawing box: 120 × 32, one point per hour.
-pub const STRIP_W: f64 = 120.0;
-pub const STRIP_H: f64 = 32.0;
-/// Rain of this much or more per hour reaches the top (heavy rain); the
+/// Rain of this much or more per hour fills a column (heavy rain); the
 /// height grows with the square root, so a drizzle still shows.
-pub const STRIP_FULL_MM: f64 = 5.0;
+pub const RAIN_FULL_MM: f64 = 5.0;
 /// Under this, an hour counts as dry (the feed gives tenths of a mm).
 pub const DRY_MM: f64 = 0.05;
+/// Height levels of a rain column: 0 (dry) to [`LEVELS`] (full).
+pub const LEVELS: u8 = 10;
 
-/// The rain strip's area path for `mm` (one value per hour, [`HOURS`] at
-/// most): `M0 32` along the points back to the baseline, numbers with
-/// one decimal. A dry hour sits on the baseline; a wet one is at least
-/// 2 px high.
-pub fn strip_path(mm: &[f64]) -> String {
-    use std::fmt::Write;
-    let step = STRIP_W / (HOURS as f64 - 1.0);
-    let y = |v: f64| {
-        if v < DRY_MM {
-            STRIP_H
-        } else {
-            STRIP_H - 2.0 - (STRIP_H - 4.0) * (v.min(STRIP_FULL_MM) / STRIP_FULL_MM).sqrt()
-        }
-    };
-    let mut d = format!("M0 {STRIP_H}");
-    for (i, v) in mm.iter().take(HOURS).enumerate() {
-        let _ = write!(d, "L{} {:.1}", tidy(i as f64 * step), y(*v));
+/// The height level of a column for `mm` in an hour: 0 when dry, else 1
+/// (a drizzle) to [`LEVELS`] (5 mm or more), on a square-root scale.
+pub fn rain_level(mm: f64) -> u8 {
+    if mm.is_nan() || mm < DRY_MM {
+        return 0;
     }
-    let last = mm.len().clamp(1, HOURS) - 1;
-    let _ = write!(d, "L{} {STRIP_H}Z", tidy(last as f64 * step));
-    d
+    let share = (mm.min(RAIN_FULL_MM) / RAIN_FULL_MM).sqrt();
+    ((share * f64::from(LEVELS)).round() as u8).clamp(1, LEVELS)
 }
 
-/// `24` for 24.0, `24.5` otherwise.
-fn tidy(v: f64) -> String {
-    let r = (v * 10.0).round() / 10.0;
-    if r.fract() == 0.0 {
-        format!("{r:.0}")
-    } else {
-        format!("{r:.1}")
-    }
-}
+/// The `data-qd-text` keys of the rain columns: value, hour, level.
+const HOUR_KEYS: [[&str; 3]; HOURS] = [
+    ["hr_v0", "hr_h0", "hr_l0"],
+    ["hr_v1", "hr_h1", "hr_l1"],
+    ["hr_v2", "hr_h2", "hr_l2"],
+    ["hr_v3", "hr_h3", "hr_l3"],
+    ["hr_v4", "hr_h4", "hr_l4"],
+    ["hr_v5", "hr_h5", "hr_l5"],
+];
 
 /// The `data-qd-text` keys of the countdown lines.
 const COMING_KEYS: [[&str; 3]; UPCOMING] = [
@@ -428,13 +428,27 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         ),
         None => (String::new(), String::new()),
     };
-    let details = vec![
-        term.clone(),
-        arc.times.clone(),
-        moon_line.clone(),
-        season.clone(),
-    ];
+    let lucky_hours = lucky_hours(&cx, t.date);
     let midnight = next_midnight(now, moment.offset_s);
+    let levels: Vec<u8> = weather_value
+        .as_ref()
+        .map(|w| {
+            strip_hours(w, now)
+                .iter()
+                .map(|h| rain_level(h.mm))
+                .collect()
+        })
+        .unwrap_or_default();
+    let hours = HOUR_KEYS
+        .iter()
+        .enumerate()
+        .map(|(i, k)| HourCell {
+            v: k[0],
+            h: k[1],
+            l: k[2],
+            level: levels.get(i).copied().unwrap_or(0),
+        })
+        .collect();
 
     Today {
         greeting: i18n.t_args(l, "greeting", &args(&[("period", Text(period))])),
@@ -516,9 +530,10 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         almanac_source,
         about,
         more: i18n.t(l, "today-more"),
-        details,
+        lucky_hours,
         uv,
         pm,
+        hours,
         hours_label: i18n.t(l, "today-hours"),
     }
 }
@@ -636,7 +651,7 @@ pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
             ),
         );
     }
-    // the rain strip: the current hour and the next ones, never a past hour
+    // the rain chart: the current hour and the next ones, never a past hour
     strip_text(cx, &strip_hours(w, cx.now), &mut m);
     // One page-wide poller of /api/today feeds the rain summary too (its
     // keys all start with `rain_`, so they never clash with these).
@@ -644,24 +659,47 @@ pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
     m
 }
 
-/// The rain strip's keys: `strip_d` (the area path, `features/today.js`
-/// copies it into the drawing), `strip_dry` (`1` or `0`, mirrored into
-/// `data-dry`), `strip_peak` ("0,4 mm", or "Không mưa" when dry) and
-/// `strip_sr` (one sentence for a screen reader).
+/// The rain chart's keys: per column `hr_vN` (the mm, "0,4", empty when
+/// dry or past the feed), `hr_hN` (the hour, "Bây giờ" for the current
+/// one) and `hr_lN` (its height level, [`rain_level`]); `strip_top` (the
+/// index of the wettest column, mirrored into `data-top`; empty when dry),
+/// `strip_dry` (`1` or `0`, mirrored into `data-dry`), `strip_peak` ("0,4
+/// mm", or "Không mưa" when dry) and `strip_sr` (one sentence for a screen
+/// reader).
 pub fn strip_text(cx: &Cx<'_>, hours: &[&weather::Hour], m: &mut kit::Text) {
     let (i18n, l, loc) = (cx.i18n, tag(cx.lang), locale(cx.lang));
-    let mm: Vec<f64> = hours.iter().map(|h| h.mm.max(0.0)).collect();
-    let peak = hours
+    let top = hours
         .iter()
-        .copied()
-        .fold(None::<&weather::Hour>, |best, h| match best {
-            Some(b) if b.mm >= h.mm => Some(b),
-            _ => Some(h),
+        .enumerate()
+        .fold(None::<(usize, &weather::Hour)>, |best, (i, h)| match best {
+            Some((_, b)) if b.mm >= h.mm => best,
+            _ => Some((i, *h)),
         })
-        .filter(|h| h.mm >= DRY_MM);
-    m.insert("strip_d", strip_path(&mm));
-    match peak {
-        Some(p) => {
+        .filter(|(_, h)| h.mm >= DRY_MM);
+    for (i, keys) in HOUR_KEYS.iter().enumerate() {
+        let Some(h) = hours.get(i) else {
+            m.insert(keys[0], String::new());
+            m.insert(keys[1], String::new());
+            m.insert(keys[2], "0".to_owned());
+            continue;
+        };
+        let t = h.t.as_second();
+        let label = if t <= cx.now && cx.now < t + 3600 {
+            i18n.t(l, "rain-now")
+        } else {
+            super::rain::hour_label(cx, h.t)
+        };
+        let value = if h.mm >= DRY_MM {
+            qfmt::number(loc, (h.mm * 10.0).round() / 10.0)
+        } else {
+            String::new()
+        };
+        m.insert(keys[0], value);
+        m.insert(keys[1], label);
+        m.insert(keys[2], rain_level(h.mm).to_string());
+    }
+    match top {
+        Some((i, p)) => {
             let n = qfmt::number(loc, (p.mm * 10.0).round() / 10.0);
             let amount = i18n.t_args(l, "today-rain-mm", &args(&[("n", Text(&n))]));
             m.insert(
@@ -676,17 +714,19 @@ pub fn strip_text(cx: &Cx<'_>, hours: &[&weather::Hour], m: &mut kit::Text) {
                 ),
             );
             m.insert("strip_peak", amount);
+            m.insert("strip_top", i.to_string());
             m.insert("strip_dry", "0".to_owned());
         }
         None => {
             m.insert("strip_peak", i18n.t(l, "today-rain-dry"));
             m.insert("strip_sr", i18n.t(l, "today-rain-dry-sr"));
+            m.insert("strip_top", String::new());
             m.insert("strip_dry", "1".to_owned());
         }
     }
 }
 
-/// The rain strip's hours: from the one that holds `now` on, [`HOURS`] at
+/// The rain chart's hours: from the one that holds `now` on, [`HOURS`] at
 /// most. The six-hour rows first; when the feed is a few hours old and they
 /// run out, the 12-hour chart carries on after them.
 fn strip_hours(w: &Weather, now: i64) -> Vec<&weather::Hour> {
@@ -1151,6 +1191,31 @@ fn can_chi_line(cx: &Cx<'_>, date: SolarDate, offset_min: i32) -> String {
 
 /// Hợp and Kỵ as QMystic writes them (Vietnamese on both pages), or the
 /// "not available" line of a partial answer.
+/// The day's six auspicious double hours, from Tý on: "Dần (3–5h)",
+/// "Dần (03:00–05:00)" in English (the branch names are never translated).
+fn lucky_hours(cx: &Cx<'_>, date: SolarDate) -> Vec<String> {
+    let day = qplat_astro::day_stem_branch(date).branch;
+    qplat_astro::auspicious_hours(day)
+        .iter()
+        .map(|b| {
+            let (from, to) = b.hours();
+            let at = |h: u8| match cx.lang {
+                Lang::Vi => h.to_string(),
+                Lang::En => format!("{h:02}:00"),
+            };
+            cx.i18n.t_args(
+                tag(cx.lang),
+                "today-lucky-hour",
+                &args(&[
+                    ("name", Text(b.name_vi())),
+                    ("first", Text(&at(from))),
+                    ("second", Text(&at(to))),
+                ]),
+            )
+        })
+        .collect()
+}
+
 fn yi_ji(cx: &Cx<'_>, a: &Almanac) -> (String, String) {
     let join = |list: &[qdash_data::sources::almanac::Activity]| {
         list.iter()
@@ -1311,7 +1376,7 @@ mod tests {
     }
 
     #[test]
-    fn strip_words_when_dry_and_wet() {
+    fn rain_words_when_dry_and_wet() {
         let i18n = crate::state::i18n().expect("locales");
         let text = include_str!("../../../../config/example/qdash.toml");
         let config = qdash_config::load_str(text, "qdash.toml")
@@ -1323,9 +1388,9 @@ mod tests {
             pct: 0,
             mm,
         };
-        for (lang, dry, wet) in [
-            (Lang::Vi, "Không mưa", "1,3 mm"),
-            (Lang::En, "No rain", "1.3 mm"),
+        for (lang, dry, wet, now, h11) in [
+            (Lang::Vi, "Không mưa", "1,3 mm", "Bây giờ", "11h"),
+            (Lang::En, "No rain", "1.3 mm", "Now", "11:00"),
         ] {
             let cx = Cx {
                 i18n: &i18n,
@@ -1338,7 +1403,14 @@ mod tests {
             strip_text(&cx, &hours.iter().collect::<Vec<_>>(), &mut m);
             assert_eq!(m["strip_peak"], dry);
             assert_eq!(m["strip_dry"], "1");
-            assert_eq!(m["strip_d"], strip_path(&[0.0; 6]));
+            assert_eq!(m["strip_top"], "");
+            for i in 0..HOURS {
+                assert_eq!(m[HOUR_KEYS[i][0]], "", "a dry hour has no value");
+                assert_eq!(m[HOUR_KEYS[i][2]], "0");
+            }
+            // the current hour reads "now", the next ones their hour
+            assert_eq!(m["hr_h0"], now);
+            assert_eq!(m["hr_h1"], h11);
             // the first of two equal peaks, rounded to a tenth
             let hours: Vec<weather::Hour> = [0.0, 1.26, 0.4, 1.26, 0.0, 0.0]
                 .iter()
@@ -1349,27 +1421,57 @@ mod tests {
             strip_text(&cx, &hours.iter().collect::<Vec<_>>(), &mut m);
             assert_eq!(m["strip_peak"], wet);
             assert_eq!(m["strip_dry"], "0");
+            assert_eq!(m["strip_top"], "1");
+            assert_eq!(m["hr_v1"], wet.trim_end_matches(" mm"));
+            assert_eq!(m["hr_v2"], if lang == Lang::Vi { "0,4" } else { "0.4" });
+            assert_eq!(m["hr_v4"], "");
+            assert_eq!(m["hr_l1"], rain_level(1.26).to_string());
             assert!(m["strip_sr"].contains(wet), "{}", m["strip_sr"]);
-            assert!(m["strip_sr"].contains(if lang == Lang::Vi { "11h" } else { "11:00" }));
+            assert!(m["strip_sr"].contains(h11));
+            // fewer hours than columns: the rest stay empty
+            let mut m = kit::Text::new();
+            strip_text(&cx, &hours.iter().take(2).collect::<Vec<_>>(), &mut m);
+            assert_eq!(m["hr_h2"], "");
+            assert_eq!(m["hr_l5"], "0");
         }
     }
 
     #[test]
-    fn strip_path_is_low_and_flat_when_dry() {
-        // dry: on the baseline from end to end
-        assert_eq!(
-            strip_path(&[0.0; 6]),
-            "M0 32L0 32.0L24 32.0L48 32.0L72 32.0L96 32.0L120 32.0L120 32Z"
-        );
-        // the seed: 0, 0, 0, 0.1, 0.3, 0.4 mm; a drizzle is at least 2 px
-        // high, 5 mm or more reaches the top
-        let d = strip_path(&[0.0, 0.0, 0.0, 0.1, 0.3, 0.4, 9.0]);
-        assert_eq!(
-            d,
-            "M0 32L0 32.0L24 32.0L48 32.0L72 26.0L96 23.1L120 22.1L120 32Z"
-        );
-        assert_eq!(strip_path(&[5.0, 50.0]), "M0 32L0 2.0L24 2.0L24 32Z");
-        // fewer hours: the area ends at the last one
-        assert_eq!(strip_path(&[]), "M0 32L0 32Z");
+    fn rain_levels_grow_with_the_square_root() {
+        assert_eq!(rain_level(0.0), 0);
+        assert_eq!(rain_level(0.04), 0);
+        assert_eq!(rain_level(f64::NAN), 0);
+        // a drizzle still shows
+        assert_eq!(rain_level(0.05), 1);
+        assert_eq!(rain_level(0.1), 1);
+        assert_eq!(rain_level(0.4), 3);
+        assert_eq!(rain_level(1.25), 5);
+        assert_eq!(rain_level(5.0), LEVELS);
+        assert_eq!(rain_level(50.0), LEVELS);
+    }
+
+    #[test]
+    fn lucky_hours_of_the_day() {
+        let i18n = crate::state::i18n().expect("locales");
+        let text = include_str!("../../../../config/example/qdash.toml");
+        let config = qdash_config::load_str(text, "qdash.toml")
+            .expect("example")
+            .config;
+        let date = SolarDate::new(2026, 12, 17).expect("date");
+        for (lang, first, last) in [
+            (Lang::Vi, "Dần (3–5h)", "Hợi (21–23h)"),
+            (Lang::En, "Dần (03:00–05:00)", "Hợi (21:00–23:00)"),
+        ] {
+            let cx = Cx {
+                i18n: &i18n,
+                lang,
+                config: &config,
+                now: 0,
+            };
+            let hours = lucky_hours(&cx, date);
+            assert_eq!(hours.len(), 6);
+            assert_eq!(hours[0], first);
+            assert_eq!(hours[5], last);
+        }
     }
 }

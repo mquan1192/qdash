@@ -1,7 +1,7 @@
 // Today card (B1, B2, B2a; R1-09): keeps the source blocks current through
-// core/live.js (/api/today, one envelope per block), mirrors four keys of
-// the answer's `text` into attributes (weather glyph, day mark, AQI dot, the
-// rain strip's area and its dry mark),
+// core/live.js (/api/today, one envelope per block), mirrors keys of the
+// answer's `text` into attributes (weather glyph, day mark, AQI dot, the
+// rain columns' heights, the wettest column and the dry mark),
 // opens the phone's details, shows the moon's tooltip on a tap, moves the
 // sun arc once a minute, and at local
 // midnight reloads the page (the almanac and the dates change) or, offline,
@@ -31,11 +31,14 @@ export function init({ nodes }) {
     for (const el of all("[data-qd-set]", card)) {
       const v = el.textContent.trim();
       const block = el.closest("[data-qd-src]");
-      if (!v || !block) continue;
-      if (el.dataset.qdSet === "glyph") one("[data-qd-glyph]", block)?.setAttribute("href", `#tg-${v}`);
-      // the rain strip's area
-      else if (el.dataset.qdSet === "d") one("[data-qd-area]", block)?.setAttribute("d", v);
-      else if (block.dataset[el.dataset.qdSet] !== v) block.dataset[el.dataset.qdSet] = v;
+      const set = el.dataset.qdSet;
+      // the wettest column may be none (a dry chart): "" clears it
+      if ((!v && set !== "top") || !block) continue;
+      if (set === "glyph") one("[data-qd-glyph]", block)?.setAttribute("href", `#tg-${v}`);
+      // a rain column: its height level on its own cell
+      else if (set === "l") {
+        if (el.parentElement.dataset.l !== v) el.parentElement.dataset.l = v;
+      } else if (block.dataset[set] !== v) block.dataset[set] = v;
     }
   };
   const mo = new MutationObserver(mirror);

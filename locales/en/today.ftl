@@ -26,6 +26,15 @@ today-sun-times = Sunrise { $first } · sunset { $second }
 today-more = Today's details
 today-about = Time, solar and lunar date, can chi, day quality from QMystic, { $place } weather and the coming holidays.
 today-about-sky = Sun, moon, solar term and season are computed by qdash.
+# The about popover's groups (owner, 21/12/2026 20:30).
+today-about-lunar = Lunar date
+today-about-season = Season and solar term
+today-about-hours = Auspicious hours
+today-about-moon = Moon
+today-about-air = Air
+# One auspicious double hour; $name: its branch ("Dần", never translated),
+# $first and $second: its clock hours ("03:00", "05:00").
+today-lucky-hour = { $name } ({ $first }–{ $second })
 
 today-quality = { $name ->
     [hoang-dao] Auspicious
@@ -54,9 +63,9 @@ today-humidity = Humidity { $label }
 today-wind = Wind { $label }
 # Today's high and low from the forecast; $first: high, $second: low.
 today-hi-lo = High { $first }° · low { $second }°
-# The rain strip: the next six hours, rain in mm per hour (owner change 4 of
-# 21/12/2026).
-today-hours = Rain, next 6 hours
+# The rain chart: one column per hour for the next six hours, rain in mm
+# (owner, 21/12/2026 20:30).
+today-hours = Rain, next 6 hours (mm)
 # $n: the peak, one decimal at most ("0.4").
 today-rain-mm = { $n } mm
 today-rain-dry = No rain
