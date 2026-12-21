@@ -426,10 +426,18 @@ const DEFS = {
     // the example config holds Tết; the browser keeps its real clock (a page
     // rendered "in 2027" would count as old, data-shell, and play nothing);
     // the day's effect counts as seen, so the replay row starts it inside
-    // the window (R2-11)
+    // the window (R2-11); so does the day's mascot greeting, which since
+    // R2-25f m4 closes by itself 6 s after the page opens, inside this
+    // window: its one fade a day is not the effect this row measures
     server: { env: {}, now: TET, configFile: "config/example/qdash.toml" },
     prepare: async (c) => {
-      await openPage(c, { at: Date.now(), initScript: () => localStorage.setItem("qdash:fx", "2027-02-06:tet") });
+      await openPage(c, {
+        at: Date.now(),
+        initScript: () => {
+          localStorage.setItem("qdash:fx", "2027-02-06:tet");
+          localStorage.setItem("qdash:greet", "2027-02-06:tet");
+        },
+      });
       c.fx = await c.page.evaluate(() => document.documentElement.dataset.fx ?? null);
       c.present = await watchBoxes(c.page, ".scene__fx");
     },
