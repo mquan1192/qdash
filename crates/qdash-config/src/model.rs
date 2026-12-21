@@ -410,6 +410,11 @@ pub struct App {
     /// Without `check`, the link itself is checked with the `[health]` defaults.
     #[serde(default)]
     pub check: Option<Check>,
+    /// The large tooltip's full description (`[apps.tip]`, owner
+    /// 21/12/2026, as on the old site); without it the tooltip shows the
+    /// hint.
+    #[serde(default)]
+    pub tip: Option<Tip>,
     /// Id of the app's entry in the host's site list (`khk`, `qlaw`, …): its
     /// address comes from `QHOME_URL_<ID>`, else the list, else `href`
     /// ([`crate::sites`]).
@@ -445,6 +450,31 @@ impl App {
                 .get(lang),
         )
     }
+}
+
+/// An app's full description in its large tooltip (`[apps.tip]`): a title
+/// line ("QTask — không gian kế hoạch riêng"), an optional one-line lede, an
+/// optional list whose items start with a bold label ("Sự kiện: lịch trình
+/// từng ngày") and an optional muted note. The badge on the title line
+/// comes from the app's kind, not from the file.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tip {
+    pub title: Spanned<Text>,
+    #[serde(default)]
+    pub lede: Option<Spanned<Text>>,
+    #[serde(default)]
+    pub items: Vec<TipItem>,
+    #[serde(default)]
+    pub note: Option<Spanned<Text>>,
+}
+
+/// One item of a tooltip's list: `label` is shown in bold before `text`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TipItem {
+    pub label: Spanned<Text>,
+    pub text: Spanned<Text>,
 }
 
 /// Per-app health check overrides.

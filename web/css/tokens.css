@@ -62,13 +62,19 @@
   --card-fill: rgb(230 240 235 / 0.7);
   --card-sheen: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(255 255 255 / 0.6);
-  /* the large tooltips (owner, 20/12/2026: the app tiles, the moon, the
-     mascot): dark smoked glass in both themes, a dense fill with a light
-     rim and no blur (it shows over the cards while a pointer sweeps them) */
-  --tipx-bg: rgb(16 24 21 / 0.93);
-  --tipx-ink: #f3f1ea;
-  --tipx-muted: #c3cbc5;
-  --tipx-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 14px 30px -12px rgb(0 0 0 / 0.55);
+  /* the tooltips (owner, 20/12/2026; look of the old site's card
+     tooltip, coordinator 21/12/2026): an opaque card in the theme's
+     surface colour (R2-1 m2: no text below ghosts through) with a 1 px
+     line and a soft shadow, the same look for every tooltip (R2-1 n1);
+     gold bullet dots, a tan badge and labels in the accent ink */
+  --tipx-bg: #f8fcfa;
+  --tipx-ink: #0f1f19;
+  --tipx-muted: #45584f;
+  --tipx-shadow: inset 0 0 0 1px #d2e2da, 0 2px 6px -2px rgb(15 31 25 / 0.12), 0 16px 32px -14px rgb(15 31 25 / 0.34);
+  --tipx-gold: #c08a22;
+  --tipx-label: #0a6450;
+  --tipx-badge-bg: #f1e2bd;
+  --tipx-badge-ink: #6e4204;
   /* card states (R1-02): placeholder bars, the "cũ" badge, offline banner */
   --skel: #dce9e3;
   --stale-bg: #f7ead2;
@@ -132,8 +138,14 @@
   --card-fill: rgb(30 42 38 / 0.55);
   --card-sheen: linear-gradient(rgb(236 230 214 / 0.05), rgb(236 230 214 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(236 230 214 / 0.2);
-  --tipx-bg: rgb(8 12 11 / 0.94);
-  --tipx-shadow: inset 0 1px 0 rgb(236 230 214 / 0.2), inset 0 0 0 1px rgb(236 230 214 / 0.14), 0 14px 30px -12px rgb(0 0 0 / 0.8);
+  --tipx-bg: #212d29;
+  --tipx-ink: #ece6d6;
+  --tipx-muted: #aab1a5;
+  --tipx-shadow: inset 0 0 0 1px #3c4d46, inset 0 1px 0 rgb(236 230 214 / 0.1), 0 16px 32px -12px rgb(0 0 0 / 0.8);
+  --tipx-gold: #e0c27e;
+  --tipx-label: #8fcfba;
+  --tipx-badge-bg: #3e3624;
+  --tipx-badge-ink: #e6c27a;
   --skel: #34443d;
   --stale-bg: #3a2f17;
   --stale-ink: #e6c27a;

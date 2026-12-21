@@ -21,30 +21,50 @@
    data-entrance="" on each load, features/cardfx.js sets "done" when the
    last of these has ended (at once without them), so a later change of
    motion (waking from idle, effects back on) never plays it again within
-   the page view. Owner, 20/12/2026, 21:23 VN: the cards appear one after
-   another, 80 ms apart, each going from soft (opacity 0.3, never 0) to
-   sharp while it rises 28 px and grows from 0.96, 0.5 s each; all has
-   ended by 0.9 s. The Today card (the clock, the LCP element on most
-   screens) never moves and never fades: it is painted in the first
-   frame, and so is every other card. Transform and opacity only, fill
-   "backwards" only, nothing left on an element after its end. Under
-   "reduced" the cards only fade; nothing without script, under "off" or
-   in print. The sky stays still (owner 19/12/2026). */
+   the page view. Owner, 21/12/2026, 09:01 VN (stronger than the 28 px
+   rise of 20/12): the cards fly in from outside, one after another, 90 ms
+   apart, 0.6 s each, growing from 0.92: on two columns (1000 px and up,
+   the grid of pages.css) the left column's cards from the left and the
+   right column's from the right, 80 px; on one column from below, 60 px.
+   They go from soft (opacity 0.3, never 0: a card painted in the first
+   frame can be the LCP element) to sharp; all has ended by 0.9 s. The
+   Today card (the clock, the LCP element on most screens) never moves and
+   never fades: it is painted in the first frame, and so is every other
+   card. Transform and opacity only, fill "backwards" only, nothing left on
+   an element after its end. Under "reduced" the cards only fade; nothing
+   without script, under "off" or in print. The sky stays still (owner
+   19/12/2026). */
 [data-motion="full"][data-entrance=""] .hero__body > :not(.today-wrap) {
-  animation: qd-card-in 0.5s var(--ease-out) var(--in-d, 0s) backwards;
+  animation: qd-card-in 0.6s var(--ease-out) var(--in-d, 0s) backwards;
 }
 [data-motion="reduced"][data-entrance=""] .hero__body > :not(.today-wrap) {
   animation: qd-card-soft 0.3s linear var(--in-d, 0s) backwards;
 }
 /* the stagger: the first card after the Today card starts at once */
 .hero__body > :nth-child(3) {
-  --in-d: 0.08s;
+  --in-d: 0.09s;
 }
 .hero__body > :nth-child(4) {
-  --in-d: 0.16s;
+  --in-d: 0.18s;
 }
 .hero__body > :nth-child(n + 5) {
-  --in-d: 0.24s;
+  --in-d: 0.27s;
+}
+/* where each card comes from: one column from below; two columns (the
+   overview's grid from 1000 px, pages.css: Today and the price strip on
+   the left, the rest on the right) from its own side */
+.hero__body > * {
+  --in-x: 0px;
+  --in-y: 60px;
+}
+@media (min-width: 1000px) {
+  .hero__body > * {
+    --in-x: 80px;
+    --in-y: 0px;
+  }
+  .hero__body > .pstrip {
+    --in-x: -80px;
+  }
 }
 /* a tooltip on hover fades in after a moment; on focus or long press at
    once */
@@ -86,7 +106,7 @@
 @keyframes qd-card-in {
   from {
     opacity: 0.3;
-    transform: translateY(28px) scale(0.96);
+    transform: translate(var(--in-x), var(--in-y)) scale(0.92);
   }
 }
 @keyframes qd-card-soft {

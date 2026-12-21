@@ -72,6 +72,10 @@ credit = [
 # `subtitle` and `about` go to the about box; `hint` (default: `subtitle`)
 # is the tile's tooltip on hover and on a long press. Without `check` the
 # link itself is checked with the [health] defaults.
+# [apps.tip] (optional, after the app's other keys) is the full description
+# of its large tooltip: `title`, an optional `lede` and `note`, and up to ten
+# [[apps.tip.items]], each a bold `label` and its `text`. The badge on the
+# title line comes from `kind` ("QHome" or "Selfhost").
 # `site` names the app's entry in the host's site list. Its link is then
 # QHOME_URL_<ID> from the environment, else the list's url, else `href`
 # (<ID>: the site id in upper case, "-" as "_"); with either of the first two
@@ -91,6 +95,38 @@ href = "https://qhome.cloud/khk/"
 icon = "qmystic"
 check = { url = "https://qhome.cloud/khk/api/health", expect = [200] }
 
+[apps.tip]
+title = { vi = "QMystic — Khảo Huyền Kinh, tra cứu theo sách cổ", en = "QMystic — Khảo Huyền Kinh, lookups from the classical books" }
+lede = { vi = "Bộ công cụ tra cứu huyền học; chỉ dùng quy tắc truyền thống tổng hợp từ 98 bộ sách cổ.", en = "Tools for Eastern esoteric lookups; only traditional rules, gathered from 98 classical books." }
+
+[[apps.tip.items]]
+label = { vi = "Lá số", en = "Charts" }
+text = { vi = "Tử Vi Đẩu Số, Bát Tự, Sổ vận mệnh", en = "Tử Vi Đẩu Số (Purple Star), Bát Tự (Four Pillars), the destiny book" }
+
+[[apps.tip.items]]
+label = { vi = "Chọn ngày", en = "Choosing days" }
+text = { vi = "93 việc, lịch tiết khí, thẻ Hôm nay", en = "93 activities, the solar-term calendar, the Today card" }
+
+[[apps.tip.items]]
+label = { vi = "Gieo quẻ", en = "Divination" }
+text = { vi = "Mai Hoa, Lục Hào", en = "Mai Hoa (Plum Blossom), Lục Hào (Six Lines)" }
+
+[[apps.tip.items]]
+label = { vi = "Tam Thức", en = "Three Arts" }
+text = { vi = "Kỳ Môn, Thái Ất", en = "Kỳ Môn (Qimen), Thái Ất (Taiyi)" }
+
+[[apps.tip.items]]
+label = { vi = "Phong thủy", en = "Feng shui" }
+text = { vi = "Bát Trạch, Huyền Không", en = "Bát Trạch (Eight Mansions), Huyền Không (Flying Stars)" }
+
+[[apps.tip.items]]
+label = { vi = "Văn khấn", en = "Prayers" }
+text = { vi = "20 lễ", en = "20 ceremonies" }
+
+[[apps.tip.items]]
+label = { vi = "Từ điển", en = "Dictionary" }
+text = { vi = "giải nghĩa thuật ngữ", en = "the terms explained" }
+
 [[apps]]
 id = "law"
 kind = "own"
@@ -102,6 +138,27 @@ href = "https://qhome.cloud/luat/"
 icon = "qlaw"
 check = { url = "https://qhome.cloud/luat/healthz", expect = [200] }
 
+[apps.tip]
+title = { vi = "QLaw — tra cứu luật Việt Nam", en = "QLaw — Vietnamese law search" }
+lede = { vi = "Tra tới từng điều luật, thấy rõ nguồn gốc của từng văn bản.", en = "Search down to each article, and see where every document comes from." }
+note = { vi = "Chỉ để tra cứu; khi cần căn cứ pháp lý, hãy đối chiếu bản gốc.", en = "For lookup only; when you need a legal basis, check the original." }
+
+[[apps.tip.items]]
+label = { vi = "Tìm kiếm", en = "Search" }
+text = { vi = "gõ có dấu hoặc không dấu, ra tới từng điều", en = "type with or without diacritics, land on the article" }
+
+[[apps.tip.items]]
+label = { vi = "Số hiệu", en = "Document number" }
+text = { vi = "gõ đúng số hiệu thì mở thẳng văn bản", en = "type it exactly and the document opens" }
+
+[[apps.tip.items]]
+label = { vi = "Danh mục", en = "Catalogue" }
+text = { vi = "lọc theo loại và năm", en = "filter by type and year" }
+
+[[apps.tip.items]]
+label = { vi = "Phiếu nguồn", en = "Source card" }
+text = { vi = "nơi công bố, file gốc, ngày tải", en = "where it was published, the original file, the download date" }
+
 [[apps]]
 id = "plans"
 kind = "own"
@@ -110,6 +167,42 @@ subtitle = { vi = "QTask: sự kiện & công việc", en = "QTask: events & tas
 hint = { vi = "QTask: sự kiện & công việc", en = "QTask: events & tasks" }
 href = "https://wd.qhome.cloud/"
 icon = "qtask-dark"
+
+[apps.tip]
+title = { vi = "QTask — không gian kế hoạch riêng", en = "QTask — a private planning space" }
+lede = { vi = "Lên kế hoạch cho đám cưới và các sự kiện gia đình; mọi thứ ở một nơi, mỗi người một tài khoản.", en = "Plan weddings and family events; everything in one place, an account for each person." }
+
+[[apps.tip.items]]
+label = { vi = "Sự kiện", en = "Events" }
+text = { vi = "lịch trình từng ngày", en = "a day-by-day schedule" }
+
+[[apps.tip.items]]
+label = { vi = "Công việc", en = "Tasks" }
+text = { vi = "danh sách việc, hạn, bình luận và thông báo", en = "to-do lists, deadlines, comments and notifications" }
+
+[[apps.tip.items]]
+label = { vi = "Ngân sách", en = "Budget" }
+text = { vi = "theo dõi các khoản chi", en = "track every expense" }
+
+[[apps.tip.items]]
+label = { vi = "Nhà cung cấp", en = "Vendors" }
+text = { vi = "lưu thông tin, so sánh", en = "keep their details, compare them" }
+
+[[apps.tip.items]]
+label = { vi = "Khách mời", en = "Guests" }
+text = { vi = "thiệp mời RSVP, nhập danh sách khách", en = "RSVP invitations, import the guest list" }
+
+[[apps.tip.items]]
+label = { vi = "Tài liệu", en = "Documents" }
+text = { vi = "hợp đồng, giấy tờ", en = "contracts and paperwork" }
+
+[[apps.tip.items]]
+label = { vi = "Mẫu kế hoạch", en = "Plan templates" }
+text = { vi = "nhập mẫu soạn bằng AI", en = "import templates written with AI" }
+
+[[apps.tip.items]]
+label = { vi = "Đăng nhập", en = "Sign-in" }
+text = { vi = "tài khoản riêng hoặc Google", en = "your own account or Google" }
 
 [[apps]]
 id = "stocks"
@@ -121,6 +214,31 @@ hint = { vi = "Báo cáo hằng ngày", en = "Daily market report" }
 href = "https://qhome.cloud/chung-khoan/"
 icon = "chung-khoan"
 
+[apps.tip]
+title = { vi = "Báo cáo chứng khoán — cập nhật hằng ngày", en = "Stock report — updated daily" }
+lede = { vi = "Giá và dự báo 10 phiên tới cho 104 cổ phiếu, trong đó có 6 mã theo dõi.", en = "Prices and a forecast of the next 10 sessions for 104 stocks, 6 of them on the watch list." }
+note = { vi = "Cần mật mã gia đình. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the family passcode. For reference only, not investment advice." }
+
+[[apps.tip.items]]
+label = { vi = "Vùng giá", en = "Price range" }
+text = { vi = "khoảng giá ước tính cho từng phiên", en = "the estimated range of each session" }
+
+[[apps.tip.items]]
+label = { vi = "Xếp hạng", en = "Ranking" }
+text = { vi = "so sánh 104 mã, không phải đề xuất mua", en = "the 104 stocks compared, not a buy list" }
+
+[[apps.tip.items]]
+label = { vi = "Tình huống", en = "Scenarios" }
+text = { vi = "mua mới, chờ giảm 2% hoặc đang giữ", en = "buy now, wait for a 2% dip, or already holding" }
+
+[[apps.tip.items]]
+label = { vi = "Mốc giá", en = "Price levels" }
+text = { vi = "khả năng chạm mốc trên, mốc dưới", en = "the odds of touching the upper and the lower level" }
+
+[[apps.tip.items]]
+label = "ĐQK"
+text = { vi = "tín hiệu và vùng giá tham khảo", en = "signals and reference price ranges" }
+
 [[apps]]
 id = "passwords"
 kind = "selfhost"
@@ -129,6 +247,10 @@ subtitle = { vi = "Vaultwarden: két mật khẩu", en = "Vaultwarden: password 
 hint = { vi = "Vaultwarden: két mật khẩu", en = "Vaultwarden: password vault" }
 href = "https://luupass.qhome.cloud"
 icon = "vaultwarden"
+
+[apps.tip]
+title = { vi = "Vaultwarden — trình quản lý mật khẩu riêng", en = "Vaultwarden — a private password manager" }
+lede = { vi = "Tạo, lưu và đồng bộ mật khẩu giữa các thiết bị. Dùng ứng dụng và tiện ích trình duyệt Bitwarden để tự điền mật khẩu; lưu được thẻ, ghi chú bảo mật và mã xác thực hai lớp.", en = "Create, store and sync passwords across devices. The Bitwarden apps and browser extension fill them in; it also keeps cards, secure notes and two-factor codes." }
 
 [[apps]]
 id = "files"
@@ -139,6 +261,10 @@ hint = { vi = "SFTPGo: tệp & chia sẻ", en = "SFTPGo: files & sharing" }
 href = "https://luutru.qhome.cloud"
 icon = "sftpgo"
 
+[apps.tip]
+title = { vi = "SFTPGo — kho tệp riêng", en = "SFTPGo — a private file store" }
+lede = { vi = "Truy cập, chia sẻ và quản lý tệp an toàn. Tải lên, tải xuống trên trình duyệt hoặc qua SFTP; tạo liên kết chia sẻ có hạn dùng và mật khẩu.", en = "Reach, share and manage files safely. Upload and download in the browser or over SFTP; make share links with an expiry date and a password." }
+
 [[apps]]
 id = "photos"
 kind = "selfhost"
@@ -147,6 +273,10 @@ subtitle = { vi = "Immich: album gia đình", en = "Immich: family albums" }
 hint = { vi = "Immich: album gia đình", en = "Immich: family albums" }
 href = "https://photo.qhome.cloud"
 icon = "immich"
+
+[apps.tip]
+title = { vi = "Immich — thư viện ảnh và video cá nhân", en = "Immich — a personal photo and video library" }
+lede = { vi = "Tìm ảnh theo nội dung, nhận diện khuôn mặt và phát hiện ảnh trùng. Ứng dụng điện thoại tự sao lưu ảnh và video; xem theo dòng thời gian, bản đồ và album chung của gia đình.", en = "Find photos by what is in them, recognise faces and spot duplicates. The phone app backs up photos and videos by itself; browse by timeline, on a map and in shared family albums." }
 
 [[apps]]
 id = "music"
@@ -157,6 +287,10 @@ hint = { vi = "Navidrome: thư viện nhạc", en = "Navidrome: music library" }
 href = "https://nhac.qhome.cloud/"
 icon = "navidrome"
 
+[apps.tip]
+title = { vi = "Navidrome — máy chủ thư viện nhạc", en = "Navidrome — a music library server" }
+lede = { vi = "Nghe và quản lý bộ sưu tập nhạc cá nhân. Nghe trên trình duyệt hoặc ứng dụng điện thoại hỗ trợ Subsonic; có danh sách phát, bài yêu thích và lời bài hát.", en = "Listen to and manage a personal music collection. Play it in the browser or in any phone app that speaks Subsonic; with playlists, favourites and lyrics." }
+
 [[apps]]
 id = "films"
 kind = "selfhost"
@@ -165,6 +299,10 @@ subtitle = { vi = "Jellyfin: phim tại nhà", en = "Jellyfin: home cinema" }
 hint = { vi = "Jellyfin: phim tại nhà", en = "Jellyfin: home cinema" }
 href = "https://media.qhome.cloud/"
 icon = "jellyfin"
+
+[apps.tip]
+title = { vi = "Jellyfin — trung tâm phim và chương trình", en = "Jellyfin — a home for films and shows" }
+lede = { vi = "Xem thư viện phim và chương trình trên trình duyệt, điện thoại và TV. Tự lấy ảnh bìa và tóm tắt phim; nhớ chỗ đang xem dở cho từng người.", en = "Watch the library of films and shows in the browser, on phones and on TVs. Posters and summaries come in by themselves; it remembers where each person stopped." }
 
 # ---------------------------------------------------------------------------
 # Link categories of the overview's Shortcut zone, in page order (layout v3,

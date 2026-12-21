@@ -1,19 +1,26 @@
 // Tooltips of the apps card and the Shortcut zone (layout v3, owner
 // 18/12/2026). CSS shows a tile's tooltip on mouse hover and keyboard focus
 // without script; this module adds the rest:
-// - a long press on touch shows it (data-tip on the tile) until the finger
+// - a long press on touch shows it (data-tip on the item) until the finger
 //   lifts plus a moment, and the press does not follow the link;
 // - Escape hides it until the pointer or focus leaves (WCAG 1.4.13);
 // - the tooltip is moved sideways so it stays inside the viewport;
 // - a tile (an app, a named link) gets one large tooltip for the whole page
 //   instead (owner, 20/12/2026): 300 ms after a mouse comes over it, at
-//   once on keyboard focus, with the tile's name, its full description,
-//   its address, "needs sign-in" when its site asks for one and, when slow
-//   or down, its status, placed above the tile
-//   (below when there is no room) and inside the window. It is built once,
-//   filled with textContent, and read for its size only when it shows. The
-//   tile's own small tooltip stays for a long press and for screen readers
-//   (aria-describedby); <html data-tipx> hides it on hover and focus.
+//   once on keyboard focus and on a long press, with the tile's name, its
+//   full description, its address, "needs sign-in" when its site asks for
+//   one and, when slow or down, its status. An app with a full description
+//   (owner, 21/12/2026: title line with the group's badge, lede, list with
+//   bold labels, muted note; rendered by the server in the tile's own
+//   tooltip) shows a copy of it in place of the name and the hint. It is
+//   built once, filled with textContent or a clone of server markup (never
+//   innerHTML), and read for its size only when it shows. It opens under
+//   the tile, aligned to its left edge, and above it only when there is no
+//   room below (coordinator, 21/12/2026, after the owner's pictures; it may
+//   cover the next row of icons, never the Today card's clock), always
+//   inside the window and under the header. The tile's own tooltip stays for screen
+//   readers (aria-describedby) and without script; <html data-tipx> hides
+//   it.
 // Layout is read once when a tooltip shows, never in a move handler.
 // It also lets the brokers' wordmarks in (R2-L4): their sprite is asked for
 // only once the page has loaded and its fonts are in, so the first paint
@@ -43,6 +50,7 @@ const GAP = 8;
 const TILE = ".tile";
 
 let big = null;
+let bigItem = null;
 let bigTimer = 0;
 
 function bigBox() {
@@ -52,6 +60,7 @@ function bigBox() {
   big.setAttribute("aria-hidden", "true");
   big.hidden = true;
   for (const [tag, cls] of [
+    ["div", "tipx__rich"],
     ["b", "tipx__h"],
     ["span", "tipx__d"],
     ["span", "tipx__u"],
@@ -75,30 +84,56 @@ function address(href) {
   }
 }
 
+/**
+ * Where the large tooltip goes (as on the old site): under the tile, its
+ * left edge on the tile's (moved left only to stay in the window); above
+ * it only when there is no room below. It may cover the next row of
+ * icons, never the header or the Today card's clock.
+ */
+function spot(item, b) {
+  const r = item.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth;
+  const vh = document.documentElement.clientHeight;
+  const top = Math.max(0, document.querySelector(".hdr")?.getBoundingClientRect().bottom ?? 0) + EDGE;
+  const x = Math.max(EDGE, Math.min(r.left, vw - b.width - EDGE));
+  const below = r.bottom + GAP;
+  if (below + b.height <= vh - EDGE) return [x, below, "below"];
+  let ceil = top;
+  for (const c of document.querySelectorAll(".today .clock")) {
+    const k = c.getBoundingClientRect();
+    if (k.width && k.bottom <= r.top && k.right > x && k.left < x + b.width) ceil = Math.max(ceil, k.bottom + EDGE);
+  }
+  const above = r.top - GAP - b.height;
+  if (above >= ceil) return [x, above, "above"];
+  // room on neither side: the larger one, inside the window
+  if (vh - below >= r.top - ceil) return [x, Math.max(top, vh - b.height - EDGE), "below"];
+  return [x, ceil, "above"];
+}
+
 function showBig(item) {
   clearTimeout(bigTimer);
   bigTimer = 0;
   const box = bigBox();
-  const [h, d, u, a, st] = box.children;
+  const [rich, h, d, u, a, st] = box.children;
   const line = (el, text) => {
     el.textContent = text;
     el.hidden = !text;
   };
-  line(h, item.querySelector(".tile__name")?.textContent.trim() || "");
-  line(d, item.querySelector(".tip__t")?.textContent.trim() || "");
+  const full = item.querySelector(":scope > .tip > .tip__rich");
+  rich.replaceChildren(...(full ? full.cloneNode(true).childNodes : []));
+  rich.hidden = !full;
+  box.toggleAttribute("data-rich", Boolean(full));
+  line(h, full ? "" : item.querySelector(".tile__name")?.textContent.trim() || "");
+  line(d, full ? "" : item.querySelector(".tip__t")?.textContent.trim() || "");
   line(u, address(item.querySelector("a")?.href || ""));
   line(a, item.querySelector(".tip__a")?.textContent.trim() || "");
   const down = item.matches('[data-state="slow"], [data-state="down"]');
   line(st, down ? item.querySelector(".tip__st")?.textContent.trim() || "" : "");
   box.dataset.for = item.dataset.svc || "";
+  bigItem = item;
   box.hidden = false;
-  const r = item.getBoundingClientRect();
-  const b = box.getBoundingClientRect();
-  const vw = document.documentElement.clientWidth;
-  const top = document.querySelector(".hdr")?.getBoundingClientRect().bottom ?? 0;
-  const x = Math.min(Math.max(EDGE, r.left + r.width / 2 - b.width / 2), vw - b.width - EDGE);
-  let y = r.top - b.height - GAP;
-  if (y < top + EDGE) y = r.bottom + GAP;
+  const [x, y, where] = spot(item, box.getBoundingClientRect());
+  box.dataset.at = where;
   box.style.setProperty("--tx", `${Math.round(x)}px`);
   box.style.setProperty("--ty", `${Math.round(y)}px`);
 }
@@ -106,6 +141,7 @@ function showBig(item) {
 function hideBig() {
   clearTimeout(bigTimer);
   bigTimer = 0;
+  bigItem = null;
   if (big) big.hidden = true;
 }
 
@@ -119,6 +155,8 @@ function wireBig(zone) {
     bigTimer = setTimeout(() => showBig(item), BIG_MS);
   });
   zone.addEventListener("pointerout", (e) => {
+    // a finger leaves on lifting: a long press hides it later (wire)
+    if (e.pointerType !== "mouse") return;
     const item = e.target.closest(TILE);
     if (item && !item.contains(e.relatedTarget)) hideBig();
   });
@@ -142,7 +180,9 @@ function wire(zone) {
     timer = 0;
   };
   const hide = (item) => {
-    if (item) item.removeAttribute("data-tip");
+    if (!item) return;
+    item.removeAttribute("data-tip");
+    if (item === bigItem) hideBig();
   };
 
   zone.addEventListener("pointerdown", (e) => {
@@ -155,7 +195,9 @@ function wire(zone) {
       if (held && held !== item) hide(held);
       held = item;
       item.setAttribute("data-tip", "");
-      place(item);
+      // a tile: the large tooltip, as for a mouse (one look, R2-1 n1)
+      if (item.matches(TILE)) showBig(item);
+      else place(item);
     }, HOLD_MS);
   });
   const end = () => {

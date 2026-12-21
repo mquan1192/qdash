@@ -26,3 +26,6 @@ legend-every = Máy chủ kiểm tra mỗi { $s } giây
 legend-title = Chú giải trạng thái
 # Line in an app's tooltip when its site asks for a sign-in first (site list `access`).
 tip-sign-in = Cần đăng nhập
+# Badge on the title line of an app's large tooltip, by its group.
+tip-badge-own = QHome
+tip-badge-selfhost = Selfhost

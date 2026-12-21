@@ -83,6 +83,44 @@ pub struct Tile {
     pub sign_in: Option<String>,
     pub open_label: String,
     pub status: Option<TileStatus>,
+    /// The full description of an app's large tooltip (`[apps.tip]`, owner
+    /// 21/12/2026); it takes the hint's place in the tooltip.
+    pub tip: Option<RichTip>,
+}
+
+/// A rich tooltip: the title line with the group's badge, then the
+/// optional lede, list and note, all in the page's language.
+pub struct RichTip {
+    pub title: String,
+    /// "QHome" for the own apps, "Selfhost" for the others.
+    pub badge: String,
+    pub lede: Option<String>,
+    pub items: Vec<TipLine>,
+    pub note: Option<String>,
+}
+
+/// One list item of a rich tooltip: the bold label, then its text.
+pub struct TipLine {
+    pub label: String,
+    pub text: String,
+}
+
+fn rich_tip(tip: &qdash_config::model::Tip, badge: &str, lang: Lang) -> RichTip {
+    let text = |t: &qdash_config::Text| t.get(lang).to_owned();
+    RichTip {
+        title: text(tip.title.get_ref()),
+        badge: badge.to_owned(),
+        lede: tip.lede.as_ref().map(|t| text(t.get_ref())),
+        items: tip
+            .items
+            .iter()
+            .map(|i| TipLine {
+                label: text(i.label.get_ref()),
+                text: text(i.text.get_ref()),
+            })
+            .collect(),
+        note: tip.note.as_ref().map(|t| text(t.get_ref())),
+    }
 }
 
 pub struct TileStatus {
@@ -152,9 +190,19 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
     let cfg = inp.config;
     let named = |name: &str| args(&[("name", Text(name))]);
     let mut groups = Vec::new();
-    for (kind, key, title) in [
-        (AppKind::Own, "own", i18n.t(l, "group-own")),
-        (AppKind::Selfhost, "selfhost", i18n.t(l, "group-selfhost")),
+    for (kind, key, title, badge) in [
+        (
+            AppKind::Own,
+            "own",
+            i18n.t(l, "group-own"),
+            i18n.t(l, "tip-badge-own"),
+        ),
+        (
+            AppKind::Selfhost,
+            "selfhost",
+            i18n.t(l, "group-selfhost"),
+            i18n.t(l, "tip-badge-selfhost"),
+        ),
     ] {
         let tiles: Vec<Tile> = cfg
             .apps
@@ -176,6 +224,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Door {
                     sign_in: app.listed.access.then(|| i18n.t(l, "tip-sign-in")),
                     open_label: i18n.t_args(l, "open-link", &named(&name)),
                     status: Some(tile_status(inp, lang, app.id.get_ref())),
+                    tip: app.tip.as_ref().map(|t| rich_tip(t, &badge, lang)),
                     subtitle: Some(subtitle),
                     name,
                 }
@@ -281,6 +330,7 @@ pub(crate) fn link_tile(
         about,
         open_label: i18n.t_args(l, "open-link", &named),
         status: None,
+        tip: None,
         name,
     }
 }

@@ -53,6 +53,13 @@ fn status() -> StatusView {
 }
 
 /// `key = value` of locales/<lang>/door.ftl.
+fn tile_kind(app: &qdash_config::model::App) -> &'static str {
+    match app.kind {
+        qdash_config::model::AppKind::Own => "own",
+        qdash_config::model::AppKind::Selfhost => "selfhost",
+    }
+}
+
 fn word(lang: &str, key: &str) -> String {
     let path = format!(
         "{}/../../locales/{lang}/door.ftl",
@@ -104,6 +111,26 @@ fn example_apps_and_shortcut_have_short_names_logos_hints_and_links() {
             let hint = app.hint.as_ref().expect("example hint").get_ref().get(lang);
             assert_eq!(tile.hint.as_deref(), Some(hint));
             assert_eq!(tile.subtitle.as_deref(), Some(sub));
+            // the full description of the large tooltip, in the page's
+            // language, with the group's badge (owner, 21/12/2026)
+            let tip = tile.tip.as_ref().expect("example tip");
+            let want = app.tip.as_ref().unwrap();
+            assert_eq!(tip.title, want.title.get_ref().get(lang));
+            let badge = if tile_kind(app) == "own" {
+                word(tag, "tip-badge-own")
+            } else {
+                word(tag, "tip-badge-selfhost")
+            };
+            assert_eq!(tip.badge, badge);
+            assert_eq!(
+                tip.lede.as_deref(),
+                want.lede.as_ref().map(|t| t.get_ref().get(lang))
+            );
+            assert_eq!(tip.items.len(), want.items.len());
+            for (line, item) in tip.items.iter().zip(&want.items) {
+                assert_eq!(line.label, item.label.get_ref().get(lang));
+                assert_eq!(line.text, item.text.get_ref().get(lang));
+            }
             assert!(tile.status.is_some());
             // a real logo, served from /assets/
             let icon = tile.icon.as_deref().expect("logo");
@@ -289,20 +316,37 @@ async fn page_prints_tiles_with_tooltips_and_the_legend_in_the_about_box() {
         assert_eq!(tiles, 9);
         assert_eq!(door.matches("class=\"tile__badge mark\"").count(), tiles);
         assert!(!door.contains("tile__about"));
-        // the hint is the tooltip and the link's description
+        // the full description (every app of the example has one) is the
+        // tooltip and the link's description: the title line with the
+        // group's badge, then the lede, the list with bold labels, the note
         for a in &config.apps {
             let id = a.id.get_ref();
-            let hint = a.hint.as_ref().unwrap().get_ref().get(lang);
-            let hint = hint.split('&').next().unwrap();
+            let tip = a.tip.as_ref().expect("example tip");
+            let title = tip.title.get_ref().get(lang);
             let name = a.name.get_ref().get(lang);
+            let badge = word(tag, &format!("tip-badge-{}", tile_kind(a)));
             assert!(
                 door.contains(&format!("aria-describedby=\"tip-{id}\"")),
                 "{path}: {id}"
             );
             assert!(
-                door.contains(&format!("<span class=\"tip\" id=\"tip-{id}\" role=\"tooltip\"><span class=\"tip__t\">{hint}")),
-                "{path}: {hint}"
+                door.contains(&format!("<div class=\"tip tip--rich\" id=\"tip-{id}\" role=\"tooltip\"><div class=\"tip__rich\"><p class=\"tip__h\"><b class=\"tip__title\">{title}</b><span class=\"tip__badge\" aria-hidden=\"true\">{badge}</span></p>")),
+                "{path}: {title}"
             );
+            for item in &tip.items {
+                let label = item.label.get_ref().get(lang);
+                assert!(
+                    door.contains(&format!("<li><b>{label}:</b> ")),
+                    "{path}: {label}"
+                );
+            }
+            if let Some(note) = &tip.note {
+                let note = note.get_ref().get(lang);
+                assert!(
+                    door.contains(&format!("<p class=\"tip__note\">{note}</p>")),
+                    "{path}: {note}"
+                );
+            }
             assert!(door.contains(&format!("<span class=\"tile__name\">{name}</span>")));
         }
         // the Shortcut zone: named tiles, then the logo-only tools

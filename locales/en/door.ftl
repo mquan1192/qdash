@@ -22,3 +22,6 @@ legend-unknown = not checked, or no result for { $s } seconds
 legend-every = Checked by the server every { $s } seconds
 legend-title = Status legend
 tip-sign-in = Needs sign-in
+# Badge on the title line of an app's large tooltip, by its group.
+tip-badge-own = QHome
+tip-badge-selfhost = Selfhost

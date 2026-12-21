@@ -182,9 +182,9 @@
   max-width: 220px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: var(--tip-bg);
-  color: var(--tip-ink);
-  box-shadow: 0 8px 22px -10px rgb(0 0 0 / 0.45);
+  background: var(--tipx-bg);
+  color: var(--tipx-ink);
+  box-shadow: var(--tipx-shadow);
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.4;
@@ -192,14 +192,7 @@
   pointer-events: none;
   translate: calc(-50% + var(--tip-x, 0px)) 0;
 }
-:root {
-  --tip-bg: #17231f;
-  --tip-ink: #f3f6f1;
-}
-[data-theme="dark"] {
-  --tip-bg: #e9efe9;
-  --tip-ink: #111a17;
-}
+/* one tooltip look in both themes: the large tooltip's tokens (R2-1 n1) */
 .tip__a {
   font-size: 11.5px;
   font-weight: 650;
@@ -228,10 +221,10 @@
    site's card tooltip): one element for the page (features/tips.js, which
    sets <html data-tipx>), shown 300 ms after a mouse comes over a tile and
    at once on keyboard focus: the name, the full description, the address
-   and, when slow or down, the status. Dark smoked glass without blur, kept
-   inside the window. The tile's own small tooltip stays for a long press,
+   and, when slow or down, the status. An opaque card in the theme's
+   surface colour (tokens.css --tipx-*), kept inside the window. The tile's own small tooltip stays for a long press,
    for screen readers (aria-describedby) and without script. */
-[data-tipx] :is(.door, .sc) .tile:not([data-tip]) > .tip {
+[data-tipx] :is(.door, .sc) .tile > .tip {
   display: none;
 }
 .tipx {
@@ -271,6 +264,89 @@
 }
 .tipx__st {
   font-weight: 600;
+}
+/* An app's full description (owner, 21/12/2026, as on the old site): the
+   title line with the group's badge, a lede, a list whose items start
+   with a bold label, a muted note. The server writes it in the tile's own
+   tooltip (the link's description); features/tips.js copies it into the
+   large one, which is then up to 24 rem wide. Without script the tile's
+   tooltip shows it as it is. */
+.tipx[data-rich],
+.tip--rich {
+  max-width: min(24rem, calc(100vw - 16px));
+  text-align: left;
+}
+.tip--rich {
+  width: min(24rem, calc(100vw - 16px));
+  padding: 10px 14px 11px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.tip__rich,
+.tipx__rich {
+  display: grid;
+  gap: 4px;
+}
+:is(.tip__rich, .tipx__rich) p {
+  margin: 0;
+}
+.tip__h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tip__title {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.tip__badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tipx-badge-bg);
+  color: var(--tipx-badge-ink);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.tip__list {
+  display: grid;
+  gap: 3px;
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+/* a small gold dot before each item */
+.tip__list li {
+  position: relative;
+  padding-left: 13px;
+}
+.tip__list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tipx-gold);
+}
+.tip__list b {
+  color: var(--tipx-label);
+  font-weight: 650;
+}
+.tip__note {
+  margin-top: 6px;
+  color: var(--tipx-muted);
+  font-size: 12px;
+}
+.tipx[data-rich] .tipx__u {
+  margin-top: 2px;
 }
 [data-motion="full"] .tipx:not([hidden]) {
   animation: qd-fade 0.12s linear;

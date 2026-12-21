@@ -699,6 +699,89 @@ fn app_hint_is_optional_and_checked_like_any_text() {
     );
 }
 
+/// `[apps.tip]` (owner, 21/12/2026): optional; a title, an optional lede
+/// and note, up to ten labelled items, every text like the others and
+/// within its line's room; unknown keys are errors.
+#[test]
+fn app_tip_is_optional_and_checked() {
+    let cfg = load_str(&format!("{HEAD}{APP}"), "t.toml").unwrap().config;
+    assert!(cfg.apps[0].tip.is_none());
+
+    let tip = r#"
+[apps.tip]
+title = { vi = "Vaultwarden — trình quản lý mật khẩu riêng", en = "Vaultwarden — a private password manager" }
+lede = { vi = "Tạo, lưu và đồng bộ mật khẩu.", en = "Create, store and sync passwords." }
+note = { vi = "Chỉ cho cả nhà.", en = "For the family only." }
+
+[[apps.tip.items]]
+label = { vi = "Tự điền", en = "Autofill" }
+text = { vi = "ứng dụng và tiện ích Bitwarden", en = "the Bitwarden apps and extension" }
+
+[[apps.tip.items]]
+label = "2FA"
+text = { vi = "mã xác thực hai lớp", en = "two-factor codes" }
+"#;
+    let loaded = load_str(&format!("{HEAD}{APP}{tip}"), "t.toml").unwrap();
+    assert!(loaded.warnings.is_empty(), "{}", render(&loaded.warnings));
+    let t = loaded.config.apps[0].tip.as_ref().expect("tip");
+    assert_eq!(
+        t.title.get_ref().get(Lang::En),
+        "Vaultwarden — a private password manager"
+    );
+    assert_eq!(t.items.len(), 2);
+    assert_eq!(t.items[1].label.get_ref().get(Lang::Vi), "2FA");
+    assert_eq!(
+        t.note.as_ref().unwrap().get_ref().get(Lang::Vi),
+        "Chỉ cho cả nhà."
+    );
+
+    // the title alone is enough
+    let only = "\n[apps.tip]\ntitle = { vi = \"Két mật khẩu\", en = \"Password vault\" }\n";
+    let cfg = load_str(&format!("{HEAD}{APP}{only}"), "t.toml")
+        .unwrap()
+        .config;
+    let t = cfg.apps[0].tip.as_ref().unwrap();
+    assert!(t.lede.is_none() && t.note.is_none() && t.items.is_empty());
+
+    // no title, an unknown key, an empty text, a missing English text
+    let p = one_error(&format!("{APP}\n[apps.tip]\nlede = \"x\"\n"));
+    assert!(p.message().contains("title"), "{p}");
+    let p = one_error(&format!("{APP}{only}badge = \"QHome\"\n"));
+    assert!(p.message().contains("badge"), "{p}");
+    let p = one_error(&format!(
+        "{APP}{only}\n[[apps.tip.items]]\nlabel = {{ vi = \" \", en = \"X\" }}\ntext = \"y\"\n"
+    ));
+    assert!(
+        p.message()
+            .contains("app `passwords`: `tip`.items[1].label: the `vi` text is empty"),
+        "{p}"
+    );
+    let p = problems(&format!(
+        "{APP}{only}note = {{ vi = \"Chỉ cho cả nhà.\" }}\n"
+    ));
+    assert_eq!(p.len(), 1, "{}", render(&p));
+    assert!(
+        !p[0].is_error() && p[0].message().contains("`tip`.note: no `en` text"),
+        "{}",
+        p[0]
+    );
+
+    // each text within its line's room, at most ten items
+    let long = "ầ".repeat(81);
+    let p = one_error(&format!(
+        "{APP}\n[apps.tip]\ntitle = {{ vi = \"{long}\", en = \"Vault\" }}\n"
+    ));
+    assert!(
+        p.message()
+            .contains("`tip`.title: the `vi` text has 81 characters, more than 80"),
+        "{p}"
+    );
+    let item = "\n[[apps.tip.items]]\nlabel = \"A\"\ntext = \"b\"\n";
+    let p = one_error(&format!("{APP}{only}{}", item.repeat(11)));
+    assert!(p.message().contains("11 items, more than 10"), "{p}");
+    assert!(problems(&format!("{APP}{only}{}", item.repeat(10))).is_empty());
+}
+
 // --- R2 keys (R2-PLAN § 2.4): one test per key ------------------------------
 
 #[test]
