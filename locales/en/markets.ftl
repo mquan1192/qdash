@@ -56,8 +56,3 @@ dudinh-about-age = The label follows the video's age: under 12 hours “Just out
 
 ## Brokers (B6)
 
-
-## World prices frame (B4): the page qdash serves for it (/embed/tv)
-
-embed-tv-title = World prices chart from TradingView
-embed-tv-wait = Waiting for TradingView… If the chart does not show, open TradingView below.

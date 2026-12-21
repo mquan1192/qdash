@@ -549,31 +549,34 @@ pub struct DuDinh {
     pub about: Option<Spanned<Text>>,
 }
 
-/// Frame pages qdash serves itself (`src = "/embed/tv"`): the TradingView
-/// chart and tickers, framed without `allow-same-origin` (an opaque origin,
-/// so the third-party script never acts as the page). Such a `src` adds
-/// `'self'` to `frame-src`.
-pub const OWN_FRAMES: &[&str] = &["/embed/tv"];
-
-/// A sandboxed third-party frame.
+/// A sandboxed third-party frame: `src`, and for the world prices card
+/// the frames stacked under it (`below`). TradingView widget pages
+/// ([`crate::tradingview`]) get the page's theme and language in their
+/// address.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Embed {
     pub id: Spanned<String>,
     pub title: Spanned<Text>,
     /// Frame URL; its origin joins `frame-src`. Must not be `public_origin`.
-    /// Or one of [`OWN_FRAMES`], a page qdash serves for the frame.
     pub src: Spanned<String>,
+    /// More frames under `src`, top to bottom (the TradingView ticker row
+    /// under its chart); the same rules as `src`, at most [`EMBED_BELOW_MAX`].
+    #[serde(default)]
+    pub below: Vec<Spanned<String>>,
     /// "Open …" link shown beside the frame and when it fails.
     pub href: Spanned<String>,
     #[serde(default)]
     pub about: Option<Spanned<Text>>,
 }
 
+/// The most frames `below` may stack under `src`.
+pub const EMBED_BELOW_MAX: usize = 2;
+
 impl Embed {
-    /// `src` is one of [`OWN_FRAMES`] (validated: a path is nothing else).
-    pub fn is_own(&self) -> bool {
-        self.src.get_ref().starts_with('/')
+    /// `src`, then the frames `below` it.
+    pub fn frames(&self) -> impl Iterator<Item = &Spanned<String>> {
+        std::iter::once(&self.src).chain(&self.below)
     }
 }
 
@@ -924,16 +927,13 @@ impl Config {
     }
 
     /// Origins of every frame (`frame-src`), sorted, without duplicates.
-    /// A frame page qdash serves itself is not among them (see
-    /// [`Config::frames_self`]).
     pub fn frame_origins(&self) -> Vec<String> {
-        collect_origins(self.embeds.iter().map(|e| e.src.get_ref().as_str()))
-    }
-
-    /// The page frames one of qdash's own frame pages ([`OWN_FRAMES`]):
-    /// `frame-src` gains `'self'` and that page is answered.
-    pub fn frames_self(&self, path: &str) -> bool {
-        self.embeds.iter().any(|e| e.src.get_ref() == path)
+        collect_origins(
+            self.embeds
+                .iter()
+                .flat_map(Embed::frames)
+                .map(|s| s.get_ref().as_str()),
+        )
     }
 
     /// Origins of remote images: icons given as URLs and donate images (`img-src`).

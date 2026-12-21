@@ -207,9 +207,6 @@ fn sources(config: &Config) -> Sources {
         frame_src: config.frame_origins(),
         form_action: config.form_origins(),
         trusted_types: vec!["qdash-sw".to_owned()],
-        frame_page: config
-            .frames_self(crate::routes::embed::PATH)
-            .then(|| crate::routes::embed::CSP.to_owned()),
     }
 }
 

@@ -16,11 +16,11 @@
 // left column is the Đu đỉnh card over the prices, the right column the
 // ticker, one column in that order below 900 px; the ticker frame is at
 // least the old dashboard's 352 px and a ready frame leaves the "Mở
-// TradingView" link in a strip under it. 1.1.0 (owner change 2 of
-// 21/12/2026): the frame is qdash's own /embed/tv on the theme's surface, its
-// address carries the theme and changes with it, without same-origin access;
-// with TradingView's hosts out of reach (blocked here) it shows its waiting
-// line. Owner, 21/12/2026 20:30 VN (replacing change 7's 60 %): from
+// TradingView" link in a strip under it. 1.1.1 (owner, 21/12/2026 23:52 VN,
+// option A): the frames are TradingView's own widget pages (the chart over
+// the ticker row) on the theme's surface, their address carrying the
+// language and the theme and changing with it; their origin is
+// TradingView's (answered locally here), never the page's. Owner, 21/12/2026 20:30 VN (replacing change 7's 60 %): from
 // 1024 px the ticker and the left column take half the width each. Private
 // servers with seeded data and a moved clock; words come from the island
 // and the rendered page, not from here.
@@ -37,8 +37,13 @@ import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
-const FRAME = "/embed/tv";
-const SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+/** TradingView's widget pages; answered by the test (or held), never by the network. */
+const TV = "https://www.tradingview-widget.com/embed-widget/";
+const TV_ROUTE = `${TV}**`;
+const TV_ORIGIN = "https://www.tradingview-widget.com";
+const SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
+/** The settings in a widget page's address (JSON after `#`). */
+const settingsOf = (src) => JSON.parse(decodeURIComponent(src.split("#")[1]));
 /** Any CSS colour of `el`'s style as `rgba(r, g, b, a)` in sRGB, read back from a canvas (in the page). */
 const srgbOf = (el, props) => {
   const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -63,7 +68,8 @@ const luma = (css) => {
 const TICKER = `[[embeds]]
 id = "ticker"
 title = { vi = "Giá thế giới", en = "World prices" }
-src = "${FRAME}"
+src = '${TV}mini-symbol-overview/#{"symbol":"OANDA:XAUUSD","dateRange":"1M","isTransparent":true,"autosize":true,"width":"100%","height":"100%"}'
+below = ['${TV}tickers/#{"symbols":[{"proName":"OANDA:XAUUSD","title":"XAU/USD"},{"proName":"TVC:USOIL","title":"WTI"}],"isTransparent":true}']
 href = "https://www.tradingview.com/"
 about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gold, crude oil, the USD and Bitcoin from TradingView." }
 `;
@@ -104,11 +110,15 @@ test.afterAll(async () => {
   for (const s of Object.values(servers)) await s.stop();
 });
 
-/** Opens `path` on the private server of `name`; the ticker frame is answered locally. */
+/** Opens `path` on the private server of `name`; TradingView's pages are answered locally (or held). */
 async function openCase(page, name, path = "/", opts = {}) {
   const q = await server(name);
   const outside = await guardOrigin(page, new URL(q.base).origin);
-  if (opts.holdFrame) await page.route(`**${FRAME}?*`, () => undefined);
+  await page.route(TV_ROUTE, (route) =>
+    opts.holdFrame
+      ? undefined
+      : route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>tv</title><p>tv</p>" }),
+  );
   const at = opts.at === undefined ? CASES[name].opts.now || NOW : opts.at;
   await open(page, new URL(path, q.base).href, { theme: opts.theme ?? "light", at });
   // the empty case: the first failed read may land just after the page
@@ -507,57 +517,68 @@ test.describe("Đu đỉnh pulse (B7)", () => {
 });
 
 test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () => {
-  test("ticker frame near the viewport only, sandboxed, with its link", async ({ page }) => {
+  test("ticker frames near the viewport only, sandboxed, with their link", async ({ page }) => {
     const outside = await openCase(page, "fresh");
     await settle(page);
     const embed = page.locator('.ticker [data-qd="embed"]');
-    await expect(embed).toHaveAttribute("data-src", `${FRAME}?lang=vi`);
-    // the frame comes only near the viewport (embed.js: 300 px margin)
+    const srcs = (await embed.getAttribute("data-src")).split(" ");
+    expect(srcs.map((s) => s.split("#")[0])).toEqual([`${TV}mini-symbol-overview/?locale=vi_VN`, `${TV}tickers/?locale=vi_VN`]);
+    expect(srcs.map((s) => settingsOf(s).colorTheme)).toEqual(["light", "light"]);
+    expect(settingsOf(srcs[0])).toMatchObject({ symbol: "OANDA:XAUUSD", isTransparent: true, locale: "vi_VN" });
+    // the frames come only near the viewport (embed.js: 300 px margin)
     const far = await embed.evaluate((el) => el.getBoundingClientRect().top > innerHeight + 320);
     if (far) expect(await embed.locator("iframe").count(), "no frame far below the viewport").toBe(0);
     const open = embed.getByRole("link");
     await expect(open).toHaveAttribute("href", "https://www.tradingview.com/");
     await embed.scrollIntoViewIfNeeded();
     await expect(embed).toHaveAttribute("data-state", "ready");
-    const frame = embed.locator("iframe");
-    await expect(frame).toHaveAttribute("sandbox", SANDBOX);
-    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=vi&theme=light`);
-    await expect(frame).toHaveAttribute("title", (await embed.getAttribute("data-title")) || "");
+    const frames = embed.locator("iframe");
+    await expect(frames).toHaveCount(2);
+    for (const [i, frame] of (await frames.all()).entries()) {
+      await expect(frame).toHaveAttribute("sandbox", SANDBOX);
+      await expect(frame).toHaveAttribute("src", srcs[i]);
+      await expect(frame).toHaveAttribute("title", (await embed.getAttribute("data-title")) || "");
+      // TradingView sees the page as the frame's ancestor (1.1.0's opaque origin made it refuse)
+      expect(await frame.evaluate((f) => f.referrerPolicy)).toBe("strict-origin-when-cross-origin");
+    }
     expect(outside).toEqual([]);
   });
 
-  test("the frame follows the theme: its address, its scheme, a reload only on a real change", async ({ page }) => {
+  test("the frames follow the theme: their address, TradingView's origin, a reload only on a real change", async ({ page }) => {
     const outside = await openCase(page, "fresh", "/en/", { theme: "dark" });
     await settle(page);
     const embed = page.locator('.ticker [data-qd="embed"]');
-    await expect(embed).toHaveAttribute("data-src", `${FRAME}?lang=en`);
+    const light = (await embed.getAttribute("data-src")).split(" ");
+    const dark = (await embed.getAttribute("data-src-dark")).split(" ");
+    expect(light.map((s) => s.split("#")[0])).toEqual([`${TV}mini-symbol-overview/?locale=en`, `${TV}tickers/?locale=en`]);
+    expect(dark.map((s) => settingsOf(s))).toMatchObject([
+      { colorTheme: "dark", locale: "en", symbol: "OANDA:XAUUSD" },
+      { colorTheme: "dark", locale: "en" },
+    ]);
     await embed.scrollIntoViewIfNeeded();
     await expect(embed).toHaveAttribute("data-state", "ready");
-    const frame = embed.locator("iframe");
-    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=en&theme=dark`);
-    await expect(frame).toHaveAttribute("sandbox", SANDBOX);
-    const inner = async () => {
-      const f = await (await frame.elementHandle()).contentFrame();
-      await f.waitForLoadState();
-      return f.evaluate(() => ({
-        scheme: getComputedStyle(document.documentElement).colorScheme,
-        // an opaque origin: no storage, no reach into the page
-        opaque: origin === "null",
-        wait: getComputedStyle(document.querySelector(".wait")).display,
-        text: document.querySelector(".wait").textContent,
-        bg: getComputedStyle(document.body).backgroundColor,
-      }));
-    };
-    let got = await inner();
-    expect(got.scheme).toBe("dark");
-    expect(got.opaque, "opaque origin").toBe(true);
-    // TradingView out of reach: the waiting line, the frame stays ready
-    expect(got.wait).toBe("block");
-    expect(got.text).toContain("TradingView");
-    expect(got.bg, "transparent page").toBe("rgba(0, 0, 0, 0)");
-    // a switch to light loads it again with the new theme
+    const frames = embed.locator("iframe");
+    await expect(frames).toHaveCount(2);
+    for (const [i, frame] of (await frames.all()).entries()) await expect(frame).toHaveAttribute("src", dark[i]);
+    // TradingView's own origin, which cannot reach the page; the frame
+    // element keeps the light scheme, so a page that declares none is
+    // painted on a transparent canvas
+    const f = await (await frames.first().elementHandle()).contentFrame();
+    await f.waitForLoadState();
+    const got = await f.evaluate(() => {
+      let reach = true;
+      try {
+        void parent.document.title;
+      } catch {
+        reach = false;
+      }
+      return { origin, reach };
+    });
+    expect(got).toEqual({ origin: TV_ORIGIN, reach: false });
+    expect(await frames.first().evaluate((el) => getComputedStyle(el).colorScheme)).toBe("light");
+    // a switch to light loads both frames again with the new theme
     const loads = [];
-    page.on("request", (r) => r.url().includes(FRAME) && loads.push(r.url()));
+    page.on("request", (r) => r.url().startsWith(TV) && loads.push(r.url()));
     const invoker = page.locator('[popovertarget="qd-theme"]').filter({ visible: true }).first();
     if (await invoker.count()) {
       await invoker.click();
@@ -565,14 +586,12 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     } else {
       await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
     }
-    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=en&theme=light`);
+    for (const [i, frame] of (await frames.all()).entries()) await expect(frame).toHaveAttribute("src", light[i]);
     await expect(embed).toHaveAttribute("data-state", "ready");
-    got = await inner();
-    expect(got.scheme).toBe("light");
     // the same theme again: no reload
     await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
     await nextFrames(page);
-    expect(loads.length, `one reload: ${loads.join(", ")}`).toBe(1);
+    expect(loads.length, `one reload of each frame: ${loads.join(", ")}`).toBe(2);
     // the box is the theme's own surface (no dark panel in the light theme)
     const { panel } = await embed.evaluate(srgbOf, { panel: [null, "backgroundColor"] });
     expect(luma(panel), "light panel").toBeGreaterThan(0.5);
@@ -742,7 +761,12 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
         prices: r(q(".prices")),
         ticker: r(q(".ticker")),
         embed: r(q(".ticker .embed")),
-        frame: q(".ticker .embed__frame") ? r(q(".ticker .embed__frame")) : null,
+        // the frames, top to bottom, as one box (the chart over the ticker row)
+        frame: (() => {
+          const all = [...document.querySelectorAll(".ticker .embed__frame")].map(r);
+          if (!all.length) return null;
+          return { y: all[0].y, h: all.at(-1).bottom - all[0].y, bottom: all.at(-1).bottom, row: all.at(-1).h, n: all.length };
+        })(),
         grid: r(q(".pg__grid--markets")),
       };
     });
@@ -786,7 +810,9 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
           expect(l.ticker.right, `${at}: ticker inside the page`).toBeLessThanOrEqual(width - 12);
           expect(l.ticker.bottom, `${at}: ticker no lower than the left column`).toBeLessThanOrEqual(l.prices.bottom + 1);
         }
-        // the four symbols fit: the frame is at least the old dashboard's 352 px
+        // the four symbols fit: the frames are at least the old dashboard's 352 px
+        expect(l.frame.n, `${at}: the chart over the ticker row`).toBe(2);
+        expect(l.frame.row, `${at}: ticker row height`).toBe(76);
         expect(l.frame.h, `${at}: frame height`).toBeGreaterThanOrEqual(352);
         expect(l.frame.bottom, `${at}: frame inside the panel`).toBeLessThanOrEqual(l.embed.bottom);
       }
@@ -805,7 +831,7 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
     const link = embed.getByRole("link");
     await expect(link).toBeVisible();
     const b = await embed.evaluate((el) => ({
-      frame: el.querySelector(".embed__frame").getBoundingClientRect().bottom,
+      frame: [...el.querySelectorAll(".embed__frame")].at(-1).getBoundingClientRect().bottom,
       link: el.querySelector(".embed__ph .lnk").getBoundingClientRect(),
       box: el.getBoundingClientRect(),
     }));

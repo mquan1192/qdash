@@ -438,12 +438,12 @@
   }
 }
 
-/* ---- the world prices frame (B4; owner change 2 of 21/12/2026): qdash's
-   own page (/embed/tv, routes/embed.rs) with TradingView's chart and ticker
-   row, transparent, in the page's theme (embed.js passes it and reloads the
-   frame on a change). The box is the theme's own surface in every state;
-   the frame's colour scheme is the theme's, the same as its page's, so the
-   browser paints no opaque canvas behind it ---- */
+/* ---- the world prices frame (B4; release 1.1.1): TradingView's own
+   widget pages, the gold chart over the ticker row, transparent, in the
+   page's theme (their address carries it; embed.js reloads them on a
+   change). The box is the theme's own surface in every state. Each frame
+   keeps the light colour scheme of embed.css: a page that declares none
+   gets a transparent canvas only in a frame of the same (light) scheme ---- */
 .ticker .embed {
   margin-top: 6px;
 }
@@ -465,12 +465,9 @@
 .ticker .embed__frame {
   background: transparent;
 }
-[data-theme="dark"] .ticker .embed__frame {
-  color-scheme: dark;
-}
-/* the frame keeps the old ticker's 352 px on every screen (the chart takes
-   what the ticker row leaves; beside the other cards the box grows with its
-   column). A 44 px strip under it keeps the "Mở TradingView" link in view
+/* the frames keep the old ticker's 352 px on every screen (the chart takes
+   what the ticker row, 76 px, the old ticker frame's height, leaves; beside
+   the other cards the box grows with its column). A 44 px strip under it keeps the "Mở TradingView" link in view
    once the frame is in (the transparent frame would show the loading words
    through it otherwise). The strip is there in
    every state, so the frame turning ready moves no box (R2-20b: it was a
@@ -479,10 +476,19 @@
    column (pages.css). */
 .ticker .embed {
   --tk-strip: 44px;
+  --tk-row: 76px;
   --embed-h: calc(352px + var(--tk-strip) + 2px);
 }
 .ticker .embed__frame {
   height: calc(100% - var(--tk-strip));
+}
+.ticker .embed__frame:has(+ .embed__frame) {
+  height: calc(100% - var(--tk-strip) - var(--tk-row));
+}
+.ticker .embed__frame + .embed__frame {
+  top: auto;
+  bottom: var(--tk-strip);
+  height: var(--tk-row);
 }
 .ticker .embed__ph {
   display: grid;

@@ -1217,7 +1217,7 @@
   },
   {
    "id": "B4",
-   "title": "World prices frame: qdash's own /embed/tv page (TradingView chart and tickers), \"Mở TradingView\", retry",
+   "title": "World prices frame: TradingView's own widget pages (chart over the tickers), \"Mở TradingView\", retry",
    "ships": "R1-12",
    "by": "B",
    "also": "C card-markets",
@@ -1225,21 +1225,22 @@
     {
      "sel": ".embed[data-size=\"ticker\"]",
      "attr": "data-src",
-     "eq": {
-      "vi": "/embed/tv?lang=vi",
-      "en": "/embed/tv?lang=en"
+     "re": {
+      "vi": "^https://www\\.tradingview-widget\\.com/embed-widget/mini-symbol-overview/\\?locale=vi_VN#%7B\\S*%22colorTheme%22%3A%22light%22\\S* https://www\\.tradingview-widget\\.com/embed-widget/tickers/\\?locale=vi_VN#%7B\\S*%22colorTheme%22%3A%22light%22\\S*$",
+      "en": "^https://www\\.tradingview-widget\\.com/embed-widget/mini-symbol-overview/\\?locale=en#%7B\\S*%22colorTheme%22%3A%22light%22\\S* https://www\\.tradingview-widget\\.com/embed-widget/tickers/\\?locale=en#%7B\\S*%22colorTheme%22%3A%22light%22\\S*$"
      },
-     "note": "owner change 2 of 21/12/2026: the frame is qdash's own page with the TradingView chart and tickers, following the theme (the page adds &theme=); it was the old feeds page"
+     "note": "release 1.1.1 (owner chose A, 21/12/2026 23:52): TradingView's own widget pages, the language and the theme in their address; it was qdash's own /embed/tv page (1.1.0), whose opaque origin TradingView refused"
+    },
+    {
+     "sel": ".embed[data-size=\"ticker\"]",
+     "attr": "data-src-dark",
+     "re": "%22colorTheme%22%3A%22dark%22\\S* \\S*%22colorTheme%22%3A%22dark%22"
     },
     {
      "sel": ".embed[data-size=\"ticker\"]",
      "attr": "data-sandbox",
-     "eq": "allow-scripts allow-popups allow-popups-to-escape-sandbox"
-    },
-    {
-     "sel": ".embed[data-size=\"ticker\"]",
-     "attr": "data-themed",
-     "eq": ""
+     "eq": "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox",
+     "note": "same-origin here is TradingView's own origin, never the page's"
     },
     {
      "sel": ".ticker a.lnk[href=\"https://www.tradingview.com/\"]",

@@ -249,7 +249,14 @@ impl About {
 /// viewport and shows the failure state when it does not load in time.
 pub struct Embed {
     pub id: String,
-    pub src: String,
+    /// The frames' addresses, top to bottom (config `src`, then `below`),
+    /// in the light theme or for a frame without a theme.
+    pub frames: Vec<String>,
+    /// The same in the dark theme, when a frame takes the theme in its
+    /// address (a TradingView widget page): `features/embed.js` picks the
+    /// list of the page's theme and loads the frames again when it
+    /// changes. Empty otherwise.
+    pub frames_dark: Vec<String>,
     pub title: String,
     pub href: String,
     /// "Mở …".
@@ -261,41 +268,42 @@ pub struct Embed {
     pub size: &'static str,
     /// The frame counts as failed after this long without a `load`.
     pub timeout_ms: u32,
-    /// A frame page qdash serves itself (config `src = "/embed/tv"`):
-    /// framed without `allow-same-origin`, and `features/embed.js` adds
-    /// `&theme=` (the page's theme) to `src`, reloading it on a change.
-    pub themed: bool,
 }
 
 /// The four sandbox tokens of ARCHITECTURE-D0 § 8 (no top navigation, no
 /// forms, no modals, no downloads). `features/embed.js` sets the same.
+/// Every frame is another origin (config check), so `allow-same-origin`
+/// keeps the frame's own origin, never the page's.
 pub const SANDBOX: &str =
     "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
-/// The sandbox of a frame page qdash serves itself: the same without
-/// `allow-same-origin`, so its third-party script runs in an opaque origin
-/// and never reaches the page (owner change 2 of 21/12/2026).
-pub const SANDBOX_OWN: &str = "allow-scripts allow-popups allow-popups-to-escape-sandbox";
-
 impl Embed {
-    /// The frame of a config `[[embeds]]` entry.
+    /// The frame of a config `[[embeds]]` entry. A TradingView widget page
+    /// gets the page's language and theme in its address.
     pub fn of(cx: &Cx<'_>, e: &qdash_config::model::Embed, size: &'static str) -> Self {
-        let own = e.is_own();
-        let src = if own {
-            format!("{}?lang={}", e.src.get_ref(), tag(cx.lang))
-        } else {
-            e.src.get_ref().clone()
+        let themed = |dark: bool| -> Vec<String> {
+            e.frames()
+                .map(|s| {
+                    qdash_config::tradingview::address(s.get_ref(), cx.lang, dark)
+                        .unwrap_or_else(|| s.get_ref().clone())
+                })
+                .collect()
         };
+        let frames = themed(false);
+        let dark = themed(true);
         let mut embed = Self::new(
             cx.i18n,
             cx.lang,
             e.id.get_ref().clone(),
             e.title.get_ref().get(cx.lang).to_owned(),
-            src,
+            String::new(),
             e.href.get_ref().clone(),
             size,
         );
-        embed.themed = own;
+        if dark != frames {
+            embed.frames_dark = dark;
+        }
+        embed.frames = frames;
         embed
     }
 
@@ -316,17 +324,27 @@ impl Embed {
             failed: i18n.t_args(l, "embed-failed", &named),
             retry: i18n.t(l, "retry"),
             id,
-            src,
+            frames: vec![src],
+            frames_dark: Vec::new(),
             title,
             href,
             size,
             timeout_ms: 8_000,
-            themed: false,
         }
     }
 
+    /// `data-src`: the addresses, one space between (an address has none).
+    pub fn src(&self) -> String {
+        self.frames.join(" ")
+    }
+
+    /// `data-src-dark`, when the frames take the theme.
+    pub fn src_dark(&self) -> Option<String> {
+        (!self.frames_dark.is_empty()).then(|| self.frames_dark.join(" "))
+    }
+
     pub fn sandbox(&self) -> &'static str {
-        if self.themed { SANDBOX_OWN } else { SANDBOX }
+        SANDBOX
     }
 }
 

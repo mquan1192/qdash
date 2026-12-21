@@ -162,10 +162,10 @@ for (const p of PAGES) {
 // "Thử lại" after the frame's timeout, offline = the placeholder with its link.
 // The box keeps its size in every state (± 1 px). The words are the page's.
 
-// Since 1.1.0 the frame is qdash's own page (/embed/tv, owner change 2),
-// asked for with the language and the theme.
-const TICKER = "**/embed/tv?*";
-const TICKER_SRC = /^\/embed\/tv\?lang=(vi|en)&theme=(light|dark)$/;
+// Since 1.1.1 the frames are TradingView's own widget pages (the chart over
+// the ticker row), their address carrying the language and the theme.
+const TICKER = "https://www.tradingview-widget.com/embed-widget/**";
+const TICKER_SRC = /^https:\/\/www\.tradingview-widget\.com\/embed-widget\/(mini-symbol-overview|tickers)\/\?locale=(vi_VN|en)#%7B.*%22colorTheme%22%3A%22(light|dark)%22/;
 
 for (const [name, lang, theme] of [
   ["loading", "vi", "light"],
@@ -210,7 +210,7 @@ for (const [name, lang, theme] of [
       await embed.scrollIntoViewIfNeeded();
       const ref = await box(embed);
       // the frame is added when the placeholder nears the viewport; its timer starts then
-      if (name !== "loading") await expect(embed.locator("iframe")).toHaveCount(1);
+      if (name !== "loading") await expect(embed.locator("iframe")).toHaveCount(2);
       const wait = (state) => expect(embed, `ticker frame is ${state}`).toHaveAttribute("data-state", state);
       if (name === "loading") {
         await wait("pending");
@@ -219,7 +219,7 @@ for (const [name, lang, theme] of [
       } else if (name === "ready") {
         await page.clock.runFor(1000);
         await wait("ready");
-        await expect(embed.locator("iframe")).toHaveAttribute("src", TICKER_SRC);
+        for (const frame of await embed.locator("iframe").all()) await expect(frame).toHaveAttribute("src", TICKER_SRC);
         // the shift entries of the frames painted since the state changed
         await page.waitForTimeout(500);
         expect(await page.evaluate(() => window.__tickerShifts), "no layout shift in the ticker card when its frame turns ready").toEqual([]);

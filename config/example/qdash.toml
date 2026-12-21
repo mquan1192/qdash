@@ -454,9 +454,11 @@ about = { vi = "Video mới nhất của kênh Đu đỉnh. Chỉ để tham kh�
 
 # ---------------------------------------------------------------------------
 # Third-party frames, sandboxed. Their origins form the page's frame-src; a
-# frame may not come from public_origin. `src = "/embed/tv"` is a page qdash
-# serves itself (the TradingView chart and tickers, in the page's theme),
-# framed without same-origin access; it adds 'self' to frame-src.
+# frame may not come from public_origin. `below` stacks more frames under
+# `src` (at most 2). A TradingView widget page
+# (https://www.tradingview-widget.com/embed-widget/<widget>/) takes its
+# settings as JSON after `#`; qdash sets colorTheme (the page's theme, the
+# frame reloads when it changes) and locale (vi_VN or en) itself.
 
 [[embeds]]
 id = "rain-map"
@@ -464,10 +466,15 @@ title = { vi = "Dự báo mưa TP.HCM", en = "Rain forecast, Ho Chi Minh City" }
 src = "https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C"
 href = "https://www.windy.com/10.7769/106.7009"
 
+# The world prices card: TradingView's gold chart over its ticker row (gold,
+# crude oil, the dollar index, Bitcoin).
 [[embeds]]
 id = "ticker"
 title = { vi = "Giá thế giới", en = "World prices" }
-src = "/embed/tv"
+src = 'https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{"symbol":"OANDA:XAUUSD","dateRange":"1M","isTransparent":true,"autosize":true,"width":"100%","height":"100%"}'
+below = [
+  'https://www.tradingview-widget.com/embed-widget/tickers/#{"symbols":[{"proName":"OANDA:XAUUSD","title":"XAU/USD"},{"proName":"TVC:USOIL","title":"WTI"},{"proName":"TVC:DXY","title":"DXY"},{"proName":"BITSTAMP:BTCUSD","title":"BTC/USD"}],"isTransparent":true,"showSymbolLogo":true}',
+]
 href = "https://www.tradingview.com/"
 about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gold, crude oil, the USD and Bitcoin from TradingView." }
 

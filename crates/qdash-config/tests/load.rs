@@ -228,8 +228,21 @@ fn example_loads_without_any_warning() {
     // Derived values (CSP inputs, ARCHITECTURE-D0 § 8).
     assert_eq!(cfg.listen_addr().port(), 8080);
     assert_eq!(cfg.utc_offset_minutes(), 420);
-    assert_eq!(cfg.frame_origins(), ["https://embed.windy.com"]);
-    assert!(cfg.frames_self("/embed/tv"));
+    assert_eq!(
+        cfg.frame_origins(),
+        [
+            "https://embed.windy.com",
+            "https://www.tradingview-widget.com"
+        ]
+    );
+    let ticker = cfg.embeds.iter().find(|e| e.id.get_ref() == "ticker");
+    let frames: Vec<_> = ticker.unwrap().frames().map(|s| s.get_ref()).collect();
+    assert_eq!(frames.len(), 2, "TradingView's chart over its ticker row");
+    assert!(
+        frames
+            .iter()
+            .all(|f| qdash_config::tradingview::settings(f).is_ok())
+    );
     assert_eq!(cfg.image_origins(), ["https://r2.qhome.cloud"]);
     assert_eq!(cfg.form_origins(), ["https://www.google.com"]);
 }
@@ -619,7 +632,9 @@ href = "https://www.tradingview.com/"
 }
 
 #[test]
-fn embed_src_may_name_a_frame_page_of_qdash() {
+fn the_old_frame_page_is_refused_with_the_new_value() {
+    // 1.1.0 served /embed/tv itself; 1.1.1 frames TradingView directly and
+    // check-config names what to write instead.
     let body = r#"
 [[embeds]]
 id = "ticker"
@@ -627,15 +642,59 @@ title = "Ticker"
 src = "/embed/tv"
 href = "https://www.tradingview.com/"
 "#;
-    assert!(problems(body).is_empty(), "{}", render(&problems(body)));
-    for bad in ["/embed/other", "/embed/tv?x=1", "//evil.example/x"] {
+    let p = one_error(body);
+    assert!(p.message().contains("is a path of this site"), "{p}");
+    let help = p.help().unwrap_or_default();
+    assert!(
+        help.contains("no longer serves \"/embed/tv\"")
+            && help.contains(
+                "https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{"
+            )
+            && help
+                .contains("below = ['https://www.tradingview-widget.com/embed-widget/tickers/#{"),
+        "{help}"
+    );
+    for bad in ["/other", "//evil.example/x", "http://a.example/x"] {
         let p = one_error(&body.replace("/embed/tv", bad));
+        assert!(p.message().contains("https://"), "{bad}: {p}");
+    }
+}
+
+#[test]
+fn frames_below_and_tradingview_settings_are_checked() {
+    let body = r#"
+[[embeds]]
+id = "ticker"
+title = "Ticker"
+src = 'https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{"symbol":"OANDA:XAUUSD"}'
+below = ['https://www.tradingview-widget.com/embed-widget/tickers/#%7B%22symbols%22%3A%5B%5D%7D']
+href = "https://www.tradingview.com/"
+"#;
+    assert!(problems(body).is_empty(), "{}", render(&problems(body)));
+    // settings that are not one JSON object
+    for bad in ["#[1]", "#{x", "", "#%E0"] {
+        let text = body.replace(r#"#{"symbol":"OANDA:XAUUSD"}"#, bad);
+        let p = one_error(&text);
         assert!(
-            p.message()
-                .contains("neither an https:// URL nor a frame page"),
+            p.message().contains("TradingView widget page"),
             "{bad}: {p}"
         );
     }
+    // below: the same rules as src, and at most two
+    let own = body.replace(
+        "https://www.tradingview-widget.com/embed-widget/tickers/",
+        "https://qhome.cloud/t/",
+    );
+    assert!(
+        one_error(&own)
+            .message()
+            .contains("`below`: a frame may not have the page's own origin")
+    );
+    let three = body.replace(
+        "below = [",
+        "below = ['https://a.example/1', 'https://a.example/2', ",
+    );
+    assert!(one_error(&three).message().contains("at most 2 frames"));
 }
 
 #[test]

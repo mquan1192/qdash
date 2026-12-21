@@ -32,7 +32,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | B2a | Weather now: temperature, sky, feels-like, humidity, wind, AQI with category | R1-09 | pass (7) | pass (7) | pass (7) | pass (7) | C card-today |
 | B3 | Rain map frame: contract URL, four sandbox tokens, title, sized placeholder, Windy link | R1-11 | pass (5) | pass (5) | pass (5) | pass (5) | C card-rain; csp.spec |
 | B3a | Rain summary: six-hour sentence, three days, screen-reader sentence, "Mở Windy" | R1-11 | pass (8) | pass (8) | pass (8) | pass (8) | C card-rain |
-| B4 | World prices frame: qdash's own /embed/tv page (TradingView chart and tickers), "Mở TradingView", retry | R1-12 | pass (5) | pass (5) | pass (5) | pass (5) | C card-markets |
+| B4 | World prices frame: TradingView's own widget pages (chart over the tickers), "Mở TradingView", retry | R1-12 | pass (5) | pass (5) | pass (5) | pass (5) | C card-markets |
 | B5 | Five AI links with the contract hosts, named under their logos in the Shortcut zone of the overview (first screen from 1440 px) | R1-14 | pass (3) | pass (3) | pass (3) | pass (3) | C card-door |
 | B6 | VPBS, VCBS, VPS with the contract hosts, named under their badges in the Shortcut zone (no brokers card) | R1-12 | pass (3) | pass (3) | pass (4) | pass (4) | C card-markets |
 | B7 | Đu đỉnh: latest video, age, channel link, warning (the markets card and the overview's own zone) | R1-07, R1-12 | pass (10) | pass (10) | pass (11) | pass (11) | C card-markets |
