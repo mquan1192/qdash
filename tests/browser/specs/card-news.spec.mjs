@@ -43,8 +43,13 @@ async function server(name) {
   if (!servers[name]) servers[name] = await startQdash(CASES[name].opts);
   return servers[name];
 }
+// fullyParallel: a worker may run this hook and then more tests of this
+// file, so a stopped server leaves the cache
 test.afterAll(async () => {
-  for (const s of Object.values(servers)) await s.stop();
+  for (const [name, s] of Object.entries(servers)) {
+    delete servers[name];
+    await s.stop();
+  }
 });
 
 async function openCase(page, name, path = "/", opts = {}) {
