@@ -261,6 +261,10 @@ pub struct Embed {
     pub size: &'static str,
     /// The frame counts as failed after this long without a `load`.
     pub timeout_ms: u32,
+    /// A frame page qdash serves itself (config `src = "/embed/tv"`):
+    /// framed without `allow-same-origin`, and `features/embed.js` adds
+    /// `&theme=` (the page's theme) to `src`, reloading it on a change.
+    pub themed: bool,
 }
 
 /// The four sandbox tokens of ARCHITECTURE-D0 § 8 (no top navigation, no
@@ -268,18 +272,31 @@ pub struct Embed {
 pub const SANDBOX: &str =
     "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
+/// The sandbox of a frame page qdash serves itself: the same without
+/// `allow-same-origin`, so its third-party script runs in an opaque origin
+/// and never reaches the page (owner change 2 of 21/12/2026).
+pub const SANDBOX_OWN: &str = "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+
 impl Embed {
     /// The frame of a config `[[embeds]]` entry.
     pub fn of(cx: &Cx<'_>, e: &qdash_config::model::Embed, size: &'static str) -> Self {
-        Self::new(
+        let own = e.is_own();
+        let src = if own {
+            format!("{}?lang={}", e.src.get_ref(), tag(cx.lang))
+        } else {
+            e.src.get_ref().clone()
+        };
+        let mut embed = Self::new(
             cx.i18n,
             cx.lang,
             e.id.get_ref().clone(),
             e.title.get_ref().get(cx.lang).to_owned(),
-            e.src.get_ref().clone(),
+            src,
             e.href.get_ref().clone(),
             size,
-        )
+        );
+        embed.themed = own;
+        embed
     }
 
     pub fn new(
@@ -304,11 +321,12 @@ impl Embed {
             href,
             size,
             timeout_ms: 8_000,
+            themed: false,
         }
     }
 
     pub fn sandbox(&self) -> &'static str {
-        SANDBOX
+        if self.themed { SANDBOX_OWN } else { SANDBOX }
     }
 }
 

@@ -355,25 +355,6 @@
   line-height: 1.4;
   color: var(--muted);
 }
-.prow__src .lnk {
-  display: inline-block;
-  flex-shrink: 0;
-  max-width: 100%;
-  min-height: 26px;
-  padding-block: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.prow__src .lnk .ico {
-  display: inline-block;
-  margin-left: 4px;
-  vertical-align: -2px;
-}
-.prow__src .lnk .ico {
-  width: 13px;
-  height: 13px;
-}
 .prow__age {
   display: inline-flex;
   align-items: center;
@@ -409,13 +390,6 @@
    their own, so a row keeps its height whatever the words */
 @media (max-width: 759.98px), (min-width: 900px) and (max-width: 1199.98px) {
   .prow__note {
-    display: none;
-  }
-  .prow__src {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .prow__src .lnk .ico {
     display: none;
   }
   .prow__age {
@@ -464,12 +438,12 @@
   }
 }
 
-/* ---- the ticker frame (B4): the feed's page is dark only, on a
-   transparent page, so once the frame is in, its box is a dark panel in both
-   themes and the frame has the panel's colour scheme (no opaque canvas of
-   its own). Before that (the placeholder, the failure) the box is the theme's
-   own surface, so the light page has no near-black box until the widget
-   needs one (R2-25f m6) ---- */
+/* ---- the world prices frame (B4; owner change 2 of 21/12/2026): qdash's
+   own page (/embed/tv, routes/embed.rs) with TradingView's chart and ticker
+   row, transparent, in the page's theme (embed.js passes it and reloads the
+   frame on a change). The box is the theme's own surface in every state;
+   the frame's colour scheme is the theme's, the same as its page's, so the
+   browser paints no opaque canvas behind it ---- */
 .ticker .embed {
   margin-top: 6px;
 }
@@ -488,27 +462,17 @@
     min-height: var(--embed-h);
   }
 }
-.ticker .embed[data-state="ready"] {
-  --text: #ece6d6;
-  --muted: #a4ab9f;
-  --link: #e0c27e;
-  --down: #ef9a8e;
-  --line: #2d3b36;
-  --line-2: #3a4a44;
-  --dot-down: #e0574b;
-  color-scheme: dark;
-  border-color: var(--line);
-  background: linear-gradient(135deg, #1e2724, #101513);
-  color: var(--text);
-}
 .ticker .embed__frame {
   background: transparent;
 }
-/* the feed page lays four rows out, each about 88 px, from the top (the old
-   dashboard's frame, h-88, was 352 px); the frame keeps that height on every
-   screen so no symbol is cut. A 44 px strip under it keeps the "Mở
-   TradingView" link in view once the frame is in (the transparent frame
-   would show the loading words through it otherwise). The strip is there in
+[data-theme="dark"] .ticker .embed__frame {
+  color-scheme: dark;
+}
+/* the frame keeps the old ticker's 352 px on every screen (the chart takes
+   what the ticker row leaves; beside the other cards the box grows with its
+   column). A 44 px strip under it keeps the "Mở TradingView" link in view
+   once the frame is in (the transparent frame would show the loading words
+   through it otherwise). The strip is there in
    every state, so the frame turning ready moves no box (R2-20b: it was a
    layout shift of 0.018 on a phone): the words above it go, its line shows.
    The ticker card is as tall as its panel needs and sits at the top of its
@@ -1000,20 +964,98 @@
     text-underline-offset: 3px;
   }
 }
-/* "Mới" while the video is younger than 24 hours (data-age h12, h24) */
+/* "Mới" while the video is younger than 24 hours (data-age h12, h24): a
+   small label, red for h12, orange for h24 (owner change 11 of 21/12/2026;
+   the age itself is the words beside it) */
 .ddz__new {
   display: none;
   align-items: center;
-  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ddz-warm) 16%, transparent);
+  color: var(--ddz-warm-ink);
+  font-size: 12px;
   font-weight: 700;
-  color: var(--text);
+  line-height: 1;
+}
+.ddc--zone[data-age="h12"] .ddz__new {
+  background: var(--ddz-hot);
+  color: var(--ddz-on-hot);
 }
 .ddc--zone:is([data-state="fresh"], [data-state="stale"]):is([data-age="h12"], [data-age="h24"]) .ddz__new {
   display: inline-flex;
 }
 .ddz__new .dd__dot {
-  width: 8px;
-  height: 8px;
+  display: none;
+}
+/* h72: only a small amber dot beside the channel's name */
+.ddz__mark {
+  display: none;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--ddz-amber);
+}
+.ddc--zone:is([data-state="fresh"], [data-state="stale"])[data-age="h72"] .ddz__mark {
+  display: block;
+}
+/* the edge by age: a ring outside the border (an outline: the card never
+   grows, nothing moves), 2 px red-orange with a soft glow for h12, 2 px
+   orange for h24, 1 px amber for h48. The colours hold 3:1 against the
+   page around the card in both themes, the labels 4.5:1 */
+.ddc--zone {
+  --ddz-hot: #c4380f;
+  --ddz-on-hot: #fff;
+  --ddz-warm: #b35500;
+  --ddz-warm-ink: #8a3f00;
+  --ddz-amber: #9c6a00;
+}
+[data-theme="dark"] .ddc--zone {
+  --ddz-hot: #ff7d57;
+  --ddz-on-hot: #2a0d04;
+  --ddz-warm: #ffa347;
+  --ddz-warm-ink: #ffbe7a;
+  --ddz-amber: #e2b24a;
+}
+.ddc--zone:is([data-state="fresh"], [data-state="stale"]):is([data-age="h12"], [data-age="h24"], [data-age="h48"]) {
+  outline: 2px solid var(--ddz-ring);
+  outline-offset: 0;
+}
+.ddc--zone[data-age="h12"] {
+  --ddz-ring: var(--ddz-hot);
+}
+.ddc--zone:is([data-state="fresh"], [data-state="stale"])[data-age="h12"] {
+  box-shadow: var(--card-rim), var(--card-shadow), 0 0 18px 1px color-mix(in oklab, var(--ddz-hot) 38%, transparent);
+}
+.ddc--zone[data-age="h24"] {
+  --ddz-ring: var(--ddz-warm);
+}
+.ddc--zone:is([data-state="fresh"], [data-state="stale"])[data-age="h48"] {
+  --ddz-ring: var(--ddz-amber);
+  outline-width: 1px;
+}
+/* h12: the glow pulses twice as the page opens, then stays still (an
+   opacity animation of an inner layer: no paint, nothing left running;
+   full motion only, never with effects off or reduced motion) */
+.ddc--zone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--ddz-hot), inset 0 0 16px color-mix(in oklab, var(--ddz-hot) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-motion="full"] .ddc--zone:is([data-state="fresh"], [data-state="stale"])[data-age="h12"]::after {
+  animation: qd-ddz-glow 0.9s ease-in-out 2;
+}
+@keyframes qd-ddz-glow {
+  50% {
+    opacity: 1;
+  }
 }
 .ddz__ago {
   flex: 0 1 auto;
@@ -1068,11 +1110,6 @@
   width: 13px;
   height: 13px;
   margin-top: 1.5px;
-}
-/* the nudge: the dot pulses three times, once per new video, under full
-   motion only (owner: none under reduced motion or effects off) */
-[data-motion="full"] .ddc--zone.dd--pulse .dd__dot::after {
-  animation: qd-dd-pulse 0.74s var(--ease-out) 3;
 }
 @media (min-width: 760px) {
   .ddc--zone {

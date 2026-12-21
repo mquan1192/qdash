@@ -322,3 +322,44 @@ details.group__fold:not([open]) .group__chev::before,
 [data-shell="old"] :is(.scene__fx, .deco, .mascot #acc) {
   visibility: hidden;
 }
+
+/* ---- source credits (owner change 3 of 21/12/2026; components/
+   credit.html): a 24 px icon link in the muted ink, its name in the
+   tooltip (door.css .tip, features/tips.js), a 40 px hit area from a
+   transparent pseudo-element, so nothing moves ---- */
+.cred {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+}
+.cred__a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: inherit;
+  -webkit-touch-callout: none;
+}
+.cred__a::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.cred__a .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cred__a:hover {
+    color: var(--link);
+    background: color-mix(in oklab, var(--link) 12%, transparent);
+  }
+}
+.cred > .tip {
+  white-space: nowrap;
+  max-width: none;
+}

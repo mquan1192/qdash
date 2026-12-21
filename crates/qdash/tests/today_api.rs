@@ -190,8 +190,22 @@ async fn seeded_answer_has_words_and_feed_sun_times() {
     assert_eq!(t["sun"]["from"], "feed");
     assert_eq!(t["sun"]["sunrise"], "2026-12-16T23:05:00Z");
     assert_eq!(t["sun"]["sunset"], "2026-12-17T10:34:00Z");
+    // the rain strip (owner change 4 of 21/12/2026): the seed's next six
+    // hours, 0.1 to 0.4 mm, peak at 15:00
+    assert_eq!(wx["strip_peak"], "0,4 mm");
+    assert_eq!(wx["strip_dry"], "0");
+    assert_eq!(wx["strip_sr"], "Mưa nhiều nhất 0,4 mm lúc 15h.");
+    assert_eq!(
+        wx["strip_d"],
+        "M0 32L0 26.0L24 26.0L48 26.0L72 24.4L96 23.1L120 22.1L120 32Z"
+    );
     // English words for the same day; Hợp and Kỵ stay Vietnamese
     let en = today(NOW, Some("fresh"), "?lang=en").await;
+    assert_eq!(en["weather"]["text"]["strip_peak"], "0.4 mm");
+    assert_eq!(
+        en["weather"]["text"]["strip_sr"],
+        "Most rain 0.4 mm at 15:00."
+    );
     assert_ne!(en["weather"]["text"]["sky"], wx["sky"]);
     assert_eq!(en["almanac"]["text"]["good_for"], alm["good_for"]);
 }

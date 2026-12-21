@@ -54,8 +54,15 @@ today-humidity = Humidity { $label }
 today-wind = Wind { $label }
 # Today's high and low from the forecast; $first: high, $second: low.
 today-hi-lo = High { $first }° · low { $second }°
-# The rain strip: the next six hours, chance of rain per hour.
-today-hours = Chance of rain, next 6 hours
+# The rain strip: the next six hours, rain in mm per hour (owner change 4 of
+# 21/12/2026).
+today-hours = Rain, next 6 hours
+# $n: the peak, one decimal at most ("0.4").
+today-rain-mm = { $n } mm
+today-rain-dry = No rain
+today-rain-dry-sr = No rain in the next 6 hours.
+# $amount: today-rain-mm; $time: the hour (rain-hour).
+today-rain-sr = Most rain { $amount } at { $time }.
 today-weather-missing = No weather data yet
 today-weather-source = Weather data: { $name }
 today-aqi = AQI { $n } · { $label }

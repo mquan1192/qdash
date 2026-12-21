@@ -1,0 +1,7 @@
+{#- A source credit (owner change 3 of 21/12/2026): a small icon link to the
+    source, named "Nguồn: <name>" / "Source: <name>" for screen readers; the
+    same words show in the tooltip on hover, keyboard focus and a long press
+    (features/tips.js, data-qd="tips"; door.css draws the tooltip). The
+    link is 24 px, its hit area 40 px (cards.css). Variable: c (views/kit.rs
+    Link, its label the credit's words). -#}
+<span class="cred" data-qd="tips"><a class="cred__a" href="{{ c.href }}" target="_blank" rel="noopener" aria-label="{{ c.label }}"><svg class="ico" aria-hidden="true"><use href="#g-src"/></svg></a><span class="tip" aria-hidden="true"><span class="tip__t">{{ c.label }}</span></span></span>
