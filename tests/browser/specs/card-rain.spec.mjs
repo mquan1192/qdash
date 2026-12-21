@@ -1,9 +1,9 @@
 // Rain card (R1-11; contract B3, B3a; R1-PLAN § 3 and § 5): the native
 // summary from the seeded weather value (six-hour sentence, peak hour,
-// three days with high / low / rain %, hourly bars, one screen-reader
-// sentence; the bars on one baseline across the card, the current hour's
-// bar marked "Bây giờ") and the sandboxed Windy frame over a dark
-// placeholder in both themes: no request to Windy before the
+// three days with high / low / rain %, one screen-reader sentence; no
+// hourly bars since the owner's change of 21/12/2026 20:30, the map takes
+// their height) and the sandboxed Windy frame over a dark placeholder in
+// both themes: no request to Windy before the
 // frame nears the viewport, then an iframe whose src is the contract URL,
 // four sandbox tokens and a title over a sized placeholder; "Mở Windy";
 // "Thử lại" when the map does not load in 12 s. The summary and the frame
@@ -115,7 +115,7 @@ const slot = (page, key) => sum(page).locator(`[data-qd-text="${key}"]`);
 test.describe("summary", () => {
   test.use({ bypassCSP: true });
   for (const p of PAGES) {
-    test(`six hours, three days, bars, one sentence ${p.lang}`, async ({ page }, testInfo) => {
+    test(`six hours, three days, one sentence ${p.lang}`, async ({ page }, testInfo) => {
       const { outside } = await openCase(page, "fresh", p);
       await expect(sum(page)).toHaveAttribute("data-state", "fresh");
       const now = (await slot(page, "rain_6h").textContent()).trim();
@@ -130,50 +130,8 @@ test.describe("summary", () => {
         await expect(slot(page, `rain_d${i}_t`)).toHaveText(/^-?\d+° \/ -?\d+°$/);
         await expect(slot(page, `rain_d${i}_p`)).toHaveText(/\d+%/);
       }
-      // hourly bars: a chance and an hour each, the height from the chance
-      const bars = sum(page).locator(".rain__bars li");
-      await expect(bars).toHaveCount(12);
-      for (const b of await bars.all()) {
-        const pct = Number((await b.locator(".rain__bp").textContent()).trim());
-        expect(Number(await b.getAttribute("data-p"))).toBe(Math.floor((pct + 2) / 5) * 5);
-        await expect(b.locator(".rain__bh")).not.toBeEmpty();
-      }
-      // the bars use the chart's width and stand on one baseline
-      const chart = await sum(page).locator(".rain__bars ol").evaluate((ol) => {
-        const r = ol.getBoundingClientRect();
-        const card = ol.closest(".rain__sum").getBoundingClientRect();
-        const lis = [...ol.children].map((li) => li.getBoundingClientRect());
-        const bars = [...ol.querySelectorAll("i")].map((i) => i.getBoundingClientRect());
-        return { left: r.left - card.left, right: card.right - r.right, col: lis[0].width, bar: bars[0].width, feet: bars.map((b) => b.bottom) };
-      });
-      expect(chart.left, "chart from the card's left edge").toBeLessThanOrEqual(1);
-      expect(chart.right, "to its right edge").toBeLessThanOrEqual(1);
-      expect(chart.bar / chart.col, "bar against its column").toBeGreaterThanOrEqual(0.6);
-      expect(Math.max(...chart.feet) - Math.min(...chart.feet), "one baseline").toBeLessThanOrEqual(0.5);
-      // 10:12: the first bar is the current hour's, its label the page's word for "now"
-      const nowLabel = await sum(page).locator(".rain__bars ol").getAttribute("data-now-label");
-      expect(nowLabel.length).toBeGreaterThan(1);
-      await expect(slot(page, "rain_now")).toHaveText("0");
-      await expect(bars.locator(".rain__bh[data-now]")).toHaveCount(1);
-      await expect(bars.first().locator(".rain__bh")).toHaveAttribute("data-now", nowLabel);
-      // the hour labels shown never run into each other (R1-1 M3), "now" included
-      const labels = await bars.locator(".rain__bh").evaluateAll((spans) =>
-        spans
-          .filter((s) => getComputedStyle(s).visibility === "visible")
-          .map((s) => {
-            const r = s.getBoundingClientRect();
-            return { text: s.dataset.now || s.textContent, left: r.left, right: r.right };
-          }),
-      );
-      expect(labels.length, "hour labels shown").toBeGreaterThanOrEqual(4);
-      expect(labels[0].text, "now is shown").toBe(nowLabel);
-      for (let i = 1; i < labels.length; i++) {
-        expect(labels[i].left - labels[i - 1].right, `gap between ${labels[i - 1].text} and ${labels[i].text}`).toBeGreaterThanOrEqual(4);
-      }
-      const heights = await bars.locator("i").evaluateAll((is) => is.map((i) => i.getBoundingClientRect().height));
-      const pcts = await bars.locator(".rain__bp").allTextContents();
-      const top = pcts.map(Number).indexOf(Math.max(...pcts.map(Number)));
-      expect(Math.max(...heights)).toBe(heights[top]);
+      // no hourly bars (owner, 21/12/2026 20:30): the Today card has the hours
+      await expect(sum(page).locator(".rain__bars")).toHaveCount(0);
       // one sentence for screen readers; the visible parts are hidden from them
       const sr = sum(page).locator("p.sr");
       await expect(sr).toHaveCount(1);
@@ -206,36 +164,29 @@ test.describe("summary", () => {
     await expect(page.locator("#about-rain")).toBeVisible();
   });
 
-  test("a live update moves the bars and the drop", async ({ page }) => {
+  test("a live update moves the drop", async ({ page }) => {
     await openCase(page, "fresh");
     await card(page).scrollIntoViewIfNeeded();
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("rain"));
     await page.evaluate(() => {
-      document.querySelector('.rain__sum [data-qd-text="rain_p0"]').textContent = "73";
       document.querySelector('.rain__sum [data-qd-text="rain_level"]').textContent = "likely";
-      document.querySelector('.rain__sum [data-qd-text="rain_now"]').textContent = "3";
     });
-    await expect(sum(page).locator(".rain__bars li").first()).toHaveAttribute("data-p", "75");
     await expect(page.locator(".rain__now")).toHaveAttribute("data-level", "likely");
-    // "now" follows rain_now; no bar is marked when no bar holds the hour
-    const now = sum(page).locator(".rain__bh[data-now]");
-    await expect(now).toHaveCount(1);
-    await expect(now).toHaveAttribute("data-qd-text", "rain_h3");
-    await page.evaluate(() => {
-      document.querySelector('.rain__sum [data-qd-text="rain_now"]').textContent = "";
-    });
-    await expect(now).toHaveCount(0);
   });
 });
 
 /**
- * The least height of the map: 300 px, but 180 px on a pager screen under
- * 960 px high, where the page keeps the scene band under its cards (R2-S3,
- * owner choice A; tokens.css --foot-band) and the month and the rain take
- * what is left (pages.css).
+ * The least height of the map: 300 px beside the calendar, but 180 px on a
+ * pager screen under 960 px high, where the page keeps the scene band under
+ * its cards (R2-S3, owner choice A; tokens.css --foot-band) and the month
+ * and the rain take what is left (pages.css). Under the calendar it takes
+ * the hourly bars' height too (owner, 21/12/2026 20:30): 420 px on a
+ * phone, 500 px on a tablet.
  */
 const mapMin = (page) => {
   const { width: w, height: h } = page.viewportSize();
+  if (w < 760) return 420;
+  if (w < 1000) return 500;
   return w >= 1360 && h >= 820 && h < 960 ? 180 : 300;
 };
 
@@ -258,12 +209,16 @@ test.describe("layout", () => {
       // 7 : 5
       expect(cal.width / rain.width).toBeGreaterThan(1.3);
       expect(cal.width / rain.width).toBeLessThan(1.5);
-      // the frame takes the height the row leaves
+      // the frame takes the height the row leaves, the bars' height too
+      // (231 px with them at 1440 × 900)
       const e = await embed(page).boundingBox();
       expect(e.height).toBeGreaterThanOrEqual(mapMin(page));
+      expect(e.height, "the map has the bars' height").toBeGreaterThanOrEqual(340);
     } else {
       expect(rain.y).toBeGreaterThanOrEqual(cal.y + cal.height);
       expect(rain.width).toBeCloseTo(cal.width, 0);
+      const e = await embed(page).boundingBox();
+      expect(e.height).toBeGreaterThanOrEqual(mapMin(page) - 1);
     }
     // nothing overflows the card
     expect(await card(page).evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

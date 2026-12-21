@@ -1,6 +1,6 @@
 //! The rain card (R1-11; contract B3, B3a): the summary from the seeded
-//! weather value (six-hour sentence, peak, three days, hourly bars, one
-//! screen-reader sentence) in both languages, the Windy placeholder with the
+//! weather value (six-hour sentence, peak, three days, one screen-reader
+//! sentence; no hourly bars since the owner's change of 21/12/2026 20:30) in both languages, the Windy placeholder with the
 //! contract URL, four sandbox tokens and a title, the kit's states by the
 //! clock, and the two parts independent of each other. Seeded data, a fixed
 //! clock; nothing is fetched.
@@ -95,22 +95,15 @@ async fn summary_in_both_languages() {
     assert_eq!(slot(c, "rain_d2"), "Thứ Bảy");
     assert!(slot(c, "rain_d0_t").ends_with('°'));
     assert!(slot(c, "rain_d0_p").starts_with("Mưa "));
-    // twelve bars, 10h to 21h local
-    assert_eq!(c.matches("<li data-p=").count(), 12);
-    assert_eq!(slot(c, "rain_h0"), "10h");
-    assert_eq!(slot(c, "rain_h11"), "21h");
-    assert_eq!(slot(c, "rain_p5"), "40");
-    // 10:12: the first bar is the current hour's, it reads "Bây giờ"
-    assert_eq!(slot(c, "rain_now"), "0");
-    assert_eq!(c.matches("data-now=").count(), 1);
-    assert!(c.contains(r#"data-now="Bây giờ" data-qd-text="rain_h0""#));
-    assert!(c.contains(r#"<li data-p="40">"#));
+    // no hourly bars: the map takes their height
+    assert!(!c.contains("rain__bars"));
+    assert!(!c.contains("data-qd-text=\"rain_h0\""));
     let sr = slot(c, "rain_sr");
     assert!(
         sr.starts_with("Có thể mưa trong 6 giờ tới. Cao nhất 40% lúc 15h. Hôm nay cao "),
         "{sr}"
     );
-    assert!(sr.contains("12 giờ từ 10h: cao nhất 40% lúc 15h"), "{sr}");
+    assert!(sr.ends_with('.') && !sr.contains("12 giờ"), "{sr}");
     assert!(c.contains("Mở Windy"));
     assert!(c.contains("Nguồn: Open-Meteo.com"));
 
@@ -120,8 +113,9 @@ async fn summary_in_both_languages() {
     assert_eq!(slot(c, "rain_6h"), "Rain possible in the next 6 hours");
     assert_eq!(slot(c, "rain_peak"), "Peak 40% at 15:00");
     assert_eq!(slot(c, "rain_d2"), "Saturday");
-    assert!(c.contains(r#"data-now="Now" data-qd-text="rain_h0""#));
-    assert!(slot(c, "rain_sr").contains("12 hours from 10:00: peak 40% at 15:00"));
+    assert!(
+        slot(c, "rain_sr").starts_with("Rain possible in the next 6 hours. Peak 40% at 15:00. ")
+    );
     assert!(c.contains("Open Windy"));
 }
 
@@ -151,16 +145,12 @@ async fn states_by_the_clock() {
     let c = card(&page);
     assert!(c.contains(r#"data-qd-src="weather" data-state="stale""#));
     assert_eq!(slot(c, "rain_6h"), "Có thể mưa trong 6 giờ tới");
-    // 12:12: "Bây giờ" moves to the third bar (12h)
-    assert_eq!(slot(c, "rain_now"), "2");
-    assert!(c.contains(r#"data-now="Bây giờ" data-qd-text="rain_h2""#));
     // 7 h after: expired, no value, the message with "Mở Windy"; the map stays
     let page = html(&app("2026-12-17T10:12:00Z"), "/").await;
     let c = card(&page);
     assert!(c.contains(r#"data-qd-src="weather" data-state="expired""#));
     assert_eq!(slot(c, "rain_6h"), "");
     assert_eq!(slot(c, "rain_sr"), "");
-    assert!(!c.contains("data-now="), "no bar without a value");
     assert!(c.contains("Dự báo mưa đã cũ, chưa có bản mới."));
     let msg = &c[c.find("live__msg").unwrap()..];
     assert!(msg.contains(r#"href="https://www.windy.com/10.7769/106.7009""#));
@@ -168,8 +158,7 @@ async fn states_by_the_clock() {
         c.contains(r#"data-qd="embed""#),
         "the frame does not depend on the summary"
     );
-    // the empty state keeps the same parts: three day boxes, twelve bars
-    assert_eq!(c.matches("<li data-p=\"0\">").count(), 12);
+    // the empty state keeps the same parts: three day boxes
     assert_eq!(c.matches("data-qd-text=\"rain_d").count(), 9);
 }
 
