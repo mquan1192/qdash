@@ -824,7 +824,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit",
+   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' rain in mm (an area strip with its peak), the day's high and low, UV, Open-Meteo credit (an icon link)",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",

@@ -28,11 +28,11 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | B1 | Today: lunar date, can chi, day quality, holiday countdown | R1-03, R1-04, R1-09 | pass (6) | pass (6) | pass (6) | pass (6) | C card-today; R: almanac and holidays parsers |
 | B1a | Month grid with lunar days, month start "1/11", navigation, today marked, "Mở lịch" (owner 20/12/2026: the day of the month large, the lunar day small in the cell corner) | R1-10 | pass (9) | pass (9) | pass (9) | pass (9) | C card-calendar; R: /api/calendar |
 | B1b | Day details: lunar year, can chi, day quality, Hợp, Kỵ, Trực, directions, element, tomorrow | R1-10 | pass (6) | pass (6) | pass (6) | pass (6) | C card-calendar |
-| B2 | Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' chance of rain, the day's high and low, UV, Open-Meteo credit | R1-05, R1-09 | pass (15) | pass (15) | pass (15) | pass (15) | C card-today |
+| B2 | Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season, the next six hours' rain in mm (an area strip with its peak), the day's high and low, UV, Open-Meteo credit (an icon link) | R1-05, R1-09 | pass (16) | pass (16) | pass (16) | pass (16) | C card-today |
 | B2a | Weather now: temperature, sky, feels-like, humidity, wind, AQI with category | R1-09 | pass (7) | pass (7) | pass (7) | pass (7) | C card-today |
 | B3 | Rain map frame: contract URL, four sandbox tokens, title, sized placeholder, Windy link | R1-11 | pass (5) | pass (5) | pass (5) | pass (5) | C card-rain; csp.spec |
 | B3a | Rain summary: six-hour sentence, three days, hourly bars, screen-reader sentence, "Mở Windy" | R1-11 | pass (8) | pass (8) | pass (8) | pass (8) | C card-rain |
-| B4 | World ticker frame from feeds.qhome.cloud, "Mở TradingView", retry | R1-12 | pass (4) | pass (4) | pass (4) | pass (4) | C card-markets |
+| B4 | World prices frame: qdash's own /embed/tv page (TradingView chart and tickers), "Mở TradingView", retry | R1-12 | pass (5) | pass (5) | pass (5) | pass (5) | C card-markets |
 | B5 | Five AI links with the contract hosts, named under their logos in the Shortcut zone of the overview (first screen from 1440 px) | R1-14 | pass (3) | pass (3) | pass (3) | pass (3) | C card-door |
 | B6 | VPBS, VCBS, VPS with the contract hosts, named under their badges in the Shortcut zone (no brokers card) | R1-12 | pass (3) | pass (3) | pass (4) | pass (4) | C card-markets |
 | B7 | Đu đỉnh: latest video, age, channel link, warning (the markets card and the overview's own zone) | R1-07, R1-12 | pass (10) | pass (10) | pass (11) | pass (11) | C card-markets |
