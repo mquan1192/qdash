@@ -1113,7 +1113,7 @@
   },
   {
    "id": "B4",
-   "title": "World ticker frame from feeds.qhome.cloud, \"Mở TradingView\", retry",
+   "title": "World prices frame: qdash's own /embed/tv page (TradingView chart and tickers), \"Mở TradingView\", retry",
    "ships": "R1-12",
    "by": "B",
    "also": "C card-markets",
@@ -1121,12 +1121,21 @@
     {
      "sel": ".embed[data-size=\"ticker\"]",
      "attr": "data-src",
-     "eq": "https://feeds.qhome.cloud/tradingview-ticker-lite.html"
+     "eq": {
+      "vi": "/embed/tv?lang=vi",
+      "en": "/embed/tv?lang=en"
+     },
+     "note": "owner change 2 of 21/12/2026: the frame is qdash's own page with the TradingView chart and tickers, following the theme (the page adds &theme=); it was the old feeds page"
     },
     {
      "sel": ".embed[data-size=\"ticker\"]",
      "attr": "data-sandbox",
-     "re": "allow-scripts"
+     "eq": "allow-scripts allow-popups allow-popups-to-escape-sandbox"
+    },
+    {
+     "sel": ".embed[data-size=\"ticker\"]",
+     "attr": "data-themed",
+     "eq": ""
     },
     {
      "sel": ".ticker a.lnk[href=\"https://www.tradingview.com/\"]",

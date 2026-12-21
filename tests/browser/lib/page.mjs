@@ -25,11 +25,26 @@ export async function guard(page) {
   await page.route(
     (url) => url.origin !== origin && url.protocol !== "data:" && url.protocol !== "blob:",
     (route) => {
-      outside.push(route.request().url());
+      if (!ownFrame(route, origin)) outside.push(route.request().url());
       return route.abort("blockedbyclient");
     },
   );
   return outside;
+}
+
+/**
+ * True when the request comes from a frame page qdash serves itself
+ * (`/embed/…`, 1.1.0): the third-party widget inside it asks for its own
+ * scripts. Still aborted, not recorded: the page never asked for them, and
+ * that frame has its own policy and sandbox (tests/embed.rs).
+ */
+export function ownFrame(route, origin) {
+  try {
+    const at = new URL(route.request().frame().url());
+    return at.origin === origin && at.pathname.startsWith("/embed/");
+  } catch {
+    return false;
+  }
 }
 
 /**

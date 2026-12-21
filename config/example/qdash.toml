@@ -452,7 +452,9 @@ about = { vi = "Video mới nhất của kênh Đu đỉnh. Chỉ để tham kh�
 
 # ---------------------------------------------------------------------------
 # Third-party frames, sandboxed. Their origins form the page's frame-src; a
-# frame may not come from public_origin.
+# frame may not come from public_origin. `src = "/embed/tv"` is a page qdash
+# serves itself (the TradingView chart and tickers, in the page's theme),
+# framed without same-origin access; it adds 'self' to frame-src.
 
 [[embeds]]
 id = "rain-map"
@@ -463,7 +465,7 @@ href = "https://www.windy.com/10.7769/106.7009"
 [[embeds]]
 id = "ticker"
 title = { vi = "Giá thế giới", en = "World prices" }
-src = "https://feeds.qhome.cloud/tradingview-ticker-lite.html"
+src = "/embed/tv"
 href = "https://www.tradingview.com/"
 about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gold, crude oil, the USD and Bitcoin from TradingView." }
 

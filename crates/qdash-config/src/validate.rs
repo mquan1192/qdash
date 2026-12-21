@@ -297,7 +297,20 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         ids.claim(r, &embed.id);
         let what = format!("embed `{}`", embed.id.get_ref());
         check_text(r, &format!("{what}: `title`"), &embed.title);
-        check_https(r, &format!("{what}: `src`"), &embed.src);
+        if embed.src.get_ref().starts_with('/') {
+            if !crate::model::OWN_FRAMES.contains(&embed.src.get_ref().as_str()) {
+                r.error(
+                    embed.src.span(),
+                    format!(
+                        "{what}: `src` is neither an https:// URL nor a frame page of qdash: {:?}",
+                        embed.src.get_ref()
+                    ),
+                    Some("the frame pages qdash serves: \"/embed/tv\" (TradingView)"),
+                );
+            }
+        } else {
+            check_https(r, &format!("{what}: `src`"), &embed.src);
+        }
         check_https(r, &format!("{what}: `href`"), &embed.href);
         if let Some(about) = &embed.about {
             check_text(r, &format!("{what}: `about`"), about);

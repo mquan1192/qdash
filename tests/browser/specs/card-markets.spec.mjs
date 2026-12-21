@@ -11,12 +11,17 @@
 // đỉnh card and zone, ticker, strip) equal across states ± 1 px; the key
 // numbers large over a small source line; the strip's symbols and the
 // card's share one look; the drawn Đu đỉnh panel fills the card (no empty
-// band); the ticker box a dark panel in both themes; the page inside its
+// band); the page inside its
 // snapport from 1360 × 820 to 2560 × 1440. R2-M2 (owner 19/12/2026): the
 // left column is the Đu đỉnh card over the prices, the right column the
 // ticker, one column in that order below 900 px; the ticker frame is at
 // least the old dashboard's 352 px and a ready frame leaves the "Mở
-// TradingView" link in a strip under it. Private servers with seeded data and a moved
+// TradingView" link in a strip under it. 1.1.0 (owner change 2 of
+// 21/12/2026): the frame is qdash's own /embed/tv on the theme's surface, its
+// address carries the theme and changes with it, without same-origin access;
+// with TradingView's hosts out of reach (blocked here) it shows its waiting
+// line. Owner change 7: from 1024 px the ticker takes about 60 % of the
+// width. Private servers with seeded data and a moved
 // clock; words come from the island and the rendered page, not from here.
 
 import { createRequire } from "node:module";
@@ -31,9 +36,29 @@ import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
-const FRAME = "https://feeds.qhome.cloud/tradingview-ticker-lite.html";
-const SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
-const BLANK = { status: 200, contentType: "text/html", body: "<!doctype html><title>ticker</title><p>ticker" };
+const FRAME = "/embed/tv";
+const SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+/** Any CSS colour of `el`'s style as `rgba(r, g, b, a)` in sRGB, read back from a canvas (in the page). */
+const srgbOf = (el, props) => {
+  const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const out = {};
+  for (const [k, [target, prop]] of Object.entries(props)) {
+    c.clearRect(0, 0, 1, 1);
+    c.fillStyle = getComputedStyle(target ? el.querySelector(target) : el)[prop];
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data;
+    out[k] = `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+  }
+  return out;
+};
+/** Relative luminance of an `rgb(...)` colour. */
+const luma = (css) => {
+  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
 const TICKER = `[[embeds]]
 id = "ticker"
 title = { vi = "Giá thế giới", en = "World prices" }
@@ -82,7 +107,7 @@ test.afterAll(async () => {
 async function openCase(page, name, path = "/", opts = {}) {
   const q = await server(name);
   const outside = await guardOrigin(page, new URL(q.base).origin);
-  await page.route(FRAME, (route) => (opts.holdFrame ? undefined : route.fulfill(BLANK)));
+  if (opts.holdFrame) await page.route(`**${FRAME}?*`, () => undefined);
   const at = opts.at === undefined ? CASES[name].opts.now || NOW : opts.at;
   await open(page, new URL(path, q.base).href, { theme: opts.theme ?? "light", at });
   // the empty case: the first failed read may land just after the page
@@ -482,7 +507,7 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     const outside = await openCase(page, "fresh");
     await settle(page);
     const embed = page.locator('.ticker [data-qd="embed"]');
-    await expect(embed).toHaveAttribute("data-src", FRAME);
+    await expect(embed).toHaveAttribute("data-src", `${FRAME}?lang=vi`);
     // the frame comes only near the viewport (embed.js: 300 px margin)
     const far = await embed.evaluate((el) => el.getBoundingClientRect().top > innerHeight + 320);
     if (far) expect(await embed.locator("iframe").count(), "no frame far below the viewport").toBe(0);
@@ -492,8 +517,61 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     await expect(embed).toHaveAttribute("data-state", "ready");
     const frame = embed.locator("iframe");
     await expect(frame).toHaveAttribute("sandbox", SANDBOX);
-    await expect(frame).toHaveAttribute("src", FRAME);
+    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=vi&theme=light`);
     await expect(frame).toHaveAttribute("title", (await embed.getAttribute("data-title")) || "");
+    expect(outside).toEqual([]);
+  });
+
+  test("the frame follows the theme: its address, its scheme, a reload only on a real change", async ({ page }) => {
+    const outside = await openCase(page, "fresh", "/en/", { theme: "dark" });
+    await settle(page);
+    const embed = page.locator('.ticker [data-qd="embed"]');
+    await expect(embed).toHaveAttribute("data-src", `${FRAME}?lang=en`);
+    await embed.scrollIntoViewIfNeeded();
+    await expect(embed).toHaveAttribute("data-state", "ready");
+    const frame = embed.locator("iframe");
+    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=en&theme=dark`);
+    await expect(frame).toHaveAttribute("sandbox", SANDBOX);
+    const inner = async () => {
+      const f = await (await frame.elementHandle()).contentFrame();
+      await f.waitForLoadState();
+      return f.evaluate(() => ({
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+        // an opaque origin: no storage, no reach into the page
+        opaque: origin === "null",
+        wait: getComputedStyle(document.querySelector(".wait")).display,
+        text: document.querySelector(".wait").textContent,
+        bg: getComputedStyle(document.body).backgroundColor,
+      }));
+    };
+    let got = await inner();
+    expect(got.scheme).toBe("dark");
+    expect(got.opaque, "opaque origin").toBe(true);
+    // TradingView out of reach: the waiting line, the frame stays ready
+    expect(got.wait).toBe("block");
+    expect(got.text).toContain("TradingView");
+    expect(got.bg, "transparent page").toBe("rgba(0, 0, 0, 0)");
+    // a switch to light loads it again with the new theme
+    const loads = [];
+    page.on("request", (r) => r.url().includes(FRAME) && loads.push(r.url()));
+    const invoker = page.locator('[popovertarget="qd-theme"]').filter({ visible: true }).first();
+    if (await invoker.count()) {
+      await invoker.click();
+      await page.locator('#qd-theme [data-theme-set="light"]').click();
+    } else {
+      await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    }
+    await expect(frame).toHaveAttribute("src", `${FRAME}?lang=en&theme=light`);
+    await expect(embed).toHaveAttribute("data-state", "ready");
+    got = await inner();
+    expect(got.scheme).toBe("light");
+    // the same theme again: no reload
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    await nextFrames(page);
+    expect(loads.length, `one reload: ${loads.join(", ")}`).toBe(1);
+    // the box is the theme's own surface (no dark panel in the light theme)
+    const { panel } = await embed.evaluate(srgbOf, { panel: [null, "backgroundColor"] });
+    expect(luma(panel), "light panel").toBeGreaterThan(0.5);
     expect(outside).toEqual([]);
   });
 

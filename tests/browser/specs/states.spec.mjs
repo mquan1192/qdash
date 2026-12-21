@@ -162,7 +162,10 @@ for (const p of PAGES) {
 // "Thử lại" after the frame's timeout, offline = the placeholder with its link.
 // The box keeps its size in every state (± 1 px). The words are the page's.
 
-const TICKER = "https://feeds.qhome.cloud/tradingview-ticker-lite.html";
+// Since 1.1.0 the frame is qdash's own page (/embed/tv, owner change 2),
+// asked for with the language and the theme.
+const TICKER = "**/embed/tv?*";
+const TICKER_SRC = /^\/embed\/tv\?lang=(vi|en)&theme=(light|dark)$/;
 
 for (const [name, lang, theme] of [
   ["loading", "vi", "light"],
@@ -216,7 +219,7 @@ for (const [name, lang, theme] of [
       } else if (name === "ready") {
         await page.clock.runFor(1000);
         await wait("ready");
-        await expect(embed.locator("iframe")).toHaveAttribute("src", TICKER);
+        await expect(embed.locator("iframe")).toHaveAttribute("src", TICKER_SRC);
         // the shift entries of the frames painted since the state changed
         await page.waitForTimeout(500);
         expect(await page.evaluate(() => window.__tickerShifts), "no layout shift in the ticker card when its frame turns ready").toEqual([]);
