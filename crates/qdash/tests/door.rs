@@ -146,7 +146,7 @@ fn example_apps_and_shortcut_have_short_names_logos_hints_and_links() {
             brokers
                 .tiles
                 .iter()
-                .all(|t| t.icon.is_some() && t.icon_class == "wordmark"),
+                .all(|t| t.icon.is_some() && t.icon_class.starts_with("wordmark")),
             "every broker logo"
         );
         let tools = &sc.icons[0];

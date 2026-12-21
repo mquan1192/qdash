@@ -10,7 +10,7 @@
 <li class="tile tile--{{ tile.kind }}"{% if let Some(st) = tile.status %} data-svc="{{ tile.id }}" data-state="{{ st.state }}"{% endif %}>
 <a class="tile__link press" href="{{ tile.href }}"{% if tile.hint.is_some() || tile.sign_in.is_some() %} aria-describedby="tip-{{ tile.id }}"{% endif %}>
 <span class="tile__icon">
-{%- if let Some(icon) = tile.icon %}<img class="{{ tile.icon_class }}" src="{{ icon }}" width="32" height="32" alt="" loading="lazy" decoding="async"{% if tile.icon_class == "wordmark" %} fetchpriority="low"{% endif %}>{% else %}<span class="tile__initial" aria-hidden="true">{{ tile.initial }}</span>{% endif -%}
+{%- if let Some(icon) = tile.icon %}<img class="{{ tile.icon_class }}" src="{{ icon }}" width="32" height="32" alt="" loading="lazy" decoding="async"{% if tile.icon_class.starts_with("wordmark") %} fetchpriority="low"{% endif %}>{% else %}<span class="tile__initial" aria-hidden="true">{{ tile.initial }}</span>{% endif -%}
 {%- if tile.status.is_some() %}<span class="tile__badge mark" aria-hidden="true"></span>{% endif -%}
 </span>
 <span class="tile__name">{{ tile.name }}</span>
