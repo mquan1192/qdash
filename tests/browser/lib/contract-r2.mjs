@@ -223,10 +223,12 @@ export function r2Checks(h) {
         const log = await page.evaluate(() => window.__life);
         const played = log.filter((d) => d.actor === "star" && d.played).length;
         if (name === "at night") {
-          if (played !== 1) out.push(`${name}: ${JSON.stringify(log)}, expected the star played once`);
+          // a phone has no open sky since R2-25f m5: the decision is "covered"
+          const covered = ctx.phone && log.some((d) => d.actor === "star" && !d.played && d.why === "covered");
+          if (played !== 1 && !covered) out.push(`${name}: ${JSON.stringify(log)}, expected the star played once`);
           await page.waitForFunction(() => document.querySelectorAll(".scene__life > *").length === 0 && document.getAnimations().length === 0, null, { timeout: 8000 }).catch(() => out.push(`${name}: the star left a node or an animation`));
           const most = await page.evaluate(() => window.__most);
-          if (most !== 1) out.push(`${name}: ${most} boxes at once, expected 1`);
+          if (most > 1 || (most !== 1 && !covered)) out.push(`${name}: ${most} boxes at once, expected 1`);
         } else if (played) {
           out.push(`${name}: the star played`);
         }

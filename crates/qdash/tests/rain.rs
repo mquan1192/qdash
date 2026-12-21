@@ -136,7 +136,7 @@ async fn windy_placeholder_follows_the_contract() {
     assert!(c.contains(&format!(r#"data-sandbox="{SANDBOX}""#)));
     assert!(c.contains(r#"data-title="Bản đồ mưa Windy""#));
     assert!(c.contains(r#"data-size="map""#));
-    assert!(c.contains(r#"data-timeout="12000""#));
+    assert!(c.contains(r#"data-timeout="8000""#));
     assert!(c.contains(r#"href="https://www.windy.com/10.7769/106.7009""#));
     // the frame itself only without script (lazy); the script adds it later
     let frames = c.matches("<iframe").count();

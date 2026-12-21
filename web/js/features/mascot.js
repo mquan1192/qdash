@@ -17,6 +17,10 @@
 //   "<day>:<occasion>"); an ordinary day only on a tap (owner, 20/12/2026:
 //   the R2-11 hello of a first visit is gone). <html data-hints="off">
 //   (config) opens nothing by itself; a tap still does;
+//   The one that opened by itself closes by itself after 6 s (kept open
+//   while the pointer or focus is in it) and at the first tap or scroll
+//   anywhere (R2-25f m4); one a tap opened stays until closed. On a phone it
+//   stands under the price strip, never over it;
 // - Escape, a press outside the card's corner or the close button closes
 //   it; Escape gives focus back to the animal when it was in the tooltip.
 // Every movement is a short Web Animations one-shot under full motion only;
@@ -29,6 +33,8 @@ import { get, remove, set } from "../core/store.js";
 
 const on = () => get("mascot") !== "off";
 const BLINK_MS = 900;
+// how long the tooltip that opened by itself stays
+const AUTO_CLOSE_MS = 6000;
 
 function switches(buttons) {
   const show = () => {
@@ -122,24 +128,59 @@ function behaviour(box) {
       set("--mh-w", px(Math.min(22 * rem, m.left - card.left - 24)));
       return;
     }
+    // a phone: under the price strip when there is one, so the strip's
+    // values stay readable (the tail would point across the strip: none)
+    const strip = document.querySelector(".pstrip")?.getBoundingClientRect();
+    if (strip && strip.height) {
+      hint.dataset.place = "below-strip";
+      // it leaves the apps card's about button (44 px, top right) free
+      set("--mh-top", px(strip.bottom - card.top + 8));
+      set("--mh-right", px(52));
+      set("--mh-w", px(Math.min(22 * rem, card.width - 56)));
+      return;
+    }
     hint.dataset.place = "below";
     set("--mh-right", px(4));
     set("--mh-w", px(Math.min(22 * rem, card.width - 8)));
     set("--mh-tail", px(card.right - (m.left + m.width / 2) - 4 - 5));
   };
-  const open = () => {
+  // the tooltip that opened by itself: a timer, and any scroll
+  let autoTimer = 0;
+  const onScroll = () => close();
+  const disarm = () => {
+    clearTimeout(autoTimer);
+    autoTimer = 0;
+    window.removeEventListener("scroll", onScroll, true);
+  };
+  const arm = () => {
+    const tick = () => {
+      // a pointer or the keyboard is in it: it stays a while longer
+      if (shown() && (hint.matches(":hover") || hint.contains(document.activeElement))) autoTimer = setTimeout(tick, 3000);
+      else close();
+    };
+    autoTimer = setTimeout(tick, AUTO_CLOSE_MS);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  };
+  const open = (byItself = false) => {
     if (!hint || root.dataset.shell === "old") return;
     hint.hidden = false;
     place();
     box.setAttribute("aria-expanded", "true");
+    // the card stands above the cards after it while the tooltip, which
+    // reaches past its foot on a phone, is open (mascot.css)
+    box.parentElement.dataset.tip = "";
+    disarm();
+    if (byItself) arm();
   };
-  const close = () => {
+  function close() {
+    disarm();
     if (!shown()) return;
     const back = hint.contains(document.activeElement);
     hint.hidden = true;
     box.setAttribute("aria-expanded", "false");
+    delete box.parentElement.dataset.tip;
     if (back) box.focus();
-  };
+  }
 
   box.addEventListener("click", () => {
     hop();
@@ -158,7 +199,10 @@ function behaviour(box) {
   };
   window.addEventListener("resize", onResize, { passive: true });
   const onDown = (e) => {
-    if (shown() && !box.contains(e.target) && !hint.contains(e.target)) close();
+    if (!shown()) return;
+    // any press closes the one that opened by itself; a tooltip a tap
+    // opened closes on a press outside it
+    if (!box.contains(e.target) && (autoTimer || !hint.contains(e.target))) close();
   };
   document.addEventListener("keydown", onKey);
   document.addEventListener("pointerdown", onDown, true);
@@ -171,6 +215,7 @@ function behaviour(box) {
     document.removeEventListener("keydown", onKey);
     document.removeEventListener("pointerdown", onDown, true);
     window.removeEventListener("resize", onResize);
+    disarm();
   };
 
   const start = () => {
@@ -178,7 +223,7 @@ function behaviour(box) {
     // nothing by itself: a tooltip that opened alone would cover the card)
     if (hints && get("mascot") !== "off" && greeting && get("greet") !== key) {
       set("greet", key);
-      open();
+      open(true);
     }
     // a hidden tab or an old page gets no wake-up blink
     if (document.visibilityState === "visible" && document.documentElement.dataset.shell !== "old") blink(BLINK_MS);

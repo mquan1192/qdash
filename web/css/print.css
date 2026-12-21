@@ -1,32 +1,75 @@
-/* Print: light colours, no sky, no bars, no controls. */
+/* Print (R2-25f m1): always the day theme on white, whatever the screen
+   shows. The tokens below are the light set of tokens.css, stated again at a
+   specificity no theme rule reaches (a dark page, or the light theme under a
+   night sky, still prints as day); features/theme.js also reads
+   <html data-theme> as "light" while the print media is on, so the day marks
+   (the app icons without their night plates, the light brand mark) apply
+   too. No sky, no bars, no controls; headings in ink; a card is never cut
+   across two sheets; no sheet holds the footer alone. */
 @media print {
-  :root[data-theme] {
+  :root:root:root[data-theme] {
     color-scheme: light;
     --canvas: #fff;
     --surface: #fff;
     --surface-2: #f2f7f4;
     --line: #cfdcd5;
+    --line-2: #b5cdc1;
     --text: #000;
     --muted: #3e4c45;
     --link: #084f3f;
+    --accent: #1f7a65;
+    --accent-ink: #0a6450;
+    --gold-ink: #7a4706;
+    --up: #0e6a3d;
+    --slow: #7f5000;
+    --down: #ad261e;
+    --dot-up: #1f9a5a;
+    --dot-slow: #b77400;
+    --dot-down: #d6352a;
+    --dot-unk: #67736d;
+    --chip: #fff;
+    --chip-text: #000;
+    --chip-line: rgb(15 31 25 / 0.2);
     --glass-solid: #fff;
+    --glass-tint: #fff;
     --glass-text: #000;
     --glass-muted: #3e4c45;
+    --glass-accent: #07503f;
     --glass-gold: #6e4204;
+    --glass-sheen: none;
+    --glass-rim: none;
+    --glass-edge: none;
+    --glass-shadow: none;
+    --card-fill: #fff;
+    --card-sheen: none;
+    --card-edge: #ccc;
     --card-rim: none;
     --card-shadow: none;
+    --skel: #dce9e3;
+    --stale-bg: #f7ead2;
+    --stale-ink: #7f5000;
+    --ink: #000;
+  }
+  html,
+  body {
+    background: #fff;
   }
   /* the entrance and the page change leave every card whole on paper */
   .hero__body > * {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
   .jump,
   .mascot,
   .scene,
+  .deco,
   .about,
   .skip,
   .chip,
-  .pop {
+  .pop,
+  .offline,
+  .scene__fx {
     display: none !important;
   }
   .hdr {
@@ -37,16 +80,81 @@
     margin: 0;
     padding: 0 0 12px;
   }
+  /* pages are as tall as their cards: no screen-high boxes, no skipped
+     rendering, and no padding for the bar and the scene band */
+  .pg,
+  .pg:not(.pg--home),
+  .pg--home {
+    min-height: 0;
+    padding-block: 0 8px;
+    content-visibility: visible;
+    contain-intrinsic-size: auto;
+  }
+  .hero__body,
+  .pg__grid {
+    display: block;
+    height: auto;
+  }
+  .hero__body > *,
+  .pg__grid > * {
+    margin-bottom: 12px;
+  }
   .lg,
   .lg:has(> .lg__lens),
   .card,
   .door,
+  .sc,
+  .today,
+  .pstrip,
   .foot {
     box-shadow: none;
     border: 1px solid #ccc;
     background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .lg > .lg__lens {
     display: none;
+  }
+  /* headings on paper are ink, not the sky's colour */
+  .group__head,
+  .group__head h2,
+  .group__head .group__chev,
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: #000;
+  }
+  .group__head {
+    break-after: avoid;
+    background: none;
+    box-shadow: inset 0 -1px 0 #999;
+    border-radius: 0;
+  }
+  .group__rule,
+  .group__chev {
+    display: none;
+  }
+  /* a frame prints as its placeholder: no page of someone else's scripts */
+  .embed {
+    height: auto !important;
+    min-height: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    border: 1px solid #ccc !important;
+  }
+  .embed__frame {
+    display: none !important;
+  }
+  .embed__ph {
+    position: static;
+    padding: 10px 14px;
+  }
+  .foot {
+    break-before: avoid;
+    margin-top: 8px;
   }
 }

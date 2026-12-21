@@ -4,7 +4,7 @@
 # also exists in locales/en/calendar.ftl.
 
 cal-title = Lịch tháng
-cal-about = Ngày âm nằm dưới mỗi ngày dương; “1/11” là mùng 1 tháng 11 âm. Ngày lễ có gạch chân, ngày nghỉ tô đỏ. Chi tiết ngày lấy từ QMystic.
+cal-about = Ngày âm ở góc dưới mỗi ô ngày; “1/11” là mùng 1 tháng 11 âm. Ngày lễ có gạch chân, ngày nghỉ tô đỏ. Chi tiết ngày lấy từ QMystic.
 # $month: 1 to 12; $year: "2026" (text, no grouping).
 cal-month = Tháng { $month }/{ $year }
 cal-prev = Tháng trước

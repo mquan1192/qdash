@@ -231,8 +231,9 @@ details.group__fold:not([open]) .group__chev::before,
   }
 }
 
-/* offline banner: fixed (it moves nothing), solid (not glass); above the
-   jump bar on a phone, under the header from 760 px */
+/* offline banner: fixed (it moves nothing), solid (not glass); at the foot of
+   the screen, above the jump bar on a phone (R2-25f m7: from 760 px it stood
+   under the header, over the mascot and the heads of the first cards) */
 .offline {
   position: fixed;
   z-index: 40;
@@ -273,12 +274,6 @@ details.group__fold:not([open]) .group__chev::before,
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--banner-ink) 45%, transparent);
   font-size: 13px;
   font-weight: 600;
-}
-@media (min-width: 760px) {
-  .offline {
-    top: calc(var(--hdr-h) + 10px);
-    bottom: auto;
-  }
 }
 
 /* the kit's test cards (test build only) */

@@ -108,8 +108,39 @@ function apply(nodes) {
   sync(nodes);
 }
 
+// Paper is always the day theme (R2-25f m1): while the browser prints, or the
+// print media is emulated, <html data-theme> reads "light" (so the day tokens,
+// marks and plates apply whatever the screen showed) and goes back after.
+// css/print.css states the same colours for a page without script.
+function paper() {
+  let kept = "";
+  const toPaper = () => {
+    if (kept || root.dataset.theme === "light") return;
+    kept = root.dataset.theme;
+    root.dataset.theme = "light";
+  };
+  const fromPaper = () => {
+    if (!kept) return;
+    root.dataset.theme = kept;
+    kept = "";
+  };
+  const media = window.matchMedia("print");
+  const onMedia = (e) => (e.matches ? toPaper() : fromPaper());
+  media.addEventListener("change", onMedia);
+  window.addEventListener("beforeprint", toPaper);
+  window.addEventListener("afterprint", fromPaper);
+  if (media.matches) toPaper();
+  return () => {
+    media.removeEventListener("change", onMedia);
+    window.removeEventListener("beforeprint", toPaper);
+    window.removeEventListener("afterprint", fromPaper);
+    fromPaper();
+  };
+}
+
 export function init({ nodes }) {
   apply(nodes);
+  const unpaper = paper();
   for (const node of nodes) {
     node.addEventListener("click", (event) => {
       const b = event.target.closest("[data-theme-set]");
@@ -135,5 +166,8 @@ export function init({ nodes }) {
   const timer = setInterval(() => {
     if (!document.hidden) apply(nodes);
   }, 60000);
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    unpaper();
+  };
 }

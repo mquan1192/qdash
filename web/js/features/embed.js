@@ -2,7 +2,10 @@
 // placeholder of the frame's size with the "Mở …" link. Near the viewport
 // this module adds the frame with the four sandbox tokens of
 // ARCHITECTURE-D0 § 8 and a title. A frame that has not loaded after
-// data-timeout ms shows the failure text and "Thử lại" (a new frame);
+// data-timeout ms (8 s by default, R2-25f) shows the failure text, the "Mở …"
+// link and "Thử lại" (a new frame). A cross-origin page offers no signal but
+// its `load` event (a refused or unreachable address fires it too, with the
+// browser's own error page), so only a frame that never loads is reported;
 // offline, the placeholder and its link stay until the browser is back.
 // data-state: pending → ready | error.
 
@@ -26,7 +29,7 @@ function load(node) {
     clearTimeout(node._qdTimer);
     node.dataset.state = "ready";
   });
-  const timeout = Number(node.dataset.timeout) || 12_000;
+  const timeout = Number(node.dataset.timeout) || 8_000;
   node._qdTimer = setTimeout(() => {
     if (node.dataset.state !== "ready") {
       node.dataset.state = "error";

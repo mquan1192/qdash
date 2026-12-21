@@ -272,7 +272,7 @@ test.describe("layout", () => {
 });
 
 test.describe("Windy frame", () => {
-  test("the placeholder is dark in both themes, its words readable", async ({ context }) => {
+  test("the placeholder is the theme's surface, its words readable", async ({ context }) => {
     for (const theme of ["light", "dark"]) {
       const page = await context.newPage();
       await openCase(page, "fresh", PAGES[0], { theme, holdFrame: true });
@@ -287,7 +287,9 @@ test.describe("Windy frame", () => {
         const ink = (q) => ratio(lum(rgb(getComputedStyle(el.querySelector(q)).color)), bg);
         return { bg, msg: ink('[data-m="pending"]'), link: ink(".lnk") };
       });
-      expect(look.bg, `${theme}: dark`).toBeLessThan(0.03);
+      // the theme's own surface (R2-25f m6), not a near-black box on the light page
+      if (theme === "light") expect(look.bg, "light: light surface").toBeGreaterThan(0.5);
+      else expect(look.bg, "dark: dark surface").toBeLessThan(0.1);
       expect(look.msg, `${theme}: message contrast`).toBeGreaterThanOrEqual(4.5);
       expect(look.link, `${theme}: link contrast`).toBeGreaterThanOrEqual(4.5);
       await page.close();
@@ -348,7 +350,7 @@ test.describe("Windy frame", () => {
     await expect(e.locator("iframe")).toHaveCount(1);
   });
 
-  test("a blocked host: the frame shows the dark panel, never a white box (R2-art m7)", async ({ page }) => {
+  test("a blocked host: the frame shows the theme's panel, never a white box on the dark page (R2-art m7)", async ({ page }) => {
     for (const theme of ["light", "dark"]) {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       const q = await server("fresh");
@@ -364,7 +366,8 @@ test.describe("Windy frame", () => {
       const png = decodePng(await e.screenshot({ animations: "disabled" }));
       let bright = 0;
       for (let i = 0; i < png.rgb.length; i += 3) if (png.rgb[i] + png.rgb[i + 1] + png.rgb[i + 2] > 600) bright++;
-      expect(bright / (png.width * png.height), `${theme}: share of near-white pixels in the frame`).toBeLessThan(0.02);
+      // the dark page must not get a white box; the light page's panel is light by design
+      if (theme === "dark") expect(bright / (png.width * png.height), `${theme}: share of near-white pixels in the frame`).toBeLessThan(0.02);
     }
   });
 

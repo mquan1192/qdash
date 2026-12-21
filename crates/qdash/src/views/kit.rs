@@ -303,7 +303,7 @@ impl Embed {
             title,
             href,
             size,
-            timeout_ms: 12_000,
+            timeout_ms: 8_000,
         }
     }
 

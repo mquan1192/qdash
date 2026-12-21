@@ -100,6 +100,12 @@ async function contrast(page) {
   return out.filter((r) => r.ratio < r.need).map(say);
 }
 
+/**
+ * Rows a folded card shows: five, and from 900 px (the cards side by side)
+ * also the rows that fit under them (R2-25f m9; features/news.js).
+ */
+const foldedOk = (page, n) => (page.viewportSize().width >= 900 ? n >= SHOWN && n <= 15 : n === SHOWN);
+
 /** How many rows are shown (not hidden, not folded). */
 const visibleRows = (page, k) => rows(page, k).evaluateAll((els) => els.filter((li) => li.getClientRects().length > 0).length);
 
@@ -136,7 +142,7 @@ test.describe("states (R1-PLAN § 5)", () => {
           continue;
         }
         if (want === "fresh" || want === "stale") {
-          expect(await visibleRows(page, k), `${k}: rows shown`).toBe(SHOWN);
+          expect(foldedOk(page, await visibleRows(page, k)), `${k}: rows shown`).toBe(true);
           await expect(c.locator(".news__t").first()).toHaveText(a[k].text.t0);
           await expect(c.locator(".news__at")).toHaveText(a[k].text.at);
           const open = c.locator(".news__open");
@@ -203,7 +209,7 @@ test.describe("states (R1-PLAN § 5)", () => {
     for (const k of LISTS) {
       await expect(card(page, k)).toHaveAttribute("data-state", "stale");
       await expect(card(page, k).locator(".live__badge")).toBeVisible();
-      expect(await visibleRows(page, k)).toBe(SHOWN);
+      expect(foldedOk(page, await visibleRows(page, k))).toBe(true);
     }
     expect(boxDiff(await box(card(page, "domestic")), ref), "offline box").toBe("");
     await page.locator("#news").scrollIntoViewIfNeeded();
@@ -252,18 +258,19 @@ test.describe("headlines", () => {
     await expect(more).toHaveText(words.more);
     await expect(more).toHaveAttribute("aria-expanded", "false");
     const folded = await box(c);
+    const foldedRows = await visibleRows(page, "domestic");
     await more.click();
     await expect(more).toHaveAttribute("aria-expanded", "true");
     await expect(more).toHaveText(words.less);
     expect(await visibleRows(page, "domestic")).toBe(15);
     expect((await box(c)).height).toBeGreaterThan(folded.height);
     // the other list stays folded
-    expect(await visibleRows(page, "world")).toBe(SHOWN);
+    expect(foldedOk(page, await visibleRows(page, "world"))).toBe(true);
     // keyboard: the button is a real button
     await more.focus();
     await page.keyboard.press("Enter");
     await expect(more).toHaveAttribute("aria-expanded", "false");
-    expect(await visibleRows(page, "domestic")).toBe(SHOWN);
+    expect(await visibleRows(page, "domestic")).toBe(foldedRows);
     expect(boxDiff(await box(c), folded)).toBe("");
     const b = await more.boundingBox();
     expect(b.height, "target size").toBeGreaterThanOrEqual(24);

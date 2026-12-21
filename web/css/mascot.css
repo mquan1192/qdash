@@ -31,6 +31,10 @@
   font-size: 13px;
   line-height: 1.4;
 }
+/* the card with its tooltip open paints over the cards after it */
+.today[data-tip] {
+  z-index: 6;
+}
 .mhint[hidden],
 [data-mascot="off"] .mhint,
 [data-shell="old"] .mhint {
@@ -48,6 +52,10 @@
   border-radius: 2px;
   background: var(--tipx-bg);
   transform: rotate(45deg);
+}
+/* a phone, under the price strip: it points at nothing */
+.mhint[data-place="below-strip"]::after {
+  display: none;
 }
 .mhint[data-place="left"]::after {
   top: 22px;

@@ -231,7 +231,43 @@ async fn the_head_has_icons_manifest_description_and_robots() {
             )),
             "{path}: description"
         );
+        // Open Graph (R2-25f): one absolute image on the configured origin,
+        // the page's locale, a large Twitter card.
+        let config = state.config();
+        let origin = config.public_origin.get_ref().trim_end_matches('/');
+        let (locale, other) = if lang == "en" {
+            ("en_US", "vi_VN")
+        } else {
+            ("vi_VN", "en_US")
+        };
+        for line in [
+            format!(r#"<meta property="og:image" content="{origin}/og.png">"#),
+            format!(r#"<meta property="og:locale" content="{locale}">"#),
+            format!(r#"<meta property="og:locale:alternate" content="{other}">"#),
+            r#"<meta property="og:image:width" content="1200">"#.to_owned(),
+            r#"<meta property="og:image:height" content="630">"#.to_owned(),
+            r#"<meta name="twitter:card" content="summary_large_image">"#.to_owned(),
+        ] {
+            assert!(head.contains(&line), "{path}: {line}");
+        }
+        assert!(
+            head.contains(r#"<meta property="og:title" content=""#),
+            "{path}"
+        );
+        assert!(
+            head.contains(r#"<meta property="og:description" content=""#),
+            "{path}"
+        );
     }
+}
+
+#[tokio::test]
+async fn the_open_graph_image_is_served_as_a_fixed_png() {
+    let (app, _) = app();
+    let reply = call(&app, Method::GET, "/og.png").await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.content_type, "image/png");
+    assert_eq!(png_size(&reply.body), (1200, 630));
 }
 
 #[tokio::test]

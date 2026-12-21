@@ -465,10 +465,30 @@
 }
 
 /* ---- the ticker frame (B4): the feed's page is dark only, on a
-   transparent page, so its box is a dark panel in both themes, before the
-   frame (the placeholder, the failure) and under it; the frame then has
-   the panel's colour scheme, so it gets no opaque canvas of its own ---- */
+   transparent page, so once the frame is in, its box is a dark panel in both
+   themes and the frame has the panel's colour scheme (no opaque canvas of
+   its own). Before that (the placeholder, the failure) the box is the theme's
+   own surface, so the light page has no near-black box until the widget
+   needs one (R2-25f m6) ---- */
 .ticker .embed {
+  margin-top: 6px;
+}
+/* beside the Đu đỉnh card and the prices the card takes the column's whole
+   height (R2-25f m9): its panel grows, the frame and the "Mở …" strip with
+   it, so no band stays empty under it */
+@media (min-width: 900px) {
+  .pg__grid--markets > .ticker {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .ticker .embed {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: var(--embed-h);
+  }
+}
+.ticker .embed[data-state="ready"] {
   --text: #ece6d6;
   --muted: #a4ab9f;
   --link: #e0c27e;
@@ -476,7 +496,6 @@
   --line: #2d3b36;
   --line-2: #3a4a44;
   --dot-down: #e0574b;
-  margin-top: 6px;
   color-scheme: dark;
   border-color: var(--line);
   background: linear-gradient(135deg, #1e2724, #101513);
@@ -964,6 +983,9 @@
 .ddz__name {
   position: relative;
   z-index: 1;
+  /* an inline box's rect includes its padding: the target is 26 px high
+     (it was 18, the only one under 24; R2-25f n4) without moving a line */
+  padding-block: 4px;
   color: var(--text);
   text-decoration: none;
 }

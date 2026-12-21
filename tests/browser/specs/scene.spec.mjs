@@ -153,9 +153,12 @@ for (const theme of ["light", "dark"]) {
     await waitDecisions(page, actors.length);
     const log = await lifeLog(page);
     expect(log.map((d) => d.actor)).toEqual(actors);
-    expect(log.filter((d) => !d.played), "skipped").toEqual([]);
+    // a phone has no open sky since R2-25f m5 (the Today card stands 12 px
+    // under the header): its decisions are all "covered", none may overlap
+    if (phone) expect(log.filter((d) => !d.played && d.why !== "covered"), "skipped for another reason").toEqual([]);
+    else expect(log.filter((d) => !d.played), "skipped").toEqual([]);
     await expect.poll(() => rest(page), { timeout: 8000 }).toEqual({ nodes: 0, animations: 0 });
-    expect(await page.evaluate(() => window.__most), "actors at once").toBe(1);
+    expect(await page.evaluate(() => window.__most), "actors at once").toBeLessThanOrEqual(1);
   });
 }
 
@@ -195,6 +198,7 @@ for (const [name, opts, reduced] of [
 
 test("a change of motion ends the flight at once", async ({ page }, testInfo) => {
   const phone = testInfo.project.name === "390";
+  test.skip(phone, "a phone has no open sky for a flight since R2-25f m5");
   await guard(page);
   await withLife(page, phone ? "plane@3" : "duck@3");
   await open(page, phone ? "/" : "/#markets", { theme: phone ? "light" : "dark" });

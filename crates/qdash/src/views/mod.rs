@@ -107,6 +107,13 @@ pub struct Page {
     pub brand_dark: String,
     pub alt_vi: String,
     pub alt_en: String,
+    /// Open Graph (R2-25f): this page's absolute address, the static
+    /// 1200 x 630 image `/og.png` on the configured origin, the page's
+    /// locale and the other one.
+    pub og_url: String,
+    pub og_image: String,
+    pub og_locale: &'static str,
+    pub og_locale_alt: &'static str,
     pub home: &'static str,
     /// Header, jump bar, search and control sheet (R1-15).
     pub chrome: chrome::Chrome,
@@ -327,6 +334,14 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         brand_dark: a.url(icons::BRAND_ON_DARK),
         alt_vi: format!("{origin}/"),
         alt_en: format!("{origin}/en/"),
+        og_url: if tag(lang) == "en" {
+            format!("{origin}/en/")
+        } else {
+            format!("{origin}/")
+        },
+        og_image: format!("{origin}/og.png"),
+        og_locale: if tag(lang) == "en" { "en_US" } else { "vi_VN" },
+        og_locale_alt: if tag(lang) == "en" { "vi_VN" } else { "en_US" },
         home: home(lang),
         chrome: chrome::build(inp, lang),
         footer: footer::build(inp, lang),
