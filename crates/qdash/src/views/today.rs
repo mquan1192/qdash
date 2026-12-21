@@ -444,9 +444,17 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         iso: qfmt::rfc3339_utc(now),
         offset_s: moment.offset_s,
         date_long: qfmt::date_long(loc, date),
+        // the phone's line: English gives the weekday short ("Thu, 17 Dec"),
+        // as the long date does, so the month is not cut (R2-2 m16)
         date_short: format!(
             "{}, {}",
-            qfmt::weekday_name(loc, date.weekday()),
+            {
+                let weekday = qfmt::weekday_name(loc, date.weekday());
+                match lang {
+                    Lang::Vi => weekday,
+                    Lang::En => weekday.get(..3).unwrap_or(weekday),
+                }
+            },
             qfmt::day_month(loc, date)
         ),
         lunar: lunar_line,
