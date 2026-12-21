@@ -43,8 +43,13 @@ async function server(name) {
   if (!servers[name]) servers[name] = await startQdash(CASES[name].opts);
   return servers[name];
 }
+// fullyParallel: a worker may run this hook and then more tests of this
+// file, so a stopped server leaves the cache
 test.afterAll(async () => {
-  for (const s of Object.values(servers)) await s.stop();
+  for (const [name, s] of Object.entries(servers)) {
+    delete servers[name];
+    await s.stop();
+  }
 });
 
 async function openCase(page, name, path = "/", opts = {}) {
@@ -101,10 +106,20 @@ async function contrast(page) {
 }
 
 /**
- * Rows a folded card shows: five, and from 900 px (the cards side by side)
- * also the rows that fit under them (R2-25f m9; features/news.js).
+ * Rows a folded card shows: as many as fit the screen above the footer
+ * (news.css --news-fit, a whole number of rows; features/news.js). Owner
+ * 21/12 23:52: Tin tức and the footer fit one screen, so a short screen
+ * shows fewer than five (two at 390 × 844), a tall one more (R2-25f m9):
+ * side by side from 900 px three to fifteen, stacked one to five.
  */
-const foldedOk = (page, n) => (page.viewportSize().width >= 900 ? n >= SHOWN && n <= 15 : n === SHOWN);
+async function foldedOk(page, k, n) {
+  const fit = await card(page, k).evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return Math.round(parseFloat(cs.getPropertyValue("--news-fit")) / parseFloat(cs.getPropertyValue("--nrow")));
+  });
+  const [lo, hi] = page.viewportSize().width >= 900 ? [3, 15] : [1, SHOWN];
+  return fit >= lo && fit <= hi && n === fit;
+}
 
 /** How many rows are shown (not hidden, not folded). */
 const visibleRows = (page, k) => rows(page, k).evaluateAll((els) => els.filter((li) => li.getClientRects().length > 0).length);
@@ -136,13 +151,13 @@ test.describe("states (R1-PLAN § 5)", () => {
         if (want === "pending") {
           await expect(c).toHaveAttribute("aria-busy", "true");
           await expect(c.locator(".news__skel")).toBeVisible();
-          expect(await c.locator(".news__skel > i").count(), "five bars").toBe(SHOWN);
+          expect(await c.locator(".news__skel > i").count(), "five bars, as many shown as rows fit").toBe(SHOWN);
           for (const i of await c.locator(".news__skel > i").all()) await expect(i).toBeVisible();
           await expect(c.locator(".live__value")).toBeHidden();
           continue;
         }
         if (want === "fresh" || want === "stale") {
-          expect(foldedOk(page, await visibleRows(page, k)), `${k}: rows shown`).toBe(true);
+          expect(await foldedOk(page, k, await visibleRows(page, k)), `${k}: rows shown`).toBe(true);
           await expect(c.locator(".news__t").first()).toHaveText(a[k].text.t0);
           await expect(c.locator(".news__at")).toHaveText(a[k].text.at);
           const open = c.locator(".news__open");
@@ -209,7 +224,7 @@ test.describe("states (R1-PLAN § 5)", () => {
     for (const k of LISTS) {
       await expect(card(page, k)).toHaveAttribute("data-state", "stale");
       await expect(card(page, k).locator(".live__badge")).toBeVisible();
-      expect(foldedOk(page, await visibleRows(page, k))).toBe(true);
+      expect(await foldedOk(page, k, await visibleRows(page, k))).toBe(true);
     }
     expect(boxDiff(await box(card(page, "domestic")), ref), "offline box").toBe("");
     await page.locator("#news").scrollIntoViewIfNeeded();
@@ -265,7 +280,7 @@ test.describe("headlines", () => {
     expect(await visibleRows(page, "domestic")).toBe(15);
     expect((await box(c)).height).toBeGreaterThan(folded.height);
     // the other list stays folded
-    expect(foldedOk(page, await visibleRows(page, "world"))).toBe(true);
+    expect(await foldedOk(page, "world", await visibleRows(page, "world"))).toBe(true);
     // keyboard: the button is a real button
     await more.focus();
     await page.keyboard.press("Enter");
@@ -348,6 +363,53 @@ test.describe("headlines", () => {
     }
     await shot(page, `news-${testInfo.project.name}-vi`, { locator: page.locator("#news") });
   });
+});
+
+// Owner 21/12 23:52, item 7: the footer is part of the last page; Tin tức
+// with its footer fits one screen, with no scroll step after it, at the
+// test widths and at 1024 × 768 and 1920 × 1080. A list shows the rows that
+// fit (fewer on a short screen), the rest behind "Xem thêm".
+test.describe("Tin tức and the footer, one screen", () => {
+  const SIZES = [
+    { width: 390, height: 844, phone: true },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ];
+  for (const size of SIZES) {
+    test(`${size.width} × ${size.height}`, async ({ browser }, testInfo) => {
+      test.skip(Boolean(size.phone) !== (testInfo.project.name === "390"), "one project per size");
+      const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: Boolean(size.phone), hasTouch: Boolean(size.phone) });
+      const page = await ctx.newPage();
+      await openCase(page, "fresh");
+      await settle(page);
+      await reach(page);
+      await page.evaluate(() => document.getElementById("news").scrollIntoView({ block: "start" }));
+      await nextFrames(page, 3);
+      const m = await page.evaluate(() => {
+        const pg = document.getElementById("news");
+        const foot = document.querySelector("footer.foot").getBoundingClientRect();
+        const cards = [...pg.querySelectorAll(".news")].map((c) => c.getBoundingClientRect().bottom);
+        const shown = [...pg.querySelectorAll(".news__list")].map((l) => [...l.children].filter((li) => li.checkVisibility()).length);
+        return {
+          y: Math.round(scrollY),
+          max: Math.round(document.documentElement.scrollHeight - innerHeight),
+          footTop: Math.round(foot.top),
+          footBottom: Math.round(foot.bottom),
+          cards: Math.round(Math.max(...cards)),
+          vh: innerHeight,
+          shown,
+        };
+      });
+      testInfo.annotations.push({ type: "fit", description: JSON.stringify(m) });
+      expect(m.max - m.y, "no scroll step after the news page").toBeLessThanOrEqual(1);
+      expect(Math.abs(m.footBottom - m.vh), "the footer ends the screen").toBeLessThanOrEqual(1);
+      expect(m.cards, "the cards end above the footer").toBeLessThanOrEqual(m.footTop);
+      for (const n of m.shown) expect(n, "rows shown").toBeGreaterThanOrEqual(size.phone ? 2 : 5);
+      await shot(page, `news-footer-${size.width}x${size.height}`);
+      await ctx.close();
+    });
+  }
 });
 
 test.describe("without script", () => {

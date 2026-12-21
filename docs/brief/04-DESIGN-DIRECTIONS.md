@@ -165,3 +165,13 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 6. Today rain: back to columns, one per hour for the next 6 hours with the mm value, using the height freed by items 3 and 5 (about 56 px). If a phone has no room, the values hide and only the peak shows. Replaces item 4's area strip.
 7. Lịch & Thời tiết: the rain column chart in the weather part is removed; the Windy frame grows to fill the space, the page still fits one viewport.
 8. After merge: a deploy prompt for the QHome-ALLinONE project (install v1.1.0 on the web LXC per docs/ops/HOST.md); qdash itself deploys nothing. The owner tags only v1.1.0, after this batch.
+
+## Owner changes, 21/12/2026 23:52 VN (release 1.1.1)
+
+1. World prices frame (owner chose A): drop qdash's own `/embed/tv` page (an opaque-origin sandbox made TradingView refuse its WebSocket, 403 ancestor-origin=null, seen on the host). Frame TradingView's own widget page directly, a third-party origin, so `allow-same-origin` is safe there; light/dark through the widget's `colorTheme`, reloaded on a theme change. The URL pattern is checked on the owner's browser first.
+2. Light theme: the night sky stays (owner). Light cards clearer and more mint: fill about 50 %, a more saturated mint, no grey; text >= 4.5:1.
+3. Dark theme: cards a deeper green and clearer, fill about 45 % (from 55 %).
+4. Today: the sunrise drawing centred in its half; the upper part about 12–16 px tighter to give the rain more room.
+5. Today rain: keep the mm columns; each column gets a light full-height track so the low and high ends are visible.
+6. Page change: the new cards fade in and move slightly (about 16 px) from the screen centre outwards to their place; order always by rows, left before right, top before bottom (replaces the centre-distance order). The old cards still only fade out.
+7. Tin tức: the footer is part of the last page, which fits one viewport; no extra scroll.

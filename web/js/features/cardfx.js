@@ -5,29 +5,33 @@
 // script.
 //
 // Overview entrance (every page open): css/motion.css plays it on every
-// load (boot.js sets <html data-entrance="">): the cards fade in from the
-// centre of the screen outwards, the Today card (the clock, the LCP
-// element) never moves. This module waits for its animations to end and
-// sets data-entrance="done", at once when none runs (motion not full, or
-// this module came late), so the CSS no longer matches and a later change
-// of motion never plays it again within the same page view. The scene's
-// actors and the occasion effect wait for "done".
+// load (boot.js sets <html data-entrance="">): the cards fade in and move
+// from the centre of the screen out to their place, row by row, the Today
+// card (the clock, the LCP element) never moves. This module waits for its
+// animations to end and sets data-entrance="done", at once when none runs
+// (motion not full, or this module came late), so the CSS no longer
+// matches and a later change of motion never plays it again within the
+// same page view. The scene's actors and the occasion effect wait for
+// "done".
 //
-// Page change (owner, 21/12/2026 20:30 VN): change(land) is the one way a
-// page turns by the wheel, a key or the jump bar (features/jump.js). The
-// cards on screen fade out (0.25 s), land() moves the page at once (no
-// scroll travel), then the cards now on screen fade in from the centre of
-// the screen outwards: nearest first, 110 ms apart (closer when there are
-// many, the last starts by 0.6 s), 0.8 s each, from transparent and 98 %
-// of their size, never moved aside. The same both ways. A landing asked
-// for while the old page fades out replaces the one waiting, so no input
-// is lost and the page moves once. A page that comes into view by the
-// user's own free scroll (a finger, a wheel without the pager) fades in
-// the same way, without the fade out. Anything else (script, the scroll
-// bar) shows the cards at once. The Today card never takes part. Not
-// "full" (reduced motion, effects off, idle): no animation, land() runs at
-// once. A new page change, and printing, end the one still running; at
-// rest nothing is left running or set.
+// Page change (owner, 21/12/2026 20:30 and 23:52 VN): change(land) is the
+// one way a page turns by the wheel, a key or the jump bar
+// (features/jump.js). The cards on screen fade out (0.25 s, no move),
+// land() moves the page at once (no scroll travel), then the cards now on
+// screen fade in and move out from the centre of the screen to their
+// place: each starts 16 px nearer the centre (a card at the centre does
+// not move) and at 98 % of its size, 0.8 s. The order is by rows, top to
+// bottom, left to right within a row (tops within 24 px are one row), 110
+// ms apart (closer when there are many, the last starts by 0.6 s). The
+// same both ways. A landing asked for while the old page fades out
+// replaces the one waiting, so no input is lost and the page moves once.
+// A page that comes into view by the user's own free scroll (a finger, a
+// wheel without the pager) fades in the same way, without the fade out.
+// Anything else (script, the scroll bar) shows the cards at once. The
+// Today card never takes part. Not "full" (reduced motion, effects off,
+// idle): no animation, land() runs at once. A new page change, and
+// printing, end the one still running; at rest nothing is left running or
+// set.
 
 import { allows } from "../core/motion.js";
 
@@ -35,11 +39,11 @@ const OUT_MS = 250;
 const IN_MS = 800;
 const STEP_MS = 110;
 const LAST_MS = 600;
+// how far a card starts towards the centre of the screen
+const NEAR_PX = 16;
+// cards whose tops are this close share a row
+const ROW_PX = 24;
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-const IN = [
-  { opacity: 0, transform: "scale(0.98)" },
-  { opacity: 1, transform: "none" },
-];
 const CARDS = "main > .pg :is(.hero__body > :not(.today-wrap), .pg__grid > *)";
 // long enough for a fling's momentum and the snap that follows it
 const INPUT_MS = 2000;
@@ -73,19 +77,34 @@ function onScreen() {
   });
 }
 
-/** Fades the cards in, nearest to the centre of the screen first. */
+/** The keyframes of a card whose box is `r`: from 16 px nearer the centre of the screen. */
+function inFrom(r) {
+  const dx = window.innerWidth / 2 - (r.left + r.width / 2);
+  const dy = window.innerHeight / 2 - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy);
+  // a card at the centre does not move; one near it moves less
+  const k = d ? Math.min(NEAR_PX, d) / d : 0;
+  const x = Math.round(dx * k * 10) / 10;
+  const y = Math.round(dy * k * 10) / 10;
+  return [
+    { opacity: 0, transform: `translate(${x}px, ${y}px) scale(0.98)` },
+    { opacity: 1, transform: "none" },
+  ];
+}
+
+/** Fades the cards in, row by row (top to bottom, left to right), each from nearer the centre. */
 function show(list) {
-  const cx = window.innerWidth / 2;
-  const cy = window.innerHeight / 2;
   // every box is read before the first animation starts
-  const far = list
-    .map((el) => {
-      const r = el.getBoundingClientRect();
-      return [el, Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy)];
-    })
-    .sort((a, b) => a[1] - b[1]);
-  const step = Math.min(STEP_MS, LAST_MS / Math.max(1, far.length - 1));
-  return far.map(([el], i) => track(el.animate(IN, { duration: IN_MS, delay: Math.round(i * step), easing: EASE, fill: "backwards" })));
+  const boxes = list.map((el) => [el, el.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
+  const rows = [];
+  for (const b of boxes) {
+    const row = rows[rows.length - 1];
+    if (row && b[1].top - row[0][1].top <= ROW_PX) row.push(b);
+    else rows.push([b]);
+  }
+  const order = rows.flatMap((row) => row.sort((a, b) => a[1].left - b[1].left));
+  const step = Math.min(STEP_MS, LAST_MS / Math.max(1, order.length - 1));
+  return order.map(([el, r], i) => track(el.animate(inFrom(r), { duration: IN_MS, delay: Math.round(i * step), easing: EASE, fill: "backwards" })));
 }
 
 /** Turns the page: the cards fade out, land() moves it at once, the new cards fade in. */

@@ -7,11 +7,12 @@
 //    only when it is an http(s) URL (the server checks the same);
 //  - folds each list to its first rows with the "Xem thêm" button (the
 //    fold itself is news.css; the button opens and closes it);
-//  - with the two cards side by side, shows more than the first five rows
-//    while they fit under the page's foot band (R2-25f m9): the rows past
-//    five that fit carry data-extra, which news.css shows while folded.
-//    news.css sizes the card by CSS from the screen's height; this only
-//    shows the rows, so no box moves.
+//  - shows as many rows as the folded card has room for (news.css
+//    --news-fit, from the screen's height: Tin tức and the footer fit one
+//    screen, owner 21/12/2026 23:52 VN; R2-25f m9): rows past five that fit
+//    carry data-extra, rows of the first five that do not carry data-cut,
+//    and news.css shows or hides them while folded. news.css sizes the card
+//    by CSS; this only shows the rows, so no box moves.
 
 import { all, island, one, text } from "../core/dom.js";
 import { watch } from "../core/live.js";
@@ -28,16 +29,16 @@ export function webUrl(value) {
 }
 
 const SHOWN = 5;
-/** The most rows past SHOWN fit mode shows (the server prints 15 slots). */
-const MAX_EXTRA = 10;
+/** The most rows fit mode shows (the server prints 15 slots). */
+const MAX_FIT = 15;
 
-/** Rows past SHOWN that stay visible while folded (data-extra), by card. */
-const extra = new WeakMap();
+/** Rows that stay visible while folded, by card. */
+const fits = new WeakMap();
 
 /**
- * Shows the rows past SHOWN that the card has room for. The room is CSS
- * (news.css --news-extra-h, a whole number of rows from the screen's height):
- * it already sizes the card, so showing a row changes no box and shifts
+ * Shows the rows that the card has room for. The room is CSS (news.css
+ * --news-fit, a whole number of rows from the screen's height): it already
+ * sizes the card, so showing or hiding a row changes no box and shifts
  * nothing.
  */
 function fit(card) {
@@ -45,15 +46,18 @@ function fit(card) {
   if (!list) return;
   sync(card);
   const rows = all(":scope > li:not([hidden])", list);
-  rows.forEach((li) => li.removeAttribute("data-extra"));
-  extra.set(card, 0);
+  all(":scope > li", list).forEach((li) => {
+    li.removeAttribute("data-extra");
+    li.removeAttribute("data-cut");
+  });
+  const cs = getComputedStyle(card);
+  const room = parseFloat(cs.getPropertyValue("--news-fit")) || 0;
+  const pitch = parseFloat(cs.getPropertyValue("--nrow")) || 64;
+  const n = room > 0 ? Math.max(1, Math.min(Math.round(room / pitch), MAX_FIT)) : SHOWN;
+  fits.set(card, n);
   if (!list.hasAttribute("data-open")) {
-    const cs = getComputedStyle(card);
-    const room = parseFloat(cs.getPropertyValue("--news-extra-h")) || 0;
-    const pitch = parseFloat(cs.getPropertyValue("--nrow")) || 64;
-    const n = Math.min(Math.round(room / pitch), MAX_EXTRA);
-    rows.slice(SHOWN, SHOWN + n).forEach((li) => li.setAttribute("data-extra", ""));
-    extra.set(card, Math.min(n, Math.max(0, rows.length - SHOWN)));
+    rows.slice(SHOWN, n).forEach((li) => li.setAttribute("data-extra", ""));
+    rows.slice(n, SHOWN).forEach((li) => li.setAttribute("data-cut", ""));
   }
   sync(card);
 }
@@ -71,7 +75,7 @@ function sync(card) {
     if (shown) count += 1;
   }
   const more = one(".news__more", card);
-  if (more) more.hidden = count <= SHOWN + (extra.get(card) || 0);
+  if (more) more.hidden = count <= (fits.get(card) ?? SHOWN);
 }
 
 function setOpen(card, open, words) {
@@ -83,7 +87,8 @@ function setOpen(card, open, words) {
   more.setAttribute("aria-expanded", String(open));
   text(one("span", more), open ? words.less : words.more);
   // focus inside a row that folds away returns to the button
-  if (!open && list.contains(document.activeElement) && document.activeElement.closest("li")?.matches(`:nth-child(n+${SHOWN + 1 + (extra.get(card) || 0)})`)) {
+  const li = document.activeElement?.closest("li");
+  if (!open && li && list.contains(li) && !li.checkVisibility()) {
     more.focus();
   }
 }

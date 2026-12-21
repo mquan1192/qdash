@@ -9,7 +9,6 @@ use qplat_web::security::{self, CspReports};
 use crate::state::AppState;
 
 pub mod api;
-pub mod embed;
 pub mod pages;
 pub mod sw;
 
@@ -38,7 +37,6 @@ pub fn router(state: AppState, load_time: LoadTime, reports: CspReports) -> Rout
         .route("/api/news", get(api::news::news))
         .route("/api/calendar/{month}", get(api::calendar::calendar))
         .route("/sw.js", get(sw::worker))
-        .route(embed::PATH, get(embed::tv))
         .fallback(pages::not_found)
         .with_state(state.clone())
         .merge(ops::router(info))

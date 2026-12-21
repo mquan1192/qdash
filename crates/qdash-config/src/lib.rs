@@ -14,6 +14,7 @@ pub mod load;
 pub mod model;
 pub mod reload;
 pub mod sites;
+pub mod tradingview;
 pub mod validate;
 
 pub use model::{Config, Lang, Text};

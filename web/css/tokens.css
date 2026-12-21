@@ -58,8 +58,9 @@
      contrast (contrast-r2 card roles). The sheen is a 56 px band: a
      gradient over the whole card made scrolling raster four times as much
      (R2-G2), a flat fill does not. Owner, 20/12/2026: by day a little
-     clearer and a little less white */
-  --card-fill: rgb(226 237 231 / 0.6);
+     clearer and a little less white; owner, 21/12/2026 23:52 VN: clearer
+     still (50 %) and a more saturated mint, no grey */
+  --card-fill: rgb(216 246 232 / 0.5);
   --card-sheen: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(255 255 255 / 0.6);
   /* the tooltips (owner, 20/12/2026; look of the old site's card
@@ -89,6 +90,10 @@
      20/12/2026: a smaller, lower scene, about 80 px on a 900 px high
      screen, less on a shorter one, 48 px on a phone */
   --foot-band: 48px;
+  /* the footer's height (footer.css): the last page leaves it room, so the
+     page and the footer fit one screen (owner, 21/12/2026 23:52 VN); on a
+     phone it includes the room of the section bar over its foot */
+  --foot-h: calc(97px + var(--bar-h) + var(--safe-b));
   --r-card: 20px;
   --r-tile: 16px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -133,9 +138,10 @@
   /* rim light: a lit top edge and a faint edge all round */
   --card-rim: inset 0 1px 0 rgb(236 230 214 / 0.16), inset 0 0 0 1px rgb(236 230 214 / 0.05);
   /* the same family, darker and more see-through (owner, 20/12/2026
-     21:23 VN: about 55 % instead of 78 %); the text roles are measured on
-     the lightest pixel of the scene behind it (contrast-r2) */
-  --card-fill: rgb(30 42 38 / 0.55);
+     21:23 VN: about 55 % instead of 78 %; 21/12/2026 23:52 VN: a deeper
+     green and clearer, 45 %); the text roles are measured on the lightest
+     pixel of the scene behind it (contrast-r2) */
+  --card-fill: rgb(18 64 48 / 0.45);
   --card-sheen: linear-gradient(rgb(236 230 214 / 0.05), rgb(236 230 214 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(236 230 214 / 0.2);
   --tipx-bg: #212d29;
@@ -153,13 +159,15 @@
 }
 :root[data-theme="light"][data-sky="night"] {
   --ink: #f6f3ea;
-  /* over the dark night sky the light cards let less through */
-  --card-fill: rgb(248 252 250 / 0.86);
+  /* over the dark night sky the light cards let less through; mint, not
+     grey, like the day's (owner, 21/12/2026 23:52 VN) */
+  --card-fill: rgb(226 251 238 / 0.88);
 }
 @media (min-width: 760px) {
   :root {
     --hdr-h: 64px;
     --foot-band: clamp(40px, (100svh - 660px) / 3, 80px);
+    --foot-h: calc(88px + var(--safe-b));
   }
 }
 @media (max-width: 759.98px) {

@@ -56,8 +56,3 @@ dudinh-about-age = Nhãn màu theo tuổi video: dưới 12 giờ là “Rất m
 
 ## Brokers (B6)
 
-
-## World prices frame (B4): the page qdash serves for it (/embed/tv)
-
-embed-tv-title = Biểu đồ giá thế giới từ TradingView
-embed-tv-wait = Đang chờ TradingView… Nếu biểu đồ chưa hiện, hãy mở TradingView bên dưới.

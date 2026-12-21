@@ -307,8 +307,12 @@
     border-radius: 12px;
     background: var(--sky-press);
   }
+  /* the open rest a little tighter above the rain chart, which takes the
+     height (owner, 21/12/2026 23:52 VN) */
   .today__full {
     grid-area: full;
+    gap: 9px;
+    margin-top: 8px;
   }
   /* the row holds the clock, its about button, the weather now and the
      mascot's corner: the weather a step smaller, the button a 44 px box
@@ -744,16 +748,23 @@
   color: var(--sky-muted);
 }
 
-/* the rain chart: the next six hours (below) */
+/* the rain chart: the next six hours (below). Owner, 21/12/2026 23:52
+   VN: every column stands in a light track of the full height, so the low
+   and the high end of the scale show; a column clears 3:1 against its
+   track, so the columns are solid and the wettest takes a deeper ink */
 .hours {
   display: grid;
   gap: 6px 10px;
   --rain: #2f7398;
-  --rain-soft: color-mix(in srgb, #2f7398 55%, transparent);
+  --rain-col: #28678a;
+  --rain-top: #1a4f6d;
+  --rain-track: color-mix(in srgb, #2f7398 14%, transparent);
 }
 [data-theme="dark"] .hours {
   --rain: #8cc3e0;
-  --rain-soft: color-mix(in srgb, #8cc3e0 55%, transparent);
+  --rain-col: #8cc3e0;
+  --rain-top: #d2ebf7;
+  --rain-track: color-mix(in srgb, #8cc3e0 16%, transparent);
 }
 /* the caption, and today's high and low on its right */
 .hours {
@@ -810,14 +821,16 @@
   }
 }
 /* the columns (owner, 21/12/2026 20:30, back from the strip of 21/12): one
-   per hour, the mm above it and the hour under it, 56 px in all; the
+   per hour, the mm above it and the hour under it, 70 px in all (56 before
+   21/12/2026 23:52: the Today card's upper part gave its height); the
    height from data-l (0 to 10, a square-root scale, features/today.js keeps
-   it current), the wettest column (data-top) in the full ink. Dry: no
-   column, the baseline drawn stronger and "Không mưa" over it. */
+   it current) in its track, the wettest column (data-top) in the deeper
+   ink. Dry: no column and no track, the baseline drawn stronger and
+   "Không mưa" over it. */
 .hours__c {
   position: relative;
   min-width: 0;
-  height: 56px;
+  height: 70px;
 }
 .hours__l {
   display: grid;
@@ -840,6 +853,27 @@
   font-size: 11.5px;
   line-height: 14px;
 }
+.hours__v {
+  grid-row: 1;
+}
+.hours__h {
+  grid-row: 3;
+}
+/* the track: the column's cell from the baseline to the top, under it */
+.hours__l li::before,
+.hours__bar {
+  grid-area: 2 / 1;
+  width: min(22px, 70%);
+  border-radius: 4px 4px 0 0;
+}
+.hours__l li::before {
+  content: "";
+  align-self: stretch;
+  background: var(--rain-track);
+}
+.hours[data-dry="1"] .hours__l li::before {
+  visibility: hidden;
+}
 .hours__v,
 .hours__h {
   max-width: 100%;
@@ -859,10 +893,8 @@
 }
 .hours__bar {
   align-self: end;
-  width: min(22px, 70%);
   height: calc(var(--lv, 0) * 10%);
-  border-radius: 4px 4px 0 0;
-  background: var(--rain-soft);
+  background: var(--rain-col);
 }
 .hours__l [data-l="1"] {
   --lv: 1;
@@ -904,7 +936,7 @@
 .hours[data-top="3"] li:nth-child(4),
 .hours[data-top="4"] li:nth-child(5),
 .hours[data-top="5"] li:nth-child(6) {
-  --rain-soft: var(--rain);
+  --rain-col: var(--rain-top);
   --top: visible;
 }
 .hours[data-dry="1"] .hours__l {
@@ -932,7 +964,7 @@
   }
 }
 .hours .tb__skel {
-  height: 56px;
+  height: 70px;
 }
 .hours .tb__skel i {
   width: auto;
@@ -945,11 +977,13 @@
 }
 
 /* the sun (computed: never a state): the arc over its sentence and its
-   times, the right half of the day's row */
+   times, the right half of the day's row, centred in it (owner,
+   21/12/2026 23:52 VN) */
 .sky {
   display: grid;
   align-content: center;
-  justify-items: start;
+  justify-items: center;
+  text-align: center;
   row-gap: 4px;
   min-width: 0;
   padding: 4px 0;
@@ -990,6 +1024,7 @@
 .sky__txt {
   display: grid;
   align-content: start;
+  justify-items: center;
   min-width: 0;
   min-height: 4.5em;
   font-size: 13px;
@@ -1215,8 +1250,15 @@
 /* the overview's left column (pages.css): the time large, the weather now
    beside it */
 @media (min-width: 1000px) {
+  /* the clock's line a little tighter (owner, 21/12/2026 23:52 VN: the
+     upper part gives about 14 px to the rain chart) */
   .clock {
     font-size: 72px;
+    line-height: 0.96;
+    margin: 0 0 2px;
+  }
+  .date {
+    line-height: 1.3;
   }
   .wxnow__g {
     width: 60px;
@@ -1239,8 +1281,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: "time time" "wx wxd" "day day" "hours hours" "count count";
     /* the weather row keeps its height in every state (placeholder,
-       message, value) */
-    grid-template-rows: auto minmax(96px, auto);
+       message, value; the tallest, English by day, is 93 px at 1440) */
+    grid-template-rows: auto minmax(94px, auto);
     align-content: space-between;
     column-gap: 24px;
   }
@@ -1299,14 +1341,14 @@
 @media (min-width: 1000px) and (min-height: 900px) {
   .hours__c,
   .hours .tb__skel {
-    height: 72px;
+    height: 86px;
   }
 }
 /* a narrow column: the weather details under the weather now, whole */
 @media (min-width: 1000px) and (max-width: 1279.98px) {
   .today {
     grid-template-areas: "time time" "wx wx" "wxd wxd" "day day" "hours hours" "count count";
-    grid-template-rows: auto minmax(96px, auto);
+    grid-template-rows: auto minmax(94px, auto);
   }
 }
 /* a 1360 × 820 screen: the column keeps every row, a little tighter */
@@ -1344,8 +1386,12 @@
     font-size: 15px;
   }
 }
-/* phone: the weather now a step smaller (after its base rules) */
+/* phone: the weather now a step smaller, the weather details a little
+   tighter (after their base rules) */
 @media (max-width: 759.98px) {
+  .wxrow {
+    row-gap: 2px;
+  }
   .wxnow__g {
     width: 30px;
     height: 30px;

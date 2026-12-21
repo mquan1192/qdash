@@ -16,7 +16,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | A6 | Idle mode: after the idle minutes motion stops, the page dims, polling pauses, any key wakes it | R1-15, R2-14 | pass (4) | pass (4) | pass (4) | pass (4) | C card-chrome, motion.spec (idle windows at top, middle and bottom) |
 | A7 | Every live card shows an age or update time; a stale value shows the "cũ · N" badge | R1-02 | pass (2) | pass (2) | pass (2) | pass (2) |  |
 | A8 | Bottom glass bar (phone): links to the four pages, safe-area padding, opens search | R1-15 | pass (3) | pass (3) | pass (2) | pass (2) |  |
-| A9 | Footer: brand, build, version to the README, source link, donate popover (no maintainer line) | R1-17 | pass (8) | pass (8) | pass (8) | pass (8) | R1-17: card-footer.spec; Rust footer.rs |
+| A9 | Footer: brand, build, version to the README, source link, donate popover (no maintainer line) | R1-17 | pass (9) | pass (9) | pass (9) | pass (9) | R1-17: card-footer.spec; Rust footer.rs |
 | A10 | Status chip: every app counted (its popover keeps the legend), press jumps to #apps | R1-14 | pass (4) | pass (4) | pass (4) | pass (4) | states.spec |
 | A11 | Keyboard: skip link to <main> | — | pass (2) | pass (2) | pass (2) | pass (2) | keyboard.spec (full Tab cycle) |
 | A12 | Control sheet: theme, effects, mascot, search, refresh, back to top, donate; every command is a row of the palette | R1-15, R2-07 | pass (10) | pass (10) | pass (10) | pass (10) | C card-chrome, card-palette |
@@ -32,7 +32,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | B2a | Weather now: temperature, sky, feels-like, humidity, wind, AQI with category | R1-09 | pass (7) | pass (7) | pass (7) | pass (7) | C card-today |
 | B3 | Rain map frame: contract URL, four sandbox tokens, title, sized placeholder, Windy link | R1-11 | pass (5) | pass (5) | pass (5) | pass (5) | C card-rain; csp.spec |
 | B3a | Rain summary: six-hour sentence, three days, screen-reader sentence, "Mở Windy" | R1-11 | pass (8) | pass (8) | pass (8) | pass (8) | C card-rain |
-| B4 | World prices frame: qdash's own /embed/tv page (TradingView chart and tickers), "Mở TradingView", retry | R1-12 | pass (5) | pass (5) | pass (5) | pass (5) | C card-markets |
+| B4 | World prices frame: TradingView's own widget pages (chart over the tickers), "Mở TradingView", retry | R1-12 | pass (5) | pass (5) | pass (5) | pass (5) | C card-markets |
 | B5 | Five AI links with the contract hosts, named under their logos in the Shortcut zone of the overview (first screen from 1440 px) | R1-14 | pass (3) | pass (3) | pass (3) | pass (3) | C card-door |
 | B6 | VPBS, VCBS, VPS with the contract hosts, named under their badges in the Shortcut zone (no brokers card) | R1-12 | pass (3) | pass (3) | pass (4) | pass (4) | C card-markets |
 | B7 | Đu đỉnh: latest video, age, channel link, warning (the markets card and the overview's own zone) | R1-07, R1-12 | pass (10) | pass (10) | pass (11) | pass (11) | C card-markets |
