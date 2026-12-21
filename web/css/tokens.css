@@ -90,6 +90,10 @@
      20/12/2026: a smaller, lower scene, about 80 px on a 900 px high
      screen, less on a shorter one, 48 px on a phone */
   --foot-band: 48px;
+  /* the footer's height (footer.css): the last page leaves it room, so the
+     page and the footer fit one screen (owner, 21/12/2026 23:52 VN); on a
+     phone it includes the room of the section bar over its foot */
+  --foot-h: calc(97px + var(--bar-h) + var(--safe-b));
   --r-card: 20px;
   --r-tile: 16px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -163,6 +167,7 @@
   :root {
     --hdr-h: 64px;
     --foot-band: clamp(40px, (100svh - 660px) / 3, 80px);
+    --foot-h: calc(88px + var(--safe-b));
   }
 }
 @media (max-width: 759.98px) {

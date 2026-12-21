@@ -376,6 +376,11 @@
     },
     {
      "custom": "donate-popover"
+    },
+    {
+     "sel": "main + footer.foot",
+     "count": 1,
+     "note": "owner 21/12 23:52: the footer closes the last page (Tin tức), and the page with its footer fits one screen with no scroll step after it (card-news.spec 'Tin tức and the footer, one screen')"
     }
    ]
   },
@@ -2091,7 +2096,8 @@
       "en": "Try again"
      }
     }
-   ]
+   ],
+   "note": "owner 21/12 23:52: all 15 headlines are printed; the folded list shows the rows that fit the screen above the footer (two at 390 x 844, five at 1440 x 900, eight at 1920 x 1080), \"Xem thêm\" the rest"
   },
   {
    "id": "D2",
@@ -2140,7 +2146,8 @@
       "en": "Try again"
      }
     }
-   ]
+   ],
+   "note": "owner 21/12 23:52: all 15 headlines are printed; the folded list shows the rows that fit the screen above the footer (two at 390 x 844, five at 1440 x 900, eight at 1920 x 1080), \"Xem thêm\" the rest"
   },
   {
    "id": "E",
