@@ -2,9 +2,10 @@
 // A9, A17, "C icons", "404"; owner decisions of 18/12: the version links to
 // the README, a visible "Mã nguồn qdash" link, donate in the footer as a
 // small button opening a popover). Acceptance: the footer line and links in
-// both languages; both donate pictures boxed and requested only when the
-// popover opens, a broken picture leaving words or a glyph in a box of the
-// same size; the fixed-name icons and the manifest linked from the head and
+// both languages; the donate popover showing only the QR code (240 px on a desktop, 200 px
+// on a phone, no title, no text, no beer even when the config still names
+// one), requested only when the popover opens, a broken picture leaving its
+// words in a box of the same size; the fixed-name icons and the manifest linked from the head and
 // served with their type; no image request leaves the origin except the
 // donate pictures; unknown paths get the designed 404 in the right language
 // with a link home and to each group; axe clean in both themes. The footer
@@ -27,7 +28,7 @@ const AXE = require.resolve("axe-core/axe.min.js");
 
 const QR = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg";
 const BEER = "https://r2.qhome.cloud/qhome-imgs-beer.png";
-/** The example config's donate pictures, added to the fixture for this spec. */
+/** The donate picture, plus an old config's `beer` key that must stay unused. */
 const DONATE = `[site.donate]\nqr = "${QR}"\nbeer = "${BEER}"`;
 /** A real PNG to answer for both pictures (the browser decodes by content). */
 const PICTURE = fs.readFileSync(path.join(ROOT, "web/static/apple-touch-icon.png"));
@@ -171,15 +172,17 @@ for (const p of PAGES) {
 
       await openDonate(page);
       const pop = page.locator("#qd-donate");
-      await expect(pop.getByRole("heading", { name: w["donate-title"] })).toBeVisible();
-      await expect(pop).toContainText(w["donate-text"]);
+      await expect(pop).toHaveAttribute("aria-label", w["donate-title"]);
+      expect(await pop.locator("h3, p, .dn__beer").count(), "only the QR code, no title, text or beer").toBe(0);
       await page.waitForFunction(() =>
         Array.from(document.querySelectorAll("#qd-donate img")).every((i) => i.complete && i.naturalWidth > 0),
       );
-      expect([...donate].sort()).toEqual([BEER, QR].sort());
-      // boxed at their final size: 146 px for the QR code, 72 px for the beer
-      expect(await box(page, ".dn__qr")).toEqual({ w: 146, h: 146 });
-      expect(await box(page, ".dn__beer")).toEqual({ w: 72, h: 72 });
+      expect([...donate], "the beer is never requested").toEqual([QR]);
+      // the picture itself is 240 px on a desktop and 200 px on a phone,
+      // drawn at its own size (no scaling blur), inside a 6 px white frame
+      const side = page.viewportSize().width < 760 ? 200 : 240;
+      expect(await box(page, ".dn__qr img")).toEqual({ w: side, h: side });
+      expect(await box(page, ".dn__qr")).toEqual({ w: side + 14, h: side + 14 });
       // the popover stays inside the viewport
       const r = await pop.boundingBox();
       const vp = page.viewportSize();
@@ -205,9 +208,9 @@ for (const p of PAGES) {
     await toFooter(page);
     await openDonate(page);
     await page.waitForFunction(() => Array.from(document.querySelectorAll("#qd-donate img")).every((i) => i.complete));
-    expect(donate.length).toBe(2);
-    expect(await box(page, ".dn__qr")).toEqual({ w: 146, h: 146 });
-    expect(await box(page, ".dn__beer")).toEqual({ w: 72, h: 72 });
+    expect(donate).toEqual([QR]);
+    const side = page.viewportSize().width < 760 ? 200 : 240;
+    expect(await box(page, ".dn__qr")).toEqual({ w: side + 14, h: side + 14 });
     // the QR code's words stand in its box: its alt text, drawn by
     // img::after, which a browser paints only for a failed image
     const qr = page.locator(".dn__qr img");
@@ -218,9 +221,8 @@ for (const p of PAGES) {
         after: getComputedStyle(i, "::after").content,
       })),
     );
-    expect(failed.map((f) => f.painted)).toEqual([false, false]);
+    expect(failed.map((f) => f.painted)).toEqual([false]);
     expect(failed[0].after).not.toBe("none");
-    expect(failed[1].after).not.toBe("none");
     await shot(page, `footer-donate-broken-${testInfo.project.name}-${p.lang}`, { locator: page.locator("#qd-donate") });
   });
 
@@ -255,13 +257,15 @@ for (const p of PAGES) {
       robots: document.querySelector('meta[name="robots"]')?.content,
     }));
     expect(head.icons[0]).toEqual(["/favicon.ico", null, "32x32"]);
-    expect(head.icons[1][1]).toBe("image/svg+xml");
+    expect(head.icons[1]).toEqual(["/favicon.svg", "image/svg+xml", null]);
+    expect(await page.locator('meta[name="darkreader-lock"]').count()).toBe(1);
     expect(head.touch).toBe("/apple-touch-icon.png");
     expect(head.manifest).toBe("/manifest.webmanifest");
     expect(head.description).toBe(words(p.lang, "main")["site-description"]);
     expect(head.robots).toBe("noindex, nofollow");
     for (const [href, type] of [
       ["/favicon.ico", "image/x-icon"],
+      ["/favicon.svg", "image/svg+xml"],
       ["/apple-touch-icon.png", "image/png"],
       ["/manifest.webmanifest", "application/manifest+json"],
     ]) {

@@ -621,7 +621,7 @@
   },
   {
    "id": "A17",
-   "title": "Head: icon, apple-touch icon, manifest, description, noindex",
+   "title": "Head: icon, apple-touch icon, manifest, description, noindex, darkreader-lock",
    "ships": "R1-17",
    "by": "B",
    "also": "R: footer.rs",
@@ -632,6 +632,11 @@
     },
     {
      "sel": "link[rel=\"icon\"][type=\"image/svg+xml\"]",
+     "attr": "href",
+     "eq": "/favicon.svg"
+    },
+    {
+     "sel": "meta[name=\"darkreader-lock\"]",
      "count": 1
     },
     {
@@ -2249,7 +2254,7 @@
   },
   {
    "id": "F4",
-   "title": "Section bands: the heading of each lower page is a tinted band with a toggle of at least 40 px",
+   "title": "Page titles: the heading of each lower page is text only (bold, haloed, a short mint bar under it) with a toggle of at least 40 px",
    "ships": "R2-17",
    "by": "B",
    "also": "targets.spec, kit.spec",

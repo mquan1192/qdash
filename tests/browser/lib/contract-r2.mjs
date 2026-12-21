@@ -256,7 +256,7 @@ export function r2Checks(h) {
         const found = await page.evaluate(cardsInView, ".card, .door, .sc, .pstrip");
         for (const c of found) {
           cards++;
-          if (!(c.alpha < 1 && c.alpha >= 0.7)) out.push(`${c.sel}: fill alpha ${c.alpha}, expected clear glass (0.7 up to 1)`);
+          if (!(c.alpha < 1 && c.alpha >= 0.6)) out.push(`${c.sel}: fill alpha ${c.alpha}, expected clear glass (0.6 up to 1; owner change 21/12/2026, was 0.7)`);
           if (c.blur !== "none") out.push(`${c.sel}: blurred (${c.blur})`);
         }
         const glass = await page.evaluate(glassInView);
@@ -495,32 +495,48 @@ export function r2Checks(h) {
       return out;
     },
 
-    /** The band of each page's heading: tinted by its page, a gradient, a toggle of at least 40 px. */
+    /**
+     * The title of each lower page (owner change 21/12/2026, style A): text
+     * only, no frame and no drawing, bold 32 px (24 px on a phone) with a
+     * halo, a 28 px bar under it, a toggle of at least 40 px. Replaces the
+     * check of the old tinted band.
+     */
     async bands(ctx) {
       const out = [];
       const { page } = ctx;
-      const seen = new Set();
       for (const id of ["calendar", "markets", "news"]) {
         await pageIn(page, id);
         const b = await page.evaluate((id) => {
           const sec = document.getElementById(id);
           const head = sec.querySelector(".group__head");
-          const r = head.getBoundingClientRect();
+          const h2 = head.querySelector("h2");
+          const cs = getComputedStyle(head);
+          const hs = getComputedStyle(h2);
+          const bar = getComputedStyle(head, "::after");
           return {
-            image: getComputedStyle(head).backgroundImage,
-            band: getComputedStyle(sec).getPropertyValue("--band").trim(),
-            h: r.height,
-            title: head.querySelector("h2")?.textContent.trim(),
+            image: cs.backgroundImage,
+            fill: cs.backgroundColor,
+            frame: cs.boxShadow,
+            radius: cs.borderTopLeftRadius,
+            art: head.querySelector(".group__rule") !== null,
+            size: parseFloat(hs.fontSize),
+            weight: Number(hs.fontWeight),
+            shadow: hs.textShadow,
+            bar: [bar.width, bar.height, bar.content],
+            wide: innerWidth >= 760,
+            title: h2.textContent.trim(),
             heading: document.getElementById(`${id}-h`)?.textContent.trim(),
             toggle: head.querySelector(".group__toggle")?.getBoundingClientRect().height ?? 0,
           };
         }, id);
-        if (!b.image.startsWith("linear-gradient")) out.push(`#${id}: the band has no gradient (${b.image})`);
-        if (!b.band) out.push(`#${id}: no band colour`);
-        if (seen.has(b.band)) out.push(`#${id}: the same band colour as another page`);
-        seen.add(b.band);
-        if (b.h < 40) out.push(`#${id}: the band is ${b.h} px high`);
-        if (!b.title || b.title !== b.heading) out.push(`#${id}: the band's heading "${b.title}"`);
+        if (b.image !== "none" || b.fill !== "rgba(0, 0, 0, 0)") out.push(`#${id}: the title has a background (${b.image} ${b.fill})`);
+        if (b.frame !== "none") out.push(`#${id}: the title has a frame (${b.frame})`);
+        if (b.art) out.push(`#${id}: the drawing on the right is still there`);
+        if (b.size !== (b.wide ? 32 : 24)) out.push(`#${id}: title ${b.size} px, expected ${b.wide ? 32 : 24}`);
+        if (b.weight < 700) out.push(`#${id}: title weight ${b.weight}, expected bold`);
+        if (b.shadow === "none") out.push(`#${id}: the title has no halo`);
+        if (b.bar[0] !== "28px" || b.bar[1] !== "3px") out.push(`#${id}: the bar is ${b.bar[0]} x ${b.bar[1]}, expected 28 x 3`);
+        if (!b.title || b.title !== b.heading) out.push(`#${id}: the title "${b.title}"`);
         if (b.toggle < 40) out.push(`#${id}: the toggle is ${b.toggle} px high, expected at least 40`);
       }
       return out;

@@ -24,7 +24,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | A14 | Jump bar: Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức; current item follows the scroll, marked without a width change | R1-15 | pass (5) | pass (5) | pass (5) | pass (5) | C card-chrome |
 | A15 | Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse (one per page under the overview) | R1-02 | pass (3) | pass (3) | pass (3) | pass (3) | C kit.spec |
 | A16 | Every card has an about control that opens by tap, click and keyboard; an app's about box opens from the apps card's about box (no "i" on tiles) | R1-02, R1-14 | pass (1) | pass (1) | pass (1) | pass (1) |  |
-| A17 | Head: icon, apple-touch icon, manifest, description, noindex | R1-17 | pass (7) | pass (7) | pass (7) | pass (7) | R: footer.rs |
+| A17 | Head: icon, apple-touch icon, manifest, description, noindex, darkreader-lock | R1-17 | pass (8) | pass (8) | pass (8) | pass (8) | R: footer.rs |
 | B1 | Today: lunar date, can chi, day quality, holiday countdown | R1-03, R1-04, R1-09 | pass (6) | pass (6) | pass (6) | pass (6) | C card-today; R: almanac and holidays parsers |
 | B1a | Month grid with lunar days, month start "1/11", navigation, today marked, "Mở lịch" (owner 20/12/2026: the day of the month large, the lunar day small in the cell corner) | R1-10 | pass (9) | pass (9) | pass (9) | pass (9) | C card-calendar; R: /api/calendar |
 | B1b | Day details: lunar year, can chi, day quality, Hợp, Kỵ, Trực, directions, element, tomorrow | R1-10 | pass (6) | pass (6) | pass (6) | pass (6) | C card-calendar |
@@ -59,7 +59,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | F1 | Today card (owner, 20/12/2026): clear glass of the cards' family, no blur, no heading or greeting, the mascot in its top right corner, the moon beside the date | R2-S3 | pass (3) | pass (3) | pass (3) | pass (3) | glass.spec, card-today.spec, contrast receipts |
 | F2 | Scenery mode: the header button (a controls-sheet row under 390 px), the cards fade without moving, any input brings them back, a minute of rest starts it | R2-S3 | removed by the owner on 20/12/2026 | | | |  |
 | F3 | Markets page: two columns from 900 px (Đu đỉnh and prices left, ticker right), one column on a phone, the ticker frame at least 352 px | R2-M2 | pass (5) | pass (5) | pass (5) | pass (5) | card-markets.spec |
-| F4 | Section bands: the heading of each lower page is a tinted band with a toggle of at least 40 px | R2-17 | pass (3) | pass (3) | pass (3) | pass (3) | targets.spec, kit.spec |
+| F4 | Page titles: the heading of each lower page is text only (bold, haloed, a short mint bar under it) with a toggle of at least 40 px | R2-17 | pass (3) | pass (3) | pass (3) | pass (3) | targets.spec, kit.spec |
 | F5 | Number roll: a new value rolls in transform only, its text is the new value, the rolling boxes are hidden from readers and gone after | R2-12 | pass (2) | pass (2) | pass (2) | pass (2) | motion.spec (number roll) |
 | F6 | Command palette: Ctrl K or the header chip opens a combobox over a listbox of labelled groups, Google is the last row, Escape gives focus back | R2-07 | pass (4) | pass (4) | pass (4) | pass (4) | card-palette.spec |
 | 404 | Designed 404 in the page's language, no-store; reserved prefix gives a plain 404 | R1-17 | pass (1) | pass (1) | pass (1) | pass (1) | axe.spec (both themes); card-footer.spec; R: footer.rs |

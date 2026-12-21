@@ -32,7 +32,6 @@ const EXAMPLE = fs.readFileSync(path.join(ROOT, CONTRACT.config), "utf8");
 const ONLY = process.env.QDASH_CONTRACT_ROWS ? new Set(process.env.QDASH_CONTRACT_ROWS.split(",")) : null;
 const DONATE = {
   qr: /qr = "([^"]+)"/.exec(EXAMPLE)?.[1],
-  beer: /beer = "([^"]+)"/.exec(EXAMPLE)?.[1],
 };
 
 test.use({ locale: "vi-VN", timezoneId: "Asia/Ho_Chi_Minh" });
@@ -248,7 +247,7 @@ const CUSTOM = {
         };
       }),
     );
-    if (imgs.length !== 2) out.push(`donate popover has ${imgs.length} images, expected 2`);
+    if (imgs.length !== 1) out.push(`donate popover has ${imgs.length} images, expected only the QR code`);
     for (const i of imgs) {
       if (i.src !== DONATE[i.kind]) out.push(`${i.kind}: src ${i.src}, expected ${DONATE[i.kind]}`);
       if (i.loading !== "lazy") out.push(`${i.kind}: loading="${i.loading}", expected lazy`);
@@ -537,7 +536,7 @@ const CUSTOM = {
         .filter((u) => !(u.startsWith("/") && !u.startsWith("//")) && !u.startsWith("data:")),
     );
     if (dom.length) out.push(`image or icon URLs outside the origin: ${dom.join(", ")}`);
-    const allowed = new Set([DONATE.qr, DONATE.beer]);
+    const allowed = new Set([DONATE.qr]);
     const stray = ctx.images.filter((u) => !allowed.has(u));
     if (stray.length) out.push(`image requests that leave the origin: ${stray.join(", ")}`);
     if (!ctx.images.length) out.push("no donate image was requested after the popover opened");

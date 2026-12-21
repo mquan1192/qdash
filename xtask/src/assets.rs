@@ -45,8 +45,9 @@ use sha2::{Digest, Sha256};
 use crate::jsstrip::strip_js;
 
 /// Kept in step with `qplat_web::assets::FIXED_NAMES` (the closed route list).
-const FIXED_NAMES: [&str; 7] = [
+const FIXED_NAMES: [&str; 8] = [
     "favicon.ico",
+    "favicon.svg",
     "apple-touch-icon.png",
     "manifest.webmanifest",
     "og.png",

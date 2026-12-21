@@ -148,7 +148,7 @@ for (const p of PAGES) {
     await page.locator('#qd-controls [data-act="refresh"] button').click();
     await expect.poll(() => api.length, "refresh re-reads the /api/* data").toBeGreaterThan(before);
     await closePopovers(page);
-    // Donate box (the two pictures leave the origin by design).
+    // Donate box (the QR picture leaves the origin by design).
     await page.locator("button.foot__donate").scrollIntoViewIfNeeded();
     await openPopover(page, "qd-donate");
     await page.waitForTimeout(500);
