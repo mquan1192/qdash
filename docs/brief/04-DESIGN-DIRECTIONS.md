@@ -154,3 +154,14 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 9. Page titles (Lịch & Thời tiết, Thị trường, Tin tức): text only, no frame and no drawing on the right. Style A: bold 32 px desktop / 24 px phone, a soft halo (light in the light theme, dark in the dark theme) so the text reads on any scene, and a short 28 px mint bar under it.
 10. Tin tức: no highlighted latest item; every item the same size, ordered by time; the small "mới" dot stays.
 11. Overview Đu đỉnh card (approved 16:54 VN): highlighted by the video's age class, never larger. Under 12 h: red-orange ring, soft glow pulsing twice when the page opens then still, red "Mới" label. 12–24 h: orange ring, "Mới". 24–48 h: thin amber edge. 48–72 h: a small amber dot beside the channel name. Older: plain. No pulse under reduced motion or effects off.
+
+### Addendum, 21/12/2026 20:30 VN: second batch for 1.1.0 (approved, T-117, T-118)
+
+1. Thị trường from 1024 px: two equal columns (1/2 and 1/2); phones unchanged. Replaces item 7's 60 %.
+2. Page change (wheel, keys, snap, dots): the old page's cards fade out fast (~0.25 s), the page changes in place (no visible scroll travel), then the new page's cards fade in from the centre of the viewport outwards (cards nearest the centre first, ~110 ms apart by distance), ~0.8 s each, opacity with a very light scale, no rise or fly-in. Same in both directions and on first open. The page dots still move. Reduced motion or effects off: no animation. Today card stays still as before.
+3. Today card, lower row split in half: left the day quality (hoàng đạo / hắc đạo), right the sun times (rise and set).
+4. Day quality box framed: hoàng đạo a pale gold edge with a faint gold wash; hắc đạo a deep red-black edge and wash. A small tag in a corner reads "Hoàng đạo" / "Hắc đạo" ("Auspicious" / "Inauspicious" in English); the old seal ornament goes.
+5. The season line ("Mùa khô · Tiết Đại tuyết") moves into the Today i tooltip. That tooltip is split into titled groups with short lists: Âm lịch (day, can chi), Mùa và tiết khí, Giờ hoàng đạo, Mặt trăng.
+6. Today rain: back to columns, one per hour for the next 6 hours with the mm value, using the height freed by items 3 and 5 (about 56 px). If a phone has no room, the values hide and only the peak shows. Replaces item 4's area strip.
+7. Lịch & Thời tiết: the rain column chart in the weather part is removed; the Windy frame grows to fill the space, the page still fits one viewport.
+8. After merge: a deploy prompt for the QHome-ALLinONE project (install v1.1.0 on the web LXC per docs/ops/HOST.md); qdash itself deploys nothing. The owner tags only v1.1.0, after this batch.
