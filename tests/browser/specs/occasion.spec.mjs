@@ -259,12 +259,14 @@ test("a change of motion or an opened popover ends the effect at once", async ({
 });
 
 test("the effect and a scene actor never fly together", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "390", "the duck's open sky is the 1440 news page (scene.spec)");
+  // the duck's river is open on the 1440 markets page (scene.spec; the news
+  // page ends with the footer over it since owner 21/12 23:52)
+  test.skip(testInfo.project.name === "390", "the duck's open river is the 1440 markets page (scene.spec)");
   const q = await dayServer("mai");
   // the day's effect is already seen; the replay row starts it at a known time
   const seen = () => localStorage.setItem("qdash:fx", "2027-02-06:tet");
   // 1. an actor in the air: the effect waits for it to land, then plays
-  await openDay(page, q, { theme: "dark", life: "duck@3", hash: "#news", init: seen });
+  await openDay(page, q, { theme: "dark", life: "duck@3", hash: "#markets", init: seen });
   await page.waitForFunction(() => window.__life.length > 0, null, { timeout: 10_000 });
   expect((await page.evaluate(() => window.__life))[0]).toEqual({ actor: "duck", played: true, why: "" });
   await page.evaluate(() => document.querySelector('button[data-qd="occasion"]').click());
@@ -274,7 +276,7 @@ test("the effect and a scene actor never fly together", async ({ page }, testInf
   expect(await page.evaluate(() => window.__both)).toBe(0);
   // 2. the effect in the air: an actor due now is refused
   const two = await page.context().newPage();
-  await openDay(two, q, { theme: "dark", life: "duck@4", hash: "#news", init: seen });
+  await openDay(two, q, { theme: "dark", life: "duck@4", hash: "#markets", init: seen });
   await two.waitForFunction(() => performance.now() > 3300);
   await two.evaluate(() => document.querySelector('button[data-qd="occasion"]').click());
   await waitFx(two, { played: true });

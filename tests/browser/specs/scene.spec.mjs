@@ -136,29 +136,43 @@ for (const theme of ["light", "dark"]) {
 for (const theme of ["light", "dark"]) {
   test(`the hook sequence plays each actor once, one at a time, and leaves nothing (${theme})`, async ({ page }, testInfo) => {
     const phone = testInfo.project.name === "390";
-    // a phone shows the sky only between the header and the Today card;
-    // a wide screen shows the drawing under the cards of Tin tức (the
-    // markets cards grow into the spare height since R2-15)
-    const where = phone ? "overview" : "news";
-    const actors = theme === "light" ? (phone ? ["plane", "birds"] : ["plane", "boat", "birds"]) : phone ? ["star"] : ["star", "fish", "duck", "flies"];
-    // each due 0.5 s after the last: they queue, never overlap; the page
-    // opens on its section, so a slow start cannot leave the first actor
-    // over the overview's cards
-    const spec = actors.map((a, i) => `${a}@${4 + i * 0.5}`).join(",");
-    await guard(page);
-    await withLife(page, spec);
-    await open(page, where === "overview" ? "/" : `/#${where}`, { theme });
-    await settle(page);
-    await expect(page.locator("html")).toHaveAttribute("data-page", where);
-    await waitDecisions(page, actors.length);
-    const log = await lifeLog(page);
-    expect(log.map((d) => d.actor)).toEqual(actors);
-    // a phone has no open sky since R2-25f m5 (the Today card stands 12 px
-    // under the header): its decisions are all "covered", none may overlap
-    if (phone) expect(log.filter((d) => !d.played && d.why !== "covered"), "skipped for another reason").toEqual([]);
-    else expect(log.filter((d) => !d.played), "skipped").toEqual([]);
-    await expect.poll(() => rest(page), { timeout: 8000 }).toEqual({ nodes: 0, animations: 0 });
-    expect(await page.evaluate(() => window.__most), "actors at once").toBeLessThanOrEqual(1);
+    // a phone shows the sky only between the header and the Today card. A
+    // wide screen shows the sky above the cards of Tin tức, but since owner
+    // 21/12 23:52 that page ends with the footer, over the foot of the
+    // drawing: the actors of the sky fly there, the ones of the ground (the
+    // river, the boat) on Thị trường, whose foot band is open
+    const runs = phone
+      ? [{ where: "overview", actors: theme === "light" ? ["plane", "birds"] : ["star"] }]
+      : theme === "light"
+        ? [
+            { where: "news", actors: ["plane"] },
+            { where: "markets", actors: ["boat", "birds"] },
+          ]
+        : [
+            { where: "news", actors: ["star", "flies"] },
+            { where: "markets", actors: ["fish", "duck", "flies"] },
+          ];
+    for (const [i, { where, actors }] of runs.entries()) {
+      const p = i === 0 ? page : await page.context().newPage();
+      // each due 0.5 s after the last: they queue, never overlap; the page
+      // opens on its section, so a slow start cannot leave the first actor
+      // over the overview's cards
+      const spec = actors.map((a, i) => `${a}@${4 + i * 0.5}`).join(",");
+      await guard(p);
+      await withLife(p, spec);
+      await open(p, where === "overview" ? "/" : `/#${where}`, { theme });
+      await settle(p);
+      await expect(p.locator("html")).toHaveAttribute("data-page", where);
+      await waitDecisions(p, actors.length);
+      const log = await lifeLog(p);
+      expect(log.map((d) => d.actor)).toEqual(actors);
+      // a phone has no open sky since R2-25f m5 (the Today card stands 12 px
+      // under the header): its decisions are all "covered", none may overlap
+      if (phone) expect(log.filter((d) => !d.played && d.why !== "covered"), "skipped for another reason").toEqual([]);
+      else expect(log.filter((d) => !d.played), `skipped on ${where}`).toEqual([]);
+      await expect.poll(() => rest(p), { timeout: 8000 }).toEqual({ nodes: 0, animations: 0 });
+      expect(await p.evaluate(() => window.__most), "actors at once").toBeLessThanOrEqual(1);
+    }
   });
 }
 

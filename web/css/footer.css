@@ -1,11 +1,16 @@
 /* Footer: "QHome Dashboard · Duy trì bởi … · Bản dựng N", the source link,
    the version (to the README) and the donate button. On a phone it keeps
-   room for the section bar. The donate popover (.pop--donate) boxes
-   pictures at their final size, so nothing moves when they arrive or fail. */
+   room for the section bar. Its height is --foot-h (tokens.css): under the
+   pages it is part of the last page's screen (owner, 21/12/2026 23:52
+   VN), which leaves it that room (pages.css). The donate popover
+   (.pop--donate) boxes pictures at their final size, so nothing moves
+   when they arrive or fail. */
 .foot {
   position: relative;
+  box-sizing: border-box;
+  min-height: var(--foot-h);
   margin-top: 40px;
-  padding: 22px 0 calc(96px + var(--safe-b));
+  padding: 10px 0 calc(var(--bar-h) + var(--safe-b) + 6px);
   background: var(--surface-2);
   color: var(--muted);
   font-size: 13.5px;
@@ -69,12 +74,18 @@
 @media (min-width: 760px) {
   .foot {
     margin-top: 56px;
-    padding-bottom: calc(32px + var(--safe-b));
+    padding: 22px 0 calc(32px + var(--safe-b));
   }
   .foot__nav {
     width: auto;
     margin-left: auto;
   }
+}
+/* under the pages (not the 404 page's main) the footer closes the last
+   one, with no gap (pages.css). No :has() on main: an actor added to the
+   scene inside it would restyle the page on each flight (GPU gate) */
+main:not(.nf) + .foot {
+  margin-top: 0;
 }
 
 /* Donate popover: only the QR code, on a white box (it must scan in the dark
