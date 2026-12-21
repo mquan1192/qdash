@@ -60,4 +60,6 @@ to-top = Back to top
 
 svc-chip = Services: { $up }/{ $total } up
 svc-chip-short = { $up }/{ $total }
+svc-chip-checking = Services: checking…
+svc-chip-checking-short = …
 svc-chip-label = See the status of the apps

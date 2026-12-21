@@ -24,7 +24,7 @@ import { expect, test } from "@playwright/test";
 import { NOW, PAGES } from "../lib/fixture.mjs";
 import { island, nextFrames, open, settle, shot } from "../lib/page.mjs";
 import { ROOT, seedDir } from "../lib/seed.mjs";
-import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
+import { box, boxDiff, guardOrigin } from "../lib/states.mjs";
 import { startUpstream } from "../lib/upstream.mjs";
 
 const require = createRequire(import.meta.url);
@@ -679,8 +679,10 @@ test.describe("status", () => {
       // the summary is the header chip's (A10): the worst state, the count
       const chip = page.locator(".chip--svc");
       await expect(chip).toHaveAttribute("data-state", "down");
-      const up = Object.values(STATES).filter((s) => s === "up" || s === "slow").length;
-      await expect(chip).toHaveAccessibleName(new RegExp(fill(strings.chip, { up: String(up), total: String(APPS.length) }).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      // the seed leaves one app (music) without a first check: the chip says
+      // that checking is under way and gives no count (R2-2 m17)
+      await expect(chip).toHaveAccessibleName(new RegExp(strings.chip_checking.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      await expect(chip).not.toHaveAccessibleName(/\d\/\d/);
       // the legend lives in the card's about box: four states and how often
       const corner = page.locator("#apps .about--corner");
       const b = await corner.boundingBox();

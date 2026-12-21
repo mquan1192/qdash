@@ -34,7 +34,12 @@ async function tileStates(page, rows = false) {
   );
 }
 
-async function expectStates(page, expected, why) {
+/**
+ * `checking`: the server rendered the page while an app had no first check
+ * (the seed leaves one unchecked), so the chip says that checking is under
+ * way and gives no count (R2-2 m17).
+ */
+async function expectStates(page, expected, why, { checking = false } = {}) {
   const strings = (await island(page)).status;
   await expect
     .poll(async () => Object.fromEntries(Object.entries(await tileStates(page)).map(([id, t]) => [id, t.state])), {
@@ -53,8 +58,9 @@ async function expectStates(page, expected, why) {
   // count, and a tile's badge shows only when its app is slow or down
   const running = Object.values(expected).filter((s) => s === "up" || s === "slow").length;
   await expect(page.locator('[data-qd-part="chip"] [data-qd-text="chip"]'), `chip count ${why}`).toContainText(
-    `${running}/${Object.keys(expected).length}`,
+    checking ? strings.chip_checking : `${running}/${Object.keys(expected).length}`,
   );
+  if (checking) await expect(page.locator('[data-qd-part="chip"] [data-qd-text="chip"]'), `no count while checking ${why}`).not.toContainText(/\d\/\d/);
   await expect(page.locator(".svc-sum"), "no door summary").toHaveCount(0);
   const badges = await page.evaluate(() =>
     Object.fromEntries(Array.from(document.querySelectorAll(".tile[data-svc]"), (t) => [t.dataset.svc, t.querySelector(".tile__badge").checkVisibility({ visibilityProperty: true })])),
@@ -85,7 +91,7 @@ for (const p of PAGES) {
       await guard(page);
       await open(page, p.path, { theme });
       await settle(page);
-      await expectStates(page, STATES, "from the server");
+      await expectStates(page, STATES, "from the server", { checking: true });
       // the down app's tooltip and about box say so (the door line is gone)
       const strings = (await island(page)).status;
       await expect(page.locator('#tip-plans [data-qd-text="detail"]')).toHaveText(strings.state.down);
@@ -111,7 +117,7 @@ for (const p of PAGES) {
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("status"), null, {
       polling: 100,
     });
-    await expectStates(page, STATES, "before the first poll");
+    await expectStates(page, STATES, "before the first poll", { checking: true });
 
     // The next poll (30 s) brings a change: every app is up.
     await page.clock.runFor(31_000);
@@ -142,7 +148,7 @@ for (const p of PAGES) {
       polling: 100,
     });
     await page.clock.runFor(31_000);
-    await expectStates(page, STATES, "first poll failed, page 31 s old");
+    await expectStates(page, STATES, "first poll failed, page 31 s old", { checking: true });
     // the first poll after the stale limit (150 s from page load) gives up
     await page.clock.runFor(150_000);
     const unknown = Object.fromEntries(Object.keys(STATES).map((id) => [id, "unknown"]));
