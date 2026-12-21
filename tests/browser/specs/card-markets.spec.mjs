@@ -20,9 +20,10 @@
 // 21/12/2026): the frame is qdash's own /embed/tv on the theme's surface, its
 // address carries the theme and changes with it, without same-origin access;
 // with TradingView's hosts out of reach (blocked here) it shows its waiting
-// line. Owner change 7: from 1024 px the ticker takes about 60 % of the
-// width. Private servers with seeded data and a moved
-// clock; words come from the island and the rendered page, not from here.
+// line. Owner, 21/12/2026 20:30 VN (replacing change 7's 60 %): from
+// 1024 px the ticker and the left column take half the width each. Private
+// servers with seeded data and a moved clock; words come from the island
+// and the rendered page, not from here.
 
 import { createRequire } from "node:module";
 
@@ -772,9 +773,9 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
           expect(l.ticker.x, `${at}: ticker right of both`).toBeGreaterThanOrEqual(l.dd.right + 12);
           expect(Math.abs(l.ticker.y - l.dd.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
           if (width >= 1024) {
-            // owner change 7 (1.1.0): world prices about 60 %, the left column about 40 %
+            // owner, 21/12/2026 20:30 VN (1.1.0): two equal columns
             const share = l.ticker.w / (l.ticker.w + l.dd.w);
-            expect(Math.abs(share - 0.6), `${at}: world prices take ~60 % (${share.toFixed(3)})`).toBeLessThanOrEqual(0.02);
+            expect(Math.abs(share - 0.5), `${at}: world prices take half (${share.toFixed(3)})`).toBeLessThanOrEqual(0.02);
           } else {
             expect(l.ticker.w, `${at}: a narrow column`).toBeLessThanOrEqual(445);
             expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
