@@ -34,7 +34,7 @@ Tiếng Việt · [English](README.en.md)
 | 🚀 **Mở là thấy** | Máy chủ dựng sẵn HTML; dữ liệu do tác vụ nền lấy, người xem không chờ nguồn ngoài | Lúc mở: JS 8,3 KB, CSS 26,7 KB, phông 26,6 KB (gzip). Trả trang p95 0,6 ms [¹] | [`hub.rs`](crates/qdash-data/src/hub.rs) |
 | 🦀 **Chạy gọn** | Một file chạy, có sẵn toàn bộ file web bên trong | File 9,2 MB; RAM khoảng 10 MB, đỉnh 15,7 MB khi thử tải [¹] | [`assets.rs`](xtask/src/assets.rs) |
 | 🌙 **Âm lịch không dựa thư viện ngoài** | Tự viết từ công thức thiên văn của Jean Meeus: điểm sóc, tiết khí, tháng nhuận | So 1900–2100 với PyEphem: tháng âm lệch đúng một chỗ (7/1967) [²] | [`qplat-astro`](crates/qplat-astro/README.md) |
-| 🔋 **Đẹp mà không hao pin** | Hiệu ứng chỉ chạy khi có việc; đứng yên thì không vẽ gì | 0 khung hình trong 10 giây đứng yên [³] | [`gpu.spec.mjs`](tests/browser/specs/gpu.spec.mjs) |
+| 🔋 **Đẹp mà không hao pin** | Hiệu ứng chỉ chạy khi có việc; đứng yên thì không vẽ gì. Ngoại lệ: tuyết Noel (12–25/12) rơi nhẹ khi đang dùng trang, nghỉ sau 5 phút không thao tác | 0 khung hình trong 10 giây đứng yên [³] | [`gpu.spec.mjs`](tests/browser/specs/gpu.spec.mjs) |
 | 🛡️ **Bảo mật chặt** | CSP `default-src 'none'`, Trusted Types, cấm `unsafe` trong Rust | Trình duyệt chặn script lạ chèn vào trang | [`security.rs`](crates/qplat-web/src/security.rs) |
 | ⚖️ **Ngân sách là luật** | Dung lượng, tốc độ, RAM, số lớp kính mờ đều có ngưỡng; vượt là không merge | Ngưỡng hiện nội dung chính (LCP) trên điện thoại giả lập: dưới 1 giây | [`budgets.json`](tests/budgets.json) |
 

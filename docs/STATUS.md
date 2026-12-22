@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-21 06:06 UTC, worker R2-25h (header lines only)
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: 1.2.0 in PR (owner 22/12 14:57 VN, T-124: four more occasions, windows, the Noel snow). 1.1.2 is merged (PR #9). Next: CI green, owner looks at the preview, merge, the owner tags v1.2.0, deploy notes go to the QHome-Network project.
+Phase: 1.2.0 merged (PR #11), README updated (PR #10). Next: the QHome-Network project handles the v1.2.0 tag and the deploy (host owner approves first).
 
 ## Owner decisions needed
 - (answered 19/12/2026: A + B) Scene reveal: A) open sky: the Today block loses its card frame and sits on the sky beside the sun/moon, a ~120 px scene band at the bottom stays free of cards; B) scenery mode: cards fade out after ~1 min idle or on a button, any input brings them back. Task T-085 starts after T-081 and T-084 merge (same CSS).
