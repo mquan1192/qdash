@@ -6,6 +6,7 @@ Tiếng Việt · [English](README.en.md)
 
 **qdash** là trang chủ web của QHome, giúp cả nhà xem giờ, lịch âm, thời tiết, giá, tin và mở mọi ứng dụng từ một chỗ. Viết bằng Rust, đóng gói thành một file chạy, hai ngôn ngữ Việt và Anh.
 
+[![Mở web](https://img.shields.io/badge/M%E1%BB%9F_web-qhome.cloud-0f766e?style=for-the-badge)](https://qhome.cloud/)
 [![Rust](https://img.shields.io/badge/Rust-axum-8a1c12?style=for-the-badge&logo=rust&logoColor=white)](#-kỹ-thuật-nổi-bật)
 [![Phát hành](https://img.shields.io/github/v/release/mquan1192/qdash?style=for-the-badge&label=b%E1%BA%A3n&color=0f766e)](https://github.com/mquan1192/qdash/releases)
 [![Giấy phép](https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-Apache_2.0-555?style=for-the-badge)](LICENSE)

@@ -6,6 +6,7 @@
 
 **qdash** is the QHome home page: time, lunar date, weather, prices, news and every app of the household in one place. Written in Rust, shipped as one binary, in Vietnamese and English.
 
+[![Open](https://img.shields.io/badge/Open-qhome.cloud-0f766e?style=for-the-badge)](https://qhome.cloud/)
 [![Rust](https://img.shields.io/badge/Rust-axum-8a1c12?style=for-the-badge&logo=rust&logoColor=white)](#-technical-highlights)
 [![Release](https://img.shields.io/github/v/release/mquan1192/qdash?style=for-the-badge&label=release&color=0f766e)](https://github.com/mquan1192/qdash/releases)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-555?style=for-the-badge)](LICENSE)
