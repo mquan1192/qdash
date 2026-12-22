@@ -439,8 +439,8 @@
 }
 
 /* ---- the world prices frame (B4; release 1.1.1): TradingView's own
-   widget pages, the gold chart over the ticker row, transparent, in the
-   page's theme (their address carries it; embed.js reloads them on a
+   widget page, a chart over the four symbols, transparent, in the page's
+   theme (their address carries it; embed.js reloads them on a
    change). The box is the theme's own surface in every state. Each frame
    keeps the light colour scheme of embed.css: a page that declares none
    gets a transparent canvas only in a frame of the same (light) scheme ---- */
@@ -465,9 +465,11 @@
 .ticker .embed__frame {
   background: transparent;
 }
-/* the frames keep the old ticker's 352 px on every screen (the chart takes
-   what the ticker row, 76 px, the old ticker frame's height, leaves; beside
-   the other cards the box grows with its column). A 44 px strip under it keeps the "Mở TradingView" link in view
+/* the frame is at least 420 px on every screen: TradingView's rows are 60 px
+   each, so at 420 px the chart and all four symbols show without a scroll
+   (measured at 330 and 634 px, 22/12/2026); beside the other cards the box
+   grows with its column. A second frame (`below` in the config) is a 76 px
+   row under the first. A 44 px strip under it keeps the "Mở TradingView" link in view
    once the frame is in (the transparent frame would show the loading words
    through it otherwise). The strip is there in
    every state, so the frame turning ready moves no box (R2-20b: it was a
@@ -477,7 +479,7 @@
 .ticker .embed {
   --tk-strip: 44px;
   --tk-row: 76px;
-  --embed-h: calc(352px + var(--tk-strip) + 2px);
+  --embed-h: calc(420px + var(--tk-strip) + 2px);
 }
 .ticker .embed__frame {
   height: calc(100% - var(--tk-strip));

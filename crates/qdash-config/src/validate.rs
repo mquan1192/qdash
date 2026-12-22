@@ -814,8 +814,7 @@ fn check_text(r: &mut Report<'_>, what: &str, text: &Spanned<Text>) {
 /// qdash's old frame page.
 const TRADINGVIEW_HINT: &str = "qdash no longer serves \"/embed/tv\" (release 1.1.1); frame TradingView's \
      own widget pages instead, as config/example/qdash.toml does: \
-     src = 'https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{\"symbol\":\"OANDA:XAUUSD\",\"dateRange\":\"1M\",\"isTransparent\":true,\"autosize\":true,\"width\":\"100%\",\"height\":\"100%\"}' \
-     and below = ['https://www.tradingview-widget.com/embed-widget/tickers/#{\"symbols\":[{\"proName\":\"OANDA:XAUUSD\",\"title\":\"XAU/USD\"},{\"proName\":\"TVC:USOIL\",\"title\":\"WTI\"},{\"proName\":\"TVC:DXY\",\"title\":\"DXY\"},{\"proName\":\"BITSTAMP:BTCUSD\",\"title\":\"BTC/USD\"}],\"isTransparent\":true,\"showSymbolLogo\":true}']";
+     src = 'https://www.tradingview-widget.com/embed-widget/market-overview/#{\"dateRange\":\"1M\",\"showChart\":true,\"isTransparent\":true,\"showSymbolLogo\":true,\"showFloatingTooltip\":true,\"width\":\"100%\",\"height\":\"100%\",\"tabs\":[{\"title\":\"QHome\",\"symbols\":[{\"s\":\"OANDA:XAUUSD\",\"d\":\"XAU/USD\"},{\"s\":\"TVC:USOIL\",\"d\":\"WTI\"},{\"s\":\"CAPITALCOM:DXY\",\"d\":\"DXY\"},{\"s\":\"BITSTAMP:BTCUSD\",\"d\":\"BTC/USD\"}]}]}'";
 
 /// One frame address of an `[[embeds]]` entry: https, not the page's own
 /// origin (the sandbox keeps same-origin access), and a TradingView widget

@@ -175,3 +175,9 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 5. Today rain: keep the mm columns; each column gets a light full-height track so the low and high ends are visible.
 6. Page change: the new cards fade in and move slightly (about 16 px) from the screen centre outwards to their place; order always by rows, left before right, top before bottom (replaces the centre-distance order). The old cards still only fade out.
 7. Tin tức: the footer is part of the last page, which fits one viewport; no extra scroll.
+
+## Owner changes, 22/12/2026 07:10 VN (release 1.1.2)
+
+1. World prices symbols: `CAPITALCOM:DXY` instead of `TVC:DXY`, which TradingView's widgets give no price for (seen on the host).
+2. Light theme: cards a little more opaque, fill 60 % (from 50 %), same mint.
+3. All four symbols (gold, WTI, DXY, BTC) must show at every card width; the `tickers` widget shows only as many as fit (3 at 634 px, 1 at 330 px). Owner chose A (22/12 07:19 VN): one `market-overview` frame, the chart over the four symbols; a click on a symbol charts it; the frame at least 420 px tall. Rejected: four single quotes under the gold chart; a table without a chart.

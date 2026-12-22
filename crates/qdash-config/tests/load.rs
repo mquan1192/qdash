@@ -648,10 +648,9 @@ href = "https://www.tradingview.com/"
     assert!(
         help.contains("no longer serves \"/embed/tv\"")
             && help.contains(
-                "https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{"
+                "src = 'https://www.tradingview-widget.com/embed-widget/market-overview/#{"
             )
-            && help
-                .contains("below = ['https://www.tradingview-widget.com/embed-widget/tickers/#{"),
+            && help.contains("CAPITALCOM:DXY"),
         "{help}"
     );
     for bad in ["/other", "//evil.example/x", "http://a.example/x"] {

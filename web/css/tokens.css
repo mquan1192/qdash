@@ -59,8 +59,9 @@
      gradient over the whole card made scrolling raster four times as much
      (R2-G2), a flat fill does not. Owner, 20/12/2026: by day a little
      clearer and a little less white; owner, 21/12/2026 23:52 VN: clearer
-     still (50 %) and a more saturated mint, no grey */
-  --card-fill: rgb(216 246 232 / 0.5);
+     still (50 %) and a more saturated mint, no grey; owner, 22/12/2026
+     07:10 VN: a little more opaque again (60 %) */
+  --card-fill: rgb(216 246 232 / 0.6);
   --card-sheen: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0)) 0 0 / 100% 56px no-repeat;
   --card-edge: rgb(255 255 255 / 0.6);
   /* the tooltips (owner, 20/12/2026; look of the old site's card

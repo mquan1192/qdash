@@ -96,7 +96,7 @@ fn directive<'a>(csp: &'a str, name: &str) -> &'a str {
         .map_or("", str::trim)
 }
 
-const CHART_VI_LIGHT: &str = "https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/?locale=vi_VN#%7B%22autosize%22%3Atrue%2C%22colorTheme%22%3A%22light%22%2C%22dateRange%22%3A%221M%22%2C%22height%22%3A%22100%25%22%2C%22isTransparent%22%3Atrue%2C%22locale%22%3A%22vi_VN%22%2C%22symbol%22%3A%22OANDA%3AXAUUSD%22%2C%22width%22%3A%22100%25%22%7D";
+const OVERVIEW: &str = "https://www.tradingview-widget.com/embed-widget/market-overview/";
 
 /// The value of attribute `name` on the ticker's placeholder.
 fn ticker_attr<'a>(body: &'a str, name: &str) -> Option<&'a str> {
@@ -126,12 +126,24 @@ async fn the_page_frames_tradingview_with_its_language_and_theme() {
         .expect("dark addresses")
         .split(' ')
         .collect();
-    assert_eq!(light.len(), 2, "the chart over the ticker row");
-    assert_eq!(light[0], CHART_VI_LIGHT);
-    assert!(
-        light[1].starts_with(
-            "https://www.tradingview-widget.com/embed-widget/tickers/?locale=vi_VN#%7B"
-        )
+    assert_eq!(light.len(), 1, "one frame: the chart over the four symbols");
+    assert!(light[0].starts_with(&format!("{OVERVIEW}?locale=vi_VN#%7B")));
+    let symbols = &qdash_config::tradingview::settings(light[0]).unwrap()["tabs"][0]["symbols"];
+    let names: Vec<_> = symbols
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["s"].as_str().unwrap())
+        .collect();
+    // TradingView's widgets give no price for TVC:DXY (seen on the host, 22/12/2026)
+    assert_eq!(
+        names,
+        [
+            "OANDA:XAUUSD",
+            "TVC:USOIL",
+            "CAPITALCOM:DXY",
+            "BITSTAMP:BTCUSD"
+        ]
     );
     for (l, d) in light.iter().zip(&dark) {
         let ls = qdash_config::tradingview::settings(l).unwrap();
@@ -151,9 +163,7 @@ async fn the_page_frames_tradingview_with_its_language_and_theme() {
     let en = call(&app, Method::GET, "/en/").await;
     let dark_en = ticker_attr(&en.body, "data-src-dark").unwrap();
     assert!(
-        dark_en.starts_with(
-            "https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/?locale=en#%7B"
-        ),
+        dark_en.starts_with(&format!("{OVERVIEW}?locale=en#%7B")),
         "{dark_en}"
     );
     assert!(dark_en.contains("%22colorTheme%22%3A%22dark%22"));
