@@ -397,12 +397,12 @@
     },
     {
      "sel": "[data-qd-part=\"chip\"]",
-     "has": "/9",
+     "has": "/10",
      "visible": true
     },
     {
      "sel": ".tile--app",
-     "count": 9
+     "count": 10
     },
     {
      "custom": "chip-jumps"
