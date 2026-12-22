@@ -1,73 +1,137 @@
-# qdash
+Tiếng Việt · [English](README.en.md)
 
-**Tiếng Việt** · [English](#english)
+<div align="center">
 
-Trang chủ mới của QHome, viết bằng Rust: một file chạy, nhẹ, nhanh, có hiệu ứng đẹp mà không tốn tài nguyên. Hai ngôn ngữ: tiếng Việt (chính) và tiếng Anh.
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:064e3b,55:0f766e,100:c9a227&height=190&section=header&text=qdash&fontSize=56&fontColor=ffffff&fontAlignY=36&desc=Trang%20ch%E1%BB%A7%20QHome%20%C2%B7%20nh%E1%BA%B9%20m%C3%A0%20v%E1%BA%ABn%20%C4%91%E1%BA%B9p&descSize=18&descAlignY=58" width="100%" alt="qdash · trang chủ QHome, nhẹ mà vẫn đẹp" />
 
-Giai đoạn R0 đã xong: máy chủ chạy được (`qdash serve`), có thẻ Hôm nay, Cửa chính với trạng thái ứng dụng trực tiếp, giao diện sáng / tối và kiểm tra cấu hình (`qdash check-config`). Các phần Thị trường, Lịch và Tin tức đến ở R1. Cách chạy thử và các bước kiểm tra ở phần tiếng Anh bên dưới; cách đặt trên máy chủ web ở [docs/ops/HOST.md](docs/ops/HOST.md) (tiếng Anh). Đọc [docs/brief/](docs/brief/00-PROMPT.md) để biết mục tiêu, kiến trúc và các bước.
+**qdash** là trang chủ web của QHome, giúp cả nhà xem giờ, lịch âm, thời tiết, giá, tin và mở mọi ứng dụng từ một chỗ. Viết bằng Rust, đóng gói thành một file chạy, hai ngôn ngữ Việt và Anh.
 
-Giấy phép: [Apache-2.0](LICENSE). Bên thứ ba (biểu tượng, phông chữ): [NOTICE](NOTICE).
+[![Mở web](https://img.shields.io/badge/M%E1%BB%9F_web-qhome.cloud-0f766e?style=for-the-badge)](https://qhome.cloud/)
+[![Rust](https://img.shields.io/badge/Rust-axum-8a1c12?style=for-the-badge&logo=rust&logoColor=white)](#-kỹ-thuật-nổi-bật)
+[![Phát hành](https://img.shields.io/github/v/release/mquan1192/qdash?style=for-the-badge&label=b%E1%BA%A3n&color=0f766e)](https://github.com/mquan1192/qdash/releases)
+[![Giấy phép](https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-Apache_2.0-555?style=for-the-badge)](LICENSE)
 
----
+<img src="docs/anh/demo.webp" width="270" alt="Ảnh động: mở trang ngày Tết trên điện thoại rồi vuốt xuống" />
+<img src="docs/anh/demo-toi.webp" width="270" alt="Ảnh động: tìm Tết bằng chữ không dấu rồi đổi sang giao diện tối" />
 
-## English
+<sub>Trang chạy thật trên khung điện thoại, dữ liệu mẫu, đồng hồ đặt vào mùng Một Tết 2027.</sub>
 
-The new home page of QHome, written in Rust: one binary, light and fast, with rich but cheap effects. Two languages: Vietnamese (default) and English.
+</div>
 
-Phase R0 is done: the server runs (`qdash serve`) with the Today card, the front door with live app status, light and dark themes, and config checking (`qdash check-config`). Markets, Calendar and News come in R1. See [docs/brief/](docs/brief/00-PROMPT.md) for the goals, architecture and phases.
+## ✨ Dùng để làm gì
 
-### Build and run locally
+| | |
+|---|---|
+| 🚪 **Một cửa cho cả nhà** | Mọi ứng dụng QHome và tiện ích trên một trang, kèm trạng thái đang chạy hay ngừng. |
+| 📅 **Lịch Việt** | Âm lịch, can chi, tiết khí, ngày lễ, giờ hoàng đạo. |
+| 📈 **Liếc một cái là biết** | Thời tiết, tỷ giá, giá vàng, giá xăng, tin trong nước và thế giới. |
+| 🐐 **Có hồn** | Linh vật theo năm, trang trí theo dịp lễ, cảnh ngày và đêm. |
 
-You need [rustup](https://rustup.rs/); `rust-toolchain.toml` pins the compiler (1.100.1, with rustfmt and clippy) and rustup installs it on first use.
+## 🧠 Kỹ thuật nổi bật
 
-```sh
-cargo xtask assets               # hash and compress web/ into dist/ (embedded in the binary)
-cargo build -p qdash             # without dist/, a debug build serves web/ from disk instead
-cargo run -p qdash -- --version  # prints "qdash <version>"
-cargo run -p qdash -- check-config config/example/qdash.toml
+| Bài toán | Cách làm | Kết quả đo được | Mã nguồn |
+|---|---|---|---|
+| 🚀 **Mở là thấy** | Máy chủ dựng sẵn HTML; dữ liệu do tác vụ nền lấy, người xem không chờ nguồn ngoài | Lúc mở: JS 8,3 KB, CSS 26,7 KB, phông 26,6 KB (gzip). Trả trang p95 0,6 ms [¹] | [`hub.rs`](crates/qdash-data/src/hub.rs) |
+| 🦀 **Chạy gọn** | Một file chạy, có sẵn toàn bộ file web bên trong | File 9,2 MB; RAM khoảng 10 MB, đỉnh 15,7 MB khi thử tải [¹] | [`assets.rs`](xtask/src/assets.rs) |
+| 🌙 **Âm lịch không dựa thư viện ngoài** | Tự viết từ công thức thiên văn của Jean Meeus: điểm sóc, tiết khí, tháng nhuận | So 1900–2100 với PyEphem: tháng âm lệch đúng một chỗ (7/1967) [²] | [`qplat-astro`](crates/qplat-astro/README.md) |
+| 🔋 **Đẹp mà không hao pin** | Hiệu ứng chỉ chạy khi có việc; đứng yên thì không vẽ gì | 0 khung hình trong 10 giây đứng yên [³] | [`gpu.spec.mjs`](tests/browser/specs/gpu.spec.mjs) |
+| 🛡️ **Bảo mật chặt** | CSP `default-src 'none'`, Trusted Types, cấm `unsafe` trong Rust | Trình duyệt chặn script lạ chèn vào trang | [`security.rs`](crates/qplat-web/src/security.rs) |
+| ⚖️ **Ngân sách là luật** | Dung lượng, tốc độ, RAM, số lớp kính mờ đều có ngưỡng; vượt là không merge | Ngưỡng hiện nội dung chính (LCP) trên điện thoại giả lập: dưới 1 giây | [`budgets.json`](tests/budgets.json) |
 
-# Serve the page with the example config on http://127.0.0.1:8080/ (/en/ for English).
-# The example writes to /var/lib/qdash; point data_dir at a folder you own:
-mkdir -p /tmp/qdash-data
-sed 's|^data_dir = .*|data_dir = "/tmp/qdash-data"|' config/example/qdash.toml > /tmp/qdash.toml
-cargo run -p qdash -- serve --config /tmp/qdash.toml
+<sub>¹ Máy CI, ngày 22/12/2026, bản 1.1.2 ([lượt chạy](https://github.com/mquan1192/qdash/actions/runs/50943623772)). ² [Ghi chú độ chính xác](crates/qplat-astro/README.md#accuracy-and-known-limits). ³ [Báo cáo GPU](docs/reports/R2-gpu.md), ngày 21/12/2026.</sub>
+
+```mermaid
+flowchart LR
+    N["🌐 Nguồn ngoài<br/>thời tiết · giá · tin"] -->|tác vụ nền lấy định kỳ| H[("Hub<br/>giữ bản tốt gần nhất")]
+    A["🏠 Ứng dụng QHome"] -->|kiểm sống| H
+    H --> S["🦀 qdash<br/>dựng HTML"]
+    S --> B["📱 Trình duyệt"]
 ```
 
-`QDASH_LISTEN=127.0.0.1:9000` changes the address. The example's apps point at public `https://*.qhome.cloud` URLs; without network access they read "Ngừng" / "Down".
+## 🚦 Trạng thái
 
-### On the web host
+| Mục | Hiện tại (ngày 22/12/2026) |
+|---|---|
+| Giai đoạn | Đang chạy trên máy chủ nhà, tiếp tục chỉnh theo góp ý |
+| Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |
+| Chưa có | Số đo tốc độ trên điện thoại thật |
 
-Releases are installed under `/opt/dashboard/releases/<tag>` with a `current` symlink, configured from `/etc/qdash/qdash.toml` and the host's site list and addresses: [docs/ops/HOST.md](docs/ops/HOST.md) (layout, `qdash.service` example, site contract check).
+Chi tiết và việc còn mở: [`docs/STATUS.md`](docs/STATUS.md).
 
-### Checks
+## 📸 Ảnh
 
-Every pull request must pass these (`.github/workflows/ci.yml`):
+<img src="docs/anh/anh-sang.webp" alt="Trang tổng quan giao diện sáng trên máy bàn" />
 
-```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo deny --locked check        # needs cargo-deny: cargo install cargo-deny --locked
-cargo xtask lint                 # templates, registry, imports, Trusted Types
-cargo xtask fonts --check        # pinned font file, OFL text, tabular digits
-cargo xtask ci                   # all of the above, in order
-```
+*Tổng quan trên máy bàn, giao diện sáng.*
 
-Budgets (`tests/budgets.json`, 06-BUDGETS) on a release build:
+<img src="docs/anh/anh-toi.webp" alt="Trang tổng quan giao diện tối trên máy bàn" />
+
+*Cùng trang đó, giao diện tối với cảnh đêm.*
+
+## 🚀 Chạy thử
+
+Cần [rustup](https://rustup.rs/); phiên bản trình biên dịch đã ghim trong `rust-toolchain.toml`.
 
 ```sh
 cargo xtask assets
-cargo build --release --locked --target x86_64-unknown-linux-musl -p qdash
-cargo xtask budget --require     # JS (first load, total), CSS, font, HTML, binary
-cargo xtask loadtest --require   # p95 latency, RSS, clean shutdown
+mkdir -p /tmp/qdash-data
+sed 's|^data_dir = .*|data_dir = "/tmp/qdash-data"|' config/example/qdash.toml > /tmp/qdash.toml
+cargo run -p qdash -- serve --config /tmp/qdash.toml   # mở http://127.0.0.1:8080/ thấy trang là đạt
 ```
 
-Browser tests (Playwright with axe, Chromium, 390 and 1440 px, both languages and themes):
+Bản tiếng Anh ở `/en/`. Đổi địa chỉ bằng `QDASH_LISTEN=127.0.0.1:9000`. Không có mạng thì các ứng dụng mẫu hiện "Ngừng".
+
+## 🛠️ Vận hành
+
+| Việc | Lệnh hoặc nơi xem |
+|---|---|
+| Cài / cập nhật | Giải nén vào thư mục phiên bản, trỏ symlink `current`, khởi động lại: [`docs/ops/HOST.md`](docs/ops/HOST.md) |
+| Quay lại bản cũ | Trỏ `current` về thư mục bản trước rồi `systemctl restart qdash.service` |
+| Kiểm file phát hành | [`release/README.md`](release/README.md) |
+| Log | `journalctl -u qdash.service` |
+| Kiểm sống | `/healthz` (phiên bản: `/version`) |
+| Cấu hình | `/etc/qdash/qdash.toml`; chạy `qdash check-config` trước mỗi lần đổi |
+
+## 📁 Cấu trúc
+
+| Đường dẫn | Là gì |
+|---|---|
+| `crates/qdash*` | Ứng dụng: máy chủ, cấu hình, nguồn dữ liệu |
+| `crates/qplat-*` | Phần dùng chung: thiên văn, nền web |
+| `web/`, `locales/` | CSS, JavaScript, biểu tượng, chữ Việt và Anh |
+| `xtask/` | Đóng gói file web và các bước kiểm |
+| `tests/` | Kiểm trên trình duyệt và ngân sách |
+| `release/` | Đóng gói, ký và phát hành |
+
+## ✅ Kiểm trước khi merge
 
 ```sh
-cd tests/browser && npm ci && npx playwright install chromium && cd ../..   # once
-tests/browser/run.sh                     # functional specs (builds the test-hook binary)
-QDASH_VITALS=1 tests/browser/run.sh      # then LCP, CLS and INP on the release build
+cargo xtask ci                   # fmt, clippy, test, deny, lint, phông (cần cargo-deny)
+cargo xtask assets
+cargo build --release --locked --target x86_64-unknown-linux-musl -p qdash
+cargo xtask budget --require     # dung lượng
+cargo xtask loadtest --require   # p95, RAM, tắt sạch
+tests/browser/run.sh             # Playwright và axe
+QDASH_VITALS=1 tests/browser/run.sh   # LCP, CLS, INP
 ```
 
-Licence: [Apache-2.0](LICENSE). Third-party material (icons, font): [NOTICE](NOTICE).
+Lần đầu chạy kiểm trình duyệt: `cd tests/browser && npm ci && npx playwright install chromium`.
+
+## 📚 Tài liệu
+
+| Bạn cần | Xem |
+|---|---|
+| Mục tiêu, kiến trúc, ngân sách | [`docs/brief/`](docs/brief/00-PROMPT.md) |
+| Cài trên máy chủ | [`docs/ops/HOST.md`](docs/ops/HOST.md) |
+| Tiến độ | [`docs/STATUS.md`](docs/STATUS.md) |
+| Quy tắc cho Claude | [`CLAUDE.md`](CLAUDE.md) |
+
+## ⚠️ Giới hạn
+
+- Số đo tốc độ lấy trên máy CI, không phải điện thoại thật.
+- Thời tiết, giá, tin và biểu đồ phụ thuộc nguồn bên ngoài; nguồn lỗi thì dữ liệu cũ đi hoặc trống.
+- Lịch âm tính trong khoảng 1900–2100, múi giờ UTC+7.
+
+## 📄 Giấy phép
+
+[Apache-2.0](LICENSE). Biểu tượng và phông chữ của bên thứ ba: [NOTICE](NOTICE).
