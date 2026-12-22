@@ -237,7 +237,7 @@ fn example_loads_without_any_warning() {
     );
     let ticker = cfg.embeds.iter().find(|e| e.id.get_ref() == "ticker");
     let frames: Vec<_> = ticker.unwrap().frames().map(|s| s.get_ref()).collect();
-    assert_eq!(frames.len(), 2, "TradingView's chart over its ticker row");
+    assert_eq!(frames.len(), 1, "TradingView's chart over the four symbols");
     assert!(
         frames
             .iter()

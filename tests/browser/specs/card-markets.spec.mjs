@@ -903,6 +903,8 @@ test.describe("Đu đỉnh zone by age (owner change 11)", () => {
     for (const c of AGES) {
       const q = await startQdash({ seed: "fresh", now: c.at, config: TICKER });
       started.push(q);
+      // leave the last server's page first: its late requests are not this one's
+      await page.goto("about:blank");
       const outside = await guardOrigin(page, new URL(q.base).origin);
       await open(page, new URL("/", q.base).href, { theme, at: c.at });
       await settle(page);
