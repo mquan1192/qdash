@@ -466,15 +466,12 @@ title = { vi = "Dự báo mưa TP.HCM", en = "Rain forecast, Ho Chi Minh City" }
 src = "https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8&level=surface&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C"
 href = "https://www.windy.com/10.7769/106.7009"
 
-# The world prices card: TradingView's gold chart over its ticker row (gold,
-# crude oil, the dollar index, Bitcoin).
+# The world prices card: one TradingView frame, a chart over four symbols
+# (gold, crude oil, the dollar index, Bitcoin); a click on a symbol charts it.
 [[embeds]]
 id = "ticker"
 title = { vi = "Giá thế giới", en = "World prices" }
-src = 'https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{"symbol":"OANDA:XAUUSD","dateRange":"1M","isTransparent":true,"autosize":true,"width":"100%","height":"100%"}'
-below = [
-  'https://www.tradingview-widget.com/embed-widget/tickers/#{"symbols":[{"proName":"OANDA:XAUUSD","title":"XAU/USD"},{"proName":"TVC:USOIL","title":"WTI"},{"proName":"TVC:DXY","title":"DXY"},{"proName":"BITSTAMP:BTCUSD","title":"BTC/USD"}],"isTransparent":true,"showSymbolLogo":true}',
-]
+src = 'https://www.tradingview-widget.com/embed-widget/market-overview/#{"dateRange":"1M","showChart":true,"isTransparent":true,"showSymbolLogo":true,"showFloatingTooltip":true,"width":"100%","height":"100%","tabs":[{"title":"QHome","symbols":[{"s":"OANDA:XAUUSD","d":"XAU/USD"},{"s":"TVC:USOIL","d":"WTI"},{"s":"CAPITALCOM:DXY","d":"DXY"},{"s":"BITSTAMP:BTCUSD","d":"BTC/USD"}]}]}'
 href = "https://www.tradingview.com/"
 about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gold, crude oil, the USD and Bitcoin from TradingView." }
 

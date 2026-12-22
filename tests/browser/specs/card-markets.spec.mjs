@@ -15,11 +15,11 @@
 // snapport from 1360 × 820 to 2560 × 1440. R2-M2 (owner 19/12/2026): the
 // left column is the Đu đỉnh card over the prices, the right column the
 // ticker, one column in that order below 900 px; the ticker frame is at
-// least the old dashboard's 352 px and a ready frame leaves the "Mở
+// least 420 px (chart and four symbols) and a ready frame leaves the "Mở
 // TradingView" link in a strip under it. 1.1.1 (owner, 21/12/2026 23:52 VN,
-// option A): the frames are TradingView's own widget pages (the chart over
-// the ticker row) on the theme's surface, their address carrying the
-// language and the theme and changing with it; their origin is
+// option A): the frame is TradingView's own widget page (since 1.1.2 one
+// chart over the four symbols) on the theme's surface, its address carrying
+// the language and the theme and changing with it; its origin is
 // TradingView's (answered locally here), never the page's. Owner, 21/12/2026 20:30 VN (replacing change 7's 60 %): from
 // 1024 px the ticker and the left column take half the width each. Private
 // servers with seeded data and a moved clock; words come from the island
@@ -68,8 +68,7 @@ const luma = (css) => {
 const TICKER = `[[embeds]]
 id = "ticker"
 title = { vi = "Giá thế giới", en = "World prices" }
-src = '${TV}mini-symbol-overview/#{"symbol":"OANDA:XAUUSD","dateRange":"1M","isTransparent":true,"autosize":true,"width":"100%","height":"100%"}'
-below = ['${TV}tickers/#{"symbols":[{"proName":"OANDA:XAUUSD","title":"XAU/USD"},{"proName":"TVC:USOIL","title":"WTI"}],"isTransparent":true}']
+src = '${TV}market-overview/#{"dateRange":"1M","showChart":true,"isTransparent":true,"showSymbolLogo":true,"showFloatingTooltip":true,"width":"100%","height":"100%","tabs":[{"title":"QHome","symbols":[{"s":"OANDA:XAUUSD","d":"XAU/USD"},{"s":"TVC:USOIL","d":"WTI"},{"s":"CAPITALCOM:DXY","d":"DXY"},{"s":"BITSTAMP:BTCUSD","d":"BTC/USD"}]}]}'
 href = "https://www.tradingview.com/"
 about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gold, crude oil, the USD and Bitcoin from TradingView." }
 `;
@@ -522,9 +521,10 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     await settle(page);
     const embed = page.locator('.ticker [data-qd="embed"]');
     const srcs = (await embed.getAttribute("data-src")).split(" ");
-    expect(srcs.map((s) => s.split("#")[0])).toEqual([`${TV}mini-symbol-overview/?locale=vi_VN`, `${TV}tickers/?locale=vi_VN`]);
-    expect(srcs.map((s) => settingsOf(s).colorTheme)).toEqual(["light", "light"]);
-    expect(settingsOf(srcs[0])).toMatchObject({ symbol: "OANDA:XAUUSD", isTransparent: true, locale: "vi_VN" });
+    expect(srcs.map((s) => s.split("#")[0])).toEqual([`${TV}market-overview/?locale=vi_VN`]);
+    const settings = settingsOf(srcs[0]);
+    expect(settings).toMatchObject({ colorTheme: "light", isTransparent: true, locale: "vi_VN" });
+    expect(settings.tabs[0].symbols.map((x) => x.s)).toEqual(["OANDA:XAUUSD", "TVC:USOIL", "CAPITALCOM:DXY", "BITSTAMP:BTCUSD"]);
     // the frames come only near the viewport (embed.js: 300 px margin)
     const far = await embed.evaluate((el) => el.getBoundingClientRect().top > innerHeight + 320);
     if (far) expect(await embed.locator("iframe").count(), "no frame far below the viewport").toBe(0);
@@ -533,7 +533,7 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     await embed.scrollIntoViewIfNeeded();
     await expect(embed).toHaveAttribute("data-state", "ready");
     const frames = embed.locator("iframe");
-    await expect(frames).toHaveCount(2);
+    await expect(frames).toHaveCount(1);
     for (const [i, frame] of (await frames.all()).entries()) {
       await expect(frame).toHaveAttribute("sandbox", SANDBOX);
       await expect(frame).toHaveAttribute("src", srcs[i]);
@@ -550,15 +550,12 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     const embed = page.locator('.ticker [data-qd="embed"]');
     const light = (await embed.getAttribute("data-src")).split(" ");
     const dark = (await embed.getAttribute("data-src-dark")).split(" ");
-    expect(light.map((s) => s.split("#")[0])).toEqual([`${TV}mini-symbol-overview/?locale=en`, `${TV}tickers/?locale=en`]);
-    expect(dark.map((s) => settingsOf(s))).toMatchObject([
-      { colorTheme: "dark", locale: "en", symbol: "OANDA:XAUUSD" },
-      { colorTheme: "dark", locale: "en" },
-    ]);
+    expect(light.map((s) => s.split("#")[0])).toEqual([`${TV}market-overview/?locale=en`]);
+    expect(dark.map((s) => settingsOf(s))).toMatchObject([{ colorTheme: "dark", locale: "en" }]);
     await embed.scrollIntoViewIfNeeded();
     await expect(embed).toHaveAttribute("data-state", "ready");
     const frames = embed.locator("iframe");
-    await expect(frames).toHaveCount(2);
+    await expect(frames).toHaveCount(1);
     for (const [i, frame] of (await frames.all()).entries()) await expect(frame).toHaveAttribute("src", dark[i]);
     // TradingView's own origin, which cannot reach the page; the frame
     // element keeps the light scheme, so a page that declares none is
@@ -576,7 +573,7 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     });
     expect(got).toEqual({ origin: TV_ORIGIN, reach: false });
     expect(await frames.first().evaluate((el) => getComputedStyle(el).colorScheme)).toBe("light");
-    // a switch to light loads both frames again with the new theme
+    // a switch to light loads the frame again with the new theme
     const loads = [];
     page.on("request", (r) => r.url().startsWith(TV) && loads.push(r.url()));
     const invoker = page.locator('[popovertarget="qd-theme"]').filter({ visible: true }).first();
@@ -591,7 +588,7 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     // the same theme again: no reload
     await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
     await nextFrames(page);
-    expect(loads.length, `one reload of each frame: ${loads.join(", ")}`).toBe(2);
+    expect(loads.length, `one reload: ${loads.join(", ")}`).toBe(1);
     // the box is the theme's own surface (no dark panel in the light theme)
     const { panel } = await embed.evaluate(srgbOf, { panel: [null, "backgroundColor"] });
     expect(luma(panel), "light panel").toBeGreaterThan(0.5);
@@ -765,7 +762,7 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
         frame: (() => {
           const all = [...document.querySelectorAll(".ticker .embed__frame")].map(r);
           if (!all.length) return null;
-          return { y: all[0].y, h: all.at(-1).bottom - all[0].y, bottom: all.at(-1).bottom, row: all.at(-1).h, n: all.length };
+          return { y: all[0].y, h: all.at(-1).bottom - all[0].y, bottom: all.at(-1).bottom, n: all.length };
         })(),
         grid: r(q(".pg__grid--markets")),
       };
@@ -810,10 +807,9 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
           expect(l.ticker.right, `${at}: ticker inside the page`).toBeLessThanOrEqual(width - 12);
           expect(l.ticker.bottom, `${at}: ticker no lower than the left column`).toBeLessThanOrEqual(l.prices.bottom + 1);
         }
-        // the four symbols fit: the frames are at least the old dashboard's 352 px
-        expect(l.frame.n, `${at}: the chart over the ticker row`).toBe(2);
-        expect(l.frame.row, `${at}: ticker row height`).toBe(76);
-        expect(l.frame.h, `${at}: frame height`).toBeGreaterThanOrEqual(352);
+        // the chart and the four symbols fit: one frame of at least 420 px
+        expect(l.frame.n, `${at}: one frame`).toBe(1);
+        expect(l.frame.h, `${at}: frame height`).toBeGreaterThanOrEqual(420);
         expect(l.frame.bottom, `${at}: frame inside the panel`).toBeLessThanOrEqual(l.embed.bottom);
       }
       await page.close();
@@ -907,6 +903,8 @@ test.describe("Đu đỉnh zone by age (owner change 11)", () => {
     for (const c of AGES) {
       const q = await startQdash({ seed: "fresh", now: c.at, config: TICKER });
       started.push(q);
+      // leave the last server's page first: its late requests are not this one's
+      await page.goto("about:blank");
       const outside = await guardOrigin(page, new URL(q.base).origin);
       await open(page, new URL("/", q.base).href, { theme, at: c.at });
       await settle(page);

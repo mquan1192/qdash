@@ -162,10 +162,10 @@ for (const p of PAGES) {
 // "Thử lại" after the frame's timeout, offline = the placeholder with its link.
 // The box keeps its size in every state (± 1 px). The words are the page's.
 
-// Since 1.1.1 the frames are TradingView's own widget pages (the chart over
-// the ticker row), their address carrying the language and the theme.
+// Since 1.1.1 the frames are TradingView's own widget pages (1.1.2: one, a
+// chart over the four symbols), their address carrying the language and the theme.
 const TICKER = "https://www.tradingview-widget.com/embed-widget/**";
-const TICKER_SRC = /^https:\/\/www\.tradingview-widget\.com\/embed-widget\/(mini-symbol-overview|tickers)\/\?locale=(vi_VN|en)#%7B.*%22colorTheme%22%3A%22(light|dark)%22/;
+const TICKER_SRC = /^https:\/\/www\.tradingview-widget\.com\/embed-widget\/market-overview\/\?locale=(vi_VN|en)#%7B.*%22colorTheme%22%3A%22(light|dark)%22/;
 
 for (const [name, lang, theme] of [
   ["loading", "vi", "light"],
@@ -210,7 +210,7 @@ for (const [name, lang, theme] of [
       await embed.scrollIntoViewIfNeeded();
       const ref = await box(embed);
       // the frame is added when the placeholder nears the viewport; its timer starts then
-      if (name !== "loading") await expect(embed.locator("iframe")).toHaveCount(2);
+      if (name !== "loading") await expect(embed.locator("iframe")).toHaveCount(1);
       const wait = (state) => expect(embed, `ticker frame is ${state}`).toHaveAttribute("data-state", state);
       if (name === "loading") {
         await wait("pending");

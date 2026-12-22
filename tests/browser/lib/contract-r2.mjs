@@ -469,7 +469,7 @@ export function r2Checks(h) {
       return out;
     },
 
-    /** The markets page: two columns from 900 px (Đu đỉnh and prices left, the ticker right), one column below, the ticker frame at least 352 px. */
+    /** The markets page: two columns from 900 px (Đu đỉnh and prices left, the ticker right), one column below, the ticker frame at least 420 px (four symbols under the chart). */
     async "markets-grid"(ctx) {
       const out = [];
       const { page } = ctx;
@@ -484,7 +484,7 @@ export function r2Checks(h) {
       });
       const wide = ctx.width >= 900;
       if (g.cols !== (wide ? 2 : 1)) out.push(`${g.cols} columns at ${ctx.width} px, expected ${wide ? 2 : 1}`);
-      if (g.frame.h < 352) out.push(`the ticker frame is ${g.frame.h} px high, expected at least 352`);
+      if (g.frame.h < 420) out.push(`the ticker frame is ${g.frame.h} px high, expected at least 420`);
       if (wide) {
         if (g.ticker.x <= g.ddc.x + g.ddc.w - 1) out.push("the ticker is not in the right column");
         if (g.prices.x !== g.ddc.x || g.prices.y <= g.ddc.y) out.push("the prices card does not sit under the Đu đỉnh card");

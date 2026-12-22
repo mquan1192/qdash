@@ -237,7 +237,7 @@ fn example_loads_without_any_warning() {
     );
     let ticker = cfg.embeds.iter().find(|e| e.id.get_ref() == "ticker");
     let frames: Vec<_> = ticker.unwrap().frames().map(|s| s.get_ref()).collect();
-    assert_eq!(frames.len(), 2, "TradingView's chart over its ticker row");
+    assert_eq!(frames.len(), 1, "TradingView's chart over the four symbols");
     assert!(
         frames
             .iter()
@@ -648,10 +648,9 @@ href = "https://www.tradingview.com/"
     assert!(
         help.contains("no longer serves \"/embed/tv\"")
             && help.contains(
-                "https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/#{"
+                "src = 'https://www.tradingview-widget.com/embed-widget/market-overview/#{"
             )
-            && help
-                .contains("below = ['https://www.tradingview-widget.com/embed-widget/tickers/#{"),
+            && help.contains("CAPITALCOM:DXY"),
         "{help}"
     );
     for bad in ["/other", "//evil.example/x", "http://a.example/x"] {
