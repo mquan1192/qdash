@@ -63,6 +63,8 @@ export function assetUrl(logical) {
 
 const EVE = (text) => text.replace('solar = "12-25"\nfrom = "12-12"\n', 'solar = "12-25"\nfrom = "12-24"\n');
 const plainDay = (now) => now >= "2026-12-11T17:00" && now < "2026-12-23T17:00";
+/** The config text a server started at `now` reads (see above). */
+export const configAt = (text, now) => (plainDay(now) ? EVE(text) : text);
 
 export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", edit = null, env = {}, now = NOW } = {}) {
   const bin = path.resolve(ROOT, process.env.QDASH_BIN || "target/test-hooks/debug/qdash");
@@ -70,7 +72,7 @@ export async function startQdash({ seed = null, sources = "*=never", config = ""
   const data = seedDir(seed);
   let configPath = configFile;
   const original = fs.readFileSync(path.resolve(ROOT, configFile), "utf8");
-  let text = plainDay(now) ? EVE(original) : original;
+  let text = configAt(original, now);
   if (edit) text = edit(text);
   if (config) text = `${text}\n${config}\n`;
   if (text !== original) {
