@@ -1,7 +1,7 @@
 # qdash status
 Updated: 2026-12-21 06:06 UTC, worker R2-25h (header lines only)
 Coordinator: 2026-12-17 16:45 UTC, Opus 5.5 (last update 2026-12-18 09:05 UTC)
-Phase: 1.1.2 in PR (owner changes 22/12 07:10 VN, T-123). 1.1.1 is tagged and runs on the host. Next: CI green, merge, preview, deploy prompt qdash/deploy-v1.1.2-allinone.md, then the owner tags v1.1.2.
+Phase: released. 1.1.2 merged as PR #9 (31d181b), CI 13/13 green (the desktop GPU job on its one re-run: night actor raster 2.19 ms over the 2 ms limit; locally one 3.33 ms outlier in nine runs of this build, the other builds' runs 0.4 to 0.7 ms; cause not found, watch it). Next: the owner tags v1.1.2 on 31d181b, pastes the deploy prompt (project file qdash/deploy-v1.1.2-allinone.md; the host ticker embed config changes) into QHome-ALLinONE, then checks the four symbols on the host.
 
 ## Owner decisions needed
 - (answered 19/12/2026: A + B) Scene reveal: A) open sky: the Today block loses its card frame and sits on the sky beside the sun/moon, a ~120 px scene band at the bottom stays free of cards; B) scenery mode: cards fade out after ~1 min idle or on a button, any input brings them back. Task T-085 starts after T-081 and T-084 merge (same CSS).
