@@ -64,6 +64,18 @@ function configFor(vitals) {
   return vitals ? vitalsConfig(fixture) : fixture;
 }
 
+/** The addresses built into qdash, by source (qdash-config `Sources::upstreams`). */
+const BUILT_IN = {
+  weather: ["forecast", "air"],
+  markets: ["usd", "gold", "fuel"],
+  news: [
+    "cafef", "vnexpress-thoi-su", "vnexpress-kinh-doanh", "thanhnien-home", "thanhnien-kinh-te",
+    "thanhnien-thoi-su", "tuoitre-kinh-doanh", "tuoitre-thoi-su", "dantri-thoi-su",
+    "dantri-kinh-doanh", "vnexpress-the-gioi", "dantri-the-gioi", "thanhnien-the-gioi",
+    "tuoitre-the-gioi",
+  ],
+};
+
 /**
  * A copy of `fixture` (relative to the repository) for the release build, as
  * above; `edit` changes its text first (the occasion and night rows of the
@@ -71,9 +83,17 @@ function configFor(vitals) {
  */
 export function vitalsConfig(fixture, edit = (text) => text) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qdash-vitals-"));
-  const text = edit(fs.readFileSync(path.join(ROOT, fixture), "utf8"))
+  let text = edit(fs.readFileSync(path.join(ROOT, fixture), "utf8"))
     .replace(/^data_dir = .*$/m, `data_dir = ${JSON.stringify(path.join(dir, "data"))}`)
     .replace(/\burl = "https:\/\/[^"]*"/g, 'url = "https://127.0.0.1:9/"');
+  // Sources with built-in addresses (qdash 1.4.0): without this the release
+  // build asks the real publishers, and a page moves when they answer.
+  for (const [id, names] of Object.entries(BUILT_IN)) {
+    const urls = names.map((name) => `${name} = "https://127.0.0.1:9/"`).join(", ");
+    const entry = new RegExp(`(^${id} = \\{ |^\\[sources\\.${id}\\]\\n)mode = "native"`, "m");
+    if (!entry.test(text)) throw new Error(`${fixture}: no native source "${id}"`);
+    text = text.replace(entry, (all, head) => (head.endsWith("\n") ? `${all}\nurls = { ${urls} }` : `${all}, urls = { ${urls} }`));
+  }
   const file = path.join(dir, "qdash.toml");
   fs.writeFileSync(file, text);
   return file;

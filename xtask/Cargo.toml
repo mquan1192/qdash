@@ -15,6 +15,8 @@ publish.workspace = true
 brotli.workspace = true
 sha2.workspace = true
 skrifa.workspace = true
+# The names of the built-in addresses, which a measurement must not ask.
+qdash-config.workspace = true
 # R0-07 (`xtask assets`): gzip copies and manifest.json.
 flate2.workspace = true
 serde_json.workspace = true

@@ -1429,6 +1429,7 @@ version = "1.4.0"
 dependencies = [
  "brotli",
  "flate2",
+ "qdash-config",
  "serde_json",
  "sha2",
  "skrifa",
