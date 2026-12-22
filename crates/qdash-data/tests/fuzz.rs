@@ -486,3 +486,32 @@ fn almanac_never_panics() {
     ));
     assert_none(failed);
 }
+
+/// Runs `work` and fails when it takes longer than a body of the largest
+/// accepted size may: the readers never yield, so a slow one would hold a
+/// worker thread of the server. The limit is far above what one pass over
+/// the text needs in a debug build, and far below what a search that starts
+/// again at every mark takes.
+fn in_one_pass(what: &str, work: impl FnOnce()) {
+    let start = std::time::Instant::now();
+    work();
+    let took = start.elapsed();
+    assert!(took.as_secs() < 5, "{what} took {took:?}");
+}
+
+#[test]
+fn hostile_text_is_read_in_one_pass() {
+    let marks = "&".repeat(2 << 20);
+    in_one_pass("2 MiB of `&`", || {
+        assert_eq!(text::unescape_html(&marks).len(), marks.len());
+    });
+    for cell in ["<td></td>", "<th></th>", "<td", "<tdx>"] {
+        let page = format!(
+            "<table><tr><th>Loại</th><th>Giá vùng 1</th></tr><tr>{}</tr></table>",
+            cell.repeat((1 << 20) / cell.len())
+        );
+        in_one_pass(&format!("1 MiB of `{cell}`"), || {
+            assert!(markets::decode_fuel(page.as_bytes()).is_err());
+        });
+    }
+}

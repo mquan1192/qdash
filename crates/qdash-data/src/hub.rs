@@ -62,6 +62,8 @@ pub struct PartStatus {
     pub ok_at: Option<String>,
     /// Kind of its last failure; cleared by a good answer.
     pub error: Option<&'static str>,
+    /// Failed answers in a row.
+    pub failures: u32,
 }
 
 /// One source, for the operator's monitor (`/api/sources`): its state and
@@ -382,12 +384,14 @@ impl<V: Serialize> Slot<V> {
                     }
                     part.ok_at = Some(rfc3339(now));
                     part.error = None;
+                    part.failures = 0;
                 }
                 Err(e) => {
                     if part.error != Some(e.kind().key()) {
                         log::warn!("source {}: `{name}` failed: {e}", self.id);
                     }
                     part.error = Some(e.kind().key());
+                    part.failures = part.failures.saturating_add(1);
                 }
             }
         }

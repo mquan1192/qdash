@@ -641,23 +641,19 @@ fn blocks<'a>(html: &'a str, tags: &[&str]) -> Vec<&'a str> {
     let lower = html.to_ascii_lowercase();
     let mut out = Vec::new();
     let mut at = 0usize;
-    // Where a tag of the set starts and where its name ends.
-    let next = |from: usize, lead: &str| {
+    // Where a tag of the set starts and where its name ends: one walk over
+    // the marks, whatever the set, so that a hostile page costs one pass.
+    let next = |mut from: usize, lead: &str| loop {
+        let at = from.saturating_add(lower.get(from..)?.find(lead)?);
+        from = at.saturating_add(lead.len());
         let rest = lower.get(from..)?;
-        tags.iter()
-            .flat_map(|t| {
-                let mark = format!("{lead}{t}");
-                rest.match_indices(mark.as_str())
-                    .map(|(i, m)| (i, i.saturating_add(m.len())))
-                    .find(|(_, end)| {
-                        !rest
-                            .get(*end..)
-                            .and_then(|r| r.chars().next())
-                            .is_some_and(is_word)
-                    })
-            })
-            .min()
-            .map(|(i, end)| (from.saturating_add(i), from.saturating_add(end)))
+        let name = tags.iter().find(|t| {
+            rest.strip_prefix(**t)
+                .is_some_and(|r| !r.chars().next().is_some_and(is_word))
+        });
+        if let Some(t) = name {
+            return Some((at, from.saturating_add(t.len())));
+        }
     };
     while let Some((_, name_end)) = next(at, "<") {
         let Some(gt) = lower.get(name_end..).and_then(|r| r.find('>')) else {

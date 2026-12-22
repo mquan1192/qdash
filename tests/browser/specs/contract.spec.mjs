@@ -568,10 +568,20 @@ const CUSTOM = {
     if (!(r.headers()["cache-control"] || "").includes("no-store")) out.push(`unknown path: cache-control "${r.headers()["cache-control"]}"`);
     if (!body.includes('class="nf__h"')) out.push("unknown path: not the designed page");
     if (!body.includes(`<html lang="${ctx.lang}"`)) out.push(`unknown path: page language is not ${ctx.lang}`);
-    const reserved = await get("/khk/no-such-page");
-    const plain = await reserved.text();
-    if (reserved.status() !== 404) out.push(`reserved prefix: status ${reserved.status()}`);
-    if (plain.includes("nf__h") || plain.includes("<main")) out.push("reserved prefix: the designed page was sent, expected a plain 404");
+    // the example config reserves no prefix (its commented line shows how)
+    const other = await startQdash({
+      seed: null,
+      configFile: CONTRACT.config,
+      edit: (text) => text.replace("# reserved_prefixes", "reserved_prefixes"),
+    });
+    try {
+      const reserved = await ctx.context.request.get(new URL("/other/no-such-page", other.base).href);
+      const plain = await reserved.text();
+      if (reserved.status() !== 404) out.push(`reserved prefix: status ${reserved.status()}`);
+      if (plain.includes("nf__h") || plain.includes("<main")) out.push("reserved prefix: the designed page was sent, expected a plain 404");
+    } finally {
+      await other.stop();
+    }
     const { page } = await ctx.isolated({ path: `${prefix}/no-such-page`, expect404: true });
     const heading = ((await page.locator("h1.nf__h").textContent()) || "").trim();
     const want = ctx.lang === "vi" ? "Không tìm thấy trang" : "Page not found";

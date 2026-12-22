@@ -586,8 +586,8 @@ async fn the_status_names_each_upstream_and_no_value() {
             "id": "weather", "state": "fresh", "age_s": 0, "checked_at": first,
             "failures": 0, "error": null,
             "parts": {
-                "air": { "ok_at": null, "error": "timeout" },
-                "forecast": { "ok_at": first, "error": null },
+                "air": { "ok_at": null, "error": "timeout", "failures": 1 },
+                "forecast": { "ok_at": first, "error": null, "failures": 0 },
             },
         }])
     );
@@ -606,6 +606,7 @@ async fn the_status_names_each_upstream_and_no_value() {
     let s = status();
     assert_eq!(s[0]["failures"], 0);
     assert_eq!(s[0]["parts"]["air"]["error"], serde_json::Value::Null);
+    assert_eq!(s[0]["parts"]["air"]["failures"], 0);
 }
 
 #[tokio::test]

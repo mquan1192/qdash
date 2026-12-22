@@ -141,7 +141,11 @@ and a price shows its chart once it has two days.
 error, never a value or an address. For Zabbix, an HTTP agent item with a
 JSONPath step is enough:
 
-- `$.ok`: `true` while every source is fresh and has not failed twice in a row
+- `$.ok`: `true` while every source is fresh and neither it nor one of its
+  addresses (`parts`: the dollar, gold, petrol, air quality...) has failed twice
+  in a row; of the newspapers, fewer than half may be down
+- `$.sources[?(@.id=='markets')].parts.gold.failures.first()`: failed answers in
+  a row of one address
 - `$.sources[?(@.id=='markets')].state.first()`: one source
 
 ## HSTS

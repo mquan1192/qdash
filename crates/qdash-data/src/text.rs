@@ -75,6 +75,9 @@ const NAMED: &[(&str, char)] = &[
     ("yacute", 'ý'),
 ];
 
+/// The longest reference name read, in bytes.
+const MAX_NAME: usize = 10;
+
 /// Replaces HTML references once (`&amp;quot;` becomes `&quot;`). What is
 /// not a known reference stays as it came: this is display text, never
 /// markup, and templates escape it.
@@ -86,10 +89,13 @@ pub fn unescape_html(s: &str) -> Cow<'_, str> {
     let mut rest = s;
     while let Some((head, after)) = rest.split_once('&') {
         out.push_str(head);
-        let found = after
-            .split_once(';')
-            .filter(|(name, _)| name.len() <= 10)
-            .and_then(|(name, tail)| Some((reference(name)?, tail)));
+        // Only as far as the longest name: a search to the end of the text at
+        // every `&` would take minutes on a hostile one.
+        let end = after.bytes().take(MAX_NAME + 1).position(|b| b == b';');
+        let found = end.and_then(|i| {
+            let tail = after.get(i.saturating_add(1)..)?;
+            Some((reference(after.get(..i)?)?, tail))
+        });
         match found {
             Some((c, tail)) => {
                 out.push(c);

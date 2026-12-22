@@ -216,14 +216,24 @@ impl<V: Serialize> Rig<V> {
     /// Moves the clock and waits for the attempt that falls due.
     pub async fn pass(&self, minutes: u64) {
         self.clock.advance(Duration::from_secs(minutes * 60));
+        let now = self.clock.now();
         for _ in 0..2000 {
             tokio::time::sleep(Duration::from_millis(2)).await;
-            if self.clock.sleepers() >= 1 {
-                tokio::time::sleep(Duration::from_millis(10)).await;
+            // A sleeper alone proves nothing: a running attempt's time limit
+            // sleeps on the same clock.
+            if self.slot.snapshot().checked_at == Some(now) && self.clock.sleepers() >= 1 {
                 return;
             }
         }
         panic!("the job did not finish an attempt after {minutes} min");
+    }
+
+    /// Moves the clock by less than the pause: no attempt falls due.
+    pub async fn rest(&self, minutes: u64) {
+        let before = self.slot.snapshot().checked_at;
+        self.clock.advance(Duration::from_secs(minutes * 60));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(self.slot.snapshot().checked_at, before, "an attempt ran");
     }
 
     pub fn now(&self) -> Timestamp {

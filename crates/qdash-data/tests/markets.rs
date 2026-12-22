@@ -449,7 +449,7 @@ async fn outside_office_hours_it_reads_every_30_minutes() {
     })
     .await;
     let _ = up.seen();
-    r.pass(10).await;
+    r.rest(10).await;
     assert!(up.seen().is_empty());
     r.pass(20).await;
     assert_eq!(up.seen().len(), 2);
