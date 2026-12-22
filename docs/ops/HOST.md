@@ -93,6 +93,65 @@ Other variables of the file (the AI service, other sites' own) are not read.
   is not affected. A bad entry (no name, not `https://`, a bad id, listed
   twice) is skipped with a warning.
 
+## Data sources
+
+qdash asks every publisher itself (`mode = "native"`, the only mode since
+1.4.0); no other job, script or feed server is needed. A config that still
+names the old feed files is refused by 1.4.0 with exit 2, and 1.3.0 refuses
+the new one: **switch the binary and the config together**, also on a
+rollback.
+
+Outgoing HTTPS from the host, all on port 443:
+
+| Source | Hosts |
+|---|---|
+| weather | `api.open-meteo.com`, `air-quality-api.open-meteo.com` |
+| markets | `portal.vietcombank.com.vn`, `edge-api.pnj.io`, `giaxanghomnay.com` |
+| news | `news.google.com`, `vnexpress.net`, `thanhnien.vn`, `tuoitre.vn`, `dantri.com.vn` |
+| Đu đỉnh | `www.youtube.com` |
+| lunar day | the address of `sources.almanac` |
+
+Before switching to a new release or config, ask each source once. It writes
+nothing and does not need the server to stop:
+
+```sh
+/opt/dashboard/releases/v1.4.0/qdash check-sources --config /etc/qdash/qdash.toml.new
+```
+
+One line per address, `ok` or `FAIL`, and exit 1 when any failed. A source
+that needs several addresses (`news`) still works while one newspaper is
+down.
+
+An address of a source can be replaced with `urls = { name = "https://..." }`:
+
+- `[sources.weather]`: `forecast`, `air`
+- `[sources.markets]`: `usd`, `gold`, `fuel`
+- `[sources.news]`: `cafef`, `vnexpress-thoi-su`, `vnexpress-kinh-doanh`,
+  `thanhnien-home`, `thanhnien-kinh-te`, `thanhnien-thoi-su`,
+  `tuoitre-kinh-doanh`, `tuoitre-thoi-su`, `dantri-thoi-su`,
+  `dantri-kinh-doanh`, `vnexpress-the-gioi`, `dantri-the-gioi`,
+  `thanhnien-the-gioi`, `tuoitre-the-gioi`
+
+The 30-day price history is kept in `data_dir`; it starts empty on a new host
+and a price shows its chart once it has two days.
+
+## Monitoring
+
+`GET /api/sources` tells how every source stands: states, ages and kinds of
+error, never a value or an address. For Zabbix, an HTTP agent item with a
+JSONPath step is enough:
+
+- `$.ok`: `true` while every source is fresh and has not failed twice in a row
+- `$.sources[?(@.id=='markets')].state.first()`: one source
+
+## HSTS
+
+`hsts_max_age_s` is off by default. A browser that has seen it refuses plain
+`http://` and a bad certificate for that long, and it cannot be taken back.
+Turn it on only when the home network, too, reaches qdash with a valid
+certificate and the address has been stable for a few days. Start with `300`,
+then raise it.
+
 ## Unit
 
 An example; the host's drop-in (`qdash.service.d/`) adds `MemoryMax` and
@@ -144,6 +203,7 @@ WantedBy=multi-user.target
 | releases and `current` symlink, rollback by one switch | layout above |
 | writes only `/var/lib/dashboard` | `data_dir`; nothing else is written |
 | addresses from `sites.env`, no fixed IP or host name | `QHOME_URL_<ID>`, `QHOME_LOCAL_<ID>` above |
+| one page for a monitor | `GET /api/sources` above |
 | secrets in `/etc/qhome/dashboard.env` | none needed today |
 | own security headers | CSP with a script hash, `nosniff`, `Referrer-Policy`, and the rest, on every answer |
 | cookies without `Domain=` | the only cookie, `qdash_lang`, is set by the page script with `Path=/` and no `Domain` |

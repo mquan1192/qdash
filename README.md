@@ -90,6 +90,7 @@ Bản tiếng Anh ở `/en/`. Đổi địa chỉ bằng `QDASH_LISTEN=127.0.0.1
 | Kiểm file phát hành | [`release/README.md`](release/README.md) |
 | Log | `journalctl -u qdash.service` |
 | Kiểm sống | `/healthz` (phiên bản: `/version`) |
+| Kiểm nguồn dữ liệu | `/api/sources`; hỏi thử từng nguồn: `qdash check-sources` |
 | Cấu hình | `/etc/qdash/qdash.toml`; chạy `qdash check-config` trước mỗi lần đổi |
 
 ## 📁 Cấu trúc

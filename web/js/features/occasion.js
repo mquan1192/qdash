@@ -38,6 +38,7 @@
 // as a "qd:fx" event on document ({ played, why, n, ms }: n particles, the
 // last one done after ms, null when it lasts) and the end as { ended: true }.
 
+import { overlayOpen } from "../core/dom.js";
 import { allows, free, subscribe } from "../core/motion.js";
 import { get, set } from "../core/store.js";
 
@@ -71,8 +72,7 @@ function falling(spin, sway, turn) {
     return {
       ms,
       delay: between(0, MAX_MS - ms),
-      easing: "linear",
-      op: [0, 0.1, 0.75, 1],
+      op: [0.1, 0.75],
       at: (t) => ({
         x: x0 + dx * t + sw * Math.sin(ph + t * 7),
         y: y0 + dy * t,
@@ -96,8 +96,8 @@ function rising(sway, tilt) {
     return {
       ms,
       delay: between(0, MAX_MS - ms),
-      easing: "ease-out",
-      op: [0, 0.18, 0.7, 1],
+      soft: true,
+      op: [0.18, 0.7],
       at: (t) => ({ x: x0 + sway * Math.sin(ph + t * 4), y: y0 + dy * t, r: tilt * Math.sin(ph + t * 5), s, sx: 1 }),
     };
   };
@@ -149,8 +149,7 @@ const KINDS = {
       return {
         ms,
         delay: between(0, MAX_MS - ms),
-        easing: "linear",
-        op: [0, 0.12, 0.82, 1],
+          op: [0.12, 0.82],
         at: (t) => ({ x: x0 + dx * t, y: y0 - 4 * up * t * (1 - t), r: (Math.atan2(-4 * up * (1 - 2 * t), dx) * 180) / Math.PI, s, sx: 1 }),
       };
     },
@@ -169,8 +168,7 @@ const KINDS = {
       return {
         ms,
         delay: between(0, MAX_MS - ms),
-        easing: "linear",
-        op: [0, 0.12, 0.8, 1],
+          op: [0.12, 0.8],
         at: (t) => ({ x: x0 + dx * t, y: y0 - h * 0.08 * t + 16 * Math.sin(ph + t * 9), r: 8 * dir * Math.cos(ph + t * 9), s, sx: 0.62 + 0.38 * Math.abs(Math.cos(ph + t * 22)) }),
       };
     },
@@ -186,8 +184,8 @@ const KINDS = {
       return {
         ms,
         delay: between(0, MAX_MS - ms),
-        easing: "ease-out",
-        op: [0, 0.25, 0.7, 1],
+        soft: true,
+        op: [0.25, 0.7],
         at: (t) => ({ x: x0, y: y0 - 18 * t, r: r * t, s: s * (t < 0.3 ? 0.3 + (t / 0.3) * 0.85 : 1.15 - (t - 0.3) * 1.1), sx: 1 }),
       };
     },
@@ -206,27 +204,13 @@ const KINDS = {
       return {
         ms,
         delay: burst * 650,
-        easing: "linear",
-        op: [0, 0.08, 0.5, 1],
+          op: [0.08, 0.5],
         // the box turns to its direction and flies out along its own axis
         at: (t) => ({ x: cx, y: cy + 26 * t * t, r: a, s: 0.5 + 0.6 * ease(t), sx: 1, out: d * ease(t) }),
       };
     },
   },
 };
-
-/** Progress through cubic-bezier(0, 0, 0.58, 1), CSS "ease-out". */
-function easeOut(t) {
-  let lo = 0;
-  let hi = 1;
-  let u = t;
-  for (let i = 0; i < 18; i++) {
-    if (1.74 * u * u - 0.74 * u * u * u < t) lo = u;
-    else hi = u;
-    u = (lo + hi) / 2;
-  }
-  return 3 * u * u - 2 * u * u * u;
-}
 
 const num = (el, name) => Number(el.getAttribute(name)) || 0;
 
@@ -309,9 +293,10 @@ function pose(p, s, t, size, k) {
     const m = k * q.s;
     return { x: q.x, y: q.y, a: (q.r * Math.PI) / 180, mx: m, my: m, alpha: q.alpha, half: (Math.hypot(s.w, s.h) / 2) * m + 2 };
   }
-  const e = p.easing === "ease-out" ? easeOut(t) : t;
-  const [o0, o1, o2, o3] = p.op;
-  const alpha = e <= o1 ? (e - o0) / (o1 - o0) : e <= o2 ? 1 : Math.max(0, 1 - (e - o2) / (o3 - o2));
+  // soft: it slows down towards its end; op: seen in full from one to the other
+  const e = p.soft ? ease(t) : t;
+  const [full, fade] = p.op;
+  const alpha = e <= full ? e / full : e <= fade ? 1 : Math.max(0, 1 - (e - fade) / (1 - fade));
   const q = p.at(e);
   const a = (q.r * Math.PI) / 180;
   const out = q.out || 0;
@@ -327,14 +312,6 @@ function pose(p, s, t, size, k) {
     alpha: Math.min(1, alpha),
     half: (Math.hypot(s.w, s.h) / 2) * m + 2,
   };
-}
-
-function overlayOpen() {
-  try {
-    return Boolean(document.querySelector("dialog[open], :popover-open"));
-  } catch {
-    return Boolean(document.querySelector("dialog[open]"));
-  }
 }
 
 function announce(detail) {

@@ -20,6 +20,7 @@ const STEPS: &[&[&str]] = &[
     &["deny", "--locked", "check"],
     &["xtask", "lint"],
     &["xtask", "fonts", "--check"],
+    &["xtask", "art", "--check"],
 ];
 
 /// Runs every step; stops at the first failure.

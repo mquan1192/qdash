@@ -29,6 +29,7 @@
 // above), and every decision is announced as a "qd:life" event on document
 // ({ actor, played, why }), so the specs need no clock.
 
+import { overlayOpen } from "../core/dom.js";
 import { allows, free, subscribe } from "../core/motion.js";
 
 const root = document.documentElement;
@@ -73,14 +74,6 @@ const ACTORS = {
     parts: [{ name: "flies", dx: 0, dy: -6, ms: 3000, easing: "ease-in-out", opacity: fade(0.35, 0.65) }],
   },
 };
-
-function overlayOpen() {
-  try {
-    return Boolean(document.querySelector("dialog[open], :popover-open"));
-  } catch {
-    return Boolean(document.querySelector("dialog[open]"));
-  }
-}
 
 function night() {
   return root.dataset.theme === "dark";

@@ -1,11 +1,9 @@
-//! A small, non-validating XML reader for Atom, RSS and the bank's
-//! rates, safe on hostile
-//! input: no DTD (a `<!DOCTYPE` is refused, so no entity can be declared
-//! or fetched), only the five predefined entities and character
-//! references, CDATA as text, comments and processing instructions
-//! skipped, namespaces resolved, and hard limits on size, depth and node
-//! count. Never recursive while reading. A truncated document is a `parse`
-//! error.
+//! A small, non-validating XML reader for Atom, RSS and the bank's rates,
+//! safe on hostile input: no DTD (a `<!DOCTYPE` is refused, so no entity can
+//! be declared or fetched), only the five predefined entities and character
+//! references, CDATA as text, comments and processing instructions skipped,
+//! namespaces resolved, and hard limits on size, depth and node count. Never
+//! recursive while reading. A truncated document is a `parse` error.
 
 use std::borrow::Cow;
 

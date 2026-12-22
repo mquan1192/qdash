@@ -174,7 +174,7 @@ async fn a_price_opens_its_chart() {
         assert_eq!(page.matches(&format!("id=\"ph-{key}\"")).count(), 1);
     }
     assert_eq!(page.matches("<polyline class=\"ph__line\"").count(), 3);
-    let fuel = &page[page.find("id=\"ph-fuel\"").unwrap()..];
+    let fuel = &page[page.find("id=\"ph-fuel\"").unwrap()..].replace('\u{a0}', " ");
     assert!(fuel.contains("E10 RON 95-III"));
     assert!(fuel.contains("20.530 ₫"));
     assert!(fuel.contains("E5 RON 92"));

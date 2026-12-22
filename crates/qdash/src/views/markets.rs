@@ -578,21 +578,15 @@ pub fn fuel_text(cx: &Cx<'_>, value: &Fuel) -> Text {
         },
     );
     let others: Vec<String> = [
-        (value.ron95, "price-fuel-95-iii"),
-        (value.e5ron92, "price-fuel-e5"),
+        (value.ron95, cx.i18n.t(l, "price-fuel-95-iii")),
+        (value.e5ron92, cx.i18n.t(l, "price-fuel-e5")),
     ]
     .into_iter()
     .filter_map(|(price, name)| {
         let price = money(cx, price?);
-        let name = match name {
-            "price-fuel-e5" => cx.i18n.t(l, "price-fuel-e5"),
-            _ => cx.i18n.t(l, "price-fuel-95-iii"),
-        };
-        Some(cx.i18n.t_args(
-            l,
-            "price-sr",
-            &args(&[("name", Arg(&name)), ("amount", Arg(&price))]),
-        ))
+        let pair = args(&[("name", Arg(&name)), ("amount", Arg(&price))]);
+        // a line breaks between the two fuels, never inside one
+        Some(cx.i18n.t_args(l, "price-sr", &pair).replace(' ', "\u{a0}"))
     })
     .collect();
     t.insert("others", others.join(" · "));
@@ -736,7 +730,7 @@ mod tests {
         assert_eq!(vi["down"], "▼ 690 ₫");
         assert_eq!(vi["basis"], "so với kỳ 11/12");
         assert_eq!(vi["buy"], "");
-        assert_eq!(vi["others"], "E10 RON 95-III: 20.530 ₫");
+        assert_eq!(vi["others"], "E10\u{a0}RON\u{a0}95-III:\u{a0}20.530\u{a0}₫");
         assert_eq!(vi["new"], "", "changed six days ago");
         let today = Fuel {
             changed_at: Some(ts("2026-12-16T08:10:00Z")),
@@ -747,7 +741,7 @@ mod tests {
         assert_eq!(vi["new"], "Vừa điều chỉnh");
         assert_eq!(
             vi["others"],
-            "E10 RON 95-III: 20.530 ₫ · E5 RON 92: 19.880 ₫"
+            "E10\u{a0}RON\u{a0}95-III:\u{a0}20.530\u{a0}₫ · E5\u{a0}RON\u{a0}92:\u{a0}19.880\u{a0}₫"
         );
         let en = with(Lang::En, |cx| fuel_text(cx, &fuel));
         assert_eq!(en["basis"], "since the 11 Dec change");

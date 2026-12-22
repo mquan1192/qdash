@@ -29,8 +29,8 @@ xtask/            build helpers: hashing, compression, budget checks
 ## Live data
 
 - Background jobs in the binary (Tokio tasks) with an in-memory cache: service health (interval, timeout, latency), lunar day (from QMystic API), prices, news, Đu đỉnh. Each source has a TTL, a last-success time and an error state, exposed to the page.
-- JSON endpoints: `/api/status`, `/api/today`, `/api/markets`, `/api/news`. The page renders with cached values and refreshes them in the background.
-- Existing Python feed jobs may stay at first; qdash reads their output files or URLs (RQ-03).
+- JSON endpoints: `/api/status`, `/api/today`, `/api/markets`, `/api/news`, and `/api/sources` for a monitor (states only). The page renders with cached values and refreshes them in the background.
+- Since 1.4.0 qdash asks every publisher itself; the Python feed jobs of the old host are not needed any more (owner, 22/12/2026).
 
 ## i18n
 

@@ -195,3 +195,11 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 3. Titles stand out: group titles of the overview (QHome, Tiện ích, AI, Chứng khoán, Công cụ) and the overview's Đu đỉnh title 16 px, bold, the text colour, as written (were 12 px muted capitals and 13.5 px); card titles (Trong nước, Thế giới, prices, Đu đỉnh, calendar, rain) 19 px, bold (were 15 to 17 px).
 4. Footer: the build line goes (`/version` still tells the commit); the source link is the GitHub mark, its words kept as the accessible name and tooltip.
 5. Apps: Chứng Khoán opens QStock, Sức Khỏe (QHealth, public health information, no sign-in) joins the QHome group, both with the owner's logos; the tiles keep Vietnamese names, not the app names (owner, 22:09 VN). QMystic, QLaw, QStock and QHealth link to their own subdomains.
+
+## Owner changes, 22/12/2026 23:26 VN (release 1.4.0, start approved 23/12/2026 00:49 VN)
+
+1. Everything the old host still made (weather, domestic prices, news, holidays) is asked for and computed by qdash, in Rust, in one release; no Python anywhere, the drawing tools of this repository included. `/khk`, `/luat` and `/chung-khoan` are gone.
+2. Domestic prices: a tap on USD, SJC gold or E10 opens its chart of the last 30 days, drawn by the server; the petrol box also names E10 RON 95-III and E5 RON 92. "Vừa điều chỉnh" shows for 24 hours after a change.
+3. News already opened is dimmed (the browser's own visited state, nothing is stored).
+4. An open tab reloads itself once when a new build runs, only while it rests or is hidden and never while something is typed.
+5. For the operator: `qdash check-sources`, `GET /api/sources`, an own `robots.txt`, an HSTS switch that is off by default ([HOST.md](../ops/HOST.md)).

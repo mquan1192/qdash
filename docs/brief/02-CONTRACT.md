@@ -75,8 +75,8 @@ Icons: QMystic `https://qhome.cloud/khk/yinyang.svg` (its yin-yang core turns on
 
 | ID | Item | Source |
 |---|---|---|
-| D1 | "Tin Trong Nước" (headlines from VnExpress, Thanh Niên, Tuổi Trẻ, Dân trí and CafeF via a Google News search; see RQ-03) | `https://feeds.qhome.cloud/news_domestic.html` (generated) |
-| D2 | "Tin Thế Giới" (Google News headlines) | `https://feeds.qhome.cloud/news_world.html` (generated) |
+| D1 | "Tin Trong Nước" (headlines from VnExpress, Thanh Niên, Tuổi Trẻ, Dân trí and CafeF via a Google News search; see RQ-03) | `https://feeds.qhome.cloud/news_domestic.html` (generated); since 1.4.0 the newspapers' own RSS, CafeF through Google News |
+| D2 | "Tin Thế Giới" (Google News headlines) | `https://feeds.qhome.cloud/news_world.html` (generated); since 1.4.0 the newspapers' own RSS |
 
 Each news card shows "Cập nhật lúc HH:MM", a source link ("Mở VnExpress" `https://vnexpress.net/`, "Mở Google News" `https://news.google.com/`) and "Thử lại" on failure.
 

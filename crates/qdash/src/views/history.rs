@@ -17,7 +17,7 @@ use super::{Text as Arg, args, locale, tag};
 /// marks at the edges.
 const W: f64 = 300.0;
 const TOP: f64 = 10.0;
-const BOTTOM: f64 = 86.0;
+const BOTTOM: f64 = 82.0;
 const LEFT: f64 = 6.0;
 const RIGHT: f64 = 294.0;
 
@@ -205,8 +205,8 @@ mod tests {
     #[test]
     fn a_line_from_the_lowest_to_the_highest_price() {
         let p = draw(&[(1, 100), (2, 300), (5, 200)], false).unwrap();
-        assert_eq!(p.line, "6,86 78,10 294,48");
-        assert_eq!(p.last, ("294".to_owned(), "48".to_owned()));
+        assert_eq!(p.line, "6,82 78,10 294,46");
+        assert_eq!(p.last, ("294".to_owned(), "46".to_owned()));
         assert_eq!((p.from.as_str(), p.to.as_str()), ("01/12", "05/12"));
         assert_eq!(p.high, "Cao nhất 300");
         assert_eq!(p.low, "Thấp nhất 100");
@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn petrol_holds_its_price_until_the_next_one() {
         let p = draw(&[(1, 100), (2, 300), (5, 200)], true).unwrap();
-        assert_eq!(p.line, "6,86 78,86 78,10 294,10 294,48");
+        assert_eq!(p.line, "6,82 78,82 78,10 294,10 294,46");
     }
 
     #[test]
@@ -232,7 +232,7 @@ mod tests {
         assert!(draw(&[(1, 100)], false).is_none());
         assert_eq!(
             draw(&[(1, 100), (2, 100)], false).unwrap().line,
-            "6,48 294,48"
+            "6,46 294,46"
         );
     }
 }

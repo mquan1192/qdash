@@ -42,7 +42,7 @@ donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg" }
 # mode). almanac and dudinh need `url`; weather, markets and news have
 # built-in addresses, and `urls = { name = "https://..." }` replaces one of
 # them (weather: forecast, air; markets: usd, gold, fuel; news: the names in
-# docs/ops). holidays are computed and read nothing.
+# docs/ops/HOST.md). holidays are computed and read nothing.
 # Optional per source: refresh_s, stale_after_s, expire_after_s, user_agent.
 # `qdash check-sources --config <this file>` asks every source once.
 # `credit`: the publisher shown beside the data with a link (never taken from

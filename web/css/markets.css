@@ -306,6 +306,7 @@ button.prow__val {
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 button.prow__val::after {
@@ -315,9 +316,10 @@ button.prow__val::after {
   border-radius: 10px;
 }
 .prow__ch {
+  display: inline-block;
   width: 16px;
   height: 16px;
-  margin-left: 6px;
+  margin-right: 6px;
   color: var(--accent-ink);
 }
 .prow__none,
@@ -480,6 +482,10 @@ button.prow__val::after {
 @media (max-width: 479.98px) {
   .prow__v {
     font-size: 20px;
+  }
+  .prow__ch {
+    width: 14px;
+    margin-right: 2px;
   }
 }
 @media (min-width: 760px) {
