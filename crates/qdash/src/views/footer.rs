@@ -1,6 +1,6 @@
-//! Footer (A9; task R1-17, layout v3): "QHome Dashboard · Bản dựng N" (the
-//! maintainer line was removed by the owner on 18/12/2026),
-//! the "Mã nguồn qdash" link, the version linking to the README (owner,
+//! Footer (A9; task R1-17, layout v3): "QHome Dashboard" (the owner removed
+//! the maintainer line on 18/12/2026 and the build line on 22/12/2026), the
+//! GitHub mark that links to the source, the version linking to the README (owner,
 //! 18/12/2026) and the donate popover, whose QR image loads only when it
 //! opens (`loading="lazy"` inside a closed popover). Also the section links
 //! of the 404 page, which shares this frame. Template:
@@ -13,8 +13,6 @@ use super::{Inputs, Text, args, home, tag};
 pub struct Footer {
     /// "QHome Dashboard".
     pub brand: String,
-    /// "Bản dựng 1a2b3c4": the short commit, `dev` for a local build.
-    pub build: String,
     /// The source repository (`site.repo`).
     pub repo: Option<String>,
     /// `<repo>#readme`, the version's link.
@@ -44,7 +42,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Footer {
     let l = tag(lang);
     let i18n = inp.i18n;
     let version = env!("CARGO_PKG_VERSION");
-    let build = short_commit(crate::routes::COMMIT);
     let repo = inp
         .config
         .site
@@ -53,7 +50,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Footer {
         .map(|r| r.get_ref().trim_end_matches('/').to_owned());
     Footer {
         brand: i18n.t(l, "footer-brand"),
-        build: i18n.t_args(l, "footer-build", &args(&[("label", Text(build))])),
         readme: repo.as_ref().map(|r| format!("{r}#readme")),
         repo,
         version,
@@ -63,12 +59,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Footer {
         }),
         sections: sections(inp, lang),
     }
-}
-
-/// The first seven hex digits of a commit; `dev` when the build has none.
-fn short_commit(commit: &str) -> &str {
-    let ok = commit.len() >= 7 && commit.bytes().all(|b| b.is_ascii_hexdigit());
-    if ok { &commit[..7] } else { "dev" }
 }
 
 /// One link per page of the home page (layout v3), in page order (owner,
@@ -93,20 +83,4 @@ fn sections(inp: &Inputs<'_>, lang: Lang) -> Vec<SectionLink> {
         glyph,
     })
     .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::short_commit;
-
-    #[test]
-    fn commits_are_shortened_or_dev() {
-        assert_eq!(
-            short_commit("81577a4c0ffee81577a4c0ffee81577a4c0ffee1"),
-            "81577a4"
-        );
-        assert_eq!(short_commit("unknown"), "dev");
-        assert_eq!(short_commit("abc"), "dev");
-        assert_eq!(short_commit(""), "dev");
-    }
 }

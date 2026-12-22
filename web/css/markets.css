@@ -207,9 +207,10 @@
 .ddc__head :is(h2, h3) {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.45;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 .prices__head .about,
 .ticker__head .about,
@@ -936,7 +937,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 13.5px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.3;
 }

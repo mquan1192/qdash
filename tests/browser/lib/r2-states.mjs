@@ -42,7 +42,7 @@ export const DAYS = {
 /** The fixed occasion of each occasion server (config/example/qdash.toml). */
 export const OCCASIONS = {
   // every example occasion has a greeting; only Tết's is waited for here
-  // (it opens by itself and closes after 6 s, features/mascot.js)
+  // (the state opens the bubble; it stays open until closed, features/mascot.js)
   tet: { occasion: "tet", fx: "mai", deco: "tet", outfit: "tet", theme: "light", greeting: true },
   "trung-thu": { occasion: "trung-thu", fx: "lantern", deco: "trung-thu", outfit: "trung-thu", theme: "dark", greeting: false },
   noel: { occasion: "noel", fx: "snow", deco: "noel", outfit: "noel", theme: "dark", greeting: false, lasts: true },
@@ -166,7 +166,14 @@ export const R2_STATES = [
     // no effect and says no greeting (features/occasion.js, mascot.js)
     fixed: false,
     async enter(page) {
-      if (o.greeting) await page.locator(".mhint__greet").waitFor({ state: "visible" });
+      if (o.greeting) {
+        // the mascot speaks only when tapped (owner, 22/12/2026)
+        await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
+        // el.click() opens the bubble without moving where Tab starts, so a
+        // Tab cycle of this state still starts from the top of the page
+        await page.locator(".mascot").evaluate((el) => el.click());
+        await page.locator(".mhint__greet").waitFor({ state: "visible" });
+      }
       // the effect is mid-play for about three seconds, once a day
       await page.waitForFunction(() => document.querySelector(".scene__fx")?.childElementCount > 0, null, { timeout: 8000 });
     },

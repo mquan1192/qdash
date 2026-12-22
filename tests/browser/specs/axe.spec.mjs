@@ -104,10 +104,10 @@ for (const p of PAGES) {
       await page.evaluate(() => window.scrollTo(0, 0));
 
       // The about boxes and popovers of the page, each audited on its own. The
-      // nine app tiles and the five AI tiles share one markup: the first and the
+      // ten app tiles and the five AI tiles share one markup: the first and the
       // last of each run stand for the rest (the contract spec opens every one).
       const checked = [];
-      const same = new Set(["about-law", "about-plans", "about-stocks", "about-passwords", "about-files", "about-photos", "about-music", "about-gemini", "about-copilot", "about-claude"]);
+      const same = new Set(["about-law", "about-plans", "about-stocks", "about-health", "about-passwords", "about-files", "about-photos", "about-music", "about-gemini", "about-copilot", "about-claude"]);
       const ids = (await popoverIds(page)).filter((id) => !same.has(id));
       for (const id of ids) {
         if (!(await openPopover(page, id))) continue;

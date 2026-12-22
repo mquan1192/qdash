@@ -387,7 +387,8 @@ pub fn icon(name: &str) -> &'static str {
     match name {
         "scale" => "qlaw",
         "yin-yang" => "qmystic",
-        "chart" => "chung-khoan",
+        "chart" => "qstock",
+        "heart" => "qhealth",
         _ => GENERIC_ICON,
     }
 }

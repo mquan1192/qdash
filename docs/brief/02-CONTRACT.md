@@ -20,11 +20,11 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | A6 | Idle mode: after inactivity, motion stops and the page dims; any input wakes it | `initIdle` |
 | A7 | Freshness: every live number shows its age; stale data is marked | `initFreshness` |
 | A8 | Phone: section navigation bar (jump to groups), safe areas respected; search opens from a "Mở tìm kiếm" button | mobile nav |
-| A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`). Owner change 18/12/2026: no "Người duy trì" (maintainer) line | footer |
+| A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`). Owner change 18/12/2026: no "Người duy trì" (maintainer) line. Owner change 22/12/2026: no build line, the source link is the GitHub mark alone | footer |
 | A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group. Owner change 18/12/2026: the chip is the only status summary (the door's summary line is gone); the status legend is in the apps card's about box | `qhome-service-status` |
 | A11 | Skip link "Bỏ qua tới nội dung" to the first group | skip link |
 | A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Nuôi admin bằng một ly bia" (A9) | `qhome-control-dock` |
-| A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice) | dock `may` on/off |
+| A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice). Owner change 22/12/2026: its tooltip opens on a click or a tap only, never by itself | dock `may` on/off |
 | A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form). Owner change 18/12/2026: it names the four pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức (en Overview, Markets, Calendar, News), and marks the current one without changing any item's width. Owner change 19/12/2026: order Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (en Overview, Calendar & Weather, Markets, News) | `qhome-jump` |
 | A15 | Group headers are buttons that collapse / expand their group | group header |
 | A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only. Owner change 18/12/2026: app tiles have no "i"; an app's about box opens from its row in the apps card's about box, and the tile shows the old site's hint as a tooltip on hover, keyboard focus and long press. Owner change 20/12/2026: on hover (after 300 ms) and keyboard focus the tooltip is large and complete, as on the old site: the app's name, its full description and its address in dark smoked glass; a long press on a phone keeps the small tooltip | `qhome-card-tooltip` |
@@ -60,9 +60,10 @@ Each card: icon, name, one-line description, link, live status (up / slow / down
 | C4 | Nhạc | Navidrome: thư viện nhạc | `https://nhac.qhome.cloud/` | the link |
 | C5 | Phim | Jellyfin: phim tại nhà | `https://media.qhome.cloud/` | the link |
 | C6 | Kế hoạch | QTask: sự kiện & công việc | `https://wd.qhome.cloud/` | the link |
-| C7 | Tử Vi | QMystic: lá số, chọn ngày | `https://qhome.cloud/khk/` | `/khk/api/health` |
-| C8 | Chứng khoán | Báo cáo hằng ngày | `https://qhome.cloud/chung-khoan/` | the link |
-| C9 | Luật Việt | QLaw: tra cứu luật Việt Nam | `https://qhome.cloud/luat/` | `/luat/healthz` |
+| C7 | Tử Vi | QMystic: lá số, chọn ngày | `https://qmystic.qhome.cloud/` (since 1.3.0) | `/healthz` |
+| C8 | Chứng Khoán | QStock: dự báo giá đóng cửa | `https://qstock.qhome.cloud/` | `/healthz` |
+| C9 | Luật Việt | QLaw: tra cứu luật Việt Nam | `https://qlaw.qhome.cloud/` (since 1.3.0) | `/healthz` |
+| C10 | Sức Khỏe (new in 1.3.0) | QHealth: thông tin sức khỏe | `https://qhealth.qhome.cloud/` | `/healthz` |
 
 Every app card also has the "about" popover (A16) with a short description list (for example QMystic: chart, choosing days, divination, feng shui, prayers, dictionary). The status dot must never collide with the subtitle (03 § Lesson 6).
 

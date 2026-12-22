@@ -8,7 +8,8 @@ Copied from the mockup kit (`docs/mockups/shared/icons/SOURCES.md`, `docs/mockup
 | vaultwarden.svg | homarr-labs/dashboard-icons `svg/bitwarden.svg` (the Bitwarden shield; upstream also has its own `vaultwarden.svg`), fetched 2026-12-17; byte-identical to upstream (SHA-256 compared 2026-12-18) | Apache-2.0 |
 | navidrome.svg | homarr-labs/dashboard-icons `svg/navidrome.svg`, fetched 2026-12-17. **Modified:** the `<animateTransform>` spin animation removed (no motion at rest) | Apache-2.0 |
 | sftpgo.svg | homarr-labs/dashboard-icons `png/sftpgo.png`, fetched 2026-12-17. **Modified:** scaled from 448×464 to 124×128 px, then (R2-20b) re-encoded as WebP (quality 90, Pillow `method=6`) and wrapped in an SVG as a data URI, so the tile sprite can hold it | Apache-2.0 |
-| chung-khoan.svg | QHome stocks logo, owner's own | owner's |
+| qstock.svg | owner's QStock logo, small-size version, `logo/qstock/favicon.svg` of the owner's qhome-network repository (22/12/2026). **Modified:** the embedded C2PA metadata removed (7.7 KB, not drawn). Replaces `chung-khoan.svg`; the old icon name still draws it | owner's |
+| qhealth.svg | owner's QHealth logo, small-size version, `logo/health/favicon.svg` of the same repository (22/12/2026) | owner's |
 | qmystic.svg | owner's repository mquan1192/khao-huyen-kinh `web/static/yinyang.svg` (commit 507084b). **Modified** (layout v3, owner 18/12/2026): the static yin-yang core of the QMystic brand (`web/static/am-duong.svg`, same commit; silver and indigo) added at the centre, still at rest (no rotation) | Apache-2.0 (owner's) |
 | qlaw.svg | owner's repository mquan1192/luat-vietnam `src/web/icons/favicon.svg` (commit 112b7305) | Apache-2.0 (owner's) |
 | qtask.svg (`brand/qn-mark-flat.svg`), qn-mark-dark.svg (`brand/qn-mark-small.svg`), qn-mark-light.svg (`brand/qn-mark-small-on-light.svg`) | QN brand kit, owner's own (chosen 2026-10-28) | owner's |

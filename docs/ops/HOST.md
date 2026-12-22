@@ -44,7 +44,8 @@ sites_file = "/etc/qhome/sites.json"
 ```
 
 The apps that have moved to their own host name name their site:
-`site = "khk"` (astrology), `site = "qlaw"` (law), `site = "qstock"` (stocks).
+`site = "khk"` (astrology), `site = "qlaw"` (law), `site = "qstock"` (stocks),
+`site = "health"` (health).
 
 ## Site addresses
 
@@ -77,8 +78,8 @@ Other variables of the file (the AI service, other sites' own) are not read.
   in both languages. With a link from the list or the variable, its check
   asks that site's `/healthz`.
 - A public site that no app names is added after the own apps ("QHome"
-  group): its name as given, its icon mapped (`scale`, `yin-yang`, `chart` to
-  the QLaw, QMystic and stocks marks, anything else to a generic app mark),
+  group): its name as given, its icon mapped (`scale`, `yin-yang`, `chart`,
+  `heart` to the QLaw, QMystic, QStock and QHealth marks, anything else to a generic app mark),
   its Vietnamese description as the Vietnamese tooltip. English pages show
   its name and address only. An entry with `"public": false`, an id the
   config already uses, or qdash's own address is not added.

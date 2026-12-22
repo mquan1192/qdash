@@ -1,6 +1,6 @@
-{#- Footer (A9): "QHome Dashboard · Bản dựng N" (no maintainer line since
-    layout v3, owner 18/12/2026), the
-    "Mã nguồn qdash" link, the version (links to the README) and the donate
+{#- Footer (A9): "QHome Dashboard" (no maintainer line since layout v3, owner
+    18/12/2026; no build line since 1.3.0, owner 22/12/2026: /version still
+    tells the commit), the GitHub mark that links to the source, the version (links to the README) and the donate
     button. The donate popover opens without script (popovertarget); its
     QR picture is lazy inside a closed popover, so it loads only when it
     opens; the popover shows nothing else (owner, 21/12/2026: no title, no
@@ -13,11 +13,10 @@
 <p class="foot__line">
 <img class="foot__mark on-light" src="{{ page.brand_light }}" width="28" height="28" alt="" loading="lazy"><img class="foot__mark on-dark" src="{{ page.brand_dark }}" width="28" height="28" alt="" loading="lazy">
 <span class="foot__brand">{{ page.footer.brand }}</span>
-<span class="foot__dot" aria-hidden="true">·</span><span class="tnum">{{ page.footer.build }}</span>
 </p>
 <nav class="foot__nav" aria-label="{{ i18n.t(lang, "footer-nav") }}">
 {%- if let Some(repo) = page.footer.repo %}
-<a class="lnk" href="{{ repo }}" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#g-code"/></svg>{{ i18n.t(lang, "footer-source") }}</a>
+<a class="lnk lnk--gh" href="{{ repo }}" target="_blank" rel="noopener" aria-label="{{ i18n.t(lang, "footer-source") }}" title="{{ i18n.t(lang, "footer-source") }}"><svg class="ico" aria-hidden="true"><use href="#g-github"/></svg></a>
 {%- endif %}
 {%- if let Some(readme) = page.footer.readme %}
 <a class="lnk foot__ver" href="{{ readme }}" target="_blank" rel="noopener" title="{{ page.footer.version_label }}"><span class="foot__pill tnum">v{{ page.footer.version }}</span></a>

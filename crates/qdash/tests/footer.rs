@@ -291,14 +291,14 @@ async fn the_open_graph_image_is_served_as_a_fixed_png() {
 }
 
 #[tokio::test]
-async fn the_footer_names_the_build_and_links_source_readme_and_donate() {
+async fn the_footer_links_source_readme_and_donate_and_names_no_build() {
     let (app, state) = app();
     let cfg = state.config();
     let repo = cfg.site.repo.as_ref().unwrap().get_ref().as_str();
     let donate = cfg.site.donate.as_ref().expect("example has donate images");
     let qr = donate.qr.get_ref().as_str();
     let version = env!("CARGO_PKG_VERSION");
-    // no maintainer line (owner change 18/12/2026)
+    // no maintainer line (owner change 18/12/2026), no build line (22/12/2026)
     for (path, lang, by, build) in [
         ("/", "vi", "Người duy trì", "Bản dựng "),
         ("/en/", "en", "Maintained by", "Build "),
@@ -309,12 +309,13 @@ async fn the_footer_names_the_build_and_links_source_readme_and_donate() {
         let foot = &body[start..body[start..].find("</footer>").unwrap() + start];
         assert!(foot.contains("QHome Dashboard"), "{path}");
         assert!(!foot.contains(by), "{path}");
-        assert!(foot.contains(build), "{path}");
+        assert!(!foot.contains(build), "{path}");
         assert!(
             foot.contains(&format!(
-                r#"<a class="lnk" href="{repo}" target="_blank" rel="noopener">"#
-            )) && foot.contains(&state.i18n.t(lang, "footer-source")),
-            "{path}: source link"
+                r#"<a class="lnk lnk--gh" href="{repo}" target="_blank" rel="noopener" aria-label="{}""#,
+                state.i18n.t(lang, "footer-source")
+            )) && foot.contains("#g-github"),
+            "{path}: source link, the GitHub mark with its name"
         );
         assert!(
             foot.contains(&format!(r#"href="{repo}#readme""#))

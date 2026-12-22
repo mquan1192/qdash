@@ -137,12 +137,15 @@ for (const p of PAGES) {
     await expect(f.locator(".foot__brand")).toHaveText(w["footer-brand"]);
     // no maintainer line since layout v3 (owner 18/12/2026)
     await expect(f.locator(".foot__line")).not.toContainText("mquan1192");
-    const build = await f.locator(".foot__line .tnum").textContent();
-    expect(build).toMatch(new RegExp(`^${w["footer-build"].replace("{ $label }", "")}([0-9a-f]{7}|dev)$`));
+    // no build line either (owner 22/12/2026): the brand is all there is
+    await expect(f.locator(".foot__line")).toHaveText(w["footer-brand"]);
 
     const source = f.getByRole("link", { name: w["footer-source"] });
     await expect(source).toHaveAttribute("href", REPO);
     await expect(source).toBeVisible();
+    // the GitHub mark alone: drawn filled, no visible words (its name is the label)
+    expect((await source.textContent()).trim()).toBe("");
+    expect(await source.locator("svg").evaluate((el) => getComputedStyle(el).fill === getComputedStyle(el).color)).toBe(true);
     const version = f.getByRole("link", { name: `v${VERSION}` });
     await expect(version).toHaveAttribute("href", `${REPO}#readme`);
     await expect(version).toHaveAttribute("title", w["footer-version"].replace("{ $version }", VERSION));

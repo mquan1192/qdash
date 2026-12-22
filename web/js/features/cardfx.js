@@ -20,9 +20,10 @@
 // land() moves the page at once (no scroll travel), then the cards now on
 // screen fade in and move out from the centre of the screen to their
 // place: each starts 16 px nearer the centre (a card at the centre does
-// not move) and at 98 % of its size, 0.8 s. The order is by rows, top to
-// bottom, left to right within a row (tops within 24 px are one row), 110
-// ms apart (closer when there are many, the last starts by 0.6 s). The
+// not move) and at 98 % of its size, 0.6 s. The order is by rows, top to
+// bottom, left to right within a row (tops within 24 px are one row), 150
+// ms apart (closer when there are many, the last starts by 0.75 s); owner,
+// 22/12/2026: each card a little faster, a little longer between them. The
 // same both ways. A landing asked for while the old page fades out
 // replaces the one waiting, so no input is lost and the page moves once.
 // A page that comes into view by the user's own free scroll (a finger, a
@@ -36,9 +37,9 @@
 import { allows } from "../core/motion.js";
 
 const OUT_MS = 250;
-const IN_MS = 800;
-const STEP_MS = 110;
-const LAST_MS = 600;
+const IN_MS = 600;
+const STEP_MS = 150;
+const LAST_MS = 750;
 // how far a card starts towards the centre of the screen
 const NEAR_PX = 16;
 // cards whose tops are this close share a row

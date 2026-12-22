@@ -100,7 +100,7 @@ fn example_apps_and_shortcut_have_short_names_logos_hints_and_links() {
             ("selfhost", word(tag, "group-selfhost").as_str())
         );
         let apps: Vec<_> = own.tiles.iter().chain(&selfhost.tiles).collect();
-        assert_eq!(apps.len(), config.apps.len(), "C1–C9");
+        assert_eq!(apps.len(), config.apps.len(), "C1–C10");
         assert_eq!(door.groups.len(), 2, "the apps card holds the apps only");
         for (tile, app) in apps.iter().zip(&config.apps) {
             let sub = app.subtitle.get_ref().get(lang);
@@ -215,11 +215,11 @@ fn c7_and_c9_are_checked_at_their_health_urls() {
     };
     assert_eq!(
         check("astrology").as_deref(),
-        Some("https://qhome.cloud/khk/api/health")
+        Some("https://qmystic.qhome.cloud/healthz")
     );
     assert_eq!(
         check("law").as_deref(),
-        Some("https://qhome.cloud/luat/healthz")
+        Some("https://qlaw.qhome.cloud/healthz")
     );
 }
 
@@ -311,9 +311,9 @@ async fn page_prints_tiles_with_tooltips_and_the_legend_in_the_about_box() {
             4,
             "four legend rows"
         );
-        // nine app tiles, no dot and no "i" on a tile, a badge on the icon
+        // ten app tiles, no dot and no "i" on a tile, a badge on the icon
         let tiles = door.matches("<li class=\"tile tile--app\"").count();
-        assert_eq!(tiles, 9);
+        assert_eq!(tiles, 10);
         assert_eq!(door.matches("class=\"tile__badge mark\"").count(), tiles);
         assert!(!door.contains("tile__about"));
         // the full description (every app of the example has one) is the

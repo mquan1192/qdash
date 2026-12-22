@@ -13,7 +13,8 @@ pub const BRAND_ON_DARK: &str = "icons/qn-mark-dark.svg";
 /// Every embedded icon name and its file under `web/`.
 pub const ICONS: &[(&str, &str)] = &[
     ("app", "icons/app.svg"),
-    ("chung-khoan", "icons/chung-khoan.svg"),
+    // the name before QStock (1.3.0): configs in use still say it
+    ("chung-khoan", "icons/qstock.svg"),
     ("claude-ai", "icons/claude-ai.svg"),
     ("google-gemini", "icons/google-gemini.svg"),
     ("grok", "icons/grok.svg"),
@@ -22,8 +23,10 @@ pub const ICONS: &[(&str, &str)] = &[
     ("microsoft-copilot", "icons/microsoft-copilot.svg"),
     ("navidrome", "icons/navidrome.svg"),
     ("openai", "icons/openai.svg"),
+    ("qhealth", "icons/qhealth.svg"),
     ("qlaw", "icons/qlaw.svg"),
     ("qmystic", "icons/qmystic.svg"),
+    ("qstock", "icons/qstock.svg"),
     ("qtask", "icons/qtask.svg"),
     ("qtask-dark", "icons/qtask-dark.svg"),
     ("sftpgo", "icons/sftpgo.svg"),
@@ -166,6 +169,8 @@ mod tests {
             .filter(|file| file.ends_with(".svg"))
             .collect();
         tables.sort_unstable();
+        // two names may share a file (an old name kept for configs in use)
+        tables.dedup();
         let mut listed: Vec<&str> = SPRITE_LIST
             .lines()
             .chain(LOGOS_LIST.lines())

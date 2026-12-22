@@ -230,8 +230,8 @@ for (const p of PAGES.filter((p) => p.lang === "vi")) {
 // fades the cards on screen out (0.25 s, no move), then the page moves at
 // once (no scroll position between the two pages), then the new page's
 // cards fade in and move out from the centre of the screen to their place:
-// row by row (top to bottom, left to right), 110 ms apart (the last by 0.6
-// s), 0.8 s each, from transparent, 98 % of their size and 16 px nearer the
+// row by row (top to bottom, left to right), 150 ms apart (the last by 0.75
+// s), 0.6 s each, from transparent, 98 % of their size and 16 px nearer the
 // centre (Web Animations, opacity and transform only, no layout shift). The same both ways; the Today card never takes part. A key
 // pressed while the old page fades out goes on from the page it lands on:
 // two Page Down, two pages, one move. A page brought into view by the
@@ -310,8 +310,8 @@ test.describe("card effects", () => {
       };
     });
   /**
-   * The fade ins `ins`: row by row (top to bottom, left to right), 110 ms
-   * apart (closer when many, the last by 0.6 s), 0.8 s each from
+   * The fade ins `ins`: row by row (top to bottom, left to right), 150 ms
+   * apart (closer when many, the last by 0.75 s), 0.6 s each from
    * transparent, 98 % and 16 px nearer the centre of the screen (less for
    * a card nearer than that), to the card's place.
    */
@@ -319,16 +319,16 @@ test.describe("card effects", () => {
     const order = [...ins].sort((a, b) => a.delay - b.delay);
     const rows = rowOrder(ins);
     expect(order.map((a) => `${a.card}#${a.el}`), `${what}: row by row, left before right`).toEqual(rows.map((a) => `${a.card}#${a.el}`));
-    const step = Math.min(110, 600 / Math.max(1, ins.length - 1));
+    const step = Math.min(150, 750 / Math.max(1, ins.length - 1));
     order.forEach((a, i) => {
-      expect([a.card, a.duration, a.fill, Number(a.from.opacity), Number(a.to.opacity), a.to.transform], `${a.card}: 0.8 s from transparent to its place`).toEqual([a.card, 800, "backwards", 0, 1, "none"]);
+      expect([a.card, a.duration, a.fill, Number(a.from.opacity), Number(a.to.opacity), a.to.transform], `${a.card}: 0.6 s from transparent to its place`).toEqual([a.card, 600, "backwards", 0, 1, "none"]);
       expect(Math.abs(a.delay - Math.round(i * step)), `${what}: ${a.card} is number ${i + 1} (${a.delay} ms)`).toBeLessThanOrEqual(1);
       const t = towardCentre(a.from.transform, a);
       expect(t.ok, `${what}: ${a.card} starts translated and at 98 % (${a.from.transform})`).toBe(true);
       expect(Math.abs(t.len - t.want), `${what}: ${a.card} starts ${t.len} px off (${t.want} px)`).toBeLessThanOrEqual(0.2);
       if (t.want > 0.5) expect(t.cos, `${what}: ${a.card} starts towards the centre of the screen`).toBeGreaterThan(0.99);
     });
-    expect(order[order.length - 1].delay, `${what}: the last card starts by 0.6 s`).toBeLessThanOrEqual(600);
+    expect(order[order.length - 1].delay, `${what}: the last card starts by 0.75 s`).toBeLessThanOrEqual(750);
   };
   /** The animations left on the cards (a pulse of the Đu đỉnh card is its own spec's). */
   const leftOn = (page) =>
@@ -403,11 +403,11 @@ test.describe("card effects", () => {
     await done(page);
     let log = await recorded(page);
     const down = checkChange(log, "overview", "calendar", "down", { y0: 0, y1: second });
-    // two cards side by side: the left at 0 ms, the right at 110 ms, each from the centre's side
+    // two cards side by side: the left at 0 ms, the right at 150 ms, each from the centre's side
     const pair = [...down.ins].sort((a, b) => a.delay - b.delay);
     expect(pair.map((a) => [a.card, a.delay]), "down: the calendar's two cards").toEqual([
       ["cal", 0],
-      ["rain", 110],
+      ["rain", 150],
     ]);
     const startX = (a) => Number(/^translate\((-?[\d.]+)px/.exec(a.from.transform)?.[1]);
     expect(pair.map((a) => Math.sign(startX(a))), "down: the left card starts to its right, the right card to its left").toEqual([1, -1]);
@@ -859,7 +859,7 @@ test.describe("pager (one notch, one page)", () => {
 // features/cardfx.js; owner, 21/12/2026 20:30 and 23:52 VN): on every
 // load the cards fade in and move out from the centre of the screen to
 // their place, as a page change does: row by row (top to bottom, left to
-// right), 110 ms apart, 0.8 s each, from 30 % opacity (an LCP candidate
+// right), 150 ms apart, 0.6 s each, from 30 % opacity (an LCP candidate
 // from the first frame, whatever card holds it), 98 % of their size and
 // 16 px nearer the centre (the layout's measured vector, within 25°); the
 // Today card (the clock, the LCP element) never takes part, and no fading
@@ -921,19 +921,19 @@ test.describe("overview entrance", () => {
     }, ENTRANCE);
 
   for (const p of PAGES) {
-    test(`every load ${p.lang}: row by row, out from the centre, 110 ms apart, 0.8 s each, < 1.2 s, done, LCP painted at once, nothing left, no replay in the page view`, async ({ page }, testInfo) => {
+    test(`every load ${p.lang}: row by row, out from the centre, 150 ms apart, 0.6 s each, < 1.2 s, done, LCP painted at once, nothing left, no replay in the page view`, async ({ page }, testInfo) => {
       await recordEntrance(page);
       await openSeeded(page, p);
       await expect(page.locator("html")).toHaveAttribute("data-entrance", "done");
       const anims = await entranceOf(page);
       expect(anims.length, "the cards but Today fade in").toBeGreaterThanOrEqual(3);
-      // row by row, left before right, 110 ms apart
+      // row by row, left before right, 150 ms apart
       const order = [...anims].sort((a, b) => a.delay - b.delay);
       expect(order.map((a) => a.card), "row by row, left before right").toEqual(rowOrder(anims).map((a) => a.card));
       order.forEach((a, i) => {
-        expect(Math.round(a.delay), `${a.card} is number ${i + 1}, 110 ms apart`).toBe(i * 110);
+        expect(Math.round(a.delay), `${a.card} is number ${i + 1}, 150 ms apart`).toBe(i * 150);
         expect(a.end, `${a.card} ends within 1.2 s`).toBeLessThanOrEqual(1200);
-        expect(a.end - a.delay, `${a.card} lasts 0.8 s`).toBeCloseTo(800, 3);
+        expect(a.end - a.delay, `${a.card} lasts 0.6 s`).toBeCloseTo(600, 3);
         expect([a.card, Number(a.from.opacity)], `${a.card}: from 30 % opacity`).toEqual([a.card, 0.3]);
         const t = towardCentre(a.from.transform, a);
         expect(t.ok, `${a.card} starts translated and at 98 % (${a.from.transform})`).toBe(true);

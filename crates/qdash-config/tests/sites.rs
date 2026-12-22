@@ -20,8 +20,10 @@ const LIST: &str = r#"{
       "id": "khk", "name": "Khảo Huyền Kinh", "url": "https://khk.qhome.cloud/" },
     { "access": false, "description": "Báo cáo chứng khoán hằng ngày", "icon": "chart",
       "id": "qstock", "name": "Q Stock", "url": "https://stock.qhome.cloud/" },
-    { "access": true, "description": "Sổ sức khỏe gia đình", "icon": "heart",
-      "id": "health", "name": "QHealth", "url": "https://health.qhome.cloud/" }
+    { "access": true, "description": "Sổ tay gia đình", "icon": "book",
+      "id": "family", "name": "QFamily", "url": "https://family.qhome.cloud/" },
+    { "access": false, "description": "Sức khỏe", "icon": "heart",
+      "id": "health", "name": "QHealth", "url": "https://qhealth.qhome.cloud/" }
   ],
   "version": 1
 }"#;
@@ -57,7 +59,7 @@ fn check_url(config: &Config, id: &str) -> Option<String> {
 #[test]
 fn parses_the_generated_list() {
     let sites = list();
-    assert_eq!(sites.len(), 4);
+    assert_eq!(sites.len(), 5);
     let khk = sites.iter().find(|s| s.id == "khk").unwrap();
     assert_eq!(khk.name, "Khảo Huyền Kinh");
     assert_eq!(khk.description, "Tử vi, lịch, chọn ngày");
@@ -65,7 +67,7 @@ fn parses_the_generated_list() {
     assert_eq!(khk.url, "https://khk.qhome.cloud/");
     assert!(!khk.access);
     assert!(khk.public, "an entry without `public` is public");
-    assert!(sites.iter().find(|s| s.id == "health").unwrap().access);
+    assert!(sites.iter().find(|s| s.id == "family").unwrap().access);
 }
 
 #[test]
@@ -133,8 +135,9 @@ fn bad_entries_are_skipped_with_a_warning() {
 fn icons_map_to_embedded_drawings() {
     assert_eq!(sites::icon("scale"), "qlaw");
     assert_eq!(sites::icon("yin-yang"), "qmystic");
-    assert_eq!(sites::icon("chart"), "chung-khoan");
-    for other in ["heart", "", "home", "https://example.org/x.svg"] {
+    assert_eq!(sites::icon("chart"), "qstock");
+    assert_eq!(sites::icon("heart"), "qhealth");
+    for other in ["book", "", "home", "https://example.org/x.svg"] {
         assert_eq!(sites::icon(other), sites::GENERIC_ICON, "{other}");
     }
 }
@@ -221,7 +224,7 @@ fn link_precedence_is_variable_then_list_then_href() {
     );
     assert_eq!(
         app(&alone.config, "law").href.get_ref(),
-        "https://qhome.cloud/luat/"
+        "https://qlaw.qhome.cloud/"
     );
 }
 
@@ -232,13 +235,13 @@ fn a_named_site_missing_from_the_list_keeps_its_link_with_a_warning() {
     let r = sites::resolve(&config, Some(&only_qlaw), &Env::default());
     assert_eq!(
         app(&r.config, "astrology").href.get_ref(),
-        "https://qhome.cloud/khk/"
+        "https://qmystic.qhome.cloud/"
     );
     assert_eq!(
         check_url(&r.config, "astrology").as_deref(),
-        Some("https://qhome.cloud/khk/api/health")
+        Some("https://qmystic.qhome.cloud/healthz")
     );
-    assert_eq!(r.warnings.len(), 2, "{:?}", r.warnings); // khk and qstock
+    assert_eq!(r.warnings.len(), 3, "{:?}", r.warnings); // khk, qstock and health
     assert!(r.warnings[0].contains("`astrology` names site `khk`"));
 }
 
@@ -273,7 +276,7 @@ fn public_sites_no_app_names_are_added_after_the_own_apps() {
         access: false,
         public: true,
     });
-    let env = Env::from_pairs([("QHOME_URL_HEALTH", "https://suckhoe.qhome.cloud/")]);
+    let env = Env::from_pairs([("QHOME_URL_FAMILY", "https://giadinh.qhome.cloud/")]);
     let r = sites::resolve(&config, Some(&sites), &env);
     let ids: Vec<&str> = r
         .config
@@ -281,7 +284,7 @@ fn public_sites_no_app_names_are_added_after_the_own_apps() {
         .iter()
         .map(|a| a.id.get_ref().as_str())
         .collect();
-    // khk, qlaw and qstock are named by tiles; private is not public; the
+    // khk, qlaw, qstock and health are named by tiles; private is not public; the
     // clash and the page itself are left out
     assert_eq!(
         ids,
@@ -291,6 +294,7 @@ fn public_sites_no_app_names_are_added_after_the_own_apps() {
             "plans",
             "stocks",
             "health",
+            "family",
             "passwords",
             "files",
             "photos",
@@ -301,29 +305,26 @@ fn public_sites_no_app_names_are_added_after_the_own_apps() {
     assert_eq!(r.warnings.len(), 1, "{:?}", r.warnings);
     assert!(r.warnings[0].contains("`passwords`"));
 
-    let health = app(&r.config, "health");
-    assert_eq!(health.kind, AppKind::Own);
-    assert!(health.listed.added && health.listed.access);
-    assert_eq!(health.href.get_ref(), "https://suckhoe.qhome.cloud/");
+    let family = app(&r.config, "family");
+    assert_eq!(family.kind, AppKind::Own);
+    assert!(family.listed.added && family.listed.access);
+    assert_eq!(family.href.get_ref(), "https://giadinh.qhome.cloud/");
     assert_eq!(
-        check_url(&r.config, "health").as_deref(),
-        Some("https://suckhoe.qhome.cloud/healthz")
+        check_url(&r.config, "family").as_deref(),
+        Some("https://giadinh.qhome.cloud/healthz")
     );
-    assert_eq!(health.icon.get_ref(), sites::GENERIC_ICON);
-    assert_eq!(health.name.get_ref().get(Lang::Vi), "QHealth");
-    assert_eq!(health.name.get_ref().get(Lang::En), "QHealth");
+    assert_eq!(family.icon.get_ref(), sites::GENERIC_ICON);
+    assert_eq!(family.name.get_ref().get(Lang::Vi), "QFamily");
+    assert_eq!(family.name.get_ref().get(Lang::En), "QFamily");
     // Vietnamese: the description; English: no Vietnamese text at all
-    assert_eq!(health.hint_in(Lang::Vi), Some("Sổ sức khỏe gia đình"));
-    assert_eq!(health.hint_in(Lang::En), None);
+    assert_eq!(family.hint_in(Lang::Vi), Some("Sổ tay gia đình"));
+    assert_eq!(family.hint_in(Lang::En), None);
+    assert_eq!(family.subtitle.get_ref().get(Lang::Vi), "Sổ tay gia đình");
     assert_eq!(
-        health.subtitle.get_ref().get(Lang::Vi),
-        "Sổ sức khỏe gia đình"
+        family.subtitle.get_ref().get(Lang::En),
+        "giadinh.qhome.cloud"
     );
-    assert_eq!(
-        health.subtitle.get_ref().get(Lang::En),
-        "suckhoe.qhome.cloud"
-    );
-    assert!(health.about.is_none());
+    assert!(family.about.is_none());
 
     // the named tiles get the access flag of their site, not `added`
     let law = app(&r.config, "law");
@@ -336,7 +337,7 @@ fn local_addresses_go_to_probes_only_and_are_never_printed() {
     let secret = "http://local-probe.invalid:8090";
     let env = Env::from_pairs([
         ("QHOME_LOCAL_KHK", secret),
-        ("QHOME_LOCAL_HEALTH", "http://local-probe.invalid:8093/"),
+        ("QHOME_LOCAL_FAMILY", "http://local-probe.invalid:8093/"),
         ("QHOME_LOCAL_QLAW", "ftp://local-probe.invalid/"), // refused
     ]);
     let r = sites::resolve(&config, Some(&list()), &env);
@@ -345,7 +346,7 @@ fn local_addresses_go_to_probes_only_and_are_never_printed() {
         probes,
         [
             ("astrology", "http://local-probe.invalid:8090/healthz"),
-            ("health", "http://local-probe.invalid:8093/healthz"),
+            ("family", "http://local-probe.invalid:8093/healthz"),
         ]
     );
     assert_eq!(r.warnings.len(), 1, "{:?}", r.warnings);
@@ -398,7 +399,7 @@ place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon 
         errors(&format!("{}{}", app("a", "khk"), app("b", "khk"))),
         ["app `b`: site `khk` is already named by app `a`"]
     );
-    // the example names three sites and loads without a problem
+    // the example names four sites and loads without a problem
     let loaded = load_str(EXAMPLE, "example.toml").unwrap();
     let named: Vec<&str> = loaded
         .config
@@ -406,7 +407,7 @@ place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon 
         .iter()
         .filter_map(|a| a.site.as_ref().map(|s| s.get_ref().as_str()))
         .collect();
-    assert_eq!(named, ["khk", "qlaw", "qstock"]);
+    assert_eq!(named, ["khk", "qlaw", "qstock", "health"]);
     assert!(
         loaded.config.sites_file.is_none(),
         "commented out in the example"

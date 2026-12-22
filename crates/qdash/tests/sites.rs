@@ -25,8 +25,8 @@ const LIST: &str = r#"{ "version": 1, "sites": [
     "id": "qlaw", "name": "QLaw", "url": "https://qlaw.qhome.cloud/" },
   { "access": false, "description": "Tử vi, lịch, chọn ngày", "icon": "yin-yang",
     "id": "khk", "name": "Khảo Huyền Kinh", "url": "https://khk.qhome.cloud/" },
-  { "access": true, "description": "Sổ sức khỏe gia đình", "icon": "heart",
-    "id": "health", "name": "QHealth", "url": "https://health.qhome.cloud/" }
+  { "access": true, "description": "Sổ tay gia đình", "icon": "book",
+    "id": "family", "name": "QFamily", "url": "https://family.qhome.cloud/" }
 ] }"#;
 
 /// A local address that must never leave the health checker.
@@ -124,7 +124,10 @@ async fn added_site_tile_in_both_languages_and_the_sign_in_line() {
         .iter()
         .map(|a| a.id.get_ref().as_str())
         .collect();
-    assert_eq!(&ids[..5], ["astrology", "law", "plans", "stocks", "health"]);
+    assert_eq!(
+        &ids[..6],
+        ["astrology", "law", "plans", "stocks", "health", "family"]
+    );
 
     let (status, vi) = get(&app, "/").await;
     assert_eq!(status, StatusCode::OK);
@@ -132,37 +135,37 @@ async fn added_site_tile_in_both_languages_and_the_sign_in_line() {
     assert_eq!(status, StatusCode::OK);
 
     // Vietnamese: the description as the hint, then "needs sign-in"
-    let health = tile(&vi, "health");
+    let family = tile(&vi, "family");
     assert!(
-        health.contains("href=\"https://health.qhome.cloud/\""),
-        "{health}"
+        family.contains("href=\"https://family.qhome.cloud/\""),
+        "{family}"
     );
     assert!(
-        health.contains("aria-describedby=\"tip-health\""),
-        "{health}"
+        family.contains("aria-describedby=\"tip-family\""),
+        "{family}"
     );
     assert!(
-        health.contains(
-            "<span class=\"tip__t\">Sổ sức khỏe gia đình</span><span class=\"tip__a\">Cần đăng nhập</span>"
+        family.contains(
+            "<span class=\"tip__t\">Sổ tay gia đình</span><span class=\"tip__a\">Cần đăng nhập</span>"
         ),
-        "{health}"
+        "{family}"
     );
     assert!(
-        health.contains("/assets/icons/"),
-        "an embedded icon: {health}"
+        family.contains("/assets/icons/"),
+        "an embedded icon: {family}"
     );
 
     // English: no Vietnamese text anywhere for the added site; the sign-in
     // line stays; the about box shows the address
-    let health = tile(&en, "health");
-    assert!(!health.contains("tip__t"), "{health}");
+    let family = tile(&en, "family");
+    assert!(!family.contains("tip__t"), "{family}");
     assert!(
-        health.contains("<span class=\"tip__a\">Needs sign-in</span>"),
-        "{health}"
+        family.contains("<span class=\"tip__a\">Needs sign-in</span>"),
+        "{family}"
     );
-    assert!(health.contains("health.qhome.cloud"), "{health}");
+    assert!(family.contains("family.qhome.cloud"), "{family}");
     for vi_text in [
-        "Sổ sức khỏe gia đình",
+        "Sổ tay gia đình",
         "Tra cứu văn bản pháp luật",
         "Tử vi, lịch, chọn ngày",
         "Cần đăng nhập",
@@ -195,7 +198,7 @@ async fn local_check_addresses_never_reach_a_page_an_answer_or_a_log() {
             format!("http://{SECRET_HOST}:{SECRET_PORT}"),
         ),
         (
-            "QHOME_LOCAL_HEALTH".to_owned(),
+            "QHOME_LOCAL_FAMILY".to_owned(),
             format!("http://{SECRET_HOST}:{SECRET_PORT}/"),
         ),
         // refused (not http): logged as a warning that names the variable only
@@ -231,7 +234,7 @@ async fn local_check_addresses_never_reach_a_page_an_answer_or_a_log() {
         seen.push((path, text));
     }
     let (_, status) = &seen[2];
-    assert!(status.contains("\"id\":\"health\""), "{status}");
+    assert!(status.contains("\"id\":\"family\""), "{status}");
     assert!(status.contains("\"id\":\"astrology\""), "{status}");
     for (path, text) in &seen {
         assert!(
@@ -279,18 +282,18 @@ async fn a_broken_list_keeps_the_configured_tiles() {
         ))
         .expect("a broken list never fails a reload");
     let config = state.config();
-    assert!(config.apps.iter().all(|a| a.id.get_ref() != "health"));
+    assert!(config.apps.iter().all(|a| a.id.get_ref() != "family"));
     let law = config
         .apps
         .iter()
         .find(|a| a.id.get_ref() == "law")
         .unwrap();
-    assert_eq!(law.href.get_ref(), "https://qhome.cloud/luat/");
+    assert_eq!(law.href.get_ref(), "https://qlaw.qhome.cloud/");
     let (status, _) = get(&app, "/healthz").await;
     assert_eq!(status, StatusCode::OK);
     let (status, page) = get(&app, "/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(tile(&page, "law").contains("href=\"https://qhome.cloud/luat/\""));
+    assert!(tile(&page, "law").contains("href=\"https://qlaw.qhome.cloud/\""));
     assert!(
         LOGS.lock()
             .unwrap()
