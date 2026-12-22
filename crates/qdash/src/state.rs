@@ -207,6 +207,7 @@ fn sources(config: &Config) -> Sources {
         frame_src: config.frame_origins(),
         form_action: config.form_origins(),
         trusted_types: vec!["qdash-sw".to_owned()],
+        hsts_max_age_s: config.hsts_max_age_s.as_ref().map(|s| *s.get_ref()),
     }
 }
 

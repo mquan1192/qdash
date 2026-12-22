@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+use qdash_config::model::Sources;
 use serde_json::{Value, json};
 
 /// The workspace root (the folder that holds `Cargo.toml` and `dist/`).
@@ -355,6 +356,20 @@ pub fn derive_config(example: &str, listen: &str, data_dir: &str) -> Result<Stri
         } else {
             out.push_str(line);
             out.push('\n');
+            // the addresses built into qdash: without this the binary asks
+            // the real publishers during a measurement
+            let source = table
+                .strip_prefix("[sources.")
+                .and_then(|t| t.strip_suffix(']'));
+            if let (Some(id), "mode = \"native\"") = (source, trimmed.trim_end()) {
+                let urls: Vec<String> = Sources::upstreams(id)
+                    .iter()
+                    .map(|name| format!("{name} = \"{DEAD}{name}\""))
+                    .collect();
+                if !urls.is_empty() {
+                    let _ = writeln!(out, "urls = {{ {} }}", urls.join(", "));
+                }
+            }
         }
     }
     Ok(out)
@@ -722,6 +737,18 @@ mod tests {
             2
         );
         assert!(out.contains("href = \"https://x.qhome.cloud\""));
+    }
+
+    #[test]
+    fn no_built_in_address_is_left_in_the_example() {
+        let example = fs::read_to_string(root().join("config/example/qdash.toml")).unwrap();
+        let out = derive_config(&example, "127.0.0.1:1234", "/tmp/d").unwrap();
+        for id in ["weather", "markets", "news"] {
+            for name in Sources::upstreams(id) {
+                let dead = format!("{name} = \"https://127.0.0.1:9/{name}\"");
+                assert!(out.contains(&dead), "{id}/{name}");
+            }
+        }
     }
 
     #[test]

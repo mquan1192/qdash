@@ -5,6 +5,7 @@
 
 use std::process::ExitCode;
 
+mod art;
 mod assets;
 mod budget;
 mod ci;
@@ -17,6 +18,7 @@ mod sprite;
 
 const USAGE: &str = "\
 Usage: cargo xtask <command>
+  art [--check]    draw the scenes and decorations, or check them
   assets           hash, rewrite and compress web/ into dist/   (R0-07)
   budget           check dist/ and served pages against 06-BUDGETS (R0-13)
   fonts [--check]  build the WOFF2 subset, or check its hash     (R0-06)
@@ -31,6 +33,7 @@ fn main() -> ExitCode {
         return ExitCode::from(64);
     };
     let result = match command.as_str() {
+        "art" => art::run(rest),
         "assets" => assets::run(rest),
         "budget" => budget::run(rest),
         "ci" => ci::run(rest),

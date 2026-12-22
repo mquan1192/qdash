@@ -35,6 +35,23 @@ price-since-last = since the last change
 price-sr = { $name }: { $amount }
 price-none = { $name }: no price yet
 
+price-just-changed = Just changed
+price-fuel-95-iii = E10 RON 95-III
+price-fuel-e5 = E5 RON 92
+
+## The 30-day chart of a price (views/history.rs)
+
+# $name: the row's name.
+price-chart-title = { $name }, last 30 days
+price-chart-open = See the 30-day chart
+# $from, $to: day and month; $high, $low: formatted amounts.
+price-chart-label = Price from { $from } to { $to }: highest { $high }, lowest { $low }.
+price-chart-high = Highest { $amount }
+price-chart-low = Lowest { $amount }
+# $date: day and month; $amount: that day's last price.
+price-chart-day = { $date }: { $amount }
+price-chart-wait = Not enough data yet: qdash records the price each day, and the chart needs at least two days.
+
 # $n: millions of đồng, already formatted ("135.5").
 amount-million = { $n }M VND
 amount-million-short = { $n }M

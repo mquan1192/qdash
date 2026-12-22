@@ -1,1 +1,0 @@
-globalThis.__QHOME_DU_DINH__={"title":"Phiên chiều mẫu: nhận định giả lập cho kiểm thử, không phải video thật","link":"https://www.youtube.com/watch?v=qdTestVid01","published":"2026-12-17T01:30:05+00:00","alertHours":12,"hotHours":24,"freshHours":48,"recentHours":72};

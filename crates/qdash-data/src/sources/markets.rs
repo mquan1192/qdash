@@ -1,43 +1,40 @@
-//! `markets`: `https://feeds.qhome.cloud/qhome-vn-markets.js` (contract B8,
-//! B8a), feed only. Task R1-06 builds the adapter (R1-PAYLOADS § 5).
+//! `markets` (contract B8, B8a): the dollar from Vietcombank's rate XML, SJC
+//! gold from PNJ's price JSON, petrol from the table of giaxanghomnay.com
+//! (Petrolimex publishes its own prices as pictures only).
 //!
-//! One file, three rows, each with its own time (`fetchedAt`) and limits:
-//! USD and gold [`USD_GOLD`], petrol [`FUEL`]. Each row is validated alone.
-//! A row that is `null`, missing or invalid keeps the value the adapter
-//! accepted before (and a row older than the held one never replaces it);
-//! the other rows are not touched. The file's `generatedAt` is checked and
-//! otherwise ignored: it is never a row's `as_of`. The slot's `as_of` is the
-//! newest row's `fetchedAt`, and the slot policy (8 d / 30 d) is the loosest
-//! pair; the row envelopes apply their own limits through
-//! `Snapshot::part`. A file with no valid row at all is a failed read (the held
-//! rows stay; `empty` until a first good read).
+//! Three rows, each with its own time (`fetched_at`) and limits: USD and gold
+//! [`USD_GOLD`], petrol [`FUEL`]. Each row is read and checked alone; a row
+//! that fails keeps the one we hold, with its own time, and the others are
+//! not touched. No fresh row at all is a failed read. The slot's `as_of` is
+//! the newest row's, and the slot policy (8 d / 30 d) is the loosest pair;
+//! the row envelopes apply their own limits through `Snapshot::part`.
 //!
-//! The previous rows live in the adapter's memory, so a restart that meets a
-//! bad row before a good one starts that row empty again.
+//! What a row needs from the past is kept in the value, so it survives a
+//! restart: the day's first prices ([`DayOpen`]), the petrol price before
+//! the last adjustment, and one line per day for the chart
+//! ([`HISTORY_DAYS`]). Petrol changes about once a week, so its page is read
+//! every [`FUEL_EVERY`] only.
 
-use std::sync::Mutex;
 use std::time::Duration;
 
-use jiff::Timestamp;
-use jiff::civil::Date;
-use jiff::tz::Offset;
+use bytes::Bytes;
+use jiff::civil::{Date, DateTime};
+use jiff::{Timestamp, tz::Offset};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use super::Setup;
-use crate::http::{ErrorKind, FetchError};
+use crate::clock::Zone;
+use crate::http::{ErrorKind, FetchError, Http, Request};
 use crate::hub::Limits;
-use crate::source::{
-    FEED_WINDOW, FetchCx, Policy, Source, Update, cache_bust, check_as_of, parse_feed_file,
-    parse_time,
-};
+use crate::source::{FetchCx, Fetched, Policy, Source, Update};
+use crate::text::{is_word, unescape_html};
+use crate::xml;
 
 /// The config id.
 pub const ID: &str = "markets";
 /// `true`: the adapter is built (R1-06).
 pub const BUILT: bool = true;
-/// The feed file's global name.
-pub const GLOBAL: &str = "__QHOME_VN_MARKETS__";
 /// USD and gold rows: stale after 6 h, expired after 72 h.
 pub const USD_GOLD: Limits = Limits {
     stale_after: Some(Duration::from_secs(6 * 3600)),
@@ -48,6 +45,15 @@ pub const FUEL: Limits = Limits {
     stale_after: Some(Duration::from_secs(8 * 86_400)),
     expire_after: Some(Duration::from_secs(30 * 86_400)),
 };
+/// Days kept for the chart, today included.
+pub const HISTORY_DAYS: usize = 31;
+/// The petrol page is read again after this long.
+pub const FUEL_EVERY: Duration = Duration::from_secs(3 * 3600);
+
+const USD_URL: &str =
+    "https://portal.vietcombank.com.vn/Usercontrols/TVPortal.TyGia/pXML.aspx?b=10";
+const GOLD_URL: &str = "https://edge-api.pnj.io/ecom-frontend/v1/get-gold-price?zone=00";
+const FUEL_URL: &str = "https://giaxanghomnay.com/";
 
 /// The three rows as held; stored. `None`: the row never had a valid value.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -55,6 +61,29 @@ pub struct Markets {
     pub usd: Option<Usd>,
     pub gold: Option<Gold>,
     pub fuel: Option<Fuel>,
+    /// The first prices of the day.
+    #[serde(default)]
+    pub day_open: Option<DayOpen>,
+    /// The last prices of each day, oldest first.
+    #[serde(default)]
+    pub history: Vec<DayPrices>,
+}
+
+/// The first prices read on `date`; the day's change counts from them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DayOpen {
+    pub date: Date,
+    pub usd: Option<u64>,
+    pub gold: Option<u64>,
+}
+
+/// The last prices read on `date`: USD and gold selling, E10 RON 95-V.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DayPrices {
+    pub date: Date,
+    pub usd: Option<u64>,
+    pub gold: Option<u64>,
+    pub fuel: Option<u64>,
 }
 
 /// Vietcombank cash rate, đồng per USD; the `usd` envelope value.
@@ -93,6 +122,14 @@ pub struct Fuel {
     /// Against the previous price adjustment, dated `changed_on`.
     pub change: Option<i64>,
     pub changed_on: Option<Date>,
+    /// When qdash first read the new price; `None` when it was not running.
+    #[serde(default)]
+    pub changed_at: Option<Timestamp>,
+    /// E10 RON 95-III and E5 RON 92, when the table lists them.
+    #[serde(default)]
+    pub ron95: Option<u64>,
+    #[serde(default)]
+    pub e5ron92: Option<u64>,
     pub per: Per,
     pub fetched_at: Timestamp,
 }
@@ -115,23 +152,26 @@ pub enum Per {
     Litre,
 }
 
-/// The feed's local offset (UTC+7, no daylight saving).
+/// Vietnam's offset: the bank's quote time is written without one.
 const LOCAL: i32 = 7 * 3600;
-/// A bank quote may be this much older than the row's `fetchedAt` (weekend),
-/// or lead it by [`crate::source::MAX_FUTURE`].
-const QUOTE_BEHIND: i64 = 7 * 86_400;
+/// A bank quote may be this much older than the read (the Tết break), or
+/// lead it by [`crate::source::MAX_FUTURE`].
+const QUOTE_BEHIND: i64 = 15 * 86_400;
 const QUOTE_AHEAD: i64 = 5 * 60;
 const USD: (u64, u64) = (10_000, 100_000);
 const GOLD: (u64, u64) = (10_000_000, 1_000_000_000);
 const PETROL: (u64, u64) = (10_000, 60_000);
+/// The column of the petrol table we read.
+const ZONE_1: &str = "Giá vùng 1";
 
-/// The adapter for `setup`: the feed file, read every refresh, rows kept
-/// one by one.
+/// The adapter for `setup`.
 pub fn adapter(setup: &Setup<'_>) -> impl Source<Value = Markets> + use<> {
-    MarketsFeed {
-        url: setup.url.clone(),
+    Adapter {
+        usd: setup.url("usd", USD_URL),
+        gold: setup.url("gold", GOLD_URL),
+        fuel: setup.url("fuel", FUEL_URL),
+        agent: setup.agent(),
         policy: setup.policy.clone(),
-        held: Mutex::new(None),
     }
 }
 
@@ -140,14 +180,28 @@ pub fn is_empty(v: &Markets) -> bool {
     v.usd.is_none() && v.gold.is_none() && v.fuel.is_none()
 }
 
-struct MarketsFeed {
-    url: String,
-    policy: Policy,
-    /// The rows accepted so far, to fall back on.
-    held: Mutex<Option<Markets>>,
+/// One line for `qdash check-sources`.
+pub fn describe(v: &Markets) -> String {
+    let n = [v.usd.is_some(), v.gold.is_some(), v.fuel.is_some()];
+    format!("{} of 3 prices", n.iter().filter(|x| **x).count())
 }
 
-impl Source for MarketsFeed {
+struct Adapter {
+    usd: String,
+    gold: String,
+    fuel: String,
+    agent: String,
+    policy: Policy,
+}
+
+impl Adapter {
+    async fn get(&self, http: &Http, url: &str) -> Result<Bytes, FetchError> {
+        let req = Request::get(url).user_agent(&self.agent).same_site();
+        Ok(http.send(req).await?.ok()?.body)
+    }
+}
+
+impl Source for Adapter {
     type Value = Markets;
 
     fn id(&self) -> &'static str {
@@ -158,47 +212,72 @@ impl Source for MarketsFeed {
         self.policy.clone()
     }
 
-    async fn fetch(&self, cx: &FetchCx) -> Result<Update<Markets>, FetchError> {
+    async fn fetch(&self, cx: &FetchCx<Markets>) -> Result<Update<Markets>, FetchError> {
+        let held = cx.held();
+        let due = held
+            .and_then(|h| h.fuel.as_ref())
+            .is_none_or(|f| fuel_due(f, cx.now()));
+        let (usd, gold, fuel) = tokio::join!(
+            self.get(&cx.http, &self.usd),
+            self.get(&cx.http, &self.gold),
+            async {
+                if due {
+                    Some(self.get(&cx.http, &self.fuel).await)
+                } else {
+                    None
+                }
+            }
+        );
         let now = cx.now();
-        let url = cache_bust(&self.url, now, FEED_WINDOW);
-        let resp = cx.http.get(&url).await?;
-        if resp.status != 200 {
-            return Err(FetchError::new(
-                ErrorKind::Http,
-                format!("status {}", resp.status),
-            ));
-        }
-        let json = parse_feed_file(&resp.body, GLOBAL)?;
-        let rows = read(&json, now)?;
-        if rows.usd.is_none() && rows.gold.is_none() && rows.fuel.is_none() {
-            return Err(bad("no row of the file is valid"));
-        }
-        let mut held = self.held.lock().unwrap_or_else(|e| e.into_inner());
-        let merged = merge(held.as_ref(), rows);
-        let Some(as_of) = newest(&merged) else {
-            return Err(bad("no row of the file is valid"));
+        let read = Read {
+            usd: usd.and_then(|b| decode_usd(&b, now)),
+            gold: gold.and_then(|b| decode_gold(&b)),
+            fuel: fuel.map(|b| b.and_then(|b| decode_fuel(&b))),
         };
-        *held = Some(merged.clone());
-        Ok(Update::New(crate::source::Fetched::new(merged, as_of)))
+        let said = |sell: u64| sell.to_string();
+        cx.parts.report("usd", answer(&read.usd, |q| said(q.sell)));
+        cx.parts
+            .report("gold", answer(&read.gold, |q| said(q.sell)));
+        if let Some(f) = &read.fuel {
+            cx.parts.report("fuel", answer(f, |q| said(q.ron95v)));
+        }
+        let markets = merge(held, read, now, cx.zone)?;
+        let as_of = newest(&markets).unwrap_or(now);
+        Ok(Update::New(Fetched::new(markets, as_of)))
     }
 
     fn is_empty(&self, value: &Markets) -> bool {
         is_empty(value)
     }
+
+    fn same(&self, old: &Markets, new: &Markets) -> bool {
+        let timeless = |m: &Markets| {
+            let mut m = m.clone();
+            let t = Timestamp::UNIX_EPOCH;
+            if let Some(r) = &mut m.usd {
+                r.fetched_at = t;
+            }
+            if let Some(r) = &mut m.gold {
+                r.fetched_at = t;
+            }
+            if let Some(r) = &mut m.fuel {
+                r.fetched_at = t;
+            }
+            m
+        };
+        timeless(old) == timeless(new)
+    }
 }
 
-/// Checks the JSON of the feed file at `now`, with no earlier rows to fall
-/// back on: a row that is `null`, missing or invalid is `None`. The file
-/// itself must be an object with a valid `generatedAt` (not more than five
-/// minutes ahead, never used as a row's time); none valid row at all is an
-/// `invalid` read. `as_of` is the newest row's `fetchedAt`.
-pub fn decode(json: Value, now: Timestamp) -> Result<crate::source::Fetched<Markets>, FetchError> {
-    let rows = read(&json, now)?;
-    let markets = merge(None, rows);
-    match newest(&markets) {
-        Some(as_of) => Ok(crate::source::Fetched::new(markets, as_of)),
-        None => Err(bad("no row of the file is valid")),
-    }
+fn answer<T>(r: &Result<T, FetchError>, say: impl Fn(&T) -> String) -> Result<String, FetchError> {
+    r.as_ref().map(say).map_err(Clone::clone)
+}
+
+/// Whether the petrol page is read at `now`: the held row is [`FUEL_EVERY`]
+/// old, or dated ahead of the clock.
+fn fuel_due(f: &Fuel, now: Timestamp) -> bool {
+    let age = crate::clock::seconds_between(f.fetched_at, now);
+    !(0..FUEL_EVERY.as_secs() as i64).contains(&age)
 }
 
 fn newest(m: &Markets) -> Option<Timestamp> {
@@ -212,181 +291,405 @@ fn newest(m: &Markets) -> Option<Timestamp> {
     .max()
 }
 
-/// The rows of one read; `None`: absent, null or invalid.
-struct Rows {
-    usd: Option<Usd>,
-    gold: Option<Gold>,
-    fuel: Option<Fuel>,
+/// What the bank says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsdQuote {
+    pub buy: u64,
+    pub transfer: u64,
+    pub sell: u64,
+    pub quoted_at: Timestamp,
 }
 
-/// Each row falls back alone: the new one wins unless it is older than the
-/// held one.
-fn merge(prev: Option<&Markets>, new: Rows) -> Markets {
-    fn pick<T: Clone>(old: Option<&T>, new: Option<T>, at: impl Fn(&T) -> Timestamp) -> Option<T> {
-        match (old, new) {
-            (Some(o), Some(n)) if at(&n) < at(o) => Some(o.clone()),
-            (_, Some(n)) => Some(n),
-            (o, None) => o.cloned(),
-        }
-    }
-    Markets {
-        usd: pick(prev.and_then(|p| p.usd.as_ref()), new.usd, |r| r.fetched_at),
-        gold: pick(prev.and_then(|p| p.gold.as_ref()), new.gold, |r| {
-            r.fetched_at
-        }),
-        fuel: pick(prev.and_then(|p| p.fuel.as_ref()), new.fuel, |r| {
-            r.fetched_at
-        }),
-    }
+/// What PNJ says of the SJC bar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GoldQuote {
+    pub buy: u64,
+    pub sell: u64,
+    pub product: Option<String>,
 }
 
-fn read(json: &Value, now: Timestamp) -> Result<Rows, FetchError> {
-    let root = json
-        .as_object()
-        .ok_or_else(|| bad("the file is not an object"))?;
-    // Checked, never kept: it is fresh even when every row is old.
-    check_as_of(time(root, "generatedAt")?, now)?;
-    let today = local_date(now);
-    let day_open = root.get("dayOpen").and_then(Value::as_object);
-    let usd = row("usd", root, |o| usd(o, day_open, today, now));
-    let gold = row("gold", root, |o| gold(o, day_open, today, now));
-    let fuel = row("fuel", root, |o| fuel(o, root, today, now));
-    Ok(Rows { usd, gold, fuel })
+/// What the petrol table says, region 1.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FuelQuote {
+    pub ron95v: u64,
+    pub ron95: Option<u64>,
+    pub e5ron92: Option<u64>,
 }
 
-/// One row: `null` or missing is `None` quietly, invalid is `None` with a
-/// log line.
-fn row<T>(
-    key: &str,
-    root: &Map<String, Value>,
-    read: impl FnOnce(&Map<String, Value>) -> Result<T, FetchError>,
-) -> Option<T> {
-    match root.get(key)? {
-        Value::Null => None,
-        Value::Object(o) => match read(o) {
-            Ok(v) => Some(v),
-            Err(e) => {
-                log::warn!("markets: row `{key}` rejected: {}", e.detail());
-                None
-            }
-        },
-        _ => {
-            log::warn!("markets: row `{key}` rejected: not an object");
-            None
-        }
-    }
+/// The answers of one fetch; `fuel: None` when its page was not due.
+pub struct Read {
+    pub usd: Result<UsdQuote, FetchError>,
+    pub gold: Result<GoldQuote, FetchError>,
+    pub fuel: Option<Result<FuelQuote, FetchError>>,
 }
 
-fn usd(
-    o: &Map<String, Value>,
-    day_open: Option<&Map<String, Value>>,
-    today: Date,
+/// The new value: each good answer makes a row dated `now`, each failed one
+/// keeps the held row. No good answer at all is the first error.
+pub fn merge(
+    held: Option<&Markets>,
+    read: Read,
     now: Timestamp,
-) -> Result<Usd, FetchError> {
-    let fetched = time(o, "fetchedAt")?;
-    check_as_of(fetched, now)?;
-    let quoted = time(o, "quotedAt")?;
-    let lead = quoted.as_second().saturating_sub(fetched.as_second());
-    if !(-QUOTE_BEHIND..=QUOTE_AHEAD).contains(&lead) {
-        return Err(bad("`quotedAt` is far from `fetchedAt`"));
-    }
-    let (buy, transfer, sell) = (
-        int(o, "buy", USD)?,
-        int(o, "transfer", USD)?,
-        int(o, "sell", USD)?,
+    zone: Zone,
+) -> Result<Markets, FetchError> {
+    let today = zone.date(now);
+    let row = |name: &str, e: &FetchError| {
+        log::warn!(
+            "markets: {name} not read, the held row stays: {}",
+            e.detail()
+        );
+    };
+    let (usd, gold) = (
+        read.usd.inspect_err(|e| row("usd", e)),
+        read.gold.inspect_err(|e| row("gold", e)),
     );
-    if !(buy <= transfer && transfer <= sell) {
-        return Err(bad("`buy`, `transfer`, `sell` are not in order"));
+    let fuel = read.fuel.map(|f| f.inspect_err(|e| row("fuel", e)));
+    if let (Err(e), Err(_)) = (&usd, &gold)
+        && !matches!(fuel, Some(Ok(_)))
+    {
+        return Err(e.clone());
     }
-    let open = day_open_of(day_open, "usdSell", USD, today);
-    Ok(Usd {
+    let (usd, gold, fuel) = (usd.ok(), gold.ok(), fuel.and_then(Result::ok));
+
+    let mut open = opening(held, today, zone);
+    if let Some(q) = &usd {
+        open.usd.get_or_insert(q.sell);
+    }
+    if let Some(q) = &gold {
+        open.gold.get_or_insert(q.sell);
+    }
+    let mut history = held.map(|h| h.history.clone()).unwrap_or_default();
+    history.retain(|d| d.date <= today);
+    if history.last().is_none_or(|d| d.date != today) {
+        history.push(DayPrices {
+            date: today,
+            usd: None,
+            gold: None,
+            fuel: None,
+        });
+    }
+    if let Some(d) = history.last_mut() {
+        d.usd = usd.as_ref().map(|q| q.sell).or(d.usd);
+        d.gold = gold.as_ref().map(|q| q.sell).or(d.gold);
+        d.fuel = fuel.as_ref().map(|q| q.ron95v).or(d.fuel);
+    }
+    let extra = history.len().saturating_sub(HISTORY_DAYS);
+    history.drain(..extra);
+
+    let day_open = ChangeFrom::DayOpen;
+    let usd = match usd {
+        Some(q) => Some(Usd {
+            buy: q.buy,
+            transfer: q.transfer,
+            sell: q.sell,
+            change: open.usd.map(|v| delta(q.sell, v)),
+            change_from: open.usd.map(|_| day_open),
+            quoted_at: q.quoted_at,
+            fetched_at: now,
+        }),
+        None => held.and_then(|h| h.usd.clone()).map(|mut r| {
+            // Yesterday's change says nothing about today.
+            if zone.date(r.fetched_at) != today {
+                (r.change, r.change_from) = (None, None);
+            }
+            r
+        }),
+    };
+    let gold = match gold {
+        Some(q) => Some(Gold {
+            buy: q.buy,
+            sell: q.sell,
+            change: open.gold.map(|v| delta(q.sell, v)),
+            change_from: open.gold.map(|_| day_open),
+            per: Per::Luong,
+            product: q.product,
+            fetched_at: now,
+        }),
+        None => held.and_then(|h| h.gold.clone()).map(|mut r| {
+            if zone.date(r.fetched_at) != today {
+                (r.change, r.change_from) = (None, None);
+            }
+            r
+        }),
+    };
+    let old = held.and_then(|h| h.fuel.as_ref());
+    let fuel = match fuel {
+        Some(q) => Some(petrol(old, &q, now, today)),
+        None => old.cloned(),
+    };
+    Ok(Markets {
+        usd,
+        gold,
+        fuel,
+        day_open: Some(open),
+        history,
+    })
+}
+
+/// The first prices of `today` so far. A copy kept by a version before
+/// 1.4.0 has none: they follow from its rows of today.
+fn opening(held: Option<&Markets>, today: Date, zone: Zone) -> DayOpen {
+    let none = DayOpen {
+        date: today,
+        usd: None,
+        gold: None,
+    };
+    let Some(h) = held else { return none };
+    if let Some(open) = &h.day_open {
+        return if open.date == today {
+            open.clone()
+        } else {
+            none
+        };
+    }
+    let first = |sell: u64, change: Option<i64>, at: Timestamp| {
+        (zone.date(at) == today)
+            .then(|| sell.checked_add_signed(change?.saturating_neg()))
+            .flatten()
+    };
+    DayOpen {
+        date: today,
+        usd: h
+            .usd
+            .as_ref()
+            .and_then(|r| first(r.sell, r.change, r.fetched_at)),
+        gold: h
+            .gold
+            .as_ref()
+            .and_then(|r| first(r.sell, r.change, r.fetched_at)),
+    }
+}
+
+/// The petrol row: a new price counts against the held one and dates the
+/// adjustment; the same price keeps the last adjustment.
+fn petrol(old: Option<&Fuel>, q: &FuelQuote, now: Timestamp, today: Date) -> Fuel {
+    let (change, changed_on, changed_at) = match old {
+        Some(o) if o.price != q.ron95v => (Some(delta(q.ron95v, o.price)), Some(today), Some(now)),
+        Some(o) => (o.change, o.changed_on, o.changed_at),
+        None => (None, None, None),
+    };
+    Fuel {
+        price: q.ron95v,
+        change,
+        changed_on,
+        changed_at,
+        ron95: q.ron95,
+        e5ron92: q.e5ron92,
+        per: Per::Litre,
+        fetched_at: now,
+    }
+}
+
+/// Vietcombank's rate XML: the `USD` row and the time of the quote.
+pub fn decode_usd(body: &[u8], now: Timestamp) -> Result<UsdQuote, FetchError> {
+    let root = xml::parse(body)?;
+    let quoted = root
+        .find("DateTime")
+        .map(|e| e.text())
+        .ok_or_else(|| bad("Vietcombank: `DateTime` is missing"))?;
+    let quoted = DateTime::strptime("%m/%d/%Y %I:%M:%S %p", quoted.trim())
+        .ok()
+        .and_then(|t| Offset::from_seconds(LOCAL).ok()?.to_timestamp(t).ok())
+        .ok_or_else(|| bad("Vietcombank: `DateTime` is not a time"))?;
+    let lead = quoted.as_second().saturating_sub(now.as_second());
+    if !(-QUOTE_BEHIND..=QUOTE_AHEAD).contains(&lead) {
+        return Err(bad("Vietcombank: the quote is far from the read"));
+    }
+    let row = root
+        .descendants("Exrate")
+        .into_iter()
+        .find(|e| e.attribute("CurrencyCode") == Some("USD"))
+        .ok_or_else(|| bad("Vietcombank: no USD row"))?;
+    let amount = |name: &str| {
+        let text = row.attribute(name).unwrap_or_default().replace(',', "");
+        let v: f64 = text
+            .trim()
+            .parse()
+            .map_err(|_| bad(format!("Vietcombank: `{name}` is not a number")))?;
+        dong(name, v, USD)
+    };
+    let (buy, transfer, sell) = (amount("Buy")?, amount("Transfer")?, amount("Sell")?);
+    if !(buy <= transfer && transfer <= sell) {
+        return Err(bad("Vietcombank: the rates are not in order"));
+    }
+    Ok(UsdQuote {
         buy,
         transfer,
         sell,
-        change: open.map(|v| delta(sell, v)),
-        change_from: open.map(|_| ChangeFrom::DayOpen),
         quoted_at: quoted,
-        fetched_at: fetched,
     })
 }
 
-fn gold(
-    o: &Map<String, Value>,
-    day_open: Option<&Map<String, Value>>,
-    today: Date,
-    now: Timestamp,
-) -> Result<Gold, FetchError> {
-    let fetched = time(o, "fetchedAt")?;
-    check_as_of(fetched, now)?;
-    let (buy, sell) = (int(o, "buy", GOLD)?, int(o, "sell", GOLD)?);
-    if buy > sell {
-        return Err(bad("`buy` is above `sell`"));
+/// PNJ's price list: the `SJC` row, thousand đồng per chỉ.
+pub fn decode_gold(body: &[u8]) -> Result<GoldQuote, FetchError> {
+    #[derive(Deserialize)]
+    struct List {
+        data: Vec<Value>,
     }
-    let open = day_open_of(day_open, "goldSell", GOLD, today);
-    Ok(Gold {
+    let list: List = serde_json::from_slice(body)
+        .map_err(|e| FetchError::new(ErrorKind::Parse, format!("PNJ: {e}")))?;
+    let row = list
+        .data
+        .iter()
+        .find(|r| r.get("masp").and_then(Value::as_str) == Some("SJC"))
+        .ok_or_else(|| bad("PNJ: no SJC row"))?;
+    let price = |name: &str| {
+        let v = row.get(name);
+        let v = v
+            .and_then(Value::as_f64)
+            .or_else(|| v?.as_str()?.trim().parse().ok())
+            .ok_or_else(|| bad(format!("PNJ: `{name}` is not a number")))?;
+        // Thousand đồng per chỉ, ten chỉ in a lượng.
+        dong(name, v * 10_000.0, GOLD)
+    };
+    let (buy, sell) = (price("giamua")?, price("giaban")?);
+    if buy > sell {
+        return Err(bad("PNJ: `giamua` is above `giaban`"));
+    }
+    Ok(GoldQuote {
         buy,
         sell,
-        change: open.map(|v| delta(sell, v)),
-        change_from: open.map(|_| ChangeFrom::DayOpen),
-        per: Per::Luong,
-        product: o
-            .get("product")
+        product: row
+            .get("tensp")
             .and_then(Value::as_str)
+            .map(str::trim)
             .filter(|p| !p.is_empty() && p.chars().count() <= 80)
             .map(str::to_owned),
-        fetched_at: fetched,
     })
 }
 
-fn fuel(
-    o: &Map<String, Value>,
-    root: &Map<String, Value>,
-    today: Date,
-    now: Timestamp,
-) -> Result<Fuel, FetchError> {
-    let fetched = time(o, "fetchedAt")?;
-    check_as_of(fetched, now)?;
-    if o.get("zone").and_then(Value::as_i64) != Some(1) {
-        return Err(bad("`zone` is not 1"));
-    }
-    let price = int(o, "ron95v", PETROL)?;
-    for key in ["ron95", "e5ron92"] {
-        if o.get(key).is_some_and(|v| !v.is_null()) {
-            int(o, key, PETROL)?;
+/// The petrol page: the first table with a `Giá vùng 1` column. E10 RON
+/// 95-V must be there; the other two are extra.
+pub fn decode_fuel(body: &[u8]) -> Result<FuelQuote, FetchError> {
+    let page = String::from_utf8_lossy(body);
+    for table in blocks(&page, &["table"]) {
+        let mut rows = blocks(table, &["tr"]).into_iter().map(cells);
+        let Some(column) = rows
+            .next()
+            .and_then(|head| head.iter().position(|c| c == ZONE_1))
+        else {
+            continue;
+        };
+        let (mut v, mut iii, mut e5) = (None, None, None);
+        for row in rows {
+            let (Some(name), Some(price)) = (row.first(), row.get(column)) else {
+                continue;
+            };
+            let slot = match product(name) {
+                Some(Product::Ron95V) => &mut v,
+                Some(Product::Ron95III) => &mut iii,
+                Some(Product::E5Ron92) => &mut e5,
+                None => continue,
+            };
+            slot.get_or_insert_with(|| petrol_price(price));
         }
-    }
-    // The previous adjustment; unusable means no change is shown.
-    let previous = root
-        .get("fuelPrevious")
-        .and_then(Value::as_object)
-        .and_then(|p| {
-            let before = int(p, "ron95v", PETROL).ok()?;
-            let on: Date = p.get("changedOn")?.as_str()?.parse().ok()?;
-            (on <= today).then_some((before, on))
+        return Ok(FuelQuote {
+            ron95v: v.ok_or_else(|| bad("petrol: no E10 RON 95-V row"))??,
+            ron95: iii.and_then(Result::ok),
+            e5ron92: e5.and_then(Result::ok),
         });
-    Ok(Fuel {
-        price,
-        change: previous.map(|(before, _)| delta(price, before)),
-        changed_on: previous.map(|(_, on)| on),
-        per: Per::Litre,
-        fetched_at: fetched,
+    }
+    Err(bad("petrol: no table with a region 1 column"))
+}
+
+fn petrol_price(cell: &str) -> Result<u64, FetchError> {
+    let digits = cell.replace([',', '.'], "");
+    digits
+        .parse::<u64>()
+        .ok()
+        .filter(|v| (PETROL.0..=PETROL.1).contains(v))
+        .ok_or_else(|| bad("petrol: a price is not a number in range"))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Product {
+    Ron95V,
+    Ron95III,
+    E5Ron92,
+}
+
+/// `Xăng E10 RON 95-V`, `E10 RON 95 Mức 5` and the like, any case, any
+/// spacing.
+fn product(name: &str) -> Option<Product> {
+    let name = name.to_lowercase();
+    // `rest` after each token, spaces allowed before it.
+    fn eat<'a>(s: &'a str, tokens: &[&str]) -> Option<&'a str> {
+        tokens
+            .iter()
+            .try_fold(s, |s, t| s.trim_start().strip_prefix(t))
+    }
+    let ends = |s: &str| !s.chars().next().is_some_and(is_word);
+    let kinds: [(&[&str], Product); 5] = [
+        (&["e10", "ron", "95", "mức", "5"], Product::Ron95V),
+        (&["e10", "ron", "95", "-", "v"], Product::Ron95V),
+        (&["e10", "ron", "95", "mức", "3"], Product::Ron95III),
+        (&["e10", "ron", "95", "-", "iii"], Product::Ron95III),
+        (&["e5", "ron", "92"], Product::E5Ron92),
+    ];
+    name.char_indices().find_map(|(i, _)| {
+        let from = name.get(i..)?;
+        kinds
+            .iter()
+            .find(|(tokens, _)| eat(from, tokens).is_some_and(ends))
+            .map(|(_, p)| *p)
     })
 }
 
-/// The day's opening value of `key`, when `dayOpen` is today's and the value
-/// is inside the row's range.
-fn day_open_of(
-    day_open: Option<&Map<String, Value>>,
-    key: &str,
-    range: (u64, u64),
-    today: Date,
-) -> Option<u64> {
-    let o = day_open?;
-    let date: Date = o.get("date")?.as_str()?.parse().ok()?;
-    if date != today {
-        return None;
+/// The insides of every `<tag …>…</tag>` for one of `tags`, in order; a
+/// block ends at the first closing tag (the page nests none).
+fn blocks<'a>(html: &'a str, tags: &[&str]) -> Vec<&'a str> {
+    // Same byte positions as `html`.
+    let lower = html.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    // Where a tag of the set starts and where its name ends: one walk over
+    // the marks, whatever the set, so that a hostile page costs one pass.
+    let next = |mut from: usize, lead: &str| loop {
+        let at = from.saturating_add(lower.get(from..)?.find(lead)?);
+        from = at.saturating_add(lead.len());
+        let rest = lower.get(from..)?;
+        let name = tags.iter().find(|t| {
+            rest.strip_prefix(**t)
+                .is_some_and(|r| !r.chars().next().is_some_and(is_word))
+        });
+        if let Some(t) = name {
+            return Some((at, from.saturating_add(t.len())));
+        }
+    };
+    while let Some((_, name_end)) = next(at, "<") {
+        let Some(gt) = lower.get(name_end..).and_then(|r| r.find('>')) else {
+            break;
+        };
+        let start = name_end.saturating_add(gt).saturating_add(1);
+        let Some((end, close)) = next(start, "</") else {
+            break;
+        };
+        out.extend(html.get(start..end));
+        at = close;
     }
-    int(o, key, range).ok()
+    out
+}
+
+/// The cells of a table row as plain text.
+fn cells(row: &str) -> Vec<String> {
+    blocks(row, &["td", "th"])
+        .into_iter()
+        .map(|cell| {
+            let mut text = String::with_capacity(cell.len());
+            let mut tag = false;
+            for c in cell.chars() {
+                match c {
+                    '<' => tag = true,
+                    '>' if tag => tag = false,
+                    _ if !tag => text.push(c),
+                    _ => {}
+                }
+            }
+            unescape_html(&text)
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect()
 }
 
 fn delta(now: u64, before: u64) -> i64 {
@@ -397,35 +700,12 @@ fn bad(detail: impl Into<String>) -> FetchError {
     FetchError::new(ErrorKind::Invalid, detail)
 }
 
-fn text<'a>(o: &'a Map<String, Value>, key: &str) -> Result<&'a str, FetchError> {
-    o.get(key)
-        .ok_or_else(|| bad(format!("`{key}` is missing")))?
-        .as_str()
-        .ok_or_else(|| bad(format!("`{key}` is not a string")))
-}
-
-fn time(o: &Map<String, Value>, key: &str) -> Result<Timestamp, FetchError> {
-    parse_time(key, text(o, key)?)
-}
-
-/// A whole number of đồng (never a string or a fraction) inside `range`.
-fn int(o: &Map<String, Value>, key: &str, (lo, hi): (u64, u64)) -> Result<u64, FetchError> {
-    let v = o
-        .get(key)
-        .ok_or_else(|| bad(format!("`{key}` is missing")))?
-        .as_u64()
-        .ok_or_else(|| bad(format!("`{key}` is not a whole number")))?;
-    if (lo..=hi).contains(&v) {
-        Ok(v)
+/// Whole đồng inside `range`.
+fn dong(name: &str, v: f64, (lo, hi): (u64, u64)) -> Result<u64, FetchError> {
+    let v = v.round_ties_even();
+    if (lo as f64..=hi as f64).contains(&v) {
+        Ok(v as u64)
     } else {
-        Err(bad(format!("`{key}` {v} is outside {lo}..{hi}")))
+        Err(bad(format!("`{name}` {v} is outside {lo}..{hi}")))
     }
-}
-
-/// Through the offset, never `t` plus seven hours (R1-21 M1 (d)).
-fn local_date(t: Timestamp) -> Date {
-    Offset::from_seconds(LOCAL)
-        .unwrap_or(Offset::UTC)
-        .to_datetime(t)
-        .date()
 }

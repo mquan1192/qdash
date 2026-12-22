@@ -103,3 +103,39 @@ fn check_config_and_serve_refuse_the_same_origins() {
     assert!(stderr.contains("bad port"), "{stderr}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `check-sources` before a release is switched on: one line per answer, exit
+/// 1 when a source does not answer, 2 for a broken file, nothing written.
+#[test]
+fn check_sources_reports_every_source_and_writes_nothing() {
+    let example = std::fs::read_to_string(workspace_file("config/example/qdash.toml")).unwrap();
+    let start = example.find("[sources]").unwrap();
+    let end = example.find("# Days off the Government").unwrap();
+    let dir = std::env::temp_dir().join(format!("qdash-check-sources-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let data = dir.join("data");
+    let run = |name: &str, sources: &str| {
+        let text = format!("{}{sources}\n{}", &example[..start], &example[end..])
+            .replace("/var/lib/qdash", data.to_str().unwrap());
+        let path = dir.join(name);
+        std::fs::write(&path, text).unwrap();
+        let out = qdash(&["check-sources", "--config", path.to_str().unwrap()]);
+        let text = |b: Vec<u8>| String::from_utf8(b).unwrap();
+        (out.status.code(), text(out.stdout), text(out.stderr))
+    };
+    let holidays = "[sources]\nholidays = { mode = \"native\" }\n";
+    let (code, stdout, stderr) = run("good.toml", holidays);
+    assert_eq!(code, Some(0), "{stdout}{stderr}");
+    assert!(stdout.starts_with("ok    holidays "), "{stdout}");
+    assert!(stdout.ends_with("1 answers, 0 failed\n"), "{stdout}");
+    // port 9 of this machine: refused at once, no network needed
+    let dead = "almanac = { mode = \"native\", url = \"https://127.0.0.1:9/api\" }\n";
+    let (code, stdout, stderr) = run("dead.toml", &format!("{holidays}{dead}"));
+    assert_eq!(code, Some(1), "{stdout}{stderr}");
+    assert!(stdout.contains("FAIL  almanac "), "{stdout}");
+    assert!(stdout.ends_with("2 answers, 1 failed\n"), "{stdout}");
+    let (code, _, stderr) = run("broken.toml", "[sources]\nholidays = { mode = \"feed\" }\n");
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(!data.exists(), "the data directory is not touched");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

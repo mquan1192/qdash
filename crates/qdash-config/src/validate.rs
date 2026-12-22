@@ -8,7 +8,9 @@ use std::ops::Range;
 
 use toml::Spanned;
 
-use crate::model::{App, Calendar, Config, Effect, Health, Mode, MonthDay, Occasion, Text};
+use crate::model::{
+    App, Calendar, Config, DayOff, Effect, Health, Mode, MonthDay, Occasion, Text, YearDay,
+};
 use crate::{Location, Problem, Severity};
 
 /// Paths qdash answers itself (ARCHITECTURE-D0 § 3.1), by first segment.
@@ -179,25 +181,15 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
 
     for (id, source) in cfg.sources.iter() {
         let what = format!("source `{id}`");
-        let allowed: &[Mode] = match id {
-            "almanac" => &[Mode::Native],
-            "dudinh" => &[Mode::Native, Mode::Feed],
-            _ => &[Mode::Feed],
-        };
-        if !allowed.contains(source.mode.get_ref()) {
-            let mode = mode_name(*source.mode.get_ref());
-            let help = format!(
-                "this build reads `{id}` only with mode = \"{}\"",
-                mode_name(allowed[0])
+        if *source.mode.get_ref() == Mode::Feed {
+            r.error(
+                source.mode.span(),
+                format!("{what}: mode \"feed\" ended with qdash 1.4.0"),
+                Some("qdash reads every source itself: use mode = \"native\" and see config/example/qdash.toml"),
             );
-            r.push(
-                Severity::Error,
-                Some(source.mode.span()),
-                format!("{what}: mode \"{mode}\" is not available for this source"),
-                Some(help),
-            );
+        } else {
+            check_addresses(r, id, &what, source);
         }
-        check_https(r, &format!("{what}: `url`"), &source.url);
         check_credits(r, id, &what, source);
         if let Some(refresh) = &source.refresh_s {
             check_positive(r, &format!("{what}: `refresh_s`"), refresh);
@@ -322,6 +314,9 @@ pub(crate) fn validate(cfg: &Config, r: &mut Report<'_>) {
         ids.claim(r, &occasion.id);
         check_occasion(r, occasion);
     }
+    for day in &cfg.days_off {
+        check_day_off(r, day);
+    }
     check_scene(r, &cfg.scene);
     let idle = *cfg.idle.after_min.get_ref();
     if idle > IDLE_MAX_MIN {
@@ -420,11 +415,96 @@ fn check_credits(r: &mut Report<'_>, id: &str, what: &str, source: &crate::model
     }
 }
 
-fn mode_name(mode: Mode) -> &'static str {
-    match mode {
-        Mode::Native => "native",
-        Mode::Feed => "feed",
+/// `url`, `urls` and `user_agent` of one source.
+fn check_addresses(r: &mut Report<'_>, id: &str, what: &str, source: &crate::model::Source) {
+    let needs_url = matches!(id, "almanac" | "dudinh");
+    let names = crate::model::Sources::upstreams(id);
+    match &source.url {
+        Some(url) if needs_url => check_https(r, &format!("{what}: `url`"), url),
+        Some(url) => {
+            let help = if names.is_empty() {
+                "remove it: this source is computed and reads no address".to_owned()
+            } else {
+                format!(
+                    "remove it; to replace a built-in address, write urls = {{ {} = \"https://…\" }}",
+                    names[0]
+                )
+            };
+            r.push(
+                Severity::Error,
+                Some(url.span()),
+                format!("{what}: `url` is not used by this source"),
+                Some(help),
+            );
+        }
+        None if needs_url => r.error(
+            source.mode.span(),
+            format!("{what}: `url` is missing"),
+            None,
+        ),
+        None => {}
     }
+    for (name, url) in &source.urls {
+        if names.contains(&name.as_str()) {
+            check_https(r, &format!("{what}: `urls.{name}`"), url);
+        } else {
+            let help = if names.is_empty() {
+                "this source has no named addresses".to_owned()
+            } else {
+                format!("known names: {}", names.join(", "))
+            };
+            r.push(
+                Severity::Error,
+                Some(url.span()),
+                format!("{what}: `urls.{name}` is not an address of this source"),
+                Some(help),
+            );
+        }
+    }
+    if let Some(agent) = &source.user_agent {
+        let text = agent.get_ref();
+        if text.trim().is_empty()
+            || text.len() > 200
+            || !text.bytes().all(|b| (0x20..0x7f).contains(&b))
+        {
+            r.error(
+                agent.span(),
+                format!("{what}: `user_agent` must be 1 to 200 plain ASCII characters"),
+                None,
+            );
+        }
+    }
+}
+
+/// `[[days_off]]`: real dates in order, at most 15 days, a name.
+fn check_day_off(r: &mut Report<'_>, d: &DayOff) {
+    check_text(r, "day off: `name`", &d.name);
+    let Some((start, end)) = d.dates() else {
+        r.error(
+            d.start.span(),
+            "day off: `start` or `end` is not a date".to_owned(),
+            Some("write year, month and day, like \"2027-02-04\""),
+        );
+        return;
+    };
+    let days = day_number(end) - day_number(start) + 1;
+    if !(1..=DayOff::MAX_DAYS).contains(&days) {
+        r.error(
+            d.end.as_ref().unwrap_or(&d.start).span(),
+            format!(
+                "day off: `end` must be `start` or later, at most {} days in all",
+                DayOff::MAX_DAYS
+            ),
+            None,
+        );
+    }
+}
+
+/// Days since a fixed origin (proleptic Gregorian).
+fn day_number((y, m, d): YearDay) -> i64 {
+    let (y, m, d) = (i64::from(y), i64::from(m), i64::from(d));
+    let (y, m) = if m <= 2 { (y - 1, m + 12) } else { (y, m) };
+    365 * y + y / 4 - y / 100 + y / 400 + (153 * (m - 3) + 2) / 5 + d
 }
 
 /// Every id in one namespace: they become DOM ids, `/api/status` keys and

@@ -1,0 +1,198 @@
+[
+ {
+  "generatedAt": "2026-12-17T03:12:00+00:00",
+  "staleAfterHours": 6,
+  "usd": {
+   "buy": 25995,
+   "transfer": 26025,
+   "sell": 26376,
+   "quotedAt": "2026-12-17T09:58:12+07:00",
+   "fetchedAt": "2026-12-17T10:12:00+07:00",
+   "source": "Vietcombank",
+   "url": "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia"
+  },
+  "gold": {
+   "buy": 129350000,
+   "sell": 132855000,
+   "product": "Vàng miếng SJC 999.9",
+   "fetchedAt": "2026-12-17T10:12:00+07:00",
+   "source": "PNJ",
+   "url": "https://www.pnj.com.vn/site/gia-vang"
+  },
+  "fuel": {
+   "ron95v": 23146,
+   "ron95": 24151,
+   "e5ron92": 22783,
+   "zone": 1,
+   "fetchedAt": "2026-12-17T10:12:00+07:00",
+   "staleAfterHours": 192,
+   "source": "Petrolimex (giaxanghomnay.com)",
+   "url": "https://giaxanghomnay.com/"
+  },
+  "dayOpen": {
+   "date": "2026-12-17",
+   "usdSell": 26376,
+   "goldBuy": 129350000,
+   "goldSell": 132855000
+  },
+  "history": [
+   {
+    "date": "2026-12-17",
+    "usdSell": 26376,
+    "goldSell": 132855000,
+    "ron95": 24151,
+    "ron95v": 23146
+   }
+  ]
+ },
+ {
+  "generatedAt": "2026-12-17T03:22:00+00:00",
+  "staleAfterHours": 6,
+  "usd": {
+   "buy": 25995,
+   "transfer": 26025,
+   "sell": 26415,
+   "quotedAt": "2026-12-17T09:58:12+07:00",
+   "fetchedAt": "2026-12-17T10:22:00+07:00",
+   "source": "Vietcombank",
+   "url": "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia"
+  },
+  "gold": {
+   "buy": 129350000,
+   "sell": 132855000,
+   "product": "Vàng miếng SJC 999.9",
+   "fetchedAt": "2026-12-17T10:22:00+07:00",
+   "source": "PNJ",
+   "url": "https://www.pnj.com.vn/site/gia-vang"
+  },
+  "fuel": {
+   "ron95v": 23146,
+   "ron95": 24151,
+   "e5ron92": 22783,
+   "zone": 1,
+   "fetchedAt": "2026-12-17T10:12:00+07:00",
+   "staleAfterHours": 192,
+   "source": "Petrolimex (giaxanghomnay.com)",
+   "url": "https://giaxanghomnay.com/"
+  },
+  "dayOpen": {
+   "date": "2026-12-17",
+   "usdSell": 26376,
+   "goldBuy": 129350000,
+   "goldSell": 132855000
+  },
+  "history": [
+   {
+    "date": "2026-12-17",
+    "usdSell": 26415,
+    "goldSell": 132855000,
+    "ron95": 24151,
+    "ron95v": 23146
+   }
+  ]
+ },
+ {
+  "generatedAt": "2026-12-17T07:12:00+00:00",
+  "staleAfterHours": 6,
+  "usd": {
+   "buy": 25995,
+   "transfer": 26025,
+   "sell": 26415,
+   "quotedAt": "2026-12-17T09:58:12+07:00",
+   "fetchedAt": "2026-12-17T14:12:00+07:00",
+   "source": "Vietcombank",
+   "url": "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia"
+  },
+  "gold": {
+   "buy": 129350000,
+   "sell": 132855000,
+   "product": "Vàng miếng SJC 999.9",
+   "fetchedAt": "2026-12-17T14:12:00+07:00",
+   "source": "PNJ",
+   "url": "https://www.pnj.com.vn/site/gia-vang"
+  },
+  "fuel": {
+   "ron95v": 23646,
+   "ron95": 24151,
+   "e5ron92": 22783,
+   "zone": 1,
+   "fetchedAt": "2026-12-17T14:12:00+07:00",
+   "staleAfterHours": 192,
+   "source": "Petrolimex (giaxanghomnay.com)",
+   "url": "https://giaxanghomnay.com/"
+  },
+  "dayOpen": {
+   "date": "2026-12-17",
+   "usdSell": 26376,
+   "goldBuy": 129350000,
+   "goldSell": 132855000
+  },
+  "history": [
+   {
+    "date": "2026-12-17",
+    "usdSell": 26415,
+    "goldSell": 132855000,
+    "ron95": 24151,
+    "ron95v": 23646
+   }
+  ],
+  "fuelPrevious": {
+   "ron95v": 23146,
+   "changedOn": "2026-12-17"
+  }
+ },
+ {
+  "generatedAt": "2026-12-18T03:12:00+00:00",
+  "staleAfterHours": 6,
+  "usd": {
+   "buy": 25995,
+   "transfer": 26025,
+   "sell": 26415,
+   "quotedAt": "2026-12-17T09:58:12+07:00",
+   "fetchedAt": "2026-12-18T10:12:00+07:00",
+   "source": "Vietcombank",
+   "url": "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia"
+  },
+  "gold": {
+   "buy": 129350000,
+   "sell": 132855000,
+   "product": "Vàng miếng SJC 999.9",
+   "fetchedAt": "2026-12-17T14:12:00+07:00",
+   "source": "PNJ",
+   "url": "https://www.pnj.com.vn/site/gia-vang"
+  },
+  "fuel": {
+   "ron95v": 23646,
+   "ron95": 24151,
+   "e5ron92": 22783,
+   "zone": 1,
+   "fetchedAt": "2026-12-18T10:12:00+07:00",
+   "staleAfterHours": 192,
+   "source": "Petrolimex (giaxanghomnay.com)",
+   "url": "https://giaxanghomnay.com/"
+  },
+  "dayOpen": {
+   "date": "2026-12-18",
+   "usdSell": 26415
+  },
+  "history": [
+   {
+    "date": "2026-12-17",
+    "usdSell": 26415,
+    "goldSell": 132855000,
+    "ron95": 24151,
+    "ron95v": 23646
+   },
+   {
+    "date": "2026-12-18",
+    "usdSell": 26415,
+    "ron95": 24151,
+    "ron95v": 23646
+   }
+  ],
+  "fuelPrevious": {
+   "ron95v": 23146,
+   "changedOn": "2026-12-17"
+  }
+ }
+]

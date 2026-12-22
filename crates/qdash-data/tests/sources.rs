@@ -4,12 +4,12 @@
 //! and are never fetched. Also: every seeded cache file of
 //! `tests/fixtures/seed/` reads as its source's value type. No network.
 
-use std::path::{Path, PathBuf};
+mod common;
+
 use std::sync::Arc;
 use std::time::Duration;
 
-use jiff::Timestamp;
-use qdash_config::Config;
+use common::{NOW, config, repo, ts};
 use qdash_data::clock::{FakeClock, Zone};
 use qdash_data::http::{Http, HttpOptions};
 use qdash_data::hub::{Hub, Limits, Part};
@@ -17,36 +17,13 @@ use qdash_data::source::State;
 use qdash_data::sources::{self, Overrides, markets, news, weather};
 use qdash_data::store::Store;
 
-const NOW: &str = "2026-12-17T03:12:00Z";
-
-fn ts(s: &str) -> Timestamp {
-    s.parse().unwrap()
-}
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-/// The example config with its `[sources]` replaced by `sources`.
-fn config(sources: &str) -> Config {
-    let example = std::fs::read_to_string(repo().join("config/example/qdash.toml")).unwrap();
-    let head = &example[..example.find("[sources]").unwrap()];
-    let apps =
-        "# ---------------------------------------------------------------------------\n# Apps";
-    let tail = &example[example.find(apps).unwrap()..];
-    let text = format!("{head}[sources]\n{sources}\n{tail}");
-    qdash_config::load_str(&text, "t.toml")
-        .unwrap_or_else(|p| panic!("{}", p.iter().map(|p| format!("{p}\n")).collect::<String>()))
-        .config
-}
-
 const ALL: &str = r#"
 almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay" }
-holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
-weather = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-weather.js" }
-markets = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-vn-markets.js" }
+holidays = { mode = "native" }
+weather = { mode = "native" }
+markets = { mode = "native" }
 dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }
-news = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-news-index.js" }
+news = { mode = "native" }
 "#;
 
 fn hub(store: Store) -> (Arc<FakeClock>, Hub) {
@@ -85,12 +62,12 @@ async fn reload_restarts_only_changed_sources() {
     // credit is added to markets (credits do not restart a job).
     let changed = ALL
         .replace(
-            "qhome-weather.js\" }",
-            "qhome-weather-2.js\", stale_after_s = 1800 }",
+            "weather = { mode = \"native\" }",
+            "weather = { mode = \"native\", urls = { air = \"https://air.example/v1\" }, stale_after_s = 1800 }",
         )
         .replace(
-            "qhome-vn-markets.js\" }",
-            "qhome-vn-markets.js\", credit = [{ part = \"usd\", name = \"X\", href = \"https://x.example/\" }] }",
+            "markets = { mode = \"native\" }",
+            "markets = { mode = \"native\", credit = [{ part = \"usd\", name = \"X\", href = \"https://x.example/\" }] }",
         )
         .lines()
         .filter(|l| !l.starts_with("news"))

@@ -19,7 +19,13 @@ trusted_proxies = ["127.0.0.1"]         # a change needs a restart
 # and on every reload (SIGHUP after the file changes). Missing or broken: a
 # warning, and the apps below stay as they are.
 # sites_file = "/etc/qhome/sites.json"
-reserved_prefixes = ["/khk", "/luat", "/chung-khoan"]
+# Paths of other apps behind the same address, answered with a short 404:
+# reserved_prefixes = ["/other"]
+# robots_txt = "User-agent: *\nDisallow: /\n"     # instead of the built-in one
+# Browsers then refuse plain http for this name, for that many seconds. Turn it
+# on only when every way to the page has a valid certificate, the home network
+# included, and start small: it cannot be taken back before it runs out.
+# hsts_max_age_s = 300
 place = { name = { vi = "TP.HCM", en = "Ho Chi Minh City" }, lat = 10.7769, lon = 106.7009 }
 health = { interval_s = 60, timeout_ms = 5000, slow_ms = 1000 }   # RQ-08; an app may override in `check`
 
@@ -32,28 +38,28 @@ search = [
 # since 1.1.0, so it is left out here.
 donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg" }
 
-# Live data. mode = "native": qdash fetches and parses the upstream itself;
-# mode = "feed": qdash reads a file written by a feed job. This build has:
-# almanac native; dudinh native or feed; holidays, weather, markets, news feed.
-# Optional per source: refresh_s, stale_after_s, expire_after_s.
+# Live data: qdash asks each publisher itself (mode = "native", the only
+# mode). almanac and dudinh need `url`; weather, markets and news have
+# built-in addresses, and `urls = { name = "https://..." }` replaces one of
+# them (weather: forecast, air; markets: usd, gold, fuel; news: the names in
+# docs/ops/HOST.md). holidays are computed and read nothing.
+# Optional per source: refresh_s, stale_after_s, expire_after_s, user_agent.
+# `qdash check-sources --config <this file>` asks every source once.
 # `credit`: the publisher shown beside the data with a link (never taken from
 # the payload). `part` names one block of a source: weather, air (weather);
 # usd, gold, fuel (markets); domestic, world (news).
 [sources]
 almanac = { mode = "native", url = "https://qmystic.qhome.cloud/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qmystic.qhome.cloud/" }] }
-holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
-# Native mode reads the channel's public YouTube Atom feed; feed mode reads
-# https://feeds.qhome.cloud/qhome-du-dinh.js instead.
+holidays = { mode = "native" }
+# The channel's public YouTube Atom feed.
 dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }
 
 [sources.weather]
-mode = "feed"
-url = "https://feeds.qhome.cloud/qhome-weather.js"
+mode = "native"
 credit = [{ name = "Open-Meteo.com", href = "https://open-meteo.com/" }]
 
 [sources.markets]
-mode = "feed"
-url = "https://feeds.qhome.cloud/qhome-vn-markets.js"
+mode = "native"
 credit = [
     { part = "usd", name = "Vietcombank", href = "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia" },
     { part = "gold", name = "PNJ", href = "https://www.pnj.com.vn/site/gia-vang" },
@@ -61,12 +67,42 @@ credit = [
 ]
 
 [sources.news]
-mode = "feed"
-url = "https://feeds.qhome.cloud/qhome-news-index.js"
+mode = "native"
 credit = [
     { part = "domestic", name = "VnExpress", href = "https://vnexpress.net/" },
     { part = "world", name = "Google News", href = "https://news.google.com/" },
 ]
+
+# Days off the Government sets for one year: the Tết break, days in lieu,
+# swapped days. The holidays themselves are computed; add the new year here
+# when it is announced. `end` is the last day off (absent: one day).
+[[days_off]]
+start = "2026-02-16"
+end = "2026-02-20"
+name = { vi = "Nghỉ Tết Nguyên Đán", en = "Tết holiday" }
+
+[[days_off]]
+start = "2026-04-27"
+name = { vi = "Nghỉ bù Giỗ Tổ Hùng Vương", en = "Day off in lieu of Hùng Kings' Day" }
+
+[[days_off]]
+start = "2026-08-31"
+end = "2026-09-02"
+name = { vi = "Nghỉ lễ Quốc khánh", en = "National Day holiday" }
+
+[[days_off]]
+start = "2027-02-04"
+end = "2027-02-10"
+name = { vi = "Nghỉ Tết Nguyên Đán", en = "Tết holiday" }
+
+[[days_off]]
+start = "2027-05-03"
+name = { vi = "Nghỉ bù Quốc tế Lao động", en = "Day off in lieu of Labour Day" }
+
+[[days_off]]
+start = "2027-09-02"
+end = "2027-09-03"
+name = { vi = "Nghỉ lễ Quốc khánh", en = "National Day holiday" }
 
 # ---------------------------------------------------------------------------
 # Apps (contract C1–C9), in launcher order. kind = "own" (built at home) or

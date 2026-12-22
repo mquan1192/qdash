@@ -46,6 +46,8 @@ enum Step {
     NotModified,
     /// Never answers (the fetch limit ends it).
     Hang,
+    /// A value read now, and how each upstream answered.
+    Parts(Vec<(&'static str, Option<ErrorKind>)>, Items),
     /// The adapter panics (a parser bug met by odd bytes).
     Panic,
 }
@@ -88,7 +90,7 @@ impl Source for Scripted {
         self.policy.clone()
     }
 
-    async fn fetch(&self, cx: &FetchCx) -> Result<Update<Items>, FetchError> {
+    async fn fetch(&self, cx: &FetchCx<Items>) -> Result<Update<Items>, FetchError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let step = self.steps.lock().unwrap().pop_front();
         match step {
@@ -106,6 +108,16 @@ impl Source for Scripted {
             Some(Step::NotModified) => Ok(Update::NotModified),
             Some(Step::Hang) => std::future::pending().await,
             Some(Step::Panic) => panic!("scripted panic in {}", self.id),
+            Some(Step::Parts(answers, v)) => {
+                for (name, error) in answers {
+                    let answer = match error {
+                        Some(kind) => Err(FetchError::new(kind, "scripted failure")),
+                        None => Ok(String::new()),
+                    };
+                    cx.parts.report(name, answer);
+                }
+                Ok(Update::New(Fetched::new(v, cx.now())))
+            }
             Some(Step::Fail(kind)) => Err(FetchError::new(kind, "scripted failure")),
             None => Err(FetchError::new(ErrorKind::Connect, "script is empty")),
         }
@@ -113,6 +125,10 @@ impl Source for Scripted {
 
     fn is_empty(&self, v: &Items) -> bool {
         v.items.is_empty()
+    }
+
+    fn same(&self, old: &Items, new: &Items) -> bool {
+        old == new
     }
 }
 
@@ -387,16 +403,16 @@ async fn a_panicking_fetch_is_a_failed_attempt_and_the_job_lives_on() {
 async fn run_keeps_unchanged_jobs_restarts_changed_ones_and_retain_stops() {
     let r = rig(Store::in_memory());
     let src = Scripted::new("weather", weather(), vec![Step::ValueAged(0, items(3))]);
-    let h1 = r.hub.run(src.clone(), "feed https://a");
+    let h1 = r.hub.run(src.clone(), "https://a");
     r.settle(&src, 1).await;
     // Same fingerprint: nothing restarts, no new attempt.
-    let h2 = r.hub.run(src.clone(), "feed https://a");
+    let h2 = r.hub.run(src.clone(), "https://a");
     tokio::time::sleep(Duration::from_millis(5)).await;
     assert_eq!(src.calls(), 1);
     assert_eq!(h2.snapshot().value.unwrap().value, items(3));
     // Changed settings: a new attempt at once, the held value survives.
     let changed = Scripted::new("weather", weather().stale_after(mins(30)), vec![]);
-    let h3 = r.hub.run(changed.clone(), "feed https://b");
+    let h3 = r.hub.run(changed.clone(), "https://b");
     r.settle(&changed, 1).await;
     let s = h3.snapshot();
     assert_eq!(s.value.unwrap().value, items(3));
@@ -512,6 +528,85 @@ async fn disk_copy_survives_a_restart() {
     // And it keeps ageing with no successful fetch.
     r.clock.advance(mins(56));
     assert_eq!(state(&h), State::Stale);
+}
+
+#[tokio::test]
+async fn an_unchanged_value_is_written_once_an_hour() {
+    let tmp = TempDir::new("resave");
+    let file = tmp.path().join("cache/weather.json");
+    let saved_at = || {
+        let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        v["saved_at"].as_str().unwrap().to_owned()
+    };
+    let r = rig(Store::new(tmp.path()));
+    let src = Scripted::new("weather", weather(), vec![Step::ValueAged(0, items(4))]);
+    let h = r.hub.run(src.clone(), "v1");
+    r.settle(&src, 1).await;
+    wait_for_file(&file).await;
+    let first = saved_at();
+    // Same content, a later time: the page sees it, the disk does not.
+    src.push(Step::ValueAged(0, items(4)));
+    r.tick(&src, mins(10)).await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(h.snapshot().as_of, Some(r.clock.now()));
+    assert_eq!(saved_at(), first);
+    // Other content is written at once, unchanged content after an hour.
+    for (wait, n) in [(10, 5), (60, 5)] {
+        src.push(Step::ValueAged(0, items(n)));
+        r.tick(&src, mins(wait)).await;
+        let now = r.clock.now().to_string();
+        for _ in 0..2000 {
+            if saved_at() == now {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        assert_eq!(saved_at(), now, "after {wait} min");
+    }
+}
+
+#[tokio::test]
+async fn the_status_names_each_upstream_and_no_value() {
+    let r = rig(Store::in_memory());
+    let src = Scripted::new(
+        "weather",
+        weather(),
+        vec![Step::Parts(
+            vec![("forecast", None), ("air", Some(ErrorKind::Timeout))],
+            items(3),
+        )],
+    );
+    let _h = r.hub.run(src.clone(), "v1");
+    r.settle(&src, 1).await;
+    let first = r.clock.now().to_string();
+    let status = || serde_json::to_value(r.hub.status()).unwrap();
+    assert_eq!(
+        status(),
+        serde_json::json!([{
+            "id": "weather", "state": "fresh", "age_s": 0, "checked_at": first,
+            "failures": 0, "error": null,
+            "parts": {
+                "air": { "ok_at": null, "error": "timeout", "failures": 1 },
+                "forecast": { "ok_at": first, "error": null, "failures": 0 },
+            },
+        }])
+    );
+    // Both fail, then the source as a whole.
+    src.push(Step::Fail(ErrorKind::Http));
+    r.tick(&src, mins(10)).await;
+    let s = status();
+    assert_eq!(
+        (&s[0]["failures"], &s[0]["error"]),
+        (&1.into(), &"http".into())
+    );
+    assert_eq!(s[0]["parts"]["forecast"]["ok_at"], first);
+    // The air answers again: its error goes.
+    src.push(Step::Parts(vec![("air", None)], items(3)));
+    r.tick(&src, mins(1)).await;
+    let s = status();
+    assert_eq!(s[0]["failures"], 0);
+    assert_eq!(s[0]["parts"]["air"]["error"], serde_json::Value::Null);
+    assert_eq!(s[0]["parts"]["air"]["failures"], 0);
 }
 
 #[tokio::test]

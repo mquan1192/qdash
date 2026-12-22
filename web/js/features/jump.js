@@ -34,6 +34,7 @@
 // hand can turn the wheel (a notch earlier would fall to the CSS snap).
 // Nothing is measured until a wheel event or a key.
 
+import { overlayOpen } from "../core/dom.js";
 import { allows } from "../core/motion.js";
 import { change } from "./cardfx.js";
 
@@ -63,14 +64,6 @@ function scrolls(el, down) {
     }
   }
   return false;
-}
-
-function overlayOpen() {
-  try {
-    return Boolean(document.querySelector("dialog[open], :popover-open"));
-  } catch {
-    return Boolean(document.querySelector("dialog[open]"));
-  }
 }
 
 /** Where a move may stop, top to bottom: each page's snap position (and its
@@ -224,17 +217,10 @@ function sheets(nodes) {
   const mark = (on) => {
     for (const n of nodes) n.toggleAttribute("data-covered", on);
   };
-  const anyOpen = () => {
-    try {
-      return Boolean(document.querySelector(`${SHEET}:popover-open`));
-    } catch {
-      return false;
-    }
-  };
   const before = (e) => {
     if (e.newState === "open" && e.target instanceof Element && e.target.matches(SHEET)) mark(true);
   };
-  const after = () => mark(anyOpen());
+  const after = () => mark(overlayOpen(`${SHEET}:popover-open`));
   document.addEventListener("beforetoggle", before, true);
   document.addEventListener("toggle", after, true);
   return () => {

@@ -24,11 +24,11 @@ search = [
 # (QDASH_TEST_SOURCES "*=never" or a mock URL per spec).
 [sources]
 almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qhome.cloud/khk/" }] }
-holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
-weather = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-weather.js", credit = [{ name = "Open-Meteo.com", href = "https://open-meteo.com/" }] }
-markets = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-vn-markets.js", credit = [{ part = "usd", name = "Vietcombank", href = "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia" }, { part = "gold", name = "PNJ", href = "https://www.pnj.com.vn/site/gia-vang" }, { part = "fuel", name = "Petrolimex (giaxanghomnay.com)", href = "https://giaxanghomnay.com/" }] }
-dudinh = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-du-dinh.js" }
-news = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-news-index.js", credit = [{ part = "domestic", name = "VnExpress", href = "https://vnexpress.net/" }, { part = "world", name = "Google News", href = "https://news.google.com/" }] }
+holidays = { mode = "native" }
+weather = { mode = "native", credit = [{ name = "Open-Meteo.com", href = "https://open-meteo.com/" }] }
+markets = { mode = "native", credit = [{ part = "usd", name = "Vietcombank", href = "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia" }, { part = "gold", name = "PNJ", href = "https://www.pnj.com.vn/site/gia-vang" }, { part = "fuel", name = "Petrolimex (giaxanghomnay.com)", href = "https://giaxanghomnay.com/" }] }
+dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }
+news = { mode = "native", credit = [{ part = "domestic", name = "VnExpress", href = "https://vnexpress.net/" }, { part = "world", name = "Google News", href = "https://news.google.com/" }] }
 
 # Four own apps, one per health state (up, slow, down, unknown), then two
 # self-hosted ones that are up. Every check points at a closed loopback port:

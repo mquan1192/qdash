@@ -24,7 +24,9 @@ use tokio::task::JoinHandle;
 
 use crate::clock::{SharedClock, Zone, rfc3339, seconds_between};
 use crate::http::{ErrorKind, FetchError, Http};
-use crate::source::{FetchCx, Held, Policy, Source, State, Update, check_as_of, state_at};
+use crate::source::{
+    Answer, FetchCx, Held, Parts, Policy, Source, State, Update, check_as_of, state_at,
+};
 use crate::store::{CACHE_SCHEMA, Saved, Store};
 
 /// The value a slot holds, with its facts.
@@ -48,7 +50,40 @@ struct SlotData<V> {
     failures: u32,
     checked_at: Option<Timestamp>,
     error: Option<ErrorKind>,
+    /// When the disk copy was written.
+    saved_at: Option<Timestamp>,
+    parts: BTreeMap<&'static str, PartStatus>,
 }
+
+/// One upstream of a source, for the operator.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct PartStatus {
+    /// Its last good answer since start (RFC 3339).
+    pub ok_at: Option<String>,
+    /// Kind of its last failure; cleared by a good answer.
+    pub error: Option<&'static str>,
+    /// Failed answers in a row.
+    pub failures: u32,
+}
+
+/// One source, for the operator's monitor (`/api/sources`): its state and
+/// ages, never its value.
+#[derive(Debug, Clone, Serialize)]
+pub struct SourceStatus {
+    pub id: &'static str,
+    pub state: State,
+    pub age_s: Option<i64>,
+    pub checked_at: Option<String>,
+    /// Failed attempts in a row.
+    pub failures: u32,
+    pub error: Option<&'static str>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub parts: BTreeMap<&'static str, PartStatus>,
+}
+
+/// An unchanged value is written to disk again after this long, so that a
+/// restart does not read a copy that looks older than it is.
+const RESAVE_AFTER_S: i64 = 3600;
 
 /// One source's slot.
 #[derive(Debug)]
@@ -268,7 +303,12 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl<V: Serialize> Slot<V> {
-    fn new(id: &'static str, policy: Policy, held: Option<Value<V>>) -> Self {
+    fn new(
+        id: &'static str,
+        policy: Policy,
+        held: Option<Value<V>>,
+        saved_at: Option<Timestamp>,
+    ) -> Self {
         Self {
             id,
             data: RwLock::new(SlotData {
@@ -278,6 +318,8 @@ impl<V: Serialize> Slot<V> {
                 failures: 0,
                 checked_at: None,
                 error: None,
+                saved_at,
+                parts: BTreeMap::new(),
             }),
         }
     }
@@ -311,8 +353,48 @@ impl<V: Serialize> Slot<V> {
         self.snapshot(now).envelope()
     }
 
-    fn etag(&self) -> Option<String> {
-        read(&self.data).held.as_ref().and_then(|h| h.etag.clone())
+    fn held(&self) -> Option<Arc<Value<V>>> {
+        read(&self.data).held.clone()
+    }
+
+    fn status(&self, now: Timestamp) -> SourceStatus {
+        let snap = self.snapshot(now);
+        let d = read(&self.data);
+        SourceStatus {
+            id: self.id,
+            state: snap.state,
+            age_s: snap.age_s,
+            checked_at: snap.checked_at.map(rfc3339),
+            failures: d.failures,
+            error: snap.error.map(ErrorKind::key),
+            parts: d.parts.clone(),
+        }
+    }
+
+    /// Notes how each upstream answered; logs a failure when it starts and
+    /// its end, not every repeat.
+    fn note(&self, answers: Vec<(&'static str, Answer)>, now: Timestamp) {
+        let mut d = write(&self.data);
+        for (name, answer) in answers {
+            let part = d.parts.entry(name).or_default();
+            match answer {
+                Ok(_) => {
+                    if part.error.is_some() {
+                        log::info!("source {}: `{name}` answers again", self.id);
+                    }
+                    part.ok_at = Some(rfc3339(now));
+                    part.error = None;
+                    part.failures = 0;
+                }
+                Err(e) => {
+                    if part.error != Some(e.kind().key()) {
+                        log::warn!("source {}: `{name}` failed: {e}", self.id);
+                    }
+                    part.error = Some(e.kind().key());
+                    part.failures = part.failures.saturating_add(1);
+                }
+            }
+        }
     }
 
     fn failures(&self) -> u32 {
@@ -363,6 +445,18 @@ impl<V: Serialize> Slot<V> {
                     log::info!("source {}: answer older than the held value, kept", self.id);
                     return None;
                 }
+                let same = d
+                    .held
+                    .as_ref()
+                    .is_some_and(|h| h.etag == new.etag && source.same(&h.value, &new.value));
+                let recent = d
+                    .saved_at
+                    .is_some_and(|t| (0..RESAVE_AFTER_S).contains(&seconds_between(t, now)));
+                if same && recent {
+                    d.held = Some(Arc::new(new));
+                    return None;
+                }
+                d.saved_at = Some(now);
                 let saved = Saved {
                     schema: CACHE_SCHEMA,
                     id: self.id.to_owned(),
@@ -421,12 +515,17 @@ impl<V: Serialize> SlotHandle<V> {
 
 trait AnySlot: Send + Sync {
     fn envelope(&self, now: Timestamp) -> Envelope;
+    fn status(&self, now: Timestamp) -> SourceStatus;
     fn into_any(self: Arc<Self>) -> Arc<dyn Any + Send + Sync>;
 }
 
 impl<V: Serialize + Send + Sync + 'static> AnySlot for Slot<V> {
     fn envelope(&self, now: Timestamp) -> Envelope {
         Slot::envelope(self, now)
+    }
+
+    fn status(&self, now: Timestamp) -> SourceStatus {
+        Slot::status(self, now)
     }
 
     fn into_any(self: Arc<Self>) -> Arc<dyn Any + Send + Sync> {
@@ -571,7 +670,10 @@ impl Hub {
                 slot.set_policy(policy);
                 slot
             }
-            None => Arc::new(Slot::new(id, policy, self.load(&source))),
+            None => {
+                let (held, saved_at) = self.load(&source).unzip();
+                Arc::new(Slot::new(id, policy, held, saved_at))
+            }
         };
         let task = if fetch {
             tokio::spawn(run_job(
@@ -607,17 +709,18 @@ impl Hub {
         }
     }
 
-    fn load<S: Source>(&self, source: &S) -> Option<Value<S::Value>> {
+    fn load<S: Source>(&self, source: &S) -> Option<(Value<S::Value>, Timestamp)> {
         let saved = self.inner.store.load::<S::Value>(source.id())?;
         let json = serde_json::to_value(&saved.value).ok()?;
-        Some(Value {
+        let value = Value {
             empty: source.is_empty(&saved.value),
             value: saved.value,
             json,
             as_of: saved.as_of,
             expires_at: saved.expires_at,
             etag: saved.etag,
-        })
+        };
+        Some((value, saved.saved_at))
     }
 
     /// Stops a source's job and forgets its slot (its disk copy stays).
@@ -652,6 +755,16 @@ impl Hub {
     /// restarted ones.
     pub fn generation(&self, id: &str) -> Option<u64> {
         lock(&self.inner.jobs).get(id).map(|j| j.generation)
+    }
+
+    /// Every source's state now, by id.
+    pub fn status(&self) -> Vec<SourceStatus> {
+        let now = self.inner.clock.now();
+        let slots: Vec<_> = lock(&self.inner.jobs)
+            .values()
+            .map(|j| j.slot.clone())
+            .collect();
+        slots.iter().map(|s| s.status(now)).collect()
     }
 
     /// The envelope of a source, now.
@@ -694,14 +807,17 @@ async fn run_job<S: Source>(
 ) {
     loop {
         let policy = source.policy();
+        let parts = Parts::default();
         let cx = FetchCx {
             http: http.clone(),
             clock: clock.clone(),
             zone,
-            etag: slot.etag(),
+            held: slot.held(),
+            parts: parts.clone(),
         };
         let result = attempt(&source, cx, &clock, policy.fetch_limit).await;
         let now = clock.now();
+        slot.note(parts.take(), now);
         let saved = slot.record(&*source, result, now);
         // After the write: a reader that sees the new number sees the new data.
         changes.fetch_add(1, Ordering::SeqCst);
@@ -729,9 +845,9 @@ impl<T> Drop for AbortOnDrop<T> {
 /// odd feed bytes) ends that attempt only. It is recorded as a `parse`
 /// failure, logged with the source id by [`Slot::record`], and retried on
 /// the usual steps; the job lives on (R1-21 M1).
-async fn attempt<S: Source>(
+pub(crate) async fn attempt<S: Source>(
     source: &Arc<S>,
-    cx: FetchCx,
+    cx: FetchCx<S::Value>,
     clock: &SharedClock,
     limit: Duration,
 ) -> Result<Update<S::Value>, FetchError> {

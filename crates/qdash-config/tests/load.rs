@@ -534,9 +534,7 @@ fn unknown_and_missing_keys_are_errors() {
             .contains("unknown variant `fr`, expected `vi` or `en`"),
         "{p}"
     );
-    let p = one_error(
-        "[sources]\nprices = { mode = \"feed\", url = \"https://feeds.qhome.cloud/x.js\" }\n",
-    );
+    let p = one_error("[sources]\nprices = { mode = \"native\" }\n");
     assert!(p.message().contains("unknown field `prices`"), "{p}");
 }
 
@@ -571,41 +569,101 @@ fn top_level_values_are_checked() {
 }
 
 #[test]
-fn source_modes_follow_the_build() {
+fn the_ended_feed_mode_says_what_to_write() {
     let p = one_error(
-        "[sources]\nweather = { mode = \"native\", url = \"https://feeds.qhome.cloud/qhome-weather.js\" }\n",
+        "[sources]\nweather = { mode = \"feed\", url = \"https://feeds.example/w.js\" }\n",
     );
-    assert!(
-        p.message().contains("mode \"native\" is not available"),
-        "{p}"
-    );
-    assert!(p.help().unwrap().contains("mode = \"feed\""), "{p}");
-    let p = one_error(
-        "[sources]\nnews = { mode = \"feed\", url = \"https://feeds.qhome.cloud/n.js\", \
-         stale_after_s = 600, expire_after_s = 60 }\n",
-    );
-    assert!(
-        p.message()
-            .contains("must be shorter than `expire_after_s`"),
-        "{p}"
-    );
+    assert!(p.message().contains("ended with qdash 1.4.0"), "{p}");
+    assert!(p.help().unwrap().contains("mode = \"native\""), "{p}");
+}
+
+#[test]
+fn source_addresses_and_timing_are_checked() {
+    let one = |entry: &str| one_error(&format!("[sources]\n{entry}\n"));
+    for (entry, message, help) in [
+        (
+            r#"news = { mode = "native", stale_after_s = 600, expire_after_s = 60 }"#,
+            "must be shorter than `expire_after_s`",
+            "",
+        ),
+        (
+            r#"weather = { mode = "native", url = "https://x.example/" }"#,
+            "`url` is not used by this source",
+            "urls = { forecast",
+        ),
+        (
+            r#"holidays = { mode = "native", url = "https://x.example/" }"#,
+            "`url` is not used by this source",
+            "computed",
+        ),
+        (r#"dudinh = { mode = "native" }"#, "`url` is missing", ""),
+        (
+            r#"markets = { mode = "native", urls = { silver = "https://x.example/" } }"#,
+            "`urls.silver` is not an address",
+            "usd, gold, fuel",
+        ),
+        (
+            r#"markets = { mode = "native", urls = { usd = "http://x.example/" } }"#,
+            "`urls.usd`",
+            "",
+        ),
+        (
+            r#"news = { mode = "native", user_agent = "é" }"#,
+            "`user_agent` must be",
+            "",
+        ),
+    ] {
+        let p = one(entry);
+        assert!(p.message().contains(message), "{entry}: {p}");
+        assert!(p.help().unwrap_or_default().contains(help), "{entry}: {p}");
+    }
+    let fine = r#"
+[sources]
+markets = { mode = "native", urls = { usd = "https://x.example/r.xml" }, user_agent = "Mozilla/5.0 (x)" }
+"#;
+    assert!(problems(fine).is_empty(), "{}", render(&problems(fine)));
+}
+
+#[test]
+fn days_off_are_checked() {
+    let entry = |start: &str, end: &str| {
+        format!(
+            "[[days_off]]\nstart = \"{start}\"\nend = \"{end}\"\nname = {{ vi = \"Nghỉ\", en = \"Off\" }}\n"
+        )
+    };
+    for (start, end) in [
+        ("2027-02-04", "2027-02-10"),
+        ("2028-02-29", "2028-02-29"),
+        ("2027-12-31", "2028-01-14"),
+    ] {
+        assert!(problems(&entry(start, end)).is_empty(), "{start} {end}");
+    }
+    for (start, end, message) in [
+        ("2027-02-29", "2027-03-01", "is not a date"),
+        ("4/2/2027", "2027-03-01", "is not a date"),
+        ("2027-02-04", "2027-02-03", "`start` or later"),
+        ("2027-02-04", "2027-02-19", "at most 15 days"),
+    ] {
+        let p = one_error(&entry(start, end));
+        assert!(p.message().contains(message), "{start} {end}: {p}");
+    }
 }
 
 #[test]
 fn source_credits_are_checked() {
     let p = one_error(
-        "[sources]\nweather = { mode = \"feed\", url = \"https://f.example/w.js\", \
+        "[sources]\nweather = { mode = \"native\", \
          credit = [{ part = \"usd\", name = \"X\", href = \"https://x.example/\" }] }\n",
     );
     assert!(p.message().contains("credit `usd`: unknown part"), "{p}");
     assert!(p.help().unwrap().contains("weather, air"), "{p}");
     let p = one_error(
-        "[sources]\nholidays = { mode = \"feed\", url = \"https://f.example/h.ics\", \
+        "[sources]\nholidays = { mode = \"native\", \
          credit = [{ name = \"X\", href = \"http://x.example/\" }] }\n",
     );
     assert!(p.message().contains("credit: `href`"), "{p}");
     let p = one_error(
-        "[sources]\nnews = { mode = \"feed\", url = \"https://f.example/n.js\", credit = [\
+        "[sources]\nnews = { mode = \"native\", credit = [\
          { part = \"world\", name = \"A\", href = \"https://a.example/\" }, \
          { part = \"world\", name = \"B\", href = \"https://b.example/\" }] }\n",
     );

@@ -105,7 +105,7 @@ dependencies, no `unsafe`. Valid range: Gregorian years 1900 to 2100.
 | Hồ Ngọc Đức, "Computing the Vietnamese lunar calendar", <https://www.informatik.uni-leipzig.de/~duc/amlich/calrules_en.html> | the rules above (UTC+7, month 11, leap month); not reachable from the build container, rules taken from ARCHITECTURE-D0 § 4.5 and RQ-03, which describe it | method description only; its program code is under a non-commercial licence and was not opened |
 | F. Espenak and J. Meeus, "Polynomial expressions for Delta T", NASA Eclipse Web Site, <https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html> | ΔT | US government work, public domain |
 | US Naval Observatory, "Phases of the Moon 2026", <https://aa.usno.navy.mil/calculated/moon/phases?year=2026> | test vectors (moon phases) | US government work, public domain |
-| Owner's public holiday calendar `qhome-holidays.ics` (2025–2035), <https://feeds.qhome.cloud/qhome-holidays.ics> | test vectors (lunar holidays) | owner's data |
+| Owner's public holiday calendar `qhome-holidays.ics` (2025–2035), published by the old home page until release 1.4.0 | test vectors (lunar holidays) | owner's data |
 | Public Vietnamese calendars and news pages cited in `tests/vectors.rs` | test vectors (Tết dates, leap months) | facts |
 
 Checks during development (not shipped, not a dependency): PyEphem 4.2.1

@@ -1,9 +1,8 @@
 //! The Đu đỉnh adapter (R1-07) against the `dudinh` fixtures of
-//! `tests/fixtures/upstream/`: both modes decode to the same value and pass
-//! the same value checks; the Atom reader on hostile input; then the whole
-//! adapter in each mode through the hub against a loopback server (fresh,
-//! a 404 or an empty feed keeps the last video, stale after 90 min without
-//! a good read, never expired).
+//! `tests/fixtures/upstream/`: the value checks; the Atom reader on hostile
+//! input; then the whole adapter through the hub against a loopback server
+//! (fresh, a 404 or an empty feed keeps the last video, stale after 90 min
+//! without a good read, never expired).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -14,12 +13,13 @@ use qdash_config::Config;
 use qdash_data::clock::{Clock, FakeClock, Zone};
 use qdash_data::http::{ErrorKind, Http, HttpOptions};
 use qdash_data::hub::{Hub, SlotHandle};
-use qdash_data::source::{State, parse_feed_file};
+use qdash_data::source::State;
 use qdash_data::sources::dudinh::{
-    self, AgeClass, DuDinh, Latest, TITLE_MAX, age_class, decode_atom, decode_feed, xml,
+    self, AgeClass, DuDinh, Latest, TITLE_MAX, age_class, decode_atom,
 };
 use qdash_data::sources::{self, Overrides};
 use qdash_data::store::Store;
+use qdash_data::xml;
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -40,13 +40,6 @@ fn fixture(name: &str) -> Vec<u8> {
     std::fs::read(repo().join("tests/fixtures/upstream/dudinh").join(name)).unwrap()
 }
 
-fn feed(name: &str) -> Result<DuDinh, ErrorKind> {
-    let json = parse_feed_file(&fixture(name), dudinh::GLOBAL).map_err(|e| e.kind())?;
-    decode_feed(json, ts(NOW))
-        .map(|f| f.value)
-        .map_err(|e| e.kind())
-}
-
 fn atom(body: &[u8]) -> Result<DuDinh, ErrorKind> {
     decode_atom(body, CHANNEL, ts(NOW))
         .map(|f| f.value)
@@ -61,7 +54,7 @@ fn esc(s: &str) -> String {
 }
 
 /// A one-entry Atom document with these fields (no `yt:videoId`, so the
-/// link alone names the video, as in the feed file).
+/// link alone names the video).
 fn atom_doc(title: &str, link: &str, published: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -80,21 +73,9 @@ fn atom_doc(title: &str, link: &str, published: &str) -> String {
     )
 }
 
-/// The same three fields through both modes.
-fn both(title: &str, link: &str, published: &str) -> Result<DuDinh, ErrorKind> {
-    let json = json!({
-        "title": title, "link": link, "published": published,
-        "alertHours": 12, "hotHours": 24, "freshHours": 48, "recentHours": 72,
-    });
-    let f = decode_feed(json, ts(NOW))
-        .map(|f| f.value)
-        .map_err(|e| e.kind());
-    let a = atom(atom_doc(title, link, published).as_bytes());
-    assert_eq!(
-        f, a,
-        "feed and native disagree on {title:?} {link:?} {published:?}"
-    );
-    f
+/// The three fields of a one-entry document.
+fn read(title: &str, link: &str, published: &str) -> Result<DuDinh, ErrorKind> {
+    atom(atom_doc(title, link, published).as_bytes())
 }
 
 const T: &str = "Phiên chiều mẫu";
@@ -102,20 +83,14 @@ const L: &str = "https://www.youtube.com/watch?v=qdTestVid01";
 const P: &str = "2026-12-17T01:30:05+00:00";
 
 // ---------------------------------------------------------------------------
-// Values: both modes.
+// Values.
 // ---------------------------------------------------------------------------
 
 #[test]
-fn ok_js_and_ok_xml_give_the_same_value() {
-    let f = decode_feed(
-        parse_feed_file(&fixture("ok.js"), dudinh::GLOBAL).unwrap(),
-        ts(NOW),
-    )
-    .unwrap();
-    let a = decode_atom(&fixture("ok.xml"), CHANNEL, ts(NOW)).unwrap();
+fn ok_xml_gives_the_seeded_value() {
+    let f = decode_atom(&fixture("ok.xml"), CHANNEL, ts(NOW)).unwrap();
     // No payload time of its own: `as_of` is the read.
-    assert_eq!((f.as_of, a.as_of), (ts(NOW), ts(NOW)));
-    assert_eq!(f.value, a.value);
+    assert_eq!(f.as_of, ts(NOW));
     let v = f.value;
     assert_eq!(v.video_id.as_deref(), Some("qdTestVid01"));
     assert_eq!(v.url, "https://www.youtube.com/watch?v=qdTestVid01");
@@ -136,29 +111,25 @@ fn ok_js_and_ok_xml_give_the_same_value() {
 
 #[test]
 fn old_empty_and_bad_fixtures() {
-    for v in [feed("old.js").unwrap(), atom(&fixture("old.xml")).unwrap()] {
-        assert_eq!(age_class(v.published_at, ts(NOW)), AgeClass::Older);
-        assert_eq!(v.video_id.as_deref(), Some("qdTestVid00"));
-    }
-    // `{}` and a feed without entries: rejected, the last video stays.
-    assert_eq!(feed("empty.js").unwrap_err(), ErrorKind::Invalid);
+    let v = atom(&fixture("old.xml")).unwrap();
+    assert_eq!(age_class(v.published_at, ts(NOW)), AgeClass::Older);
+    assert_eq!(v.video_id.as_deref(), Some("qdTestVid00"));
+    // A feed without entries: rejected, the last video stays.
     assert_eq!(atom(&fixture("empty.xml")).unwrap_err(), ErrorKind::Invalid);
-    // A link on example.com and a time 5 h 48 min ahead.
-    assert_eq!(feed("bad.js").unwrap_err(), ErrorKind::Invalid);
     // Atom cut inside the first entry.
     assert_eq!(atom(&fixture("bad.xml")).unwrap_err(), ErrorKind::Parse);
 }
 
 #[test]
-fn both_modes_check_the_value_alike() {
+fn the_value_is_checked() {
     assert_eq!(
-        both(T, L, P).unwrap().video_id.as_deref(),
+        read(T, L, P).unwrap().video_id.as_deref(),
         Some("qdTestVid01")
     );
     // Title: whitespace folded, markup kept as text, 300 characters at most.
-    assert_eq!(both("  a\n\tb  ", L, P).unwrap().title, "a b");
-    assert_eq!(both("x & <b>y</b>", L, P).unwrap().title, "x & <b>y</b>");
-    assert!(both(&"đ".repeat(TITLE_MAX), L, P).is_ok());
+    assert_eq!(read("  a\n\tb  ", L, P).unwrap().title, "a b");
+    assert_eq!(read("x & <b>y</b>", L, P).unwrap().title, "x & <b>y</b>");
+    assert!(read(&"đ".repeat(TITLE_MAX), L, P).is_ok());
     for title in [
         "",
         "  \n ",
@@ -167,19 +138,19 @@ fn both_modes_check_the_value_alike() {
         "a\u{9f}b",
     ] {
         assert_eq!(
-            both(title, L, P).unwrap_err(),
+            read(title, L, P).unwrap_err(),
             ErrorKind::Invalid,
             "{title:?}"
         );
     }
     // Link: https on (www.)youtube.com only; the video id from `v=` or
     // `/shorts/`; the channel page is valid without an id.
-    let v = both(T, "https://youtube.com/shorts/qdTestVid_9", P).unwrap();
+    let v = read(T, "https://youtube.com/shorts/qdTestVid_9", P).unwrap();
     assert_eq!(v.video_id.as_deref(), Some("qdTestVid_9"));
     assert_eq!(v.url, "https://www.youtube.com/watch?v=qdTestVid_9");
-    let v = both(T, "https://www.youtube.com/watch?v=qdTestVid01&t=30s", P).unwrap();
+    let v = read(T, "https://www.youtube.com/watch?v=qdTestVid01&t=30s", P).unwrap();
     assert_eq!(v.url, L);
-    let v = both(T, "https://www.youtube.com/@kenh-mau/videos", P).unwrap();
+    let v = read(T, "https://www.youtube.com/@kenh-mau/videos", P).unwrap();
     assert_eq!(v.video_id, None);
     assert_eq!(v.url, "https://www.youtube.com/@kenh-mau/videos");
     for link in [
@@ -193,13 +164,13 @@ fn both_modes_check_the_value_alike() {
         "javascript:alert(1)",
         "",
     ] {
-        assert_eq!(both(T, link, P).unwrap_err(), ErrorKind::Invalid, "{link}");
+        assert_eq!(read(T, link, P).unwrap_err(), ErrorKind::Invalid, "{link}");
     }
     // Published: an offset is required; up to 5 min ahead is clock skew;
     // nothing before 2005.
-    assert!(both(T, L, "2026-12-17T10:17:00+07:00").is_ok());
+    assert!(read(T, L, "2026-12-17T10:17:00+07:00").is_ok());
     assert_eq!(
-        both(T, L, "2026-12-17T03:12:01.5+00:00")
+        read(T, L, "2026-12-17T03:12:01.5+00:00")
             .unwrap()
             .published_at,
         ts("2026-12-17T03:12:01.5Z")
@@ -212,42 +183,16 @@ fn both_modes_check_the_value_alike() {
         "",
     ] {
         assert_eq!(
-            both(T, L, published).unwrap_err(),
+            read(T, L, published).unwrap_err(),
             ErrorKind::Invalid,
             "{published}"
         );
     }
-    assert!(both(T, L, "2005-01-01T00:00:00+00:00").is_ok());
-}
-
-#[test]
-fn the_feed_file_needs_its_three_strings() {
-    let ok = json!({ "title": T, "link": L, "published": P });
-    assert!(decode_feed(ok.clone(), ts(NOW)).is_ok());
-    for key in ["title", "link", "published"] {
-        let mut v = ok.clone();
-        v.as_object_mut().unwrap().remove(key);
-        assert_eq!(
-            decode_feed(v, ts(NOW)).unwrap_err().kind(),
-            ErrorKind::Invalid
-        );
-        let mut v = ok.clone();
-        v[key] = json!(12);
-        assert_eq!(
-            decode_feed(v, ts(NOW)).unwrap_err().kind(),
-            ErrorKind::Invalid
-        );
-    }
-    for v in [json!([]), json!(null), json!("x")] {
-        assert_eq!(
-            decode_feed(v, ts(NOW)).unwrap_err().kind(),
-            ErrorKind::Invalid
-        );
-    }
+    assert!(read(T, L, "2005-01-01T00:00:00+00:00").is_ok());
 }
 
 // ---------------------------------------------------------------------------
-// Native mode only.
+// The feed as a whole.
 // ---------------------------------------------------------------------------
 
 fn ok_xml() -> String {
@@ -587,7 +532,7 @@ fn random_damage_never_panics() {
 
 #[test]
 fn latest_serialises_with_its_age_class() {
-    let v = feed("ok.js").unwrap();
+    let v = atom(&fixture("ok.xml")).unwrap();
     let now = ts(NOW);
     let j = serde_json::to_value(Latest {
         video: &v,
@@ -668,12 +613,6 @@ fn config(source: &str) -> Config {
         .config
 }
 
-#[derive(Clone, Copy)]
-enum Mode {
-    Feed,
-    Native,
-}
-
 struct Rig {
     clock: Arc<FakeClock>,
     _hub: Hub,
@@ -682,7 +621,7 @@ struct Rig {
 }
 
 impl Rig {
-    async fn start(mode: Mode, status: u16, first: &str) -> Self {
+    async fn start(status: u16, first: &str) -> Self {
         let body = if status == 200 {
             fixture(first)
         } else {
@@ -690,16 +629,8 @@ impl Rig {
         };
         let answer = Arc::new(Mutex::new((status, body)));
         let base = serve(answer.clone()).await;
-        let (source, url) = match mode {
-            Mode::Feed => (
-                r#"dudinh = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-du-dinh.js" }"#,
-                format!("{base}/qhome-du-dinh.js"),
-            ),
-            Mode::Native => (
-                r#"dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }"#,
-                format!("{base}/feeds/videos.xml?channel_id={CHANNEL}"),
-            ),
-        };
+        let source = r#"dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }"#;
+        let url = format!("{base}/feeds/videos.xml?channel_id={CHANNEL}");
         let clock = FakeClock::new(ts(NOW));
         let http = Http::with_roots(
             HttpOptions {
@@ -761,77 +692,57 @@ impl Rig {
 }
 
 #[tokio::test]
-async fn both_modes_hold_the_same_fresh_value() {
-    let f = Rig::start(Mode::Feed, 200, "ok.js").await;
-    let n = Rig::start(Mode::Native, 200, "ok.xml").await;
-    for r in [&f, &n] {
-        let s = r.slot.snapshot();
-        assert_eq!(
-            (s.state, s.error, s.as_of),
-            (State::Fresh, None, Some(ts(NOW)))
-        );
-        let env = r.slot.envelope();
-        assert_eq!(env.stale_after_s, Some(90 * 60));
-        assert_eq!(env.expire_after_s, None);
-    }
+async fn a_good_read_is_fresh() {
+    let r = Rig::start(200, "ok.xml").await;
+    let s = r.slot.snapshot();
     assert_eq!(
-        f.slot.snapshot().value.unwrap().json,
-        n.slot.snapshot().value.unwrap().json
+        (s.state, s.error, s.as_of),
+        (State::Fresh, None, Some(ts(NOW)))
     );
+    let env = r.slot.envelope();
+    assert_eq!(env.stale_after_s, Some(90 * 60));
+    assert_eq!(env.expire_after_s, None);
     // An old video is still a good read: fresh, the age class says old.
-    let r = Rig::start(Mode::Native, 200, "old.xml").await;
+    let r = Rig::start(200, "old.xml").await;
     assert_eq!(r.slot.snapshot().state, State::Fresh);
 }
 
 #[tokio::test]
 async fn a_failed_read_keeps_the_last_video_stale_after_90_min_never_expired() {
-    for mode in [Mode::Feed, Mode::Native] {
-        let (ok, empty, bad) = match mode {
-            Mode::Feed => ("ok.js", "empty.js", "bad.js"),
-            Mode::Native => ("ok.xml", "empty.xml", "bad.xml"),
-        };
-        let r = Rig::start(mode, 200, ok).await;
-        let held = r.slot.snapshot().value.unwrap().json.clone();
-        // A 404, an empty feed, a broken one: the video stays, `as_of` too.
-        r.next(404, "", Some(ErrorKind::Http)).await;
-        r.next(200, empty, Some(ErrorKind::Invalid)).await;
-        let bad_kind = match mode {
-            Mode::Feed => ErrorKind::Invalid,
-            Mode::Native => ErrorKind::Parse,
-        };
-        r.next(200, bad, Some(bad_kind)).await;
-        let s = r.slot.snapshot();
-        assert_eq!(s.as_of, Some(ts(NOW)));
-        assert_eq!(s.value.unwrap().json, held);
-        // 90 min after the last good read: fresh; one second later stale;
-        // a year later still stale with its value (never expired).
-        assert_eq!(r.state_after(90 * 60), State::Fresh);
-        assert_eq!(r.state_after(90 * 60 + 1), State::Stale);
-        let year = r
-            .slot
-            .snapshot_at(ts(NOW) + SignedDuration::from_hours(24 * 365));
-        assert_eq!(year.state, State::Stale);
-        assert!(year.value.is_some());
-        // A good read again: fresh from that read.
-        r.next(200, ok, None).await;
-        let s = r.slot.snapshot();
-        assert_eq!(s.state, State::Fresh);
-        assert_eq!(s.as_of, Some(r.clock.now()));
-        assert!(s.as_of > Some(ts(NOW)));
-    }
+    let r = Rig::start(200, "ok.xml").await;
+    let held = r.slot.snapshot().value.unwrap().json.clone();
+    // A 404, an empty feed, a broken one: the video stays, `as_of` too.
+    r.next(404, "", Some(ErrorKind::Http)).await;
+    r.next(200, "empty.xml", Some(ErrorKind::Invalid)).await;
+    r.next(200, "bad.xml", Some(ErrorKind::Parse)).await;
+    let s = r.slot.snapshot();
+    assert_eq!(s.as_of, Some(ts(NOW)));
+    assert_eq!(s.value.unwrap().json, held);
+    // 90 min after the last good read: fresh; one second later stale;
+    // a year later still stale with its value (never expired).
+    assert_eq!(r.state_after(90 * 60), State::Fresh);
+    assert_eq!(r.state_after(90 * 60 + 1), State::Stale);
+    let year = r
+        .slot
+        .snapshot_at(ts(NOW) + SignedDuration::from_hours(24 * 365));
+    assert_eq!(year.state, State::Stale);
+    assert!(year.value.is_some());
+    // A good read again: fresh from that read.
+    r.next(200, "ok.xml", None).await;
+    let s = r.slot.snapshot();
+    assert_eq!(s.state, State::Fresh);
+    assert_eq!(s.as_of, Some(r.clock.now()));
+    assert!(s.as_of > Some(ts(NOW)));
 }
 
 #[tokio::test]
 async fn never_a_good_read_is_empty() {
-    for (mode, status, name, kind) in [
-        (Mode::Feed, 404, "", ErrorKind::Http),
-        (Mode::Feed, 200, "empty.js", ErrorKind::Invalid),
-        (Mode::Feed, 200, "bad.js", ErrorKind::Invalid),
-        (Mode::Native, 404, "", ErrorKind::Http),
-        (Mode::Native, 200, "empty.xml", ErrorKind::Invalid),
-        (Mode::Native, 200, "bad.xml", ErrorKind::Parse),
+    for (status, name, kind) in [
+        (404, "", ErrorKind::Http),
+        (200, "empty.xml", ErrorKind::Invalid),
+        (200, "bad.xml", ErrorKind::Parse),
     ] {
-        let r = Rig::start(mode, status, name).await;
+        let r = Rig::start(status, name).await;
         let s = r.slot.snapshot();
         assert!(s.value.is_none(), "{name}");
         assert_eq!((s.state, s.error), (State::Empty, Some(kind)), "{name}");

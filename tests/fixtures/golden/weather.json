@@ -1,0 +1,168 @@
+{
+ "code": 2,
+ "location": "TP.HCM",
+ "temperatureC": 26.9,
+ "apparentTemperatureC": 27.4,
+ "humidityPct": 63,
+ "precipitationMm": 0.5,
+ "rainMm": 0.0,
+ "showersMm": 0.0,
+ "windKmh": 17.0,
+ "observedAt": "2026-12-17T10:00:00+07:00",
+ "generatedAt": "2026-12-17T03:12:00+00:00",
+ "timezone": "Asia/Ho_Chi_Minh",
+ "rainForecastHours": [
+  {
+   "time": "2026-12-17T10:00:00+07:00",
+   "probabilityPct": 33,
+   "precipitationMm": 0.0,
+   "code": 0
+  },
+  {
+   "time": "2026-12-17T11:00:00+07:00",
+   "probabilityPct": 61,
+   "precipitationMm": 0.1,
+   "code": 51
+  },
+  {
+   "time": "2026-12-17T12:00:00+07:00",
+   "probabilityPct": 29,
+   "precipitationMm": 0.2,
+   "code": 2
+  },
+  {
+   "time": "2026-12-17T13:00:00+07:00",
+   "probabilityPct": 14,
+   "precipitationMm": 0.1,
+   "code": 80
+  },
+  {
+   "time": "2026-12-17T14:00:00+07:00",
+   "probabilityPct": 37,
+   "precipitationMm": 0.0,
+   "code": 61
+  },
+  {
+   "time": "2026-12-17T15:00:00+07:00",
+   "probabilityPct": 18,
+   "precipitationMm": 0.3,
+   "code": 3
+  }
+ ],
+ "solarDays": [
+  {
+   "date": "2026-12-17",
+   "sunrise": "2026-12-17T06:03:00+07:00",
+   "sunset": "2026-12-17T17:32:00+07:00"
+  },
+  {
+   "date": "2026-12-18",
+   "sunrise": "2026-12-18T06:04:00+07:00",
+   "sunset": "2026-12-18T17:33:00+07:00"
+  },
+  {
+   "date": "2026-12-19",
+   "sunrise": "2026-12-19T06:05:00+07:00",
+   "sunset": "2026-12-19T17:34:00+07:00"
+  }
+ ],
+ "dailyForecast": [
+  {
+   "date": "2026-12-17",
+   "code": 51,
+   "maxC": 32,
+   "minC": 23,
+   "rainPct": 62,
+   "rainMm": 0.2
+  },
+  {
+   "date": "2026-12-18",
+   "code": 0,
+   "maxC": 35,
+   "minC": 20,
+   "rainPct": 39,
+   "rainMm": 2.4
+  },
+  {
+   "date": "2026-12-19",
+   "code": 0,
+   "maxC": 34,
+   "minC": 21,
+   "rainPct": 48,
+   "rainMm": 0.2
+  }
+ ],
+ "rainChartHours": [
+  {
+   "time": "2026-12-17T10:00:00+07:00",
+   "probabilityPct": 33,
+   "precipitationMm": 0.0
+  },
+  {
+   "time": "2026-12-17T11:00:00+07:00",
+   "probabilityPct": 61,
+   "precipitationMm": 0.1
+  },
+  {
+   "time": "2026-12-17T12:00:00+07:00",
+   "probabilityPct": 29,
+   "precipitationMm": 0.2
+  },
+  {
+   "time": "2026-12-17T13:00:00+07:00",
+   "probabilityPct": 14,
+   "precipitationMm": 0.1
+  },
+  {
+   "time": "2026-12-17T14:00:00+07:00",
+   "probabilityPct": 37,
+   "precipitationMm": 0.0
+  },
+  {
+   "time": "2026-12-17T15:00:00+07:00",
+   "probabilityPct": 18,
+   "precipitationMm": 0.3
+  },
+  {
+   "time": "2026-12-17T16:00:00+07:00",
+   "probabilityPct": 46,
+   "precipitationMm": 0.3
+  },
+  {
+   "time": "2026-12-17T17:00:00+07:00",
+   "probabilityPct": 12,
+   "precipitationMm": 8.8
+  },
+  {
+   "time": "2026-12-17T18:00:00+07:00",
+   "probabilityPct": 17,
+   "precipitationMm": 0.2
+  },
+  {
+   "time": "2026-12-17T19:00:00+07:00",
+   "probabilityPct": 84,
+   "precipitationMm": 6.1
+  },
+  {
+   "time": "2026-12-17T20:00:00+07:00",
+   "probabilityPct": 7,
+   "precipitationMm": 0.2
+  },
+  {
+   "time": "2026-12-17T21:00:00+07:00",
+   "probabilityPct": 85,
+   "precipitationMm": 0.0
+  }
+ ],
+ "air": {
+  "usAqi": 127,
+  "pm25": 51.3,
+  "pm10": 46.4,
+  "uvIndex": 0.9,
+  "uvMaxToday": 10.8,
+  "uvMaxAt": "2026-12-17T17:00:00+07:00",
+  "observedAt": "2026-12-17T10:00:00+07:00",
+  "generatedAt": "2026-12-17T03:12:00+00:00",
+  "source": "Open-Meteo (CAMS)"
+ }
+}

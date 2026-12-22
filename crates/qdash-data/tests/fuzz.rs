@@ -17,9 +17,8 @@ use std::path::{Path, PathBuf};
 use jiff::Timestamp;
 use jiff::civil::Date;
 use qdash_data::clock::Zone;
-use qdash_data::ics;
-use qdash_data::source::parse_feed_file;
-use qdash_data::sources::{almanac, dudinh, holidays, markets, news, weather};
+use qdash_data::sources::{almanac, dudinh, markets, news, weather};
+use qdash_data::{text, xml};
 use serde_json::{Value, json};
 
 /// The fixtures' reference clock (10:12 at +07:00 on 2026-12-17).
@@ -152,17 +151,13 @@ const TOKENS: &[&str] = &[
     "2026-12-17T24:00:00+07:00",
     "+14:00",
     "-25:00",
-    "BEGIN:VEVENT\r\n",
-    "END:VEVENT\r\n",
-    "BEGIN:VALARM\r\n",
-    "DURATION:P99999999D\r\n",
-    "DURATION:P1é\r\n",
-    "DURATION:P9223372036854775807W\r\n",
-    "DTSTART;VALUE=DATE:99991231\r\n",
-    "DTEND;VALUE=DATE:00000101\r\n",
-    "CATEGORIES:",
-    "P99999999D",
-    "P1é",
+    "<item>",
+    "</item>",
+    "<pubDate>",
+    "Thu, 31 Dec 9999 23:59:59 +2359",
+    "<td>",
+    "<Exrate CurrencyCode=\"USD\"",
+    "99.999.999.999",
     "javascript:",
     "https://vnexpress.net@evil.example/",
 ];
@@ -417,95 +412,62 @@ fn assert_none(failed: Vec<String>) {
     );
 }
 
-fn feed(global: &'static str) -> impl Fn(&[u8]) -> Option<Value> {
-    move |b| parse_feed_file(b, global).ok()
+fn json_of(b: &[u8]) -> Option<Value> {
+    serde_json::from_slice(b).ok()
 }
 
-#[test]
-fn holiday_calendar_never_panics() {
-    let mut failed = bytes_round("holidays", 0x1c5, |b| {
-        let _ = ics::parse(b);
-        let _ = holidays::decode(b, today());
-    });
-    // The R1-21 inputs, each inside an otherwise good calendar.
-    let ok = fixtures("holidays")
-        .into_iter()
-        .find(|(n, _)| n == "ok.ics")
-        .unwrap()
-        .1;
-    let ok = String::from_utf8(ok).unwrap();
-    for dur in ["P1é", "P99999999D", "P9223372036854775807W"] {
-        // The first event loses its `DTEND`, so the `DURATION` counts.
-        let body = ok.replacen("DTEND", "X-DTEND", 1).replacen(
-            "END:VEVENT",
-            &format!("DURATION:{dur}\r\nEND:VEVENT"),
-            1,
-        );
-        if let Some(msg) = panics(|| {
-            let _ = holidays::decode(body.as_bytes(), today());
-        }) {
-            failed.push(format!("DURATION:{dur}: {msg}"));
-        }
-    }
-    assert_none(failed);
-}
-
+/// Every reader of a multi-upstream source gets every file of its folder:
+/// an upstream may answer with anything.
 #[test]
 fn weather_never_panics() {
-    let run = |v: Value| {
-        let _ = weather::decode(v, now());
+    let run = |b: &[u8]| {
+        let _ = weather::decode(b, now());
+        let _ = weather::decode_air(b, now());
     };
-    let mut failed = bytes_round("weather", 0x3ea, |b| {
-        if let Ok(v) = parse_feed_file(b, weather::GLOBAL) {
-            run(v);
-        }
-    });
-    failed.extend(values_round("weather", 0x3eb, feed(weather::GLOBAL), run));
+    let mut failed = bytes_round("weather", 0x3ea, run);
+    failed.extend(values_round("weather", 0x3eb, json_of, |v| {
+        run(&serde_json::to_vec(&v).unwrap());
+    }));
     assert_none(failed);
 }
 
 #[test]
 fn markets_never_panic() {
-    let run = |v: Value| {
-        let _ = markets::decode(v, now());
+    let run = |b: &[u8]| {
+        let usd = markets::decode_usd(b, now());
+        let gold = markets::decode_gold(b);
+        let fuel = markets::decode_fuel(b);
+        let read = markets::Read {
+            usd,
+            gold,
+            fuel: Some(fuel),
+        };
+        let _ = markets::merge(None, read, now(), Zone::VIETNAM);
     };
-    let mut failed = bytes_round("markets", 0x4a2, |b| {
-        if let Ok(v) = parse_feed_file(b, markets::GLOBAL) {
-            run(v);
-        }
-    });
-    failed.extend(values_round("markets", 0x4a3, feed(markets::GLOBAL), run));
+    let mut failed = bytes_round("markets", 0x4a2, run);
+    failed.extend(values_round("markets", 0x4a3, json_of, |v| {
+        run(&serde_json::to_vec(&v).unwrap());
+    }));
     assert_none(failed);
 }
 
 #[test]
 fn news_never_panics() {
-    let run = |v: Value| {
-        let _ = news::decode(v, now());
-    };
-    let mut failed = bytes_round("news", 0x5e5, |b| {
-        if let Ok(v) = parse_feed_file(b, news::GLOBAL) {
-            run(v);
+    assert_none(bytes_round("news", 0x5e5, |b| {
+        if let Ok(items) = news::decode(b, "CafeF", now()) {
+            for i in &items {
+                let _ = text::unescape_html(&i.title);
+            }
         }
-    });
-    failed.extend(values_round("news", 0x5e6, feed(news::GLOBAL), run));
-    assert_none(failed);
+    }));
 }
 
 #[test]
-fn du_dinh_feed_and_atom_never_panic() {
-    let run = |v: Value| {
-        let _ = dudinh::decode_feed(v, now());
-    };
-    let mut failed = bytes_round("dudinh", 0xd0d, |b| {
-        let _ = dudinh::xml::parse(b);
+fn du_dinh_never_panics() {
+    assert_none(bytes_round("dudinh", 0xd0d, |b| {
+        let _ = xml::parse(b);
         let _ = dudinh::decode_atom(b, CHANNEL, now());
-        if let Ok(v) = parse_feed_file(b, dudinh::GLOBAL) {
-            run(v);
-        }
-    });
-    failed.extend(values_round("dudinh", 0xd0e, feed(dudinh::GLOBAL), run));
-    assert_none(failed);
+    }));
 }
 
 #[test]
@@ -523,4 +485,33 @@ fn almanac_never_panics() {
         |v| run(&serde_json::to_vec(&v).unwrap()),
     ));
     assert_none(failed);
+}
+
+/// Runs `work` and fails when it takes longer than a body of the largest
+/// accepted size may: the readers never yield, so a slow one would hold a
+/// worker thread of the server. The limit is far above what one pass over
+/// the text needs in a debug build, and far below what a search that starts
+/// again at every mark takes.
+fn in_one_pass(what: &str, work: impl FnOnce()) {
+    let start = std::time::Instant::now();
+    work();
+    let took = start.elapsed();
+    assert!(took.as_secs() < 5, "{what} took {took:?}");
+}
+
+#[test]
+fn hostile_text_is_read_in_one_pass() {
+    let marks = "&".repeat(2 << 20);
+    in_one_pass("2 MiB of `&`", || {
+        assert_eq!(text::unescape_html(&marks).len(), marks.len());
+    });
+    for cell in ["<td></td>", "<th></th>", "<td", "<tdx>"] {
+        let page = format!(
+            "<table><tr><th>Loại</th><th>Giá vùng 1</th></tr><tr>{}</tr></table>",
+            cell.repeat((1 << 20) / cell.len())
+        );
+        in_one_pass(&format!("1 MiB of `{cell}`"), || {
+            assert!(markets::decode_fuel(page.as_bytes()).is_err());
+        });
+    }
 }

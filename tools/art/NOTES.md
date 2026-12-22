@@ -4,7 +4,7 @@ Generators, slot contracts and clean-room notes for the hero art (R2-PLAN § 2.1
 
 ## Day scene (R2-03)
 
-Drawn for qdash, Apache-2.0. Generator: `tools/art/day.py` (rules of every art file in [docs/mockups/h1v2/art/README.md](../../docs/mockups/h1v2/art/README.md): plain SVG, no filter, mask, blend mode, SMIL, `<style>` or text; colours are `--scene-*` custom properties with a fallback).
+Drawn for qdash, Apache-2.0. Generator: `cargo xtask art` (`xtask/src/art/day.rs`; Python until 1.4.0) (rules of every art file in [docs/mockups/h1v2/art/README.md](../../docs/mockups/h1v2/art/README.md): plain SVG, no filter, mask, blend mode, SMIL, `<style>` or text; colours are `--scene-*` custom properties with a fallback).
 
 **Clean room.** Each landmark below was first described in words, from general knowledge of the building's shape (proportions, number of tiers, arches), and then drawn from that description as a few rectangles, polygons and curves. Nothing is traced from a photograph, an icon set, a font or another project, and no landmark carries a logo, a name or any text. The list is configuration (`[scene] landmarks`), so any one can be removed.
 
@@ -30,7 +30,7 @@ All stand on the far bank (y 330 of the 1440 × 360 drawing) in one colour, `--s
 
 From back to front: low haze blocks (`--scene-far-2`), eight sparse generic towers (same colour), one row of low shophouses (nhà ống) with a few light windows (`--scene-far`), the landmarks, small round trees on the quay (`--scene-tree`), the quay wall (`--scene-near`), the river band (`--scene-river`, y 330 to 360) with light ripples (`--scene-ripple`), and the melt into the page canvas (y 340 to 360). Seven flat clouds are in the sky box. Owner, 20/12/2026: no sun any more, and the frame is 360 units wider on each side (x −360 to 1800, the sides drawn from their own seed so the middle is unchanged), so a wide screen shows the scene smaller than its width (css/scene.css `--u` = max(art height / 360, width / 2160), `--art-h` about two thirds of R2's).
 
-Placement (`views/sky.rs` `place`, the same rule in `day.py`): in the configured order, the row is centred on x 720; the gaps share what is left of 1300 units (x 70 to 1370), at most 150 each. Default centres: 186, 394, 534, 688, 898, 1110, 1294. A phone at the art height of 128 px keeps x ≈ 170 to 1270: the Golden Gate's tower, Big Ben, the Eiffel Tower, Landmark 81 and Cầu Rồng.
+Placement (`views/sky.rs` `place`, the same rule in `day.rs`): in the configured order, the row is centred on x 720; the gaps share what is left of 1300 units (x 70 to 1370), at most 150 each. Default centres: 186, 394, 534, 688, 898, 1110, 1294. A phone at the art height of 128 px keeps x ≈ 170 to 1270: the Golden Gate's tower, Big Ben, the Eiffel Tower, Landmark 81 and Cầu Rồng.
 
 ### Slot contract (R2-PLAN § 3.1; R2-10, R2-01b)
 
@@ -41,7 +41,7 @@ Placement (`views/sky.rs` `place`, the same rule in `day.py`): in the configured
 | sky | `.scene__sky` | gradient, clouds |
 | city | `.scene__city` | haze, towers, houses, landmarks, river band |
 
-- Owner 19/12/2026: the background stays still; on a scroll only the cards change. The city is the one ground of every page. R2-03 drew three more regions, one per later page (a riverside for Thị trường, rice fields for Lịch & Trời, an open sky with kites for Tin tức); R2-10 hid them and R2-01b dropped them from `day.py` (the day scene went from 6.3 to 3.5 KB gzip in every first HTML). `git show c58dde6^:tools/art/day.py` still draws them.
+- Owner 19/12/2026: the background stays still; on a scroll only the cards change. The city is the one ground of every page. R2-03 drew three more regions, one per later page (a riverside for Thị trường, rice fields for Lịch & Trời, an open sky with kites for Tin tức); R2-10 hid them and R2-01b dropped them from the generator (the day scene went from 6.3 to 3.5 KB gzip in every first HTML). `git show c58dde6^:tools/art/day.py` still draws them.
 - `components/scene.html` (R2-01b) chooses: the drawing of the server's theme (`data-theme-auto`) goes into `.scene`, the other one into `<template id="qd-scene-alt">` just before it, inert (parsed, never styled or painted). It joins the sky in the same task as the first theme that needs it: `boot.js` (a MutationObserver, only when the first theme is not the server's: a stored choice, or a stored page opened later; the template comes first, so it is in place before the server's drawing, hidden, is parsed) or `features/theme.js` (a switch, Auto at sunset or sunrise, another tab). Both drawings then stay; css/scene.css shows the theme's one. Without script the server's theme is the page's, and so is the drawing.
 - Do not paint a shape of the scene with a gradient (`url(#…)`) where a flat colour does: Chromium repaints such a shape on every style recalculation that reaches it, and one repaint re-rasters the whole fixed `.scene` layer (about 2 ms at 390 × 3). Today the sun's glow, the melt and the night's halo and Milky Way use gradients; they stay cheap only because nothing restyles the whole page any more (R2-01b removed the last `body:has()` and a `:root[data-page] … > :first-child` rule; keep `:has()` subjects off `body` and `:root`, and give every rule that depends on an attribute of `<html>` that changes after load a class, id or tag in its last compound, or Chromium restyles the whole document).
 
@@ -84,7 +84,7 @@ Day scene (sky and city): 3.5 KB, budget 7 KB (five boxes before R2-01b: 6.3 KB)
 
 ## Night scene (R2-04)
 
-`tools/art/night.py` writes `web/templates/components/scene-night.html` and `actors-night.html`; `--check` compares both byte for byte, `--svg DIR` writes the overview's view as one standalone drawing. Sizes (gzip -9, template comment left out): scene 5.3 KB (18.0 KB raw; R1 drawing 7.3 KB), actors 0.7 KB (2.0 KB raw).
+`xtask/src/art/night.rs` draws `web/templates/components/scene-night.html` and `actors-night.html`; `cargo xtask art --check` compares every drawing byte for byte, `--svg DIR` writes the standalone views. Sizes (gzip -9, template comment left out): scene 5.3 KB (18.0 KB raw; R1 drawing 7.3 KB), actors 0.7 KB (2.0 KB raw).
 
 ### Layers
 

@@ -11,6 +11,16 @@ export function one(selector, scope = document) {
   return scope.querySelector(selector);
 }
 
+/** Is a dialog or popover open (or just one that matches `selector`)? */
+export function overlayOpen(selector = "dialog[open], :popover-open") {
+  try {
+    return Boolean(one(selector));
+  } catch {
+    // a browser that does not know :popover-open has none open
+    return Boolean(one("dialog[open]"));
+  }
+}
+
 export function text(el, value) {
   if (el && el.textContent !== value) el.textContent = value;
 }

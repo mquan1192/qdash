@@ -7,10 +7,11 @@
 //!   then allowed) or never check it (it stays `unknown`); `*=never` checks
 //!   no app.
 //! - `QDASH_TEST_NOW=2026-12-17T10:12:00Z`: the clock starts there and runs.
-//! - `QDASH_TEST_SOURCES="data=tests/fixtures/seed/fresh;weather=http://127.0.0.1:9101/weather/ok.js;news=never"`:
+//! - `QDASH_TEST_SOURCES="data=tests/fixtures/seed/fresh;weather=http://127.0.0.1:9101/weather;news=never"`:
 //!   `data=<dir>` replaces the config's `data_dir` (a seeded one: its
 //!   `cache/<source>.json` files are loaded at start); `<id>=<url>` reads a
-//!   source from that URL (plain `http://` to loopback is then allowed);
+//!   source from that URL, or `<url>/<name>` for one with several addresses
+//!   (plain `http://` to loopback is then allowed);
 //!   `<id>=never` (or `*=never`) never fetches it: the seeded value ages by
 //!   the clock, a source without one stays `pending`.
 //! - `QDASH_TEST_LIFE="star@2,fish@5"`: the page plays this fixed sequence
@@ -149,7 +150,7 @@ mod tests {
     fn parses_sources() {
         let mut h = Hooks::default();
         parse_sources(
-            "data=tests/fixtures/seed/fresh; weather=http://127.0.0.1:1/w.js;*=never;;x",
+            "data=tests/fixtures/seed/fresh; weather=http://127.0.0.1:1/w;*=never;;x",
             &mut h,
         );
         assert_eq!(
@@ -158,7 +159,7 @@ mod tests {
         );
         assert_eq!(
             h.sources.urls,
-            vec![("weather".to_owned(), "http://127.0.0.1:1/w.js".to_owned())]
+            vec![("weather".to_owned(), "http://127.0.0.1:1/w".to_owned())]
         );
         assert_eq!(h.sources.never, vec!["*".to_owned()]);
         assert!(h.loopback());

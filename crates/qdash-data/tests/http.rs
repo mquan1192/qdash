@@ -1,16 +1,10 @@
-//! The shared client and the feed adapter against a local test server on
+//! The shared client against a local test server on
 //! 127.0.0.1 (no real network): limits, redirects, ETag, error kinds.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use jiff::Timestamp;
-use qdash_data::clock::{Clock, FakeClock, Zone};
-use qdash_data::http::{BodyLimit, ErrorKind, FetchError, Http, HttpOptions, Request};
-use qdash_data::hub::Hub;
-use qdash_data::source::{Feed, Fetched, Policy, State, parse_time};
-use qdash_data::store::Store;
-use serde::{Deserialize, Serialize};
+use qdash_data::http::{BodyLimit, ErrorKind, Http, HttpOptions, Request};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
@@ -186,7 +180,7 @@ async fn plain_http_only_for_a_local_request() {
 }
 
 #[tokio::test]
-async fn redirects_are_returned_never_followed() {
+async fn redirects_are_returned_not_followed_by_default() {
     let target = Server::start(|_| Reply::ok(b"should never be read")).await;
     let location = target.url("/plain-http");
     let srv = Server::start(move |_| Reply::status(302, &[("location", &location)], b"")).await;
@@ -266,114 +260,59 @@ async fn body_cap_with_and_without_a_length() {
     assert_eq!(r.body.len(), big.len());
 }
 
-// --- feed adapter through the hub ---------------------------------------
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct News {
-    items: Vec<String>,
-}
-
-fn decode(json: serde_json::Value, _now: Timestamp) -> Result<Fetched<News>, FetchError> {
-    let invalid = |m: &str| FetchError::new(ErrorKind::Invalid, m);
-    let as_of = parse_time(
-        "updatedAt",
-        json["updatedAt"]
-            .as_str()
-            .ok_or_else(|| invalid("no updatedAt"))?,
-    )?;
-    let items = json["items"]
-        .as_array()
-        .ok_or_else(|| invalid("no items"))?
-        .iter()
-        .map(|i| i.as_str().map(str::to_owned).ok_or_else(|| invalid("item")))
-        .collect::<Result<Vec<_>, _>>()?;
-    if items.len() < 3 {
-        return Err(invalid("fresh but nearly empty list"));
-    }
-    Ok(Fetched::new(News { items }, as_of))
-}
-
-async fn wait_attempt(hub: &Hub, id: &str) -> serde_json::Value {
-    for _ in 0..2000 {
-        let env = serde_json::to_value(hub.envelope(id).unwrap()).unwrap();
-        if !env["checked_at"].is_null() {
-            return env;
-        }
-        tokio::time::sleep(Duration::from_millis(1)).await;
-    }
-    panic!("no attempt finished");
+#[tokio::test]
+async fn a_request_may_name_its_own_agent() {
+    let srv = Server::start(|_| Reply::ok(b"")).await;
+    let http = client(HttpOptions::default());
+    let url = srv.url("/");
+    http.send(Request::get(&url).user_agent("Mozilla/5.0 (x)"))
+        .await
+        .unwrap();
+    assert_eq!(
+        header(&srv.requests()[0], "user-agent"),
+        Some("Mozilla/5.0 (x)")
+    );
+    let err = http
+        .send(Request::get(&url).user_agent("a\r\nb: c"))
+        .await
+        .unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::Url);
 }
 
 #[tokio::test]
-async fn feed_file_end_to_end_with_cache_bust_and_rejections() {
-    let body = Arc::new(Mutex::new(Reply::ok(
-        br#"globalThis.__QHOME_NEWS_INDEX__={"updatedAt":"2026-12-17T11:50:00+07:00","items":["a","b","c"]};"#,
-    )));
-    let current = body.clone();
-    let srv = Server::start(move |_| current.lock().unwrap().clone()).await;
-    let clock = FakeClock::new("2026-12-17T05:00:00Z".parse().unwrap());
-    let hub = Hub::new(
-        clock.clone(),
-        client(HttpOptions::default()),
-        Store::in_memory(),
-        Zone::VIETNAM,
-    );
-    let policy = Policy::for_source("news").unwrap();
-    let feed = Feed::new(
-        "news",
-        srv.url("/qhome-news-index.js"),
-        "__QHOME_NEWS_INDEX__",
-        policy.clone(),
-        decode,
-    );
-    let h = hub.run(feed, "feed");
-    let env = wait_attempt(&hub, "news").await;
-    assert_eq!(env["state"], "fresh");
-    assert_eq!(env["age_s"], 600);
-    assert_eq!(env["as_of"], "2026-12-17T04:50:00Z");
-    assert_eq!(env["value"]["items"][2], "c");
-    let head = &srv.requests()[0];
-    assert!(
-        head.starts_with("GET /qhome-news-index.js?w="),
-        "cache-busting value missing: {head}"
-    );
-
-    // Each bad answer is a failed update that keeps the value.
-    let bad: [(Reply, &str); 4] = [
-        (Reply::status(500, &[], b""), "http"),
-        (Reply::ok(b"globalThis.__OTHER__={};"), "parse"),
-        (
-            Reply::ok(br#"globalThis.__QHOME_NEWS_INDEX__={"updatedAt":"2026-12-17T12:10:00+07:00","items":[]};"#),
-            "invalid",
-        ),
-        (
-            Reply::status(301, &[("location", "http://127.0.0.1:9/")], b""),
-            "http",
-        ),
-    ];
-    for (n, (reply, key)) in bad.into_iter().enumerate() {
-        *body.lock().unwrap() = reply;
-        // Wait for the job to sleep, then wake it (every retry step is ≤ 10 min).
-        while clock.sleepers() == 0 {
-            tokio::time::sleep(Duration::from_millis(1)).await;
+async fn same_site_follows_only_redirects_that_stay() {
+    let other = Server::start(|_| Reply::ok(b"should never be read")).await;
+    let away = other.url("/x");
+    let srv = Server::start(move |head| {
+        let to = |l: &str| Reply::status(301, &[("location", l)], b"");
+        match head.split(' ').nth(1).unwrap() {
+            "/moved" => to("/new"),
+            "/new" => Reply::ok(b"here"),
+            "/away" => to(&away),
+            "/scheme-relative" => to("//evil.example/"),
+            "/loop" => to("/loop"),
+            _ => Reply::status(404, &[], b""),
         }
-        clock.advance(Duration::from_secs(600));
-        let now = clock.now();
-        for _ in 0..2000 {
-            if h.snapshot().checked_at == Some(now) {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(1)).await;
-        }
-        let env = serde_json::to_value(h.envelope()).unwrap();
-        assert_eq!(env["error"], key, "answer {n}");
-        assert_eq!(
-            env["value"]["items"][0], "a",
-            "answer {n} replaced the value"
-        );
+    })
+    .await;
+    let http = client(HttpOptions::default());
+    let get = async |path: &str| {
+        let url = srv.url(path);
+        http.send(Request::get(&url).same_site()).await.unwrap()
+    };
+    let r = get("/moved").await;
+    assert_eq!((r.status, &r.body[..]), (200, &b"here"[..]));
+    for path in ["/away", "/scheme-relative"] {
+        let r = get(path).await;
+        assert_eq!(r.status, 301, "{path}");
+        let err = r.ok().unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::Http);
+        assert!(err.detail().contains("redirect to"), "{err}");
     }
-    assert_eq!(h.snapshot().state, State::Fresh);
-    hub.shutdown();
+    assert!(other.requests().is_empty(), "another host was contacted");
+    let before = srv.requests().len();
+    assert_eq!(get("/loop").await.status, 301);
+    assert_eq!(srv.requests().len() - before, 4, "the first and 3 hops");
 }
 
 #[tokio::test]

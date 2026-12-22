@@ -90,6 +90,7 @@ English is at `/en/`. `QDASH_LISTEN=127.0.0.1:9000` changes the address. Without
 | Verify a release file | [`release/README.md`](release/README.md) |
 | Logs | `journalctl -u qdash.service` |
 | Health | `/healthz` (version: `/version`) |
+| Data sources | `/api/sources`; ask each one once: `qdash check-sources` |
 | Configuration | `/etc/qdash/qdash.toml`; run `qdash check-config` before every change |
 
 ## 📁 Layout

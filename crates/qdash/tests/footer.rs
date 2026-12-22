@@ -25,7 +25,10 @@ use tower::ServiceExt;
 const EXAMPLE: &str = include_str!("../../../config/example/qdash.toml");
 
 fn config() -> Config {
-    qdash_config::load_str(EXAMPLE, "config/example/qdash.toml")
+    // with the example's commented reserved prefix switched on
+    let text = EXAMPLE.replace("# reserved_prefixes", "reserved_prefixes");
+    assert_ne!(text, EXAMPLE);
+    qdash_config::load_str(&text, "config/example/qdash.toml")
         .expect("example config loads")
         .config
 }
@@ -411,7 +414,12 @@ async fn no_icon_leaves_the_origin_but_the_donate_pictures() {
 #[tokio::test]
 async fn unknown_paths_get_the_designed_404_with_a_link_to_each_page() {
     let (app, state) = app();
-    for (path, lang, home) in [("/khong-co", "vi", "/"), ("/en/missing", "en", "/en/")] {
+    // /khk: an address of the old home page, gone since 1.4.0
+    for (path, lang, home) in [
+        ("/khong-co", "vi", "/"),
+        ("/khk/anything", "vi", "/"),
+        ("/en/missing", "en", "/en/"),
+    ] {
         let reply = call(&app, Method::GET, path).await;
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{path}");
         assert_eq!(reply.cache, NO_STORE, "{path}");
@@ -451,7 +459,7 @@ async fn unknown_paths_get_the_designed_404_with_a_link_to_each_page() {
         }
     }
     // a reserved prefix and the API get a plain 404, never the page
-    for path in ["/khk/anything", "/luat", "/api/nope", "/assets/nope.css"] {
+    for path in ["/other/anything", "/other", "/api/nope", "/assets/nope.css"] {
         let reply = call(&app, Method::GET, path).await;
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{path}");
         assert_eq!(reply.cache, NO_STORE, "{path}");

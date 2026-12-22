@@ -300,6 +300,28 @@
   font-weight: 500;
   letter-spacing: 0;
 }
+/* the price opens its chart: a target of 44 px that takes no room */
+button.prow__val {
+  position: relative;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.prow__val::after {
+  content: "";
+  position: absolute;
+  inset: -9px -6px;
+  border-radius: 10px;
+}
+.prow__ch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  color: var(--accent-ink);
+}
 .prow__none,
 .prow__skel {
   visibility: hidden;
@@ -328,6 +350,7 @@
 }
 .prow__buy:empty,
 .prow__basis:empty,
+.prow__new:empty,
 .chg:empty {
   display: none;
 }
@@ -345,6 +368,65 @@
 }
 .prow__basis {
   margin-left: -4px;
+}
+.prow__new {
+  align-self: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--gold) 22%, var(--surface));
+  color: var(--gold-ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 20px;
+}
+
+/* ---- the 30-day chart of a price (price-chart.html) ---- */
+.ph__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+.ph__svg path,
+.ph__svg polyline {
+  fill: none;
+}
+.ph__base {
+  stroke: var(--line);
+}
+.ph__line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ph__dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.ph__svg rect {
+  fill: transparent;
+}
+.ph__svg rect:hover {
+  fill: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+.ph__ax,
+.ph__hl {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ph__ax {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pop .ph__hl {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.ph__more:empty {
+  display: none;
 }
 .prow__src {
   grid-area: src;
@@ -400,6 +482,10 @@
 @media (max-width: 479.98px) {
   .prow__v {
     font-size: 20px;
+  }
+  .prow__ch {
+    width: 14px;
+    margin-right: 2px;
   }
 }
 @media (min-width: 760px) {

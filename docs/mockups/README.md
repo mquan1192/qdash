@@ -7,7 +7,7 @@ Static HTML/CSS/JS mockups of the three design directions in [04-DESIGN-DIRECTIO
 Serve this folder with any static server, then open a direction:
 
 ```bash
-cd docs/mockups && python3 -m http.server 8080
+cd docs/mockups && npx http-server -p 8080
 # http://localhost:8080/h1/   http://localhost:8080/h2/   http://localhost:8080/h3/
 ```
 

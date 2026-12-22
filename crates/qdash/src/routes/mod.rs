@@ -18,6 +18,13 @@ pub const COMMIT: &str = match option_env!("QDASH_COMMIT") {
     None => "unknown",
 };
 
+/// The running binary as one word: `1.4.0-<commit>`.
+pub fn build() -> &'static str {
+    static BUILD: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| format!("{}-{COMMIT}", env!("CARGO_PKG_VERSION")));
+    &BUILD
+}
+
 /// Every route, with the security headers on every response.
 pub fn router(state: AppState, load_time: LoadTime, reports: CspReports) -> Router {
     let info = BuildInfo {
@@ -32,10 +39,12 @@ pub fn router(state: AppState, load_time: LoadTime, reports: CspReports) -> Rout
         .route("/en/", get(pages::home_en))
         .route("/en", get(pages::en_slash))
         .route("/api/status", get(api::status))
+        .route("/api/sources", get(api::sources::sources))
         .route("/api/today", get(api::today::today))
         .route("/api/markets", get(api::markets::markets))
         .route("/api/news", get(api::news::news))
         .route("/api/calendar/{month}", get(api::calendar::calendar))
+        .route("/robots.txt", get(pages::robots))
         .route("/sw.js", get(sw::worker))
         .fallback(pages::not_found)
         .with_state(state.clone())

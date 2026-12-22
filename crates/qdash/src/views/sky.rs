@@ -84,7 +84,7 @@ pub struct PlacedLandmark {
 }
 
 /// Width of a landmark's drawing in art units; the `lm:` comments of
-/// `components/scene-day.html` (tools/art/day.py) say the same.
+/// `components/scene-day.html` (xtask/src/art/day.rs) say the same.
 pub fn width(landmark: Landmark) -> i32 {
     match landmark {
         Landmark::GoldenGate => 232,
@@ -100,7 +100,7 @@ pub fn width(landmark: Landmark) -> i32 {
 /// Places the landmarks left to right in the order given: the row is
 /// centred on x 720 (the middle of the drawing, which a phone keeps), the
 /// gaps share the room left in 1300 units (x 70 to 1370), at most 150 each.
-/// The same rule as `place` in tools/art/day.py.
+/// The same rule as `place` in xtask/src/art/day.rs.
 pub fn place(landmarks: &[Landmark]) -> Vec<PlacedLandmark> {
     const CENTRE: i32 = 720;
     const SPAN: i32 = 1300;

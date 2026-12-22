@@ -10,9 +10,13 @@
 // The apps card has no summary line (layout v3, owner 18/12/2026): a tile's
 // badge follows its data-state (css/door.css), its words are the link's
 // screen-reader text and the tooltip's status line.
+// The answer also names the running build: when it is not the one that
+// rendered this page, the page reloads once, as soon as nobody uses it
+// (hidden or idle) and no search text is being typed.
 
 import { poll, readNow, secondsSince } from "../core/api.js";
 import { all, change, fill, island, one, root, text } from "../core/dom.js";
+import { isIdle, subscribe } from "../core/motion.js";
 
 const ORDER = ["down", "slow", "unknown", "up"];
 
@@ -65,8 +69,18 @@ export function init({ nodes }) {
     }
   };
 
+  // history.state outlives the reload: one try per build, never a loop
+  let build = "";
+  const renew = () => {
+    if (!build || !(document.hidden || isIdle()) || document.activeElement?.value) return;
+    if (history.state?.build === build) return;
+    history.replaceState({ build }, "");
+    location.reload();
+  };
+
   const onData = (body) => {
     if (!body || !Array.isArray(body.services)) return;
+    build = body.build === root.dataset.build ? "" : body.build;
     const checking = body.checker?.state === "starting";
     show(body.services, checking);
     // the first round is a few seconds long: read again soon, not in 30 s
@@ -83,11 +97,15 @@ export function init({ nodes }) {
     }
   };
 
+  document.addEventListener("visibilitychange", renew);
+  const unsubscribe = subscribe(renew);
   const stop = poll(s.url, s.every_s, onData, onError, false, true);
   // the page may have been rendered while the first round was under way
   if (chip && chip.querySelector('[data-qd-text="chip"]')?.textContent === s.chip_checking) soon = setTimeout(() => readNow(s.url), 3000);
   return () => {
     clearTimeout(soon);
+    document.removeEventListener("visibilitychange", renew);
+    unsubscribe();
     stop();
   };
 }

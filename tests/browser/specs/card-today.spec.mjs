@@ -26,8 +26,8 @@ const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
 const MIN = 60_000;
 const HOUR = 3_600_000;
-/** Ids that fail at once (port 9): the first attempt ends `empty`. */
-const DOWN = "weather=http://127.0.0.1:9/x;almanac=http://127.0.0.1:9/x;holidays=http://127.0.0.1:9/x;markets=never;dudinh=never;news=never";
+/** Ids that fail at once (port 9): the first attempt ends `empty`. The holidays are computed: they have no address and cannot fail. */
+const DOWN = "weather=http://127.0.0.1:9/x;almanac=http://127.0.0.1:9/x;markets=never;dudinh=never;news=never";
 
 // The R1-PLAN § 5 columns: the server, its clock, and each block's data-state.
 const CASES = {
@@ -39,7 +39,7 @@ const CASES = {
   error: { server: "error", at: "2026-12-17T09:30:00Z", state: { almanac: "fresh", weather: "expired", air: "expired", holidays: "fresh" } },
   // 00:30 local the next day: yesterday's almanac has expired
   "error-day": { server: "nextDay", at: "2026-12-17T17:30:00Z", state: { almanac: "expired", weather: "expired", air: "expired", holidays: "fresh" } },
-  empty: { server: "empty", at: NOW, state: { almanac: "empty", weather: "empty", air: "empty", holidays: "empty" } },
+  empty: { server: "empty", at: NOW, state: { almanac: "empty", weather: "empty", air: "empty", holidays: "fresh" } },
 };
 
 const servers = {};
@@ -56,8 +56,9 @@ test.beforeAll(async () => {
   const until = Date.now() + 15_000;
   for (;;) {
     const t = await (await fetch(`${servers.empty.base}/api/today`)).json();
-    if (["almanac", "weather", "air", "holidays"].every((k) => t[k].state === "empty")) break;
-    if (Date.now() > until) throw new Error(`sources stay ${JSON.stringify(t.weather.state)}`);
+    const states = Object.fromEntries(Object.keys(CASES.empty.state).map((k) => [k, t[k].state]));
+    if (Object.entries(CASES.empty.state).every(([k, s]) => states[k] === s)) break;
+    if (Date.now() > until) throw new Error(`sources stay ${JSON.stringify(states)}`);
     await new Promise((r) => setTimeout(r, 200));
   }
 });

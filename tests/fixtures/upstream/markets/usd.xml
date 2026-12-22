@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tệp mẫu -->
+<ExrateList>
+  <DateTime>12/17/2026 9:58:12 AM</DateTime>
+  <Exrate CurrencyCode="AUD" CurrencyName="AUSTRALIAN DOLLAR" Buy="16,000.10" Transfer="16,100.20" Sell="16,700.30" />
+  <Exrate CurrencyCode="USD" CurrencyName="US DOLLAR" Buy="25,995.00" Transfer="26,025.00" Sell="26,375.50" />
+  <Exrate CurrencyCode="KHR" CurrencyName="RIEL" Buy="-" Transfer="6.10" Sell="6.40" />
+  <Source>Tệp mẫu</Source>
+</ExrateList>

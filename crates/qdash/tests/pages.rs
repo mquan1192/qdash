@@ -388,8 +388,20 @@ async fn api_status_has_the_rq08_shape() {
     let set = |k: &[&str]| -> BTreeSet<String> { k.iter().map(|s| (*s).to_owned()).collect() };
     assert_eq!(
         keys(&v),
-        set(&["schema", "generated_at", "checker", "summary", "services"])
+        set(&[
+            "schema",
+            "build",
+            "generated_at",
+            "checker",
+            "summary",
+            "services"
+        ])
     );
+    // the page carries the same build, so an open tab sees a new release
+    let build = v["build"].as_str().unwrap();
+    assert!(build.starts_with(env!("CARGO_PKG_VERSION")), "{build}");
+    let page = call(&app, Method::GET, "/", None).await.body;
+    assert!(page.contains(&format!("data-build=\"{build}\"")));
     assert_eq!(v["schema"], 1);
     assert_eq!(
         keys(&v["checker"]),

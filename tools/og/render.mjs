@@ -1,16 +1,14 @@
 // Renders web/static/og.png: the 1200 x 630 Open Graph image of qhome.cloud
-// (the day scene of tools/art/day.py, the QN mark of web/icons and the
+// (the day scene of `cargo xtask art`, the QN mark of web/icons and the
 // name). Own art: nothing here is taken from another project.
 // Run once, and again only when the day scene or the mark changes:
 //
-//   python3 -I tools/art/day.py --svg <tmp dir>
-//   node tools/og/render.mjs "$PWD" <tmp dir>
+//   cargo xtask art --svg <tmp dir>
+//   node tools/og/render.mjs "$PWD" <tmp dir>      # writes <tmp dir>/og.png
 //
 // `render.mjs` takes the repository root as an absolute path (Node's
 // `createRequire` refuses a relative one) and uses the Chromium of the
-// pinned `@playwright/test` in `tests/browser`. Needs Pillow's `pngquant`-
-// free path only: the PNG is written by Chromium and shrunk by
-// `python3 -I tools/og/pack.py` (palette PNG, no dependency beyond Pillow).
+// pinned `@playwright/test` in `tests/browser`.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -47,5 +45,5 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, dev
 await page.setContent(html);
 await page.waitForFunction(() => [...document.images].every((i) => i.complete));
 await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: path.join(tmp, "og-raw.png") });
+await page.screenshot({ path: path.join(tmp, "og.png") });
 await browser.close();

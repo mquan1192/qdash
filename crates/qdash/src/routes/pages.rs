@@ -49,6 +49,22 @@ pub async fn en_slash() -> Response {
     (StatusCode::PERMANENT_REDIRECT, [(LOCATION, "/en/")]).into_response()
 }
 
+/// `GET /robots.txt`: the config's `robots_txt`, else [`ROBOTS`].
+pub async fn robots(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let config = state.config();
+    let body = config.robots_txt.as_deref().unwrap_or(ROBOTS).to_owned();
+    assets::compressed(
+        body,
+        "text/plain; charset=utf-8",
+        "public, max-age=3600",
+        &headers,
+    )
+}
+
+/// The pages stay readable, so that a crawler sees their `noindex`; the
+/// answers of the API are nothing to read.
+const ROBOTS: &str = "User-agent: *\nDisallow: /api/\n";
+
 /// The home page, rendered and compressed at most once per second for each
 /// language and content coding while no source, status or config changed
 /// (R1-21 m4: about 5.5 ms per render). The ages on the page also move in

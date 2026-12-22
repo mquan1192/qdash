@@ -1,0 +1,13 @@
+{#- The 30-day chart of one price, opened by a press on the price itself
+    (popovertarget in components/prices.html; no script). Variable: chart
+    (views/history.rs Chart). -#}
+<div class="pop ph" id="ph-{{ chart.key }}" popover role="dialog" aria-labelledby="ph-{{ chart.key }}-h">
+<h3 id="ph-{{ chart.key }}-h">{{ chart.title }}</h3>
+{%- if let Some(p) = chart.plot %}
+<svg class="ph__svg" viewBox="0 0 300 96" role="img" aria-label="{{ p.label }}"><path class="ph__base" d="M0 92h300"/><polyline class="ph__line" points="{{ p.line }}"/><circle class="ph__dot" cx="{{ p.last.0 }}" cy="{{ p.last.1 }}" r="4"/>
+{%- for d in p.days %}<rect x="{{ d.x }}" width="{{ d.w }}" height="96"><title>{{ d.text }}</title></rect>{% endfor %}</svg>
+<p class="ph__ax tnum" aria-hidden="true"><span>{{ p.from }}</span><span>{{ p.to }}</span></p>
+<p class="ph__hl tnum"><span>{{ p.high }}</span><span>{{ p.low }}</span></p>
+{%- else %}<p>{{ chart.wait }}</p>{% endif %}
+{%- if chart.key == "fuel" %}<p class="ph__more tnum" data-qd-text="others">{{ row.val("others") }}</p>{% endif %}
+</div>

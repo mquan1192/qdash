@@ -15,12 +15,14 @@
 
 use jiff::Timestamp;
 use qdash_config::Lang;
+use qdash_data::clock::seconds_between;
 use qdash_data::hub::{Envelope, Part};
 use qdash_data::sources::dudinh::{self, AgeClass, DuDinh};
-use qdash_data::sources::markets::{self, ChangeFrom, Fuel, Gold, Markets as Rows, Usd};
+use qdash_data::sources::markets::{self, ChangeFrom, DayPrices, Fuel, Gold, Markets as Rows, Usd};
 use qplat_web::fmt as qfmt;
 use serde_json::json;
 
+use super::history::{self, Chart};
 use super::kit::{self, About, Cx, Embed, Group, Link, Live, Text};
 use super::{Inputs, Text as Arg, args, icons, locale, tag};
 
@@ -66,6 +68,8 @@ pub struct Row {
     /// The row's `text` keys at render (see [`usd_text`]); "" for a key
     /// without a value.
     pub text: Text,
+    /// The 30-day chart behind the price (the card).
+    pub chart: Chart,
 }
 
 impl Row {
@@ -202,9 +206,11 @@ fn rows(inp: &Inputs<'_>, cx: &Cx<'_>) -> Vec<Row> {
         |m| m.fuel.as_ref().map(|r| Part::of(r, Some(r.fetched_at))),
         markets::FUEL,
     );
+    let days = value.map_or(&[][..], |m| &m.history[..]);
     vec![
         row(
             cx,
+            days,
             "usd",
             "markets.usd",
             &usd_env,
@@ -213,6 +219,7 @@ fn rows(inp: &Inputs<'_>, cx: &Cx<'_>) -> Vec<Row> {
         ),
         row(
             cx,
+            days,
             "gold",
             "markets.gold",
             &gold_env,
@@ -221,6 +228,7 @@ fn rows(inp: &Inputs<'_>, cx: &Cx<'_>) -> Vec<Row> {
         ),
         row(
             cx,
+            days,
             "fuel",
             "markets.fuel",
             &fuel_env,
@@ -232,6 +240,7 @@ fn rows(inp: &Inputs<'_>, cx: &Cx<'_>) -> Vec<Row> {
 
 fn row<T>(
     cx: &Cx<'_>,
+    days: &[DayPrices],
     key: &'static str,
     src: &'static str,
     env: &Envelope,
@@ -258,6 +267,11 @@ fn row<T>(
             _ => String::new(),
         },
         none: i18n.t_args(l, "price-none", &args(&[("name", Arg(&name))])),
+        chart: match key {
+            "usd" => history::chart(cx, key, &name, days, |d| d.usd, money),
+            "gold" => history::chart(cx, key, &name, days, |d| d.gold, millions),
+            _ => history::chart(cx, key, &name, days, |d| d.fuel, money),
+        },
         name,
         text,
     }
@@ -378,7 +392,9 @@ pub fn age_key(class: AgeClass) -> &'static str {
 // The `text` maps of `/api/markets?lang=` (R1-PLAN § 1 convention 2), one
 // per row envelope. Keys: `sell` (the card's value), `strip` (the strip's
 // value), `sr` (name and value for a screen reader), `buy`, one of `up`,
-// `down`, `flat` (the others ""), `basis` (what the change is against).
+// `down`, `flat` (the others ""), `basis` (what the change is against);
+// petrol also `new` ("Vừa điều chỉnh" for a day after a change) and
+// `others` (E10 RON 95-III and E5 RON 92).
 // The strip drops the currency unit (all three rows are in đồng; the card,
 // the link title and `sr` keep it) so its one line fits a 360 px phone.
 
@@ -549,8 +565,36 @@ pub fn fuel_text(cx: &Cx<'_>, value: &Fuel) -> Text {
             value.changed_on.filter(|_| value.change.is_some()),
         ),
     );
+    let l = tag(cx.lang);
+    let new = value
+        .changed_at
+        .is_some_and(|t| seconds_between(t, at(cx.now)) < JUST_CHANGED_S);
+    t.insert(
+        "new",
+        if new {
+            cx.i18n.t(l, "price-just-changed")
+        } else {
+            String::new()
+        },
+    );
+    let others: Vec<String> = [
+        (value.ron95, cx.i18n.t(l, "price-fuel-95-iii")),
+        (value.e5ron92, cx.i18n.t(l, "price-fuel-e5")),
+    ]
+    .into_iter()
+    .filter_map(|(price, name)| {
+        let price = money(cx, price?);
+        let pair = args(&[("name", Arg(&name)), ("amount", Arg(&price))]);
+        // a line breaks between the two fuels, never inside one
+        Some(cx.i18n.t_args(l, "price-sr", &pair).replace(' ', "\u{a0}"))
+    })
+    .collect();
+    t.insert("others", others.join(" · "));
     t
 }
+
+/// How long petrol says that its price has just changed.
+const JUST_CHANGED_S: i64 = 24 * 3600;
 
 /// Keys: `title`, `latest` ("Mới nhất · 2 giờ trước"), `ago` ("2 giờ
 /// trước", the front door's tile), `age` (the age
@@ -561,7 +605,7 @@ pub fn dudinh_text(cx: &Cx<'_>, value: &DuDinh) -> Text {
     let now = at(cx.now);
     let ago = qfmt::relative(
         locale(cx.lang),
-        qdash_data::clock::seconds_between(value.published_at, now).max(0),
+        seconds_between(value.published_at, now).max(0),
     );
     let age_class = dudinh::age_class(value.published_at, now);
     let class = age_key(age_class);
@@ -674,6 +718,9 @@ mod tests {
             price: 21_030,
             change: Some(-690),
             changed_on: Some(jiff::civil::date(2026, 12, 11)),
+            changed_at: Some(ts("2026-12-11T08:10:00Z")),
+            ron95: Some(20_530),
+            e5ron92: None,
             per: markets::Per::Litre,
             fetched_at: ts("2026-12-17T01:30:01Z"),
         };
@@ -683,6 +730,19 @@ mod tests {
         assert_eq!(vi["down"], "▼ 690 ₫");
         assert_eq!(vi["basis"], "so với kỳ 11/12");
         assert_eq!(vi["buy"], "");
+        assert_eq!(vi["others"], "E10\u{a0}RON\u{a0}95-III:\u{a0}20.530\u{a0}₫");
+        assert_eq!(vi["new"], "", "changed six days ago");
+        let today = Fuel {
+            changed_at: Some(ts("2026-12-16T08:10:00Z")),
+            e5ron92: Some(19_880),
+            ..fuel.clone()
+        };
+        let vi = with(Lang::Vi, |cx| fuel_text(cx, &today));
+        assert_eq!(vi["new"], "Vừa điều chỉnh");
+        assert_eq!(
+            vi["others"],
+            "E10\u{a0}RON\u{a0}95-III:\u{a0}20.530\u{a0}₫ · E5\u{a0}RON\u{a0}92:\u{a0}19.880\u{a0}₫"
+        );
         let en = with(Lang::En, |cx| fuel_text(cx, &fuel));
         assert_eq!(en["basis"], "since the 11 Dec change");
     }

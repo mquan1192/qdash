@@ -37,9 +37,8 @@ Sizes measured with `gzip -9` (VERIFIED, 18/12/2026).
 | `deco-noel.svg` | 3 167 | 879 | ≤ 4 KB | `0 0 1440 80` |
 | `deco-rain.svg` | 742 | 465 | ≤ 4 KB | none (pattern) |
 | `preview.html` | | | | review sheet |
-| `src/scenes.py`, `src/decos.py` | | | | generators for the six files above |
 
-The two scenes and four decorations come from `src/scenes.py` and `src/decos.py` (fixed seeds; `python3 src/scenes.py <outdir>` reproduces the files byte for byte, VERIFIED). Edit the script, not the output, then re-measure. Mascots and accessories are hand-written SVG; edit them directly.
+The two scenes and four decorations were generated; the generators of the real page live in `xtask/src/art/` (`cargo xtask art`), and the ones of these mockups are in the git history (`src/`, before 1.4.0). Mascots and accessories are hand-written SVG; edit them directly.
 
 ## Scenes
 
@@ -191,4 +190,4 @@ Sizes on the page: corner pieces 300 × 200 at 1440 and **200 × 133 on a 390 ph
 
 ## Preview
 
-`preview.html` fetches and inlines every file (so the custom properties work) and shows: both scenes at 1440 × 360, 390 × 360 and 390 × 260; the four day tints; both mascots with each accessory at 40, 56, 72 and 120 px; every decoration on the scenes; all of it on a mint `#EEF6F2` canvas and a near-black `#070A09` canvas. It needs HTTP: from `docs/mockups/` run `python3 -m http.server` and open `/h1v2/art/preview.html`.
+`preview.html` fetches and inlines every file (so the custom properties work) and shows: both scenes at 1440 × 360, 390 × 360 and 390 × 260; the four day tints; both mascots with each accessory at 40, 56, 72 and 120 px; every decoration on the scenes; all of it on a mint `#EEF6F2` canvas and a near-black `#070A09` canvas. It needs HTTP: serve `docs/mockups/` with any static file server (`npx http-server`) and open `/h1v2/art/preview.html`.

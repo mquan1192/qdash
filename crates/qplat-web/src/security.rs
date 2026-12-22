@@ -31,7 +31,7 @@ use axum::body::to_bytes;
 use axum::extract::{Request, State};
 use axum::http::header::{
     CACHE_CONTROL, CONTENT_LENGTH, CONTENT_SECURITY_POLICY, CONTENT_TYPE, REFERRER_POLICY,
-    X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS,
+    STRICT_TRANSPORT_SECURITY, X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS,
 };
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -76,6 +76,9 @@ pub struct Sources {
     /// Trusted Types policy names the page creates (`qdash-sw`); empty →
     /// `trusted-types 'none'`.
     pub trusted_types: Vec<String>,
+    /// `Strict-Transport-Security: max-age=<seconds>` on every response
+    /// (this host only, never `includeSubDomains`); `None`: not sent.
+    pub hsts_max_age_s: Option<u32>,
 }
 
 /// The headers of every response, built once from the bootstrap script and
@@ -85,6 +88,7 @@ pub struct Policy {
     script_hash: String,
     page_csp: String,
     page: Vec<(HeaderName, HeaderValue)>,
+    hsts: Option<HeaderValue>,
 }
 
 impl Policy {
@@ -196,6 +200,9 @@ impl Policy {
             script_hash,
             page_csp,
             page,
+            hsts: sources
+                .hsts_max_age_s
+                .and_then(|s| HeaderValue::from_str(&format!("max-age={s}")).ok()),
         })
     }
 
@@ -222,6 +229,9 @@ impl Policy {
         // its fetches (R2-sec M1).
         let not_modified = response.status() == StatusCode::NOT_MODIFIED;
         let headers = response.headers_mut();
+        if let Some(hsts) = &self.hsts {
+            headers.insert(STRICT_TRANSPORT_SECURITY, hsts.clone());
+        }
         let media = headers
             .get(CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
@@ -780,11 +790,12 @@ mod tests {
                 "https://QHOME.cloud:443/luat/icon.svg".into(),
             ],
             frame_src: vec![
-                "https://feeds.qhome.cloud/tradingview-ticker-lite.html".into(),
+                "https://www.tradingview-widget.com/embed-widget/x/".into(),
                 "https://embed.windy.com/embed2.html?lat=10.7769&lon=106.7009&zoom=8".into(),
             ],
             form_action: vec!["https://www.google.com/search".into()],
             trusted_types: vec!["qdash-sw".into()],
+            hsts_max_age_s: None,
         }
     }
 
@@ -796,7 +807,7 @@ mod tests {
                 format!(
                     "default-src 'none'; script-src 'self' '{BOOT_HASH}'; style-src 'self'; \
                      img-src 'self' https://qhome.cloud https://r2.qhome.cloud; font-src 'self'; \
-                     connect-src 'self'; frame-src https://embed.windy.com https://feeds.qhome.cloud; \
+                     connect-src 'self'; frame-src https://embed.windy.com https://www.tradingview-widget.com; \
                      worker-src 'self'; manifest-src 'self'; form-action 'self' https://www.google.com; \
                      base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; \
                      trusted-types qdash-sw; report-uri /api/csp-report; report-to csp"
@@ -1000,6 +1011,25 @@ mod tests {
         assert!(csp.contains("trusted-types 'none'; "), "{csp}");
     }
 
+    #[tokio::test]
+    async fn hsts_is_off_until_the_config_turns_it_on() {
+        const NAME: &str = "strict-transport-security";
+        let get = |sources: Sources| async move {
+            let handle = PolicyHandle::new(Policy::new(BOOT, &sources).unwrap());
+            headers_of(app(&handle), "/")
+                .await
+                .into_iter()
+                .find(|(name, _)| name == NAME)
+                .map(|(_, value)| value)
+        };
+        assert_eq!(get(Sources::default()).await, None);
+        let on = Sources {
+            hsts_max_age_s: Some(300),
+            ..Sources::default()
+        };
+        assert_eq!(get(on).await.as_deref(), Some("max-age=300"));
+    }
+
     #[test]
     fn sources_are_checked() {
         let bad = Sources {
@@ -1010,6 +1040,7 @@ mod tests {
             ],
             form_action: vec!["https://www.google.com:0".into()],
             trusted_types: vec!["qdash-sw 'allow-duplicates'".into()],
+            hsts_max_age_s: None,
         };
         let problems = Policy::new(BOOT, &bad).unwrap_err();
         assert_eq!(problems.len(), 6, "{problems:?}");

@@ -7,6 +7,7 @@
 //! `#[serde(default)]`. Pass 1 (`toml::from_str`) checks syntax, types,
 //! unknown and missing keys; everything else is in `validate`.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
 
@@ -40,9 +41,14 @@ pub struct Config {
     /// Paths that belong to other apps behind the same proxy (`/khk`, …).
     #[serde(default)]
     pub reserved_prefixes: Vec<Spanned<String>>,
-    /// Body of `/robots.txt`; not answered when absent (RQ-12).
+    /// Body of `/robots.txt`, instead of the built-in one.
     #[serde(default)]
     pub robots_txt: Option<String>,
+    /// `Strict-Transport-Security` for this many seconds; absent: not sent.
+    /// Browsers then refuse plain `http://` to the host until it runs out,
+    /// so it goes on only once every way in (LAN included) has TLS.
+    #[serde(default)]
+    pub hsts_max_age_s: Option<Spanned<u32>>,
     /// The city of the weather, the sky and the sun times.
     pub place: Place,
     /// Defaults for every app check.
@@ -67,6 +73,10 @@ pub struct Config {
     /// Days the page decorates and counts down to; the owner adds family days here.
     #[serde(default)]
     pub occasions: Vec<Occasion>,
+    /// Days off decided year by year (the Tết week, days in lieu), added to
+    /// the holidays qdash computes.
+    #[serde(default)]
+    pub days_off: Vec<DayOff>,
     /// The drawn sky of the hero: landmarks, occasional animations, rain (R2-PLAN § 2.1, § 2.3).
     #[serde(default)]
     pub scene: Scene,
@@ -280,19 +290,19 @@ pub struct Sources {
     /// QMystic `lich-ngay` (B1, B1b); native only.
     #[serde(default)]
     pub almanac: Option<Source>,
-    /// Holiday ICS (B1); feed only.
+    /// Public holidays (B1), computed; the yearly days off are [`Config::days_off`].
     #[serde(default)]
     pub holidays: Option<Source>,
-    /// Weather and air quality file (B2, B2a, B3a); feed only.
+    /// Weather and air quality (B2, B2a, B3a) from Open-Meteo.
     #[serde(default)]
     pub weather: Option<Source>,
-    /// One file with USD, gold and petrol (B8); feed only.
+    /// USD, gold and petrol (B8), one upstream each.
     #[serde(default)]
     pub markets: Option<Source>,
-    /// Đu đỉnh latest video (B7): native (YouTube Atom) or feed.
+    /// Đu đỉnh latest video (B7) from the YouTube Atom feed.
     #[serde(default)]
     pub dudinh: Option<Source>,
-    /// Headlines (D1, D2); feed only.
+    /// Headlines (D1, D2) from the publishers' RSS files.
     #[serde(default)]
     pub news: Option<Source>,
 }
@@ -322,6 +332,33 @@ impl Sources {
             _ => &[],
         }
     }
+
+    /// The addresses a source reads, by name: what `urls` may replace. A
+    /// source with none here reads its `url` (`almanac`, `dudinh`) or reads
+    /// nothing at all (`holidays`).
+    pub fn upstreams(id: &str) -> &'static [&'static str] {
+        match id {
+            "weather" => &["forecast", "air"],
+            "markets" => &["usd", "gold", "fuel"],
+            "news" => &[
+                "cafef",
+                "vnexpress-thoi-su",
+                "vnexpress-kinh-doanh",
+                "thanhnien-home",
+                "thanhnien-kinh-te",
+                "thanhnien-thoi-su",
+                "tuoitre-kinh-doanh",
+                "tuoitre-thoi-su",
+                "dantri-thoi-su",
+                "dantri-kinh-doanh",
+                "vnexpress-the-gioi",
+                "dantri-the-gioi",
+                "thanhnien-the-gioi",
+                "tuoitre-the-gioi",
+            ],
+            _ => &[],
+        }
+    }
 }
 
 /// One source: how to read it and, optionally, its own timing.
@@ -329,7 +366,17 @@ impl Sources {
 #[serde(deny_unknown_fields)]
 pub struct Source {
     pub mode: Spanned<Mode>,
-    pub url: Spanned<String>,
+    /// The one address of `almanac` and `dudinh`; the other sources have
+    /// built-in addresses that [`Source::urls`] may replace.
+    #[serde(default)]
+    pub url: Option<Spanned<String>>,
+    /// Replacements of built-in addresses, by name ([`Sources::upstreams`]).
+    #[serde(default)]
+    pub urls: BTreeMap<String, Spanned<String>>,
+    /// Replaces the `User-Agent` of this source's requests, for a publisher
+    /// that refuses qdash's own.
+    #[serde(default)]
+    pub user_agent: Option<Spanned<String>>,
     /// Override of the built-in refresh interval.
     #[serde(default)]
     pub refresh_s: Option<Spanned<u32>>,
@@ -371,7 +418,9 @@ pub struct Credit {
     pub href: Spanned<String>,
 }
 
-/// How qdash gets a source: its own job, or a file written by a feed job.
+/// How qdash gets a source. Only `native` works; `feed` (a file written by
+/// a job on another machine) ended with 1.4.0 and is still read so that an
+/// older config gets a clear message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
@@ -733,6 +782,62 @@ impl Default for Pwa {
     fn default() -> Self {
         Self { enabled: true }
     }
+}
+
+/// Days off of one year, `start` to `end` inclusive (`end` absent: one day).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DayOff {
+    /// `YYYY-MM-DD`.
+    pub start: Spanned<String>,
+    #[serde(default)]
+    pub end: Option<Spanned<String>>,
+    pub name: Spanned<Text>,
+}
+
+impl DayOff {
+    /// Most days in one entry.
+    pub const MAX_DAYS: i64 = 15;
+
+    /// `(year, month, day)` of the first and the last day.
+    pub fn dates(&self) -> Option<(YearDay, YearDay)> {
+        let start = year_day(self.start.get_ref())?;
+        let end = match &self.end {
+            Some(e) => year_day(e.get_ref())?,
+            None => start,
+        };
+        Some((start, end))
+    }
+}
+
+/// A Gregorian year, month and day.
+pub type YearDay = (i16, u8, u8);
+
+/// `YYYY-MM-DD`, a real day of 2000–2100.
+fn year_day(s: &str) -> Option<YearDay> {
+    let b = s.as_bytes();
+    let shape = b.len() == 10
+        && b.iter().enumerate().all(|(i, c)| match i {
+            4 | 7 => *c == b'-',
+            _ => c.is_ascii_digit(),
+        });
+    if !shape {
+        return None;
+    }
+    let (y, m, d): (i16, u8, u8) = (
+        s[..4].parse().ok()?,
+        s[5..7].parse().ok()?,
+        s[8..].parse().ok()?,
+    );
+    let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    let last = match m {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return None,
+    };
+    ((2000..=2100).contains(&y) && (1..=last).contains(&d)).then_some((y, m, d))
 }
 
 /// A day the page marks: a countdown and, in its window, decorations.
