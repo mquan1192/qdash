@@ -1,1 +1,0 @@
-globalThis.__QHOME_MARKETS__={"generatedAt":"2026-12-17T03:00:04.218765+00:00","staleAfterHours":6,"usd":{"buy":25880,"transfer":25910,"sell":26290,"quotedAt":"2026-12-17T09:58:00+07:00","fetchedAt":"2026-12-1

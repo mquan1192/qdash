@@ -141,6 +141,7 @@ mod tests {
             end: jiff::civil::date(e.0, e.1, e.2),
             kind,
             name: id.to_owned(),
+            en: None,
         };
         let h = Holidays {
             events: vec![

@@ -143,6 +143,10 @@
   content: "·";
   margin: 0 6px;
 }
+/* opened before: the browser's own history, nothing is stored */
+.news__a:visited .news__t {
+  color: var(--muted);
+}
 @media (hover: hover) and (pointer: fine) {
   .news__a:hover .news__t {
     color: var(--link);

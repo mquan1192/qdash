@@ -159,3 +159,39 @@ async fn an_expired_row_shows_a_dash_and_its_source_link() {
     assert!(row.contains("Nguồn: Vietcombank"));
     assert!(page.contains("data-qd-src=\"markets.fuel\" data-state=\"fresh\""));
 }
+
+/// The price opens its 30-day chart without a script: a button, a popover, a
+/// line drawn by the server and the exact price of each day.
+#[tokio::test]
+async fn a_price_opens_its_chart() {
+    let page = html(&app(NOW), "/").await;
+    for key in ["usd", "gold", "fuel"] {
+        assert_eq!(
+            page.matches(&format!("popovertarget=\"ph-{key}\"")).count(),
+            1,
+            "{key}"
+        );
+        assert_eq!(page.matches(&format!("id=\"ph-{key}\"")).count(), 1);
+    }
+    assert_eq!(page.matches("<polyline class=\"ph__line\"").count(), 3);
+    let fuel = &page[page.find("id=\"ph-fuel\"").unwrap()..];
+    assert!(fuel.contains("E10 RON 95-III"));
+    assert!(fuel.contains("20.530 ₫"));
+    assert!(fuel.contains("E5 RON 92"));
+    assert!(fuel.contains("19.880 ₫"));
+}
+
+/// The petrol price wears its label for 24 hours after the ministry's change
+/// (11/12 15:10 in the seed), and never without a change.
+#[tokio::test]
+async fn a_new_petrol_price_is_marked_for_a_day() {
+    let new = |at: &'static str| async move {
+        json(&app(at), "/api/markets?lang=vi").await["fuel"]["text"]["new"].clone()
+    };
+    assert_eq!(new("2026-12-11T09:00:00Z").await, "Vừa điều chỉnh");
+    assert_eq!(new("2026-12-12T08:09:00Z").await, "Vừa điều chỉnh");
+    for late in ["2026-12-12T08:11:00Z", NOW] {
+        let text = new(late).await;
+        assert!(text.is_null() || text == "", "{late}: {text}");
+    }
+}

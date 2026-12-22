@@ -13,7 +13,7 @@ use jiff::Timestamp;
 use qdash_config::Lang;
 use qdash_data::calendar::{self as grid, Day};
 use qdash_data::sources::almanac::{Almanac, Quality};
-use qdash_data::sources::holidays::{self, Holidays, Kind};
+use qdash_data::sources::holidays::{Holidays, Kind};
 use qplat_astro::canchi::{Branch, Stem};
 use qplat_astro::terms::{SolarTerm, solar_term_date, solar_term_of};
 use qplat_astro::{SolarDate, StemBranch, day_stem_branch, month_stem_branch, year_stem_branch};
@@ -154,7 +154,7 @@ fn holiday_names(h: Option<&Holidays>, lang: Lang) -> BTreeMap<String, (String, 
     let mut out = BTreeMap::new();
     for e in h.map_or(&[][..], |h| &h.events[..]) {
         let name = match lang {
-            Lang::En => holidays::english(&e.id).map_or_else(|| e.name.clone(), str::to_owned),
+            Lang::En => e.english().map_or_else(|| e.name.clone(), str::to_owned),
             Lang::Vi => e.name.clone(),
         };
         let off = out.get(&e.id).is_some_and(|(_, off): &(String, bool)| *off);

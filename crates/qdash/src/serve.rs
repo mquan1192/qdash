@@ -112,6 +112,46 @@ pub fn run(path: &Path) -> Result<(), Error> {
     runtime.block_on(serve(reloader))
 }
 
+/// `qdash check-sources`: asks every configured source once and prints one
+/// line for each answer. `true` when all answered. Starts no server, reads
+/// and writes no data directory.
+pub fn check_sources(path: &Path) -> Result<bool, Error> {
+    let config = qdash_config::load(path)
+        .map_err(|problems| {
+            let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
+            Error::Config(lines.join("\n\n"))
+        })?
+        .config;
+    let hooks = hooks();
+    let http = Http::new(HttpOptions {
+        allow_loopback_http: hooks.loopback(),
+        ..HttpOptions::default()
+    });
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| Error::Runtime(format!("runtime: {e}")))?;
+    let answers = runtime.block_on(qdash_data::sources::check(
+        &config,
+        &http,
+        &clock(),
+        &hooks.sources,
+    ));
+    for a in &answers {
+        let name = match a.part {
+            Some(part) => format!("{}/{part}", a.id),
+            None => a.id.to_owned(),
+        };
+        match &a.answer {
+            Ok(what) => println!("ok    {name:<28} {what}"),
+            Err(why) => println!("FAIL  {name:<28} {why}"),
+        }
+    }
+    let failed = answers.iter().filter(|a| a.answer.is_err()).count();
+    println!("{} answers, {failed} failed", answers.len());
+    Ok(failed == 0)
+}
+
 async fn serve(reloader: Reloader) -> Result<(), Error> {
     let config = reloader.current();
     crate::state::check_policy(&config).map_err(|p| Error::Config(p.join("\n\n")))?;

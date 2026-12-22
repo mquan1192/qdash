@@ -1,15 +1,15 @@
-//! `trait Source`, [`Policy`], [`Fetched`], the state model of
-//! ARCHITECTURE-D0 § 4.2, and the generic feed-file adapter of § 4.4.
+//! `trait Source`, [`Policy`], [`Fetched`] and the state model of
+//! ARCHITECTURE-D0 § 4.2.
 //!
 //! A source only fetches and validates. The hub owns its slot, its schedule,
 //! its disk copy and its state; the state is derived at read time from the
 //! value's own `as_of`, so a dead job still ages correctly.
 //!
 //! Per-source value types and their checks (weather, markets, news, almanac,
-//! holidays, Đu đỉnh) are not here: each implements [`Source`], or builds a
-//! [`Feed`] with its own `decode` function.
+//! holidays, Đu đỉnh) are not here: each implements [`Source`].
 
 use std::future::Future;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use jiff::Timestamp;
@@ -46,6 +46,37 @@ pub struct Policy {
     pub daily_at: Option<Duration>,
     /// Hard limit for one whole `fetch` call (all its requests).
     pub fetch_limit: Duration,
+    /// A slower refresh outside some hours of the day (markets).
+    pub off_hours: Option<OffHours>,
+}
+
+/// Outside `from..to` (local hours) a source is refreshed every `refresh`,
+/// and in any case when `from` comes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OffHours {
+    pub from: u8,
+    pub to: u8,
+    pub refresh: Duration,
+}
+
+impl OffHours {
+    /// The wait at `now`, or `None` inside the busy hours.
+    fn delay(&self, now: Timestamp, zone: Zone) -> Option<Duration> {
+        const DAY: i64 = 86_400;
+        let local = now
+            .as_second()
+            .saturating_add(i64::from(zone.offset_seconds()))
+            .rem_euclid(DAY);
+        let (from, to) = (
+            i64::from(self.from).saturating_mul(3600),
+            i64::from(self.to).saturating_mul(3600),
+        );
+        if (from..to).contains(&local) {
+            return None;
+        }
+        let until = from.saturating_sub(local).rem_euclid(DAY).max(1);
+        Some(self.refresh.min(Duration::from_secs(until as u64)))
+    }
 }
 
 impl Policy {
@@ -58,7 +89,18 @@ impl Policy {
             retry: RETRY_STEPS.to_vec(),
             daily_at: None,
             fetch_limit: Duration::from_secs(30),
+            off_hours: None,
         }
+    }
+
+    pub fn fetch_limit(mut self, d: Duration) -> Self {
+        self.fetch_limit = d;
+        self
+    }
+
+    pub fn off_hours(mut self, off: OffHours) -> Self {
+        self.off_hours = Some(off);
+        self
     }
 
     pub fn stale_after(mut self, d: Duration) -> Self {
@@ -90,17 +132,24 @@ impl Policy {
         let s = Duration::from_secs;
         Some(match id {
             "almanac" => Policy::new(s(HOUR)).daily_at(s(5)),
-            "holidays" => Policy::new(s(DAY)),
-            "weather" => Policy::new(s(10 * MIN))
+            "holidays" => Policy::new(s(DAY)).daily_at(s(5)),
+            "weather" => Policy::new(s(15 * MIN))
                 .stale_after(s(60 * MIN))
                 .expire_after(s(6 * HOUR)),
             "markets" => Policy::new(s(10 * MIN))
                 .stale_after(s(8 * DAY))
-                .expire_after(s(30 * DAY)),
+                .expire_after(s(30 * DAY))
+                .off_hours(OffHours {
+                    from: 8,
+                    to: 18,
+                    refresh: s(30 * MIN),
+                }),
             "dudinh" => Policy::new(s(30 * MIN)).stale_after(s(90 * MIN)),
-            "news" => Policy::new(s(10 * MIN))
+            // Fourteen files, four at a time, 8 s each at most.
+            "news" => Policy::new(s(15 * MIN))
                 .stale_after(s(90 * MIN))
-                .expire_after(s(DAY)),
+                .expire_after(s(DAY))
+                .fetch_limit(s(45)),
             _ => return None,
         })
     }
@@ -111,6 +160,8 @@ impl Policy {
         let secs = |v: u32| Duration::from_secs(u64::from(v));
         if let Some(r) = &cfg.refresh_s {
             self.refresh = secs(*r.get_ref());
+            // The operator's number holds all day.
+            self.off_hours = None;
         }
         if let Some(st) = &cfg.stale_after_s {
             self.stale_after = Some(secs(*st.get_ref()));
@@ -124,7 +175,9 @@ impl Policy {
     /// How long to wait after an attempt that left `failures` failures in a row.
     pub fn next_delay(&self, failures: u32, now: Timestamp, zone: Zone) -> Duration {
         let base = if failures == 0 {
-            self.refresh
+            self.off_hours
+                .and_then(|o| o.delay(now, zone))
+                .unwrap_or(self.refresh)
         } else {
             let i = (failures as usize)
                 .saturating_sub(1)
@@ -150,9 +203,13 @@ impl Policy {
 /// restarts a job only when this changes.
 pub fn fingerprint(cfg: &qdash_config::model::Source) -> String {
     format!(
-        "{:?} {} {:?} {:?} {:?}",
-        cfg.mode.get_ref(),
-        cfg.url.get_ref(),
+        "{:?} {:?} {:?} {:?} {:?} {:?}",
+        cfg.url.as_ref().map(|u| u.get_ref()),
+        cfg.urls
+            .iter()
+            .map(|(k, u)| (k, u.get_ref()))
+            .collect::<Vec<_>>(),
+        cfg.user_agent.as_ref().map(|u| u.get_ref()),
         cfg.refresh_s.as_ref().map(|s| *s.get_ref()),
         cfg.stale_after_s.as_ref().map(|s| *s.get_ref()),
         cfg.expire_after_s.as_ref().map(|s| *s.get_ref())
@@ -202,24 +259,56 @@ pub enum Update<V> {
 }
 
 /// What a fetch may use.
-#[derive(Clone)]
-pub struct FetchCx {
+pub struct FetchCx<V> {
     pub http: Http,
     pub clock: SharedClock,
     pub zone: Zone,
-    /// `ETag` of the value we hold, if any.
-    pub etag: Option<String>,
+    /// The value we hold, whatever its age: a part whose upstream fails
+    /// falls back on it, and changes and the price history grow from it.
+    pub held: Option<Arc<crate::hub::Value<V>>>,
+    /// How each upstream of a source with several answered.
+    pub parts: Parts,
 }
 
-impl FetchCx {
+impl<V> FetchCx<V> {
     pub fn now(&self) -> Timestamp {
         self.clock.now()
     }
+
+    /// `ETag` of the value we hold, if any.
+    pub fn etag(&self) -> Option<&str> {
+        self.held.as_ref().and_then(|h| h.etag.as_deref())
+    }
+
+    /// The held value itself.
+    pub fn held(&self) -> Option<&V> {
+        self.held.as_ref().map(|h| &h.value)
+    }
 }
 
-/// One live data source (ARCHITECTURE-D0 § 4.1). A `feed` and a `native`
-/// adapter of the same source return the same `Value`; config `mode` only
-/// selects which one is built.
+/// How one upstream answered: `Ok` with a word for the operator, or its error.
+pub type Answer = Result<String, FetchError>;
+
+/// The answers of one fetch, by upstream name. A source with one upstream
+/// reports none: its state says it all.
+#[derive(Clone, Default)]
+pub struct Parts(Arc<Mutex<Vec<(&'static str, Answer)>>>);
+
+impl Parts {
+    pub fn report(&self, name: &'static str, answer: Answer) {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push((name, answer));
+    }
+
+    /// The answers so far; leaves none behind.
+    pub fn take(&self) -> Vec<(&'static str, Answer)> {
+        std::mem::take(&mut *self.0.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+
+/// One live data source (ARCHITECTURE-D0 § 4.1).
 pub trait Source: Send + Sync + 'static {
     /// Stored on disk as JSON and shown in the API envelope.
     type Value: Serialize + DeserializeOwned + Send + Sync + 'static;
@@ -233,11 +322,17 @@ pub trait Source: Send + Sync + 'static {
     /// previous value.
     fn fetch(
         &self,
-        cx: &FetchCx,
+        cx: &FetchCx<Self::Value>,
     ) -> impl Future<Output = Result<Update<Self::Value>, FetchError>> + Send;
 
     /// A valid, legitimately empty value (an empty list) shows the `empty` state.
     fn is_empty(&self, _value: &Self::Value) -> bool {
+        false
+    }
+
+    /// Whether `new` tells nothing more than `old` but a later time. The
+    /// disk copy is then rewritten once an hour at most.
+    fn same(&self, _old: &Self::Value, _new: &Self::Value) -> bool {
         false
     }
 }
@@ -308,160 +403,12 @@ pub fn parse_time(field: &str, s: &str) -> Result<Timestamp, FetchError> {
         .map_err(|e| FetchError::new(ErrorKind::Invalid, format!("`{field}`: {e}")))
 }
 
-/// Reads a feed file `globalThis.__NAME__=<JSON>;`: strips the exact prefix
-/// and the final `;`, parses JSON, never evaluates anything (§ 4.4).
-pub fn parse_feed_file(body: &[u8], global: &str) -> Result<serde_json::Value, FetchError> {
-    let text = std::str::from_utf8(body)
-        .map_err(|_| FetchError::new(ErrorKind::Parse, "feed file is not UTF-8"))?;
-    let text = text.trim_start_matches('\u{feff}').trim();
-    let prefix = format!("globalThis.{global}=");
-    let json = text
-        .strip_prefix(prefix.as_str())
-        .and_then(|rest| rest.strip_suffix(';'))
-        .ok_or_else(|| {
-            FetchError::new(ErrorKind::Parse, format!("feed file is not `{prefix}…;`"))
-        })?;
-    serde_json::from_str(json).map_err(|e| FetchError::new(ErrorKind::Parse, format!("JSON: {e}")))
-}
-
-/// Adds a query value that changes every `window`, so an edge cache cannot
-/// serve a copy older than one window (RQ-03).
-pub fn cache_bust(url: &str, now: Timestamp, window: Duration) -> String {
-    let step = now.as_second().div_euclid(window.as_secs().max(1) as i64);
-    let (base, fragment) = match url.split_once('#') {
-        Some((b, f)) => (b, Some(f)),
-        None => (url, None),
-    };
-    let sep = if base.contains('?') { '&' } else { '?' };
-    match fragment {
-        Some(f) => format!("{base}{sep}w={step}#{f}"),
-        None => format!("{base}{sep}w={step}"),
-    }
-}
-
-/// Turns the JSON of a feed file into a checked value.
-pub type Decode<V> = fn(serde_json::Value, Timestamp) -> Result<Fetched<V>, FetchError>;
-
-/// The generic `feed` adapter: one `globalThis.__NAME__=<JSON>;` file over
-/// https, re-read every `refresh` with a 10-minute cache-busting value.
-pub struct Feed<V> {
-    id: &'static str,
-    url: String,
-    global: &'static str,
-    policy: Policy,
-    decode: Decode<V>,
-    empty: fn(&V) -> bool,
-}
-
-impl<V> Feed<V> {
-    pub fn new(
-        id: &'static str,
-        url: impl Into<String>,
-        global: &'static str,
-        policy: Policy,
-        decode: Decode<V>,
-    ) -> Self {
-        Self {
-            id,
-            url: url.into(),
-            global,
-            policy,
-            decode,
-            empty: |_| false,
-        }
-    }
-
-    /// How to tell a legitimately empty value.
-    pub fn with_empty(mut self, empty: fn(&V) -> bool) -> Self {
-        self.empty = empty;
-        self
-    }
-}
-
-/// The cache-busting window of feed reads.
-pub const FEED_WINDOW: Duration = Duration::from_secs(600);
-
-impl<V> Source for Feed<V>
-where
-    V: Serialize + DeserializeOwned + Send + Sync + 'static,
-{
-    type Value = V;
-
-    fn id(&self) -> &'static str {
-        self.id
-    }
-
-    fn policy(&self) -> Policy {
-        self.policy.clone()
-    }
-
-    async fn fetch(&self, cx: &FetchCx) -> Result<Update<V>, FetchError> {
-        let now = cx.now();
-        let url = cache_bust(&self.url, now, FEED_WINDOW);
-        let resp = cx.http.get(&url).await?;
-        if resp.status != 200 {
-            return Err(FetchError::new(
-                ErrorKind::Http,
-                format!("status {}", resp.status),
-            ));
-        }
-        let json = parse_feed_file(&resp.body, self.global)?;
-        let fetched = (self.decode)(json, now)?;
-        Ok(Update::New(fetched))
-    }
-
-    fn is_empty(&self, value: &V) -> bool {
-        (self.empty)(value)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn ts(s: &str) -> Timestamp {
         s.parse().unwrap()
-    }
-
-    #[test]
-    fn feed_file_prefix_and_suffix_are_exact() {
-        let v = parse_feed_file(b"globalThis.__X__={\"a\":1};\n", "__X__").unwrap();
-        assert_eq!(v["a"], 1);
-        for bad in [
-            &b"globalThis.__Y__={};"[..],
-            b"globalThis.__X__={}",
-            b"window.__X__={};",
-            b"globalThis.__X__=alert(1);",
-            b"\xff",
-        ] {
-            assert_eq!(
-                parse_feed_file(bad, "__X__").unwrap_err().kind(),
-                ErrorKind::Parse
-            );
-        }
-    }
-
-    #[test]
-    fn cache_bust_changes_every_ten_minutes() {
-        let a = cache_bust(
-            "https://f.example/x.js",
-            ts("2026-12-17T00:00:00Z"),
-            FEED_WINDOW,
-        );
-        let b = cache_bust(
-            "https://f.example/x.js",
-            ts("2026-12-17T00:09:59Z"),
-            FEED_WINDOW,
-        );
-        let c = cache_bust(
-            "https://f.example/x.js?a=1",
-            ts("2026-12-17T00:10:00Z"),
-            FEED_WINDOW,
-        );
-        assert_eq!(a, b);
-        assert!(a.starts_with("https://f.example/x.js?w="));
-        assert!(c.starts_with("https://f.example/x.js?a=1&w="));
-        assert_ne!(a[a.len() - 4..], c[c.len() - 4..]);
     }
 
     #[test]
@@ -472,7 +419,7 @@ mod tests {
         let mins = |f| p.next_delay(f, now, z).as_secs() / 60;
         assert_eq!(
             [mins(0), mins(1), mins(2), mins(3), mins(4), mins(9)],
-            [10, 1, 2, 5, 10, 10]
+            [15, 1, 2, 5, 10, 10]
         );
         // Holidays: 24 h refresh, retries capped at 10 min.
         let h = Policy::for_source("holidays").unwrap();
@@ -483,6 +430,24 @@ mod tests {
         assert_eq!(a.next_delay(0, late, z), Duration::from_secs(30 * 60 + 5));
         assert_eq!(a.next_delay(0, now, z), Duration::from_secs(3600));
         assert!(Policy::for_source("health").is_none());
+    }
+
+    #[test]
+    fn prices_are_asked_less_often_at_night() {
+        let z = Zone::VIETNAM;
+        let p = Policy::for_source("markets").unwrap();
+        let mins = |t: &str| p.next_delay(0, ts(t), z).as_secs() / 60;
+        assert_eq!(mins("2026-12-17T01:00:00Z"), 10, "08:00");
+        assert_eq!(mins("2026-12-17T10:59:00Z"), 10, "17:59");
+        assert_eq!(mins("2026-12-17T11:00:00Z"), 30, "18:00");
+        assert_eq!(mins("2026-12-17T17:30:00Z"), 30, "00:30");
+        // Never past the opening hour.
+        assert_eq!(mins("2026-12-17T00:48:00Z"), 12, "07:48");
+        // A failure keeps its own steps.
+        assert_eq!(
+            p.next_delay(1, ts("2026-12-17T17:30:00Z"), z),
+            Duration::from_secs(60)
+        );
     }
 
     #[test]

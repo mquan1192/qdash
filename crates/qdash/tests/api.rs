@@ -205,3 +205,45 @@ async fn seeded_values_are_served_without_a_fetch() {
     );
     assert!(n["world"]["value"]["items"].is_array());
 }
+
+/// `/api/sources`: one line for a monitor; states and kinds of error only.
+#[tokio::test]
+async fn sources_say_how_they_stand() {
+    let ids = [
+        "almanac", "holidays", "weather", "markets", "dudinh", "news",
+    ];
+    let (status, cache, v) = get(&seeded_app(), "/api/sources").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(cache.as_deref(), Some("no-store"));
+    assert_eq!(keys(&v), ["generated_at", "ok", "schema", "sources"].into());
+    assert_eq!(v["ok"], true, "{v}");
+    let list = v["sources"].as_array().unwrap();
+    let mut got: Vec<&str> = list.iter().map(|s| s["id"].as_str().unwrap()).collect();
+    got.sort_unstable();
+    let mut want = ids.to_vec();
+    want.sort_unstable();
+    assert_eq!(got, want);
+    // nothing of the values or the addresses
+    let text = v.to_string();
+    assert!(!text.contains("http") && !text.contains("26290"), "{text}");
+    // no data at all is worth an alarm
+    let (_, _, v) = get(&empty_app(), "/api/sources").await;
+    assert_eq!(v["ok"], false, "{v}");
+}
+
+#[tokio::test]
+async fn robots_txt_is_always_answered() {
+    let response = empty_app()
+        .oneshot(Request::get("/robots.txt").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(
+        response.headers()["content-type"]
+            .to_str()
+            .unwrap()
+            .starts_with("text/plain")
+    );
+    let body = to_bytes(response.into_body(), 1 << 12).await.unwrap();
+    assert_eq!(&body[..], b"User-agent: *\nDisallow: /api/\n");
+}

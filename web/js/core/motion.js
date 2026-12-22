@@ -34,9 +34,11 @@ export function state() {
   return rule(effectsOn(), idle, media.matches);
 }
 
-function apply() {
+// `woke`: idle mode began or ended, which its listeners must hear even when
+// the motion stays "off" (effects switched off)
+function apply(woke = false) {
   const next = state();
-  if (root.dataset.motion !== next) {
+  if (woke || root.dataset.motion !== next) {
     root.dataset.motion = next;
     for (const fn of listeners) {
       try {
@@ -74,16 +76,17 @@ export function setEffects(on) {
 }
 
 export function setIdle(value) {
+  const was = idle;
   idle = Boolean(value);
   root.toggleAttribute("data-idle", idle);
-  apply();
+  apply(was !== idle);
 }
 
 export function isIdle() {
   return idle;
 }
 
-media.addEventListener("change", apply);
+media.addEventListener("change", () => apply());
 apply();
 
 // One moving thing over the sky at a time (R2-PLAN § 2.3, § 2.4; task

@@ -18,7 +18,7 @@ import { CASES, STATE_TABLE, box, boxDiff, envelope, fill, guardOrigin } from ".
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
-const FRAME = "https://feeds.qhome.cloud/tradingview-ticker-lite.html";
+const FRAME = "https://www.tradingview-widget.com/embed-widget/ticker-tape/";
 const SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 const BLANK = { status: 200, contentType: "text/html", body: "<!doctype html><title>frame</title><p>frame" };
 // the demo frame's origin joins frame-src (the fixture config has no embed)

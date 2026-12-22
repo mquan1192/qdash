@@ -1,33 +1,22 @@
-//! `holidays`: the public holiday calendar
-//! `https://feeds.qhome.cloud/qhome-holidays.ics` (contract B1), feed only,
-//! read with [`crate::ics`] (R1-PAYLOADS § 3); [`upcoming`] merges holidays
-//! with the config occasions.
+//! `holidays` (contract B1): Vietnam's holidays and the days people mark,
+//! computed. The fixed days and the lunar ones come from the tables below
+//! and `qplat-astro`; the days off the Government sets each year come from
+//! `[[days_off]]` in the config. [`upcoming`] merges them with the config
+//! occasions.
 //!
-//! Never stale by age (the file changes only when it is rebuilt): a good
-//! read is dated by the time it was read, and the policy has no age limits.
-//! An update with no event in the next [`HORIZON_DAYS`] days, or that is not
-//! a calendar, is rejected and the held value stays; one log line after
-//! [`QUIET`] without a good read ([`Watch`]).
-//!
-//! Event checks: `UID` `<YYYYMMDD>-<slug>@…` with slug `[a-z0-9-]+`, unique;
-//! start in 2000–2100; end after start, at most [`MAX_SPAN_DAYS`] days;
-//! summary non-empty and at most 200 characters. A failing event is left
-//! out (one log line per read); an unknown category is kept as `other`
-//! and logged once.
+//! Nothing is fetched: the list covers [`YEARS_AHEAD`] years and is made
+//! again after each midnight, so it never ages and never fails.
 
 use std::collections::BTreeSet;
-use std::sync::Mutex;
-use std::time::Duration;
 
-use jiff::Timestamp;
 use jiff::civil::Date;
+use qdash_config::model::{DayOff, YearDay};
+use qplat_astro::{LunarDate, SolarDate, solar_from_lunar, tet};
 use serde::{Deserialize, Serialize};
 
+use super::Setup;
 use super::occasions::{OccasionDay, jdn};
-use super::{LogOnce, Setup};
-use crate::clock::seconds_between;
-use crate::http::{ErrorKind, FetchError, Request};
-use crate::ics;
+use crate::http::FetchError;
 use crate::source::{FetchCx, Fetched, Policy, Source, Update};
 
 /// The config id.
@@ -35,16 +24,10 @@ pub const ID: &str = "holidays";
 /// `true`: R1-04 landed the adapter.
 pub const BUILT: bool = true;
 
-/// A read must hold an event within this many days of today.
-pub const HORIZON_DAYS: i32 = 400;
-/// Longest event accepted (the builder refuses longer ranges).
-pub const MAX_SPAN_DAYS: i32 = 15;
-/// Longest summary accepted, in characters.
-pub const MAX_SUMMARY: usize = 200;
-/// After this long without a good read, one log line.
-pub const QUIET: Duration = Duration::from_secs(7 * 86_400);
+/// Years computed after this one; one before it, for the month grid.
+pub const YEARS_AHEAD: i16 = 9;
 
-/// Every event of the calendar file, by start date; stored.
+/// Every event, by start date; stored.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Holidays {
     pub events: Vec<Holiday>,
@@ -53,38 +36,33 @@ pub struct Holidays {
 /// One event (all-day, possibly several days).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Holiday {
-    /// The UID slug (`tet-nguyen-dan-mung-1`): the month grid's holiday id
-    /// and the key of its English name ([`english`]). A slug without one is
-    /// shown in Vietnamese with `lang="vi"`.
+    /// The slug of the name (`tet-nguyen-dan-mung-1`): the month grid's
+    /// holiday id and the key of its English name ([`english`]).
     pub id: String,
     pub start: Date,
-    /// Last day, inclusive (`DTEND` − 1).
+    /// Last day, inclusive.
     pub end: Date,
     pub kind: Kind,
-    /// `SUMMARY`, Vietnamese.
+    /// Vietnamese.
     pub name: String,
+    /// The English name of a config day off. Without one it is shown in
+    /// Vietnamese with `lang="vi"`.
+    #[serde(default)]
+    pub en: Option<String>,
 }
 
-/// `CATEGORIES`: `Nghỉ lễ`, `Kỷ niệm`, `Âm lịch`; anything else is `other`.
+/// A public day off, a day people mark, a day of the lunar calendar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     DayOff,
     Observance,
     Lunar,
+    /// Only in a copy kept by a version before 1.4.0.
     Other,
 }
 
 impl Kind {
-    fn of(category: &str) -> Option<Self> {
-        match category.trim() {
-            "Nghỉ lễ" => Some(Self::DayOff),
-            "Kỷ niệm" => Some(Self::Observance),
-            "Âm lịch" => Some(Self::Lunar),
-            _ => None,
-        }
-    }
-
     /// Which of several events on one day the grid names first.
     fn rank(self) -> u8 {
         match self {
@@ -97,13 +75,18 @@ impl Kind {
 }
 
 impl Holiday {
+    /// The English name, when it has one.
+    pub fn english(&self) -> Option<&str> {
+        self.en.as_deref().or_else(|| english(&self.id))
+    }
+
     fn span(&self) -> i32 {
         jdn(self.end).saturating_sub(jdn(self.start))
     }
 }
 
 impl Holidays {
-    /// The events that cover `date`, in file order.
+    /// The events that cover `date`, in list order.
     pub fn covering(&self, date: Date) -> impl Iterator<Item = &Holiday> {
         self.events
             .iter()
@@ -154,9 +137,42 @@ pub enum From {
     Occasion,
 }
 
-/// English names of the 25 summaries the calendar builder takes from its
-/// fixed tables, by UID slug. The hand-kept days off (`nghi-tet-nguyen-dan`,
-/// `nghi-bu-…`, `nghi-le-quoc-khanh`) have none and show in Vietnamese.
+/// Days of the solar calendar: month, day, name, kind.
+#[rustfmt::skip]
+const SOLAR_DAYS: [(u8, u8, &str, Kind); 14] = [
+    (1, 1, "Tết Dương lịch", Kind::DayOff),
+    (2, 3, "Ngày thành lập Đảng Cộng sản Việt Nam", Kind::Observance),
+    (2, 14, "Lễ Tình nhân", Kind::Observance),
+    (3, 8, "Quốc tế Phụ nữ", Kind::Observance),
+    (4, 30, "Ngày Giải phóng miền Nam", Kind::DayOff),
+    (5, 1, "Quốc tế Lao động", Kind::DayOff),
+    (6, 1, "Quốc tế Thiếu nhi", Kind::Observance),
+    (9, 2, "Quốc khánh", Kind::DayOff),
+    (10, 20, "Ngày Phụ nữ Việt Nam", Kind::Observance),
+    (11, 20, "Ngày Nhà giáo Việt Nam", Kind::Observance),
+    (11, 24, "Ngày Văn hoá Việt Nam", Kind::DayOff),
+    (12, 22, "Ngày thành lập Quân đội nhân dân Việt Nam", Kind::Observance),
+    (12, 24, "Đêm Giáng sinh", Kind::Observance),
+    (12, 25, "Lễ Giáng sinh", Kind::Observance),
+];
+
+/// Days of the lunar calendar (never in a leap month): month, day, name,
+/// kind. Giao thừa, the eve of the first, is added in [`compute`].
+#[rustfmt::skip]
+const LUNAR_DAYS: [(u8, u8, &str, Kind); 10] = [
+    (1, 1, "Tết Nguyên Đán (Mùng 1)", Kind::DayOff),
+    (1, 2, "Mùng 2 Tết", Kind::DayOff),
+    (1, 3, "Mùng 3 Tết", Kind::DayOff),
+    (1, 15, "Rằm tháng Giêng", Kind::Lunar),
+    (3, 10, "Giỗ Tổ Hùng Vương", Kind::DayOff),
+    (4, 15, "Lễ Phật đản", Kind::Lunar),
+    (5, 5, "Tết Đoan ngọ", Kind::Lunar),
+    (7, 15, "Lễ Vu Lan", Kind::Lunar),
+    (8, 15, "Tết Trung thu", Kind::Lunar),
+    (12, 23, "Ông Công Ông Táo", Kind::Lunar),
+];
+
+/// English names of the fixed tables, by slug.
 const ENGLISH: &[(&str, &str)] = &[
     ("dem-giang-sinh", "Christmas Eve"),
     ("giao-thua", "Lunar New Year's Eve"),
@@ -236,174 +252,135 @@ pub fn upcoming(
                 days_left: jdn(e.start).saturating_sub(t),
                 name: Name {
                     vi: e.name.clone(),
-                    en: english(&e.id).map(str::to_owned),
+                    en: e.english().map(str::to_owned),
                 },
                 from: From::Holiday,
             },
             e.kind.rank().saturating_add(1),
         ));
     }
-    // Stable: file order breaks the remaining ties.
+    // Stable: list order breaks the remaining ties.
     out.sort_by_key(|(u, rank)| (u.date, *rank));
     out.into_iter().take(limit).map(|(u, _)| u).collect()
 }
 
-/// What one read of the calendar gave.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Decoded {
-    pub holidays: Holidays,
-    /// Events left out by the reader or by the checks.
-    pub dropped: usize,
-    /// Categories that are none of the three known ones, sorted.
-    pub unknown_categories: Vec<String>,
-}
-
-/// Reads and checks a calendar body at local date `today`.
-pub fn decode(body: &[u8], today: Date) -> Result<Decoded, FetchError> {
-    let cal = ics::parse(body)?;
-    let mut dropped = cal.skipped;
-    let mut unknown = BTreeSet::new();
-    let mut ids = BTreeSet::new();
-    let mut events = Vec::with_capacity(cal.events.len());
-    for e in cal.events {
-        let Some(h) = check(&e, &mut unknown) else {
-            dropped = dropped.saturating_add(1);
-            continue;
+/// Every holiday that starts in `years`, with the config's days off, by
+/// date. Two entries with one name on one day count once.
+pub fn compute(
+    years: std::ops::RangeInclusive<i16>,
+    days_off: &[(YearDay, YearDay, Name)],
+    offset_min: i32,
+) -> Holidays {
+    let mut events = Vec::new();
+    let mut add = |start: Option<Date>, end: Option<Date>, name: &str, en: Option<&str>, kind| {
+        if let (Some(start), Some(end)) = (start, end) {
+            events.push(Holiday {
+                id: slug(name),
+                start,
+                end,
+                kind,
+                name: name.to_owned(),
+                en: en.map(str::to_owned),
+            });
+        }
+    };
+    for year in years {
+        for (month, day, name, kind) in SOLAR_DAYS {
+            let d = date((year, month, day));
+            add(d, d, name, None, kind);
+        }
+        let solar = |d: SolarDate| {
+            let d = date((i16::try_from(d.year()).ok()?, d.month(), d.day()))?;
+            (d.year() == year).then_some(d)
         };
-        if !ids.insert(e.uid) {
-            dropped = dropped.saturating_add(1);
-            continue;
+        // The last days of a lunar year fall in the next solar year.
+        let year = i32::from(year);
+        for lunar_year in [year.saturating_sub(1), year] {
+            for (month, day, name, kind) in LUNAR_DAYS {
+                let lunar = LunarDate {
+                    year: lunar_year,
+                    month,
+                    day,
+                    leap: false,
+                };
+                let d = solar_from_lunar(lunar, offset_min).and_then(solar);
+                add(d, d, name, None, kind);
+            }
+            let eve =
+                tet(lunar_year.saturating_add(1), offset_min).and_then(|t| solar(t.add_days(-1)));
+            add(eve, eve, "Giao thừa", None, Kind::Lunar);
         }
-        events.push(h);
     }
-    events.sort_by_key(|e| (e.start, e.end));
-    let t = jdn(today);
-    let soon = events
+    for (start, end, name) in days_off {
+        add(
+            date(*start),
+            date(*end),
+            &name.vi,
+            name.en.as_deref(),
+            Kind::DayOff,
+        );
+    }
+    events.sort_by(|a, b| (a.start, a.end, &a.name).cmp(&(b.start, b.end, &b.name)));
+    let mut seen = BTreeSet::new();
+    events.retain(|e| seen.insert((e.start, e.id.clone())));
+    Holidays { events }
+}
+
+fn date((year, month, day): YearDay) -> Option<Date> {
+    Date::new(year, i8::try_from(month).ok()?, i8::try_from(day).ok()?).ok()
+}
+
+/// `Tết Nguyên Đán (Mùng 1)` → `tet-nguyen-dan-mung-1`.
+fn slug(name: &str) -> String {
+    const PLAIN: [(char, &str); 7] = [
+        ('a', "àáảãạăằắẳẵặâầấẩẫậ"),
+        ('d', "đ"),
+        ('e', "èéẻẽẹêềếểễệ"),
+        ('i', "ìíỉĩị"),
+        ('o', "òóỏõọôồốổỗộơờớởỡợ"),
+        ('u', "ùúủũụưừứửữự"),
+        ('y', "ỳýỷỹỵ"),
+    ];
+    let mut out = String::with_capacity(name.len());
+    for c in name.chars().flat_map(char::to_lowercase) {
+        let c = PLAIN
+            .iter()
+            .find(|(_, set)| set.contains(c))
+            .map_or(c, |(plain, _)| *plain);
+        if c.is_ascii_alphanumeric() {
+            out.push(c);
+        } else if !out.is_empty() && !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.truncate(out.trim_end_matches('-').len());
+    out
+}
+
+/// The adapter for `setup`.
+pub fn adapter(setup: &Setup<'_>) -> impl Source<Value = Holidays> + use<> {
+    Adapter {
+        policy: setup.policy.clone(),
+        offset_min: setup.offset_min,
+        days_off: days_off(setup.days_off),
+    }
+}
+
+/// `[[days_off]]` as [`compute`] takes it.
+pub fn days_off(config: &[DayOff]) -> Vec<(YearDay, YearDay, Name)> {
+    config
         .iter()
-        .any(|e| jdn(e.end) >= t && jdn(e.start) <= t.saturating_add(HORIZON_DAYS));
-    if !soon {
-        return Err(FetchError::new(
-            ErrorKind::Invalid,
-            format!(
-                "no event in the next {HORIZON_DAYS} days ({} read)",
-                events.len()
-            ),
-        ));
-    }
-    Ok(Decoded {
-        holidays: Holidays { events },
-        dropped,
-        unknown_categories: unknown.into_iter().collect(),
-    })
+        .filter_map(|d| {
+            let (start, end) = d.dates()?;
+            Some((start, end, super::occasions::name(d.name.get_ref())))
+        })
+        .collect()
 }
 
-/// One event as a [`Holiday`], or `None` when a check fails.
-fn check(e: &ics::Event, unknown: &mut BTreeSet<String>) -> Option<Holiday> {
-    let id = slug(&e.uid)?;
-    if !(2000..=2100).contains(&e.start.year()) {
-        return None;
-    }
-    let span = jdn(e.end).saturating_sub(jdn(e.start));
-    if !(1..=MAX_SPAN_DAYS).contains(&span) {
-        return None;
-    }
-    let name = e.summary.split_whitespace().collect::<Vec<_>>().join(" ");
-    if name.is_empty() || name.chars().count() > MAX_SUMMARY {
-        return None;
-    }
-    let kind = e.categories.iter().find_map(|c| Kind::of(c));
-    if kind.is_none() {
-        // Cut and capped like the log that reads them (R1-21 m1).
-        for c in &e.categories {
-            if unknown.len() < LogOnce::MAX {
-                unknown.insert(LogOnce::cut(c));
-            }
-        }
-    }
-    Some(Holiday {
-        id: id.to_owned(),
-        start: e.start,
-        end: e.end.yesterday().ok()?,
-        kind: kind.unwrap_or(Kind::Other),
-        name,
-    })
-}
-
-/// The slug of `<YYYYMMDD>-<slug>@<host>`.
-fn slug(uid: &str) -> Option<&str> {
-    let (local, host) = uid.split_once('@')?;
-    if host.is_empty() {
-        return None;
-    }
-    let (date, slug) = local.split_once('-')?;
-    let ok = date.len() == 8
-        && date.bytes().all(|b| b.is_ascii_digit())
-        && !slug.is_empty()
-        && slug
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
-    ok.then_some(slug)
-}
-
-/// Counts the time since the last good read and says when to write the one
-/// log line of [`QUIET`]. The count starts at the first attempt.
-#[derive(Debug, Default)]
-pub struct Watch {
-    since: Option<Timestamp>,
-    warned: bool,
-}
-
-impl Watch {
-    /// Records an attempt at `now`; `true` when this one must log.
-    pub fn attempt(&mut self, ok: bool, now: Timestamp) -> bool {
-        if ok {
-            self.since = Some(now);
-            self.warned = false;
-            return false;
-        }
-        let since = *self.since.get_or_insert(now);
-        let quiet = seconds_between(since, now) >= QUIET.as_secs() as i64;
-        if quiet && !self.warned {
-            self.warned = true;
-            return true;
-        }
-        false
-    }
-}
-
-/// The feed adapter.
-pub struct Adapter {
-    url: String,
+struct Adapter {
     policy: Policy,
-    watch: Mutex<Watch>,
-    /// Unknown categories already logged.
-    logged: Mutex<LogOnce>,
-}
-
-impl Adapter {
-    async fn read(&self, cx: &FetchCx) -> Result<Update<Holidays>, FetchError> {
-        let now = cx.now();
-        let req = Request::get(&self.url).if_none_match(cx.etag.as_deref());
-        let resp = cx.http.send(req).await?;
-        match resp.status {
-            200 => {}
-            304 => return Ok(Update::NotModified),
-            s => return Err(FetchError::new(ErrorKind::Http, format!("status {s}"))),
-        }
-        let d = decode(&resp.body, cx.zone.date(now))?;
-        if d.dropped > 0 {
-            log::warn!("source {ID}: {} events left out", d.dropped);
-        }
-        let mut logged = self.logged.lock().unwrap_or_else(|p| p.into_inner());
-        for c in d.unknown_categories {
-            if let Some(c) = logged.first(&c) {
-                log::warn!("source {ID}: unknown category {c:?}, shown as `other`");
-            }
-        }
-        // The file has no time of its own (`DTSTAMP` is fixed): the read is
-        // dated when it was made.
-        Ok(Update::New(Fetched::new(d.holidays, now).etag(resp.etag)))
-    }
+    offset_min: i32,
+    days_off: Vec<(YearDay, YearDay, Name)>,
 }
 
 impl Source for Adapter {
@@ -417,36 +394,26 @@ impl Source for Adapter {
         self.policy.clone()
     }
 
-    async fn fetch(&self, cx: &FetchCx) -> Result<Update<Holidays>, FetchError> {
-        let result = self.read(cx).await;
+    async fn fetch(&self, cx: &FetchCx<Holidays>) -> Result<Update<Holidays>, FetchError> {
         let now = cx.now();
-        let quiet = self
-            .watch
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .attempt(result.is_ok(), now);
-        if quiet {
-            log::warn!(
-                "source {ID}: no good read for {} days; the held calendar stays in use",
-                QUIET.as_secs() / 86_400
-            );
-        }
-        result
+        let year = cx.zone.date(now).year();
+        let years = year.saturating_sub(1)..=year.saturating_add(YEARS_AHEAD);
+        let value = compute(years, &self.days_off, self.offset_min);
+        Ok(Update::New(Fetched::new(value, now)))
     }
 
     fn is_empty(&self, value: &Holidays) -> bool {
         is_empty(value)
     }
+
+    fn same(&self, old: &Holidays, new: &Holidays) -> bool {
+        old == new
+    }
 }
 
-/// The adapter for `setup`.
-pub fn adapter(setup: &Setup<'_>) -> impl Source<Value = Holidays> + use<> {
-    Adapter {
-        url: setup.url.clone(),
-        policy: setup.policy.clone(),
-        watch: Mutex::new(Watch::default()),
-        logged: Mutex::new(LogOnce::new()),
-    }
+/// One line for `qdash check-sources`.
+pub fn describe(v: &Holidays) -> String {
+    format!("{} days, computed", v.events.len())
 }
 
 /// A calendar without events (only ever held from an old copy).

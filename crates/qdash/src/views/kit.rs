@@ -533,8 +533,8 @@ pub fn demo(i18n: &I18n, lang: &str) -> Option<Demo> {
     })
 }
 
-/// The demo frame's address (the public ticker page; tests route it).
-pub const DEMO_FRAME: &str = "https://feeds.qhome.cloud/tradingview-ticker-lite.html";
+/// The demo frame's address (tests route it).
+pub const DEMO_FRAME: &str = "https://www.tradingview-widget.com/embed-widget/ticker-tape/";
 
 #[cfg(feature = "test-hooks")]
 fn demo_on() -> bool {

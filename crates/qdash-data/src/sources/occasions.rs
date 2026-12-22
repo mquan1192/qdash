@@ -208,14 +208,11 @@ fn place(o: &Occasion, year: i32, offset_min: i32) -> Vec<OccasionDay> {
             })
             .collect(),
     };
-    let name = o.name.get_ref();
+    let name = name(o.name.get_ref());
     days.into_iter()
         .map(|(date, from, to)| OccasionDay {
             id: o.id.get_ref().clone(),
-            name: Name {
-                vi: name.vi().to_owned(),
-                en: name.en().map(str::to_owned),
-            },
+            name: name.clone(),
             date,
             from: from.min(date),
             to: to.max(date),
@@ -223,6 +220,14 @@ fn place(o: &Occasion, year: i32, offset_min: i32) -> Vec<OccasionDay> {
             countdown: o.countdown,
         })
         .collect()
+}
+
+/// A config text as a name.
+pub(super) fn name(t: &Text) -> Name {
+    Name {
+        vi: t.vi().to_owned(),
+        en: t.en().map(str::to_owned),
+    }
 }
 
 /// The solar `md` of `year`; `None` for 29/2 outside a leap year.

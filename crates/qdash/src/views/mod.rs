@@ -25,6 +25,7 @@ pub mod calendar;
 pub mod chrome;
 pub mod door;
 pub mod footer;
+pub mod history;
 pub mod icons;
 pub mod kit;
 pub mod markets;
@@ -121,6 +122,9 @@ pub struct Page {
     /// (`data-rendered`): never the test clock, so the browser can tell a
     /// page the service worker stored long ago (R2-PLAN § 2.6).
     pub rendered: i64,
+    /// The binary that rendered the page (`data-build`,
+    /// `crate::routes::build`).
+    pub build: &'static str,
     /// The occasion of the day (`data-occasion`, `data-fx`); `None` on an
     /// ordinary day.
     pub occasion: Option<occasion::Occasion>,
@@ -342,6 +346,7 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         chrome: chrome::build(inp, lang),
         footer: footer::build(inp, lang),
         rendered: wall_clock(),
+        build: crate::routes::build(),
         occasion: occasion::current(inp, moment),
         idle_min: *inp.config.idle.after_min.get_ref(),
         life_gap: inp.config.scene.life.then(|| inp.config.scene.life_gap()),

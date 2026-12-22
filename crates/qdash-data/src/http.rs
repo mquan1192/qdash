@@ -1,8 +1,11 @@
 //! The one shared HTTP client (RQ-03, RQ-08, ARCHITECTURE-D0 § 4.1).
 //!
-//! - `GET` only; `User-Agent: qdash/<version>`; URLs come from config only.
-//! - Redirects are never followed: a 3xx is returned as it is, and its
-//!   `Location` is never read, so no request leaves the configured host.
+//! - `GET` only; `User-Agent: qdash/<version>` unless the request names
+//!   another; URLs are built in or come from config.
+//! - Redirects are not followed: a 3xx is returned as it is. A request
+//!   marked [`Request::same_site`] follows up to [`MAX_HOPS`] of them, on
+//!   https and on the same host only (with or without `www.`), so no request
+//!   leaves the configured site.
 //! - `https://` only, TLS verified by rustls (ring provider) against the
 //!   system root store. Plain `http://` is refused, except to a loopback
 //!   address when [`HttpOptions::allow_loopback_http`] is set (tests), and
@@ -25,7 +28,7 @@ use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
 use bytes::{Bytes, BytesMut};
-use http::header::{ACCEPT, CONTENT_LENGTH, ETAG, IF_NONE_MATCH, USER_AGENT};
+use http::header::{ACCEPT, CONTENT_LENGTH, ETAG, IF_NONE_MATCH, LOCATION, USER_AGENT};
 use http::{HeaderValue, Method, Uri};
 use http_body_util::{BodyExt, Empty};
 use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
@@ -39,6 +42,9 @@ pub const USER_AGENT_VALUE: &str = concat!("qdash/", env!("CARGO_PKG_VERSION"));
 
 /// One mebibyte, the default body cap.
 pub const MIB: usize = 1024 * 1024;
+
+/// Most redirects one [`Request::same_site`] request follows.
+pub const MAX_HOPS: usize = 3;
 
 type BoxError = Box<dyn StdError + Send + Sync>;
 
@@ -171,6 +177,8 @@ pub struct Request<'a> {
     body: Option<BodyLimit>,
     if_none_match: Option<&'a str>,
     local: bool,
+    agent: Option<&'a str>,
+    same_site: bool,
 }
 
 impl<'a> Request<'a> {
@@ -181,7 +189,21 @@ impl<'a> Request<'a> {
             body: None,
             if_none_match: None,
             local: false,
+            agent: None,
+            same_site: false,
         }
+    }
+
+    /// `User-Agent` of this request, instead of [`USER_AGENT_VALUE`].
+    pub fn user_agent(mut self, agent: &'a str) -> Self {
+        self.agent = Some(agent);
+        self
+    }
+
+    /// Follow redirects that stay on the site (see the module text).
+    pub fn same_site(mut self) -> Self {
+        self.same_site = true;
+        self
     }
 
     /// A local address from the operator (`QHOME_LOCAL_<ID>`): plain
@@ -219,6 +241,26 @@ pub struct Response {
     pub body: Bytes,
     /// From sending the request to the response headers.
     pub latency: Duration,
+    /// `Location` of a redirect that was not followed.
+    pub location: Option<String>,
+}
+
+impl Response {
+    /// Itself when the status is 200, else an `http` error that names the
+    /// status (and where a redirect points, for the operator's log).
+    pub fn ok(self) -> Result<Self, FetchError> {
+        if self.status == 200 {
+            return Ok(self);
+        }
+        let to = self
+            .location
+            .map(|l| format!(", redirect to {}", l.chars().take(200).collect::<String>()))
+            .unwrap_or_default();
+        Err(FetchError::new(
+            ErrorKind::Http,
+            format!("status {}{to}", self.status),
+        ))
+    }
 }
 
 type Connector = TimeoutConnector<HttpsConnector<HttpConnector>>;
@@ -308,13 +350,44 @@ impl Http {
         self.send(Request::get(url)).await
     }
 
-    /// One `GET`; never follows a redirect.
+    /// One `GET` (see [`Request::same_site`] for redirects). The time limit
+    /// covers every hop.
     pub async fn send(&self, req: Request<'_>) -> Result<Response, FetchError> {
-        let uri = self.check_url(req.url, req.local)?;
+        let total = req.timeout.unwrap_or(self.opts.timeout);
+        let mut uri = self.check_url(req.url, req.local)?;
+        let work = async {
+            let mut hops = 0usize;
+            loop {
+                let resp = self.once(&req, uri.clone()).await?;
+                let next = (req.same_site && hops < MAX_HOPS)
+                    .then(|| resp.location.as_deref().and_then(|l| next_hop(&uri, l)))
+                    .flatten();
+                let Some(next) = next else {
+                    return Ok(resp);
+                };
+                uri = self.check_url(&next, req.local)?;
+                hops = hops.saturating_add(1);
+            }
+        };
+        match tokio::time::timeout(total, work).await {
+            Ok(result) => result,
+            Err(_) => Err(FetchError::new(
+                ErrorKind::Timeout,
+                format!("no complete answer within {} ms", total.as_millis()),
+            )),
+        }
+    }
+
+    async fn once(&self, req: &Request<'_>, uri: Uri) -> Result<Response, FetchError> {
+        let agent = match req.agent {
+            Some(a) => HeaderValue::from_str(a)
+                .map_err(|_| FetchError::new(ErrorKind::Url, "a bad User-Agent"))?,
+            None => HeaderValue::from_static(USER_AGENT_VALUE),
+        };
         let mut builder = http::Request::builder()
             .method(Method::GET)
             .uri(uri)
-            .header(USER_AGENT, HeaderValue::from_static(USER_AGENT_VALUE))
+            .header(USER_AGENT, agent)
             .header(ACCEPT, HeaderValue::from_static("*/*"));
         if let Some(tag) = req.if_none_match
             && let Ok(v) = HeaderValue::from_str(tag)
@@ -324,38 +397,28 @@ impl Http {
         let request = builder
             .body(Empty::new())
             .map_err(|e| FetchError::new(ErrorKind::Url, e.to_string()))?;
-        let total = req.timeout.unwrap_or(self.opts.timeout);
         let limit = req.body.unwrap_or(BodyLimit::Keep(self.opts.max_body));
         let started = Instant::now();
-        let work = async {
-            let resp = self.client.request(request).await.map_err(classify)?;
-            let latency = started.elapsed();
-            let status = resp.status().as_u16();
-            let etag = resp
-                .headers()
-                .get(ETAG)
-                .and_then(|v| v.to_str().ok())
-                .map(str::to_owned);
-            let declared = resp
-                .headers()
-                .get(CONTENT_LENGTH)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.parse::<u64>().ok());
-            let body = read_body(resp.into_body(), limit, declared).await?;
-            Ok(Response {
-                status,
-                etag,
-                body,
-                latency,
-            })
+        let resp = self.client.request(request).await.map_err(classify)?;
+        let latency = started.elapsed();
+        let status = resp.status().as_u16();
+        let header = |name| {
+            resp.headers()
+                .get(name)
+                .and_then(|v: &HeaderValue| v.to_str().ok())
+                .map(str::to_owned)
         };
-        match tokio::time::timeout(total, work).await {
-            Ok(result) => result,
-            Err(_) => Err(FetchError::new(
-                ErrorKind::Timeout,
-                format!("no complete answer within {} ms", total.as_millis()),
-            )),
-        }
+        let etag = header(ETAG);
+        let location = header(LOCATION).filter(|_| matches!(status, 301 | 302 | 303 | 307 | 308));
+        let declared = header(CONTENT_LENGTH).and_then(|v| v.parse::<u64>().ok());
+        let body = read_body(resp.into_body(), limit, declared).await?;
+        Ok(Response {
+            status,
+            etag,
+            body,
+            latency,
+            location,
+        })
     }
 
     fn check_url(&self, url: &str, local: bool) -> Result<Uri, FetchError> {
@@ -380,6 +443,25 @@ impl Http {
             )),
         }
     }
+}
+
+/// The address a redirect of `from` leads to, when it stays on the site: an
+/// absolute path, or an `https` URL whose host is the same but for a leading
+/// `www.`. Anything else is not followed.
+fn next_hop(from: &Uri, location: &str) -> Option<String> {
+    let host = from.authority()?;
+    if location.starts_with('/') && !location.starts_with("//") {
+        return Some(format!("{}://{host}{location}", from.scheme_str()?));
+    }
+    let to: Uri = location.parse().ok()?;
+    let bare = |h: &str| {
+        let h = h.to_ascii_lowercase();
+        h.strip_prefix("www.").map(str::to_owned).unwrap_or(h)
+    };
+    let same = to.scheme_str() == Some("https")
+        && to.port().is_none()
+        && to.host().map(bare) == Some(bare(host.host()));
+    same.then(|| location.to_owned())
 }
 
 fn is_loopback(host: &str) -> bool {

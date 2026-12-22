@@ -19,7 +19,6 @@ import { watch } from "../core/live.js";
 
 /** data-qd-src → the answer's envelope. */
 export const PARTS = { "news.domestic": "domestic", "news.world": "world" };
-/** Rows shown while folded (views::news::SHOWN; news.css). */
 /** The link if it is an absolute http(s) URL, else null. */
 export function webUrl(value) {
   try {
@@ -28,6 +27,7 @@ export function webUrl(value) {
   } catch { return null; }
 }
 
+/** Rows shown while folded (views::news::SHOWN; news.css). */
 const SHOWN = 5;
 /** The most rows fit mode shows (the server prints 15 slots). */
 const MAX_FIT = 15;

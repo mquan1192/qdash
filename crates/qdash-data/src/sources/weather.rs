@@ -1,41 +1,38 @@
-//! `weather` and air: `https://feeds.qhome.cloud/qhome-weather.js`
-//! (contract B2, B2a, B3a), feed only. Task R1-05 builds the adapter
-//! (R1-PAYLOADS § 4).
+//! `weather` and air (contract B2, B2a, B3a), read from Open-Meteo: one
+//! forecast request and one air quality request, together.
 //!
-//! One file, two envelopes: `weather` ages from `generatedAt` (stale 60 min,
-//! expired 6 h, the source policy) and `air` from its own `generatedAt`
-//! ([`AIR`]). The optional blocks (`dailyForecast`, `rainChartHours`, `air`)
-//! are validated alone: a missing or bad one is `None`, the rest stays.
-//! `observedAt` may be `""` (then `None`). Sun, moon and season are
-//! computed by `qplat-astro` (`/api/today` `sun`, `moon`, `season`); the
-//! feed's sunrise and sunset win while it is fresh.
+//! Two envelopes: `weather` ages from the read (stale 60 min, expired 6 h,
+//! the source policy) and `air` from its own read ([`AIR`]). When the air
+//! request fails the held block stays and the weather still updates. The
+//! optional blocks (12 hours, three days, today's sun) are checked alone: a
+//! bad one is `None`, the rest stays. Moon and season are computed by
+//! `qplat-astro` (`/api/today` `moon`, `season`); Open-Meteo's sunrise and
+//! sunset win over the computed ones while they are fresh.
 
 use std::time::Duration;
 
+use bytes::Bytes;
 use jiff::Timestamp;
-use jiff::civil::{Date, Time};
+use jiff::civil::{Date, DateTime, Time};
 use jiff::tz::Offset;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
 
 use super::Setup;
-use crate::http::{ErrorKind, FetchError};
+use crate::http::{ErrorKind, FetchError, Http, Request};
 use crate::hub::Limits;
-use crate::source::{Feed, Fetched, Source, check_as_of, parse_time};
+use crate::source::{FetchCx, Fetched, Policy, Source, Update};
 
 /// The config id.
 pub const ID: &str = "weather";
 /// `true`: the adapter is built (R1-05).
 pub const BUILT: bool = true;
-/// The feed file's global name.
-pub const GLOBAL: &str = "__QHOME_WEATHER__";
-/// Age limits of the air block (from its own `generatedAt`).
+/// Age limits of the air block (from its own read).
 pub const AIR: Limits = Limits {
     stale_after: Some(Duration::from_secs(90 * 60)),
     expire_after: Some(Duration::from_secs(6 * 3600)),
 };
 
-/// The whole file as held: weather and the air block; stored.
+/// Both answers as held: weather and the air block; stored.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WeatherFile {
     pub weather: Weather,
@@ -45,13 +42,14 @@ pub struct WeatherFile {
 /// The `weather` envelope value of `/api/today`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Weather {
-    /// Open-Meteo's observation time; `None` when the feed had `""`.
+    /// Open-Meteo's observation time; `None` only in a copy kept by an
+    /// earlier version.
     pub observed_at: Option<Timestamp>,
     pub now: Now,
     pub rain: Rain,
     /// The 3-day forecast from today (B3a); `None` when absent or invalid.
     pub days: Option<Vec<Day>>,
-    /// Today's sunrise and sunset from the feed.
+    /// Today's sunrise and sunset from Open-Meteo.
     pub sun: Option<Sun>,
 }
 
@@ -85,11 +83,11 @@ pub enum Sky {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rain {
-    /// The six-hour sentence, from `rainForecastHours`.
+    /// The six-hour sentence, from `next`.
     pub next_6h: Outlook,
-    /// The next six hours (`rainForecastHours`, exactly 6).
+    /// The next six hours (exactly 6).
     pub next: Vec<Hour>,
-    /// The 12 hourly bars (`rainChartHours`); `None` when absent or invalid.
+    /// The 12 hourly bars; `None` when absent or invalid.
     pub hourly: Option<Vec<Hour>>,
 }
 
@@ -156,17 +154,119 @@ pub enum AqiCategory {
     Hazardous,
 }
 
-/// The only time zone the feed may name.
-const TIMEZONE: &str = "Asia/Ho_Chi_Minh";
-/// The feed's local offset (UTC+7, no daylight saving).
+/// The forecast request: current conditions, hourly rain and three days.
+fn forecast_url((lat, lon): (f64, f64)) -> String {
+    format!(
+        "https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}\
+         &current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,\
+         precipitation,wind_speed_10m\
+         &hourly=precipitation_probability,precipitation\
+         &daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,\
+         precipitation_probability_max,precipitation_sum\
+         &forecast_days=3&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm\
+         &timezone=Asia%2FHo_Chi_Minh"
+    )
+}
+
+/// The air quality request (CAMS model, a cell of about 11 km).
+fn air_url((lat, lon): (f64, f64)) -> String {
+    format!(
+        "https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat}&longitude={lon}\
+         &current=us_aqi,pm2_5,pm10,uv_index&hourly=uv_index&forecast_days=1\
+         &timezone=Asia%2FHo_Chi_Minh"
+    )
+}
+
+/// The offset of an answer that does not name its own (UTC+7).
 const LOCAL: i32 = 7 * 3600;
-/// `observedAt` may trail `generatedAt` by this much, or lead it by 15 min.
+/// The observation may trail the read by this much, or lead it by 15 min.
 const OBSERVED_BEHIND: i64 = 3 * 3600;
 const OBSERVED_AHEAD: i64 = 15 * 60;
 
-/// The adapter for `setup`: the feed file, read every refresh.
+/// The adapter for `setup`.
 pub fn adapter(setup: &Setup<'_>) -> impl Source<Value = WeatherFile> + use<> {
-    Feed::new(ID, setup.url.clone(), GLOBAL, setup.policy.clone(), decode).with_empty(is_empty)
+    Adapter {
+        forecast: setup.url("forecast", &forecast_url(setup.place)),
+        air: setup.url("air", &air_url(setup.place)),
+        agent: setup.agent(),
+        policy: setup.policy.clone(),
+    }
+}
+
+struct Adapter {
+    forecast: String,
+    air: String,
+    agent: String,
+    policy: Policy,
+}
+
+impl Adapter {
+    async fn get(&self, http: &Http, url: &str) -> Result<Bytes, FetchError> {
+        let req = Request::get(url).user_agent(&self.agent);
+        Ok(http.send(req).await?.ok()?.body)
+    }
+}
+
+impl Source for Adapter {
+    type Value = WeatherFile;
+
+    fn id(&self) -> &'static str {
+        ID
+    }
+
+    fn policy(&self) -> Policy {
+        self.policy.clone()
+    }
+
+    async fn fetch(&self, cx: &FetchCx<WeatherFile>) -> Result<Update<WeatherFile>, FetchError> {
+        let (forecast, air) = tokio::join!(
+            self.get(&cx.http, &self.forecast),
+            self.get(&cx.http, &self.air)
+        );
+        let now = cx.now();
+        let weather = forecast.and_then(|b| decode(&b, now));
+        let air = air.and_then(|b| decode_air(&b, now));
+        cx.parts.report(
+            "forecast",
+            weather
+                .as_ref()
+                .map(|w| format!("{} °C, code {}", w.now.temp_c, w.now.code))
+                .map_err(Clone::clone),
+        );
+        cx.parts.report(
+            "air",
+            air.as_ref()
+                .map(|a| format!("AQI {}, UV {}", a.aqi, a.uv))
+                .map_err(Clone::clone),
+        );
+        let air = match air {
+            Ok(a) => Some(a),
+            // The held block keeps its own time, so it ages on its own.
+            Err(e) => {
+                log::warn!(
+                    "weather: air not read, the held block stays: {}",
+                    e.detail()
+                );
+                cx.held().and_then(|h| h.air.clone())
+            }
+        };
+        let weather = weather?;
+        Ok(Update::New(Fetched::new(WeatherFile { weather, air }, now)))
+    }
+
+    fn is_empty(&self, value: &WeatherFile) -> bool {
+        is_empty(value)
+    }
+
+    fn same(&self, old: &WeatherFile, new: &WeatherFile) -> bool {
+        let known = |a: &Option<Air>| {
+            a.clone().map(|a| Air {
+                generated_at: Timestamp::UNIX_EPOCH,
+                ..a
+            })
+        };
+        old.weather == new.weather && known(&old.air) == known(&new.air)
+    }
 }
 
 /// Weather has no list: never `empty` once held.
@@ -174,186 +274,264 @@ pub fn is_empty(_: &WeatherFile) -> bool {
     false
 }
 
-/// Checks the JSON of the feed file at `now`. The core (`generatedAt`,
-/// `timezone`, current conditions, `rainForecastHours`) must be valid or the
-/// whole file is rejected and the held value stays. `dailyForecast`,
-/// `rainChartHours`, today's `solarDays` entry and `air` are each validated
-/// alone: a bad or missing one becomes `None` and the rest is kept.
-/// `calendarDays`, `moon` and `location` are ignored. `as_of` is
-/// `generatedAt`; the air block carries its own.
-pub fn decode(json: Value, now: Timestamp) -> Result<Fetched<WeatherFile>, FetchError> {
-    let root = json
-        .as_object()
-        .ok_or_else(|| bad("the file is not an object"))?;
-    let generated = time(root, "generatedAt")?;
-    check_as_of(generated, now)?;
-    if text(root, "timezone")? != TIMEZONE {
-        return Err(bad("`timezone` is not Asia/Ho_Chi_Minh"));
+/// One line for `qdash check-sources`.
+pub fn describe(v: &WeatherFile) -> String {
+    format!(
+        "{} °C, {} days, air {}",
+        v.weather.now.temp_c,
+        v.weather.days.as_ref().map_or(0, Vec::len),
+        if v.air.is_some() { "yes" } else { "no" }
+    )
+}
+
+/// An Open-Meteo forecast answer. Times are local, without an offset.
+#[derive(Deserialize)]
+struct Forecast {
+    utc_offset_seconds: Option<i32>,
+    current: Current,
+    hourly: Hourly,
+    /// Read apart: a bad daily block costs only the days and the sun.
+    #[serde(default)]
+    daily: serde_json::Value,
+}
+
+#[derive(Deserialize)]
+struct Current {
+    time: String,
+    weather_code: f64,
+    temperature_2m: f64,
+    apparent_temperature: f64,
+    relative_humidity_2m: f64,
+    precipitation: f64,
+    wind_speed_10m: f64,
+}
+
+#[derive(Deserialize)]
+struct Hourly {
+    time: Vec<String>,
+    precipitation_probability: Vec<Option<f64>>,
+    precipitation: Vec<Option<f64>>,
+}
+
+#[derive(Deserialize)]
+struct Daily {
+    time: Vec<String>,
+    weather_code: Vec<Option<f64>>,
+    temperature_2m_max: Vec<Option<f64>>,
+    temperature_2m_min: Vec<Option<f64>>,
+    precipitation_probability_max: Vec<Option<f64>>,
+    precipitation_sum: Vec<Option<f64>>,
+}
+
+#[derive(Deserialize)]
+struct Suns {
+    time: Vec<String>,
+    sunrise: Vec<String>,
+    sunset: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct AirAnswer {
+    utc_offset_seconds: Option<i32>,
+    current: AirNow,
+    hourly: AirHours,
+}
+
+#[derive(Deserialize)]
+struct AirNow {
+    time: String,
+    us_aqi: f64,
+    pm2_5: f64,
+    pm10: f64,
+    uv_index: f64,
+}
+
+#[derive(Deserialize)]
+struct AirHours {
+    time: Vec<String>,
+    uv_index: Vec<Option<f64>>,
+}
+
+/// Checks a forecast answer read at `now`. The current conditions and the
+/// next six hours must be valid or the whole answer is refused; the 12
+/// hours, the three days and today's sun are each checked alone and become
+/// `None` when bad.
+pub fn decode(body: &[u8], now: Timestamp) -> Result<Weather, FetchError> {
+    let f: Forecast = json(body)?;
+    let offset = offset(f.utc_offset_seconds)?;
+    let observed = instant("current.time", &f.current.time, offset)?;
+    let lag = now.as_second().saturating_sub(observed.as_second());
+    if !(-OBSERVED_AHEAD..=OBSERVED_BEHIND).contains(&lag) {
+        return Err(bad("`current.time` is far from the time of the read"));
     }
-    let observed = match text(root, "observedAt")? {
-        "" => None,
-        s => {
-            let t = parse_time("observedAt", s)?;
-            let lag = generated.as_second().saturating_sub(t.as_second());
-            if !(-OBSERVED_AHEAD..=OBSERVED_BEHIND).contains(&lag) {
-                return Err(bad("`observedAt` is far from `generatedAt`"));
-            }
-            Some(t)
-        }
-    };
-    let code = int(root, "code", 0, 99)?;
-    let now_block = Now {
-        temp_c: num(root, "temperatureC", -20.0, 60.0)?,
-        feels_c: num(root, "apparentTemperatureC", -20.0, 60.0)?,
-        humidity: int(root, "humidityPct", 0, 100)? as u8,
-        wind_kmh: num(root, "windKmh", 0.0, 300.0)?,
-        precip_mm: num(root, "precipitationMm", 0.0, 500.0)?,
-        code: code as u8,
-        sky: sky(code as u8),
-    };
-    let next = hours(root, "rainForecastHours", 6, true)?;
-    if let (Some(obs), Some(first)) = (observed, next.first()) {
-        let hour = obs.as_second().div_euclid(3600).saturating_mul(3600);
-        if first.0.t.as_second() < hour {
-            return Err(bad("`rainForecastHours` starts before `observedAt`"));
-        }
-    }
-    let next: Vec<Hour> = next.into_iter().map(|(h, _)| h).collect();
-    let today = local_date(generated);
-    let weather = Weather {
-        observed_at: observed,
-        now: now_block,
+    let today = offset.to_datetime(observed).date();
+    let c = &f.current;
+    let code = code("weather_code", c.weather_code)?;
+    let next = hours(&f.hourly, offset, observed, 6)?;
+    let daily = &f.daily;
+    Ok(Weather {
+        observed_at: Some(observed),
+        now: Now {
+            temp_c: tenth("temperature_2m", c.temperature_2m, -20.0, 60.0)?,
+            feels_c: tenth("apparent_temperature", c.apparent_temperature, -20.0, 60.0)?,
+            humidity: percent("relative_humidity_2m", c.relative_humidity_2m)?,
+            wind_kmh: tenth("wind_speed_10m", c.wind_speed_10m, 0.0, 300.0)?,
+            precip_mm: tenth("precipitation", c.precipitation, 0.0, 500.0)?,
+            code,
+            sky: sky(code),
+        },
         rain: Rain {
             next_6h: outlook(&next),
             next,
-            hourly: optional(
-                "rainChartHours",
-                || {
-                    Ok(hours(root, "rainChartHours", 12, false)?
-                        .into_iter()
-                        .map(|(h, _)| h)
-                        .collect())
-                },
-                root,
-            ),
+            hourly: optional("12 hours", hours(&f.hourly, offset, observed, 12)),
         },
-        days: optional("dailyForecast", || days(root, today), root),
-        sun: optional("solarDays", || sun(root, today), root),
-    };
-    let air = optional("air", || air(root, now), root);
-    Ok(Fetched::new(WeatherFile { weather, air }, generated))
+        days: optional("days", days(daily, today)),
+        sun: optional("sun", sun(daily, today, offset)),
+    })
+}
+
+/// Checks an air quality answer read at `now`, which becomes its own time.
+pub fn decode_air(body: &[u8], now: Timestamp) -> Result<Air, FetchError> {
+    let a: AirAnswer = json(body)?;
+    let offset = offset(a.utc_offset_seconds)?;
+    let observed = instant("current.time", &a.current.time, offset)?;
+    let today = offset.to_datetime(observed).date();
+    let mut uv_max: Option<f64> = None;
+    for (t, uv) in a.hourly.time.iter().zip(&a.hourly.uv_index) {
+        let Some(uv) = uv else { continue };
+        if civil("hourly.time", t)?.date() == today && uv_max.is_none_or(|m| *uv > m) {
+            uv_max = Some(*uv);
+        }
+    }
+    let aqi = ranged("us_aqi", a.current.us_aqi, 0.0, 999.0)?.round_ties_even() as u16;
+    Ok(Air {
+        generated_at: now,
+        observed_at: Some(observed),
+        aqi,
+        category: category(aqi),
+        uv: tenth("uv_index", a.current.uv_index, 0.0, 20.0)?,
+        uv_max: uv_max
+            .map(|v| tenth("hourly.uv_index", v, 0.0, 20.0))
+            .transpose()?,
+        pm25: tenth("pm2_5", a.current.pm2_5, 0.0, 1000.0)?,
+        pm10: tenth("pm10", a.current.pm10, 0.0, 1000.0)?,
+    })
+}
+
+fn json<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, FetchError> {
+    serde_json::from_slice(body).map_err(|e| {
+        let kind = if e.is_data() {
+            ErrorKind::Invalid
+        } else {
+            ErrorKind::Parse
+        };
+        FetchError::new(kind, format!("Open-Meteo: {e}"))
+    })
 }
 
 fn bad(detail: impl Into<String>) -> FetchError {
     FetchError::new(ErrorKind::Invalid, detail)
 }
 
-/// An optional block: absent is `None` quietly, invalid is `None` with a
-/// log line, the rest of the file stays.
-fn optional<T>(
-    key: &str,
-    read: impl FnOnce() -> Result<T, FetchError>,
-    root: &Map<String, Value>,
-) -> Option<T> {
-    if root.get(key).is_none_or(Value::is_null) {
-        return None;
-    }
-    match read() {
-        Ok(v) => Some(v),
-        Err(e) => {
-            log::warn!("weather: block `{key}` dropped: {}", e.detail());
-            None
-        }
-    }
+/// A block the page can do without: a bad one is `None` with a log line.
+fn optional<T>(name: &str, read: Result<T, FetchError>) -> Option<T> {
+    read.map_err(|e| log::warn!("weather: {name} dropped: {}", e.detail()))
+        .ok()
 }
 
-fn field<'a>(o: &'a Map<String, Value>, key: &str) -> Result<&'a Value, FetchError> {
-    o.get(key).ok_or_else(|| bad(format!("`{key}` is missing")))
+fn offset(seconds: Option<i32>) -> Result<Offset, FetchError> {
+    Offset::from_seconds(seconds.unwrap_or(LOCAL))
+        .map_err(|_| bad("`utc_offset_seconds` is not an offset"))
 }
 
-fn text<'a>(o: &'a Map<String, Value>, key: &str) -> Result<&'a str, FetchError> {
-    field(o, key)?
-        .as_str()
-        .ok_or_else(|| bad(format!("`{key}` is not a string")))
+/// `2026-12-17T10:00`, a local time.
+fn civil(name: &str, s: &str) -> Result<DateTime, FetchError> {
+    s.parse()
+        .map_err(|_| bad(format!("`{name}` is not a time")))
 }
 
-fn time(o: &Map<String, Value>, key: &str) -> Result<Timestamp, FetchError> {
-    parse_time(key, text(o, key)?)
+fn instant(name: &str, s: &str, offset: Offset) -> Result<Timestamp, FetchError> {
+    offset
+        .to_timestamp(civil(name, s)?)
+        .map_err(|_| bad(format!("`{name}` is out of range")))
 }
 
-/// A JSON number (never a string) inside `lo..=hi`.
-fn num(o: &Map<String, Value>, key: &str, lo: f64, hi: f64) -> Result<f64, FetchError> {
-    let v = field(o, key)?
-        .as_f64()
-        .filter(|v| v.is_finite())
-        .ok_or_else(|| bad(format!("`{key}` is not a number")))?;
+fn ranged(name: &str, v: f64, lo: f64, hi: f64) -> Result<f64, FetchError> {
     if (lo..=hi).contains(&v) {
         Ok(v)
     } else {
-        Err(bad(format!("`{key}` {v} is outside {lo}..{hi}")))
+        Err(bad(format!("`{name}` {v} is outside {lo}..{hi}")))
     }
 }
 
-/// A JSON integer inside `lo..=hi`.
-fn int(o: &Map<String, Value>, key: &str, lo: i64, hi: i64) -> Result<i64, FetchError> {
-    let v = field(o, key)?
-        .as_i64()
-        .ok_or_else(|| bad(format!("`{key}` is not an integer")))?;
-    if (lo..=hi).contains(&v) {
-        Ok(v)
+/// One decimal, as the page shows it; ties go to the even digit.
+fn tenth(name: &str, v: f64, lo: f64, hi: f64) -> Result<f64, FetchError> {
+    let v = ranged(name, v, lo, hi)?;
+    // Through the decimal text: scaling by ten would move some ties.
+    let rounded: f64 = format!("{v:.1}").parse().unwrap_or(v);
+    // Never `-0.0`.
+    Ok(rounded + 0.0)
+}
+
+fn percent(name: &str, v: f64) -> Result<u8, FetchError> {
+    Ok(ranged(name, v, 0.0, 100.0)?.round_ties_even() as u8)
+}
+
+fn code(name: &str, v: f64) -> Result<u8, FetchError> {
+    let v = ranged(name, v, 0.0, 99.0)?;
+    if v.fract() == 0.0 {
+        Ok(v as u8)
     } else {
-        Err(bad(format!("`{key}` {v} is outside {lo}..{hi}")))
+        Err(bad(format!("`{name}` {v} is not a WMO code")))
     }
 }
 
-fn array<'a>(o: &'a Map<String, Value>, key: &str, len: usize) -> Result<&'a [Value], FetchError> {
-    let a = field(o, key)?
-        .as_array()
-        .ok_or_else(|| bad(format!("`{key}` is not an array")))?;
-    if a.len() == len {
-        Ok(a)
-    } else {
-        Err(bad(format!("`{key}` has {} entries, not {len}", a.len())))
-    }
+/// The value of a column at a row; `null` or a short column is an error.
+fn cell(name: &str, column: &[Option<f64>], i: usize) -> Result<f64, FetchError> {
+    column
+        .get(i)
+        .copied()
+        .flatten()
+        .ok_or_else(|| bad(format!("`{name}` has no value in row {i}")))
 }
 
-fn entry<'a>(v: &'a Value, key: &str) -> Result<&'a Map<String, Value>, FetchError> {
-    v.as_object()
-        .ok_or_else(|| bad(format!("an entry of `{key}` is not an object")))
-}
-
-/// Hourly rows: exactly `len`, one hour apart. The forecast rows also carry
-/// a WMO `code` (checked, not kept).
+/// The first `len` hours from `observed` on: exactly `len`, one hour apart.
 fn hours(
-    root: &Map<String, Value>,
-    key: &str,
+    h: &Hourly,
+    offset: Offset,
+    observed: Timestamp,
     len: usize,
-    with_code: bool,
-) -> Result<Vec<(Hour, u8)>, FetchError> {
-    let mut out: Vec<(Hour, u8)> = Vec::with_capacity(len);
-    for v in array(root, key, len)? {
-        let o = entry(v, key)?;
-        let t = time(o, "time")?;
-        if let Some((prev, _)) = out.last()
-            && t.as_second().saturating_sub(prev.t.as_second()) != 3600
-        {
-            return Err(bad(format!("`{key}` is not in hourly steps")));
+) -> Result<Vec<Hour>, FetchError> {
+    let mut out: Vec<Hour> = Vec::with_capacity(len);
+    for (i, s) in h.time.iter().enumerate() {
+        if out.len() == len {
+            break;
         }
-        let code = if with_code {
-            int(o, "code", 0, 99)? as u8
-        } else {
-            0
-        };
-        out.push((
-            Hour {
-                t,
-                pct: int(o, "probabilityPct", 0, 100)? as u8,
-                mm: num(o, "precipitationMm", 0.0, 500.0)?,
-            },
-            code,
-        ));
+        let t = instant("hourly.time", s, offset)?;
+        if t < observed {
+            continue;
+        }
+        let before = out.last().map_or(observed, |p| p.t);
+        let step = t.as_second().saturating_sub(before.as_second());
+        if step > 3600 || (step != 3600 && !out.is_empty()) {
+            return Err(bad("`hourly.time` is not in hourly steps"));
+        }
+        let pct = cell("precipitation_probability", &h.precipitation_probability, i)?;
+        let mm = cell("precipitation", &h.precipitation, i)?;
+        out.push(Hour {
+            t,
+            pct: percent("precipitation_probability", pct)?,
+            mm: tenth("precipitation", mm, 0.0, 500.0)?,
+        });
     }
-    Ok(out)
+    if out.len() == len {
+        Ok(out)
+    } else {
+        Err(bad(format!(
+            "`hourly` covers {} of the next {len} hours",
+            out.len()
+        )))
+    }
 }
 
 /// Rain in the next six hours by the highest hourly probability: under 20 %
@@ -366,58 +544,78 @@ fn outlook(next: &[Hour]) -> Outlook {
     }
 }
 
-fn days(root: &Map<String, Value>, today: Date) -> Result<Vec<Day>, FetchError> {
-    let mut out: Vec<Day> = Vec::with_capacity(3);
-    for v in array(root, "dailyForecast", 3)? {
-        let o = entry(v, "dailyForecast")?;
-        let date: Date = text(o, "date")?
-            .parse()
-            .map_err(|_| bad("`date` is not a date"))?;
-        let want = match out.last() {
-            Some(prev) => prev.date.tomorrow().map_err(|_| bad("`date` overflows"))?,
-            None => today,
-        };
-        if date != want {
-            return Err(bad("`dailyForecast` does not run from today by day"));
-        }
-        let code = int(o, "code", 0, 99)? as u8;
-        let high = int(o, "maxC", -20, 60)?;
-        let low = int(o, "minC", -20, 60)?;
-        if low > high {
-            return Err(bad("`minC` is above `maxC`"));
-        }
-        out.push(Day {
-            date,
-            code,
-            sky: sky(code),
-            high_c: high as i16,
-            low_c: low as i16,
-            rain_pct: int(o, "rainPct", 0, 100)? as u8,
-            rain_mm: num(o, "rainMm", 0.0, 500.0)?,
-        });
-    }
-    Ok(out)
+fn daily<T: serde::de::DeserializeOwned>(v: &serde_json::Value) -> Result<T, FetchError> {
+    T::deserialize(v).map_err(|e| bad(format!("`daily`: {e}")))
 }
 
-/// Today's sunrise and sunset: at least three days, today's entry present,
-/// both times on its date, sunrise 05:00 to 07:30 and sunset 17:00 to 19:00
-/// local (else the computed times win, so the feed's are dropped).
-fn sun(root: &Map<String, Value>, today: Date) -> Result<Sun, FetchError> {
-    let list = field(root, "solarDays")?
-        .as_array()
-        .filter(|a| a.len() >= 3)
-        .ok_or_else(|| bad("`solarDays` has fewer than 3 entries"))?;
-    for v in list {
-        let o = entry(v, "solarDays")?;
-        let date: Date = text(o, "date")?
-            .parse()
-            .map_err(|_| bad("`date` is not a date"))?;
-        if date != today {
+fn date(s: &str) -> Result<Date, FetchError> {
+    s.parse().map_err(|_| bad("`daily.time` is not a date"))
+}
+
+/// Today and the next two days.
+fn days(v: &serde_json::Value, today: Date) -> Result<Vec<Day>, FetchError> {
+    let d: Daily = daily(v)?;
+    let mut out: Vec<Day> = Vec::with_capacity(3);
+    for (i, s) in d.time.iter().enumerate() {
+        let day = date(s)?;
+        if day < today || out.len() == 3 {
             continue;
         }
-        let (rise, set) = (time(o, "sunrise")?, time(o, "sunset")?);
-        let at = local;
-        let (r, s) = (at(rise), at(set));
+        let want = match out.last() {
+            Some(prev) => prev.date.tomorrow().map_err(|_| bad("`daily` overflows"))?,
+            None => today,
+        };
+        if day != want {
+            return Err(bad("`daily` does not run from today by day"));
+        }
+        let temp = |name, column| -> Result<i16, FetchError> {
+            Ok(ranged(name, cell(name, column, i)?, -20.0, 60.0)?.round_ties_even() as i16)
+        };
+        let high = temp("temperature_2m_max", &d.temperature_2m_max)?;
+        let low = temp("temperature_2m_min", &d.temperature_2m_min)?;
+        if low > high {
+            return Err(bad("`temperature_2m_min` is above `temperature_2m_max`"));
+        }
+        let code = code(
+            "daily.weather_code",
+            cell("daily.weather_code", &d.weather_code, i)?,
+        )?;
+        let pct = cell(
+            "precipitation_probability_max",
+            &d.precipitation_probability_max,
+            i,
+        )?;
+        out.push(Day {
+            date: day,
+            code,
+            sky: sky(code),
+            high_c: high,
+            low_c: low,
+            rain_pct: percent("precipitation_probability_max", pct)?,
+            rain_mm: tenth(
+                "precipitation_sum",
+                cell("precipitation_sum", &d.precipitation_sum, i)?,
+                0.0,
+                500.0,
+            )?,
+        });
+    }
+    if out.len() == 3 {
+        Ok(out)
+    } else {
+        Err(bad("`daily` does not cover today and the next two days"))
+    }
+}
+
+/// Today's sunrise and sunset: both on its date, sunrise 05:00 to 07:30 and
+/// sunset 17:00 to 19:00 local (else the computed times win).
+fn sun(v: &serde_json::Value, today: Date, offset: Offset) -> Result<Sun, FetchError> {
+    let d: Suns = daily(v)?;
+    for (s, (rise, set)) in d.time.iter().zip(d.sunrise.iter().zip(&d.sunset)) {
+        if date(s)? != today {
+            continue;
+        }
+        let (r, s) = (civil("sunrise", rise)?, civil("sunset", set)?);
         let t = |h, m| Time::constant(h, m, 0, 0);
         if r.date() != today
             || s.date() != today
@@ -427,42 +625,11 @@ fn sun(root: &Map<String, Value>, today: Date) -> Result<Sun, FetchError> {
             return Err(bad("today's sunrise or sunset is out of range"));
         }
         return Ok(Sun {
-            sunrise: rise,
-            sunset: set,
+            sunrise: instant("sunrise", rise, offset)?,
+            sunset: instant("sunset", set, offset)?,
         });
     }
-    Err(bad("`solarDays` has no entry for today"))
-}
-
-fn air(root: &Map<String, Value>, now: Timestamp) -> Result<Air, FetchError> {
-    let o = field(root, "air")?
-        .as_object()
-        .ok_or_else(|| bad("`air` is not an object"))?;
-    let generated = time(o, "generatedAt")?;
-    check_as_of(generated, now)?;
-    let observed = match text(o, "observedAt")? {
-        "" => None,
-        s => Some(parse_time("observedAt", s)?),
-    };
-    if let Some(s) = o.get("uvMaxAt").and_then(Value::as_str)
-        && !s.is_empty()
-    {
-        parse_time("uvMaxAt", s)?;
-    }
-    let aqi = int(o, "usAqi", 0, 999)? as u16;
-    Ok(Air {
-        generated_at: generated,
-        observed_at: observed,
-        aqi,
-        category: category(aqi),
-        uv: num(o, "uvIndex", 0.0, 20.0)?,
-        uv_max: match o.get("uvMaxToday") {
-            None | Some(Value::Null) => None,
-            Some(_) => Some(num(o, "uvMaxToday", 0.0, 20.0)?),
-        },
-        pm25: num(o, "pm25", 0.0, 1000.0)?,
-        pm10: num(o, "pm10", 0.0, 1000.0)?,
-    })
+    Err(bad("`daily` has no entry for today"))
 }
 
 /// The US EPA breakpoints.
@@ -490,17 +657,4 @@ pub fn sky(code: u8) -> Sky {
         95 | 96 | 99 => Sky::Thunder,
         _ => Sky::Unknown,
     }
-}
-
-/// `t` on the feed's local clock (UTC+7). Through the offset, which jiff
-/// converts for every timestamp, never by adding seven hours to `t` (that
-/// overflows near the end of jiff's range: R1-21 M1 (d)).
-fn local(t: Timestamp) -> jiff::civil::DateTime {
-    Offset::from_seconds(LOCAL)
-        .unwrap_or(Offset::UTC)
-        .to_datetime(t)
-}
-
-fn local_date(t: Timestamp) -> Date {
-    local(t).date()
 }

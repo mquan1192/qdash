@@ -1,5 +1,5 @@
 //! `/api/*` (ARCHITECTURE-D0 § 3.1 and § 4.3 as changed by R1-PLAN § Seams):
-//! `/api/status` (RQ-08), `/api/today`, `/api/markets`, `/api/news` and
+//! `/api/status` (RQ-08), `/api/sources`, `/api/today`, `/api/markets`, `/api/news` and
 //! `/api/calendar/{yyyy-mm}`. One module per endpoint, owned by its card
 //! task; this file holds what they share.
 //!
@@ -24,6 +24,7 @@ use crate::views::kit::{Cx, Text};
 pub mod calendar;
 pub mod markets;
 pub mod news;
+pub mod sources;
 pub mod status;
 pub mod today;
 

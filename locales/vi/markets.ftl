@@ -35,6 +35,23 @@ price-since-last = so với kỳ trước
 price-sr = { $name }: { $amount }
 price-none = { $name }: chưa có giá
 
+price-just-changed = Vừa điều chỉnh
+price-fuel-95-iii = E10 RON 95-III
+price-fuel-e5 = E5 RON 92
+
+## The 30-day chart of a price (views/history.rs)
+
+# $name: the row's name.
+price-chart-title = { $name }, 30 ngày qua
+price-chart-open = Xem biểu đồ 30 ngày
+# $from, $to: day and month; $high, $low: formatted amounts.
+price-chart-label = Giá từ { $from } đến { $to }: cao nhất { $high }, thấp nhất { $low }.
+price-chart-high = Cao nhất { $amount }
+price-chart-low = Thấp nhất { $amount }
+# $date: day and month; $amount: that day's last price.
+price-chart-day = { $date }: { $amount }
+price-chart-wait = Chưa đủ dữ liệu: qdash ghi giá mỗi ngày, biểu đồ hiện khi có ít nhất hai ngày.
+
 # $n: millions of đồng, already formatted ("135,5"); "tr" = triệu.
 amount-million = { $n } tr ₫
 amount-million-short = { $n } tr

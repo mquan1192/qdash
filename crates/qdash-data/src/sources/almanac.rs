@@ -176,10 +176,23 @@ pub struct Tomorrow {
 /// hourly revalidation takes over.
 pub fn adapter(setup: &Setup<'_>) -> impl Source<Value = Almanac> + use<> {
     LichNgay {
-        url: setup.url.clone(),
+        url: setup.url("day", setup.cfg_url()),
         policy: setup.policy.clone(),
         memo: Mutex::new(Memo::default()),
     }
+}
+
+/// One line for `qdash check-sources`.
+pub fn describe(v: &Almanac) -> String {
+    format!(
+        "{}, {}",
+        v.date,
+        if v.good_for.is_some() {
+            "complete"
+        } else {
+            "partial"
+        }
+    )
 }
 
 /// The almanac has no list: never `empty` once held.
@@ -259,7 +272,7 @@ impl Source for LichNgay {
         }
     }
 
-    async fn fetch(&self, cx: &FetchCx) -> Result<Update<Almanac>, FetchError> {
+    async fn fetch(&self, cx: &FetchCx<Almanac>) -> Result<Update<Almanac>, FetchError> {
         let now = cx.now();
         let today = cx.zone.date(now);
         // Revalidate only an answer this adapter accepted for today and the
@@ -272,7 +285,7 @@ impl Source for LichNgay {
                 .as_ref()
                 .filter(|h| h.date == today)
                 .and_then(|h| h.etag.clone())
-                .filter(|t| cx.etag.as_deref() == Some(t.as_str()))
+                .filter(|t| cx.etag() == Some(t.as_str()))
         };
         let resp = cx
             .http

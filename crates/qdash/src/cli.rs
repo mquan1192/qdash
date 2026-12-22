@@ -1,5 +1,5 @@
 //! Command line: `qdash serve [--config <path>]`, `qdash check-config <path>`,
-//! `qdash --version` (ARCHITECTURE-D0 § 2, § 10).
+//! `qdash check-sources [--config <path>]`, `qdash --version` (ARCHITECTURE-D0 § 2, § 10).
 //!
 //! Exit codes: 0 success, 1 runtime failure, 2 invalid config, 64 usage error.
 
@@ -16,6 +16,8 @@ const USAGE: &str = "\
 Usage:
   qdash serve [--config <path>]   run the server (config: --config, $QDASH_CONFIG or /etc/qdash/qdash.toml)
   qdash check-config <path>       validate a config file and print every problem
+  qdash check-sources [--config <path>]
+                                  ask every data source once and print the answers; writes nothing
   qdash --version                 print the version
   qdash --help                    print this help";
 
@@ -29,6 +31,7 @@ pub enum Command {
     Version,
     Help,
     CheckConfig(PathBuf),
+    CheckSources { config: Option<PathBuf> },
     Serve { config: Option<PathBuf> },
 }
 
@@ -50,7 +53,7 @@ where
                 .ok_or_else(|| "check-config needs a path".to_owned())?;
             Command::CheckConfig(PathBuf::from(path))
         }
-        Some("serve") => {
+        Some(name @ ("serve" | "check-sources")) => {
             let mut config = None;
             while let Some(arg) = args.next() {
                 if arg != "--config" {
@@ -61,7 +64,10 @@ where
                     .ok_or_else(|| "--config needs a path".to_owned())?;
                 config = Some(PathBuf::from(path));
             }
-            return Ok(Command::Serve { config });
+            return Ok(match name {
+                "serve" => Command::Serve { config },
+                _ => Command::CheckSources { config },
+            });
         }
         _ => return Err(format!("unknown command: {}", first.to_string_lossy())),
     };
@@ -87,24 +93,38 @@ where
         }
         Ok(Command::CheckConfig(path)) => check_config(&path),
         Ok(Command::Serve { config }) => {
-            let path = config
-                .or_else(|| std::env::var_os("QDASH_CONFIG").map(PathBuf::from))
-                .unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG));
-            match crate::serve::run(&path) {
-                Ok(()) => ExitCode::SUCCESS,
-                Err(crate::serve::Error::Config(problems)) => {
-                    eprintln!("{problems}\n\n{}: invalid", path.display());
-                    ExitCode::from(EXIT_INVALID_CONFIG)
-                }
-                Err(crate::serve::Error::Runtime(message)) => {
-                    eprintln!("qdash: {message}");
-                    ExitCode::from(EXIT_RUNTIME)
-                }
-            }
+            let path = config_path(config);
+            exit(&path, crate::serve::run(&path).map(|()| true))
+        }
+        Ok(Command::CheckSources { config }) => {
+            let path = config_path(config);
+            exit(&path, crate::serve::check_sources(&path))
         }
         Err(message) => {
             eprintln!("qdash: {message}\n\n{USAGE}");
             ExitCode::from(EXIT_USAGE)
+        }
+    }
+}
+
+/// `--config`, else `$QDASH_CONFIG`, else [`DEFAULT_CONFIG`].
+fn config_path(given: Option<PathBuf>) -> PathBuf {
+    given
+        .or_else(|| std::env::var_os("QDASH_CONFIG").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG))
+}
+
+fn exit(path: &Path, result: Result<bool, crate::serve::Error>) -> ExitCode {
+    match result {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(EXIT_RUNTIME),
+        Err(crate::serve::Error::Config(problems)) => {
+            eprintln!("{problems}\n\n{}: invalid", path.display());
+            ExitCode::from(EXIT_INVALID_CONFIG)
+        }
+        Err(crate::serve::Error::Runtime(message)) => {
+            eprintln!("qdash: {message}");
+            ExitCode::from(EXIT_RUNTIME)
         }
     }
 }
@@ -166,6 +186,16 @@ mod tests {
                 config: Some(PathBuf::from("b.toml"))
             })
         );
+        assert_eq!(
+            parse_strs(&["check-sources"]),
+            Ok(Command::CheckSources { config: None })
+        );
+        assert_eq!(
+            parse_strs(&["check-sources", "--config", "b.toml"]),
+            Ok(Command::CheckSources {
+                config: Some(PathBuf::from("b.toml"))
+            })
+        );
     }
 
     #[test]
@@ -177,6 +207,7 @@ mod tests {
             &["check-config", "a", "b"],
             &["serve", "--config"],
             &["serve", "--port", "1"],
+            &["check-sources", "b.toml"],
             &["--version", "x"],
         ] {
             assert!(parse_strs(args).is_err(), "{args:?} should be rejected");

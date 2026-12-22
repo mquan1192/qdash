@@ -2,7 +2,9 @@
     (B7, components/dudinh.html with dd.wide) and the compact prices card
     (B8, B8a): USD, gold and petrol rows with their symbols, each its own live node with its
     own state, age and source link. A row that is expired or empty shows
-    "—" and keeps its source link; every state keeps the row's box.
+    "—" and keeps its source link; every state keeps the row's box. The
+    price is a button that opens its 30-day chart
+    (components/price-chart.html).
     View: views/markets.rs (Markets.dudinh, Markets.prices). -#}
 {%- if let Some(dd) = markets.dudinh %}
 {% include "components/dudinh.html" %}
@@ -15,9 +17,10 @@
 <li class="prow" data-qd-src="{{ row.src }}" data-state="{{ row.live.state }}" data-k="{{ row.key }}"{% if row.live.busy %} aria-busy="true"{% endif %}>
 <span class="prow__pi" aria-hidden="true"><svg class="ico"><use href="#p-{{ row.key }}"/></svg></span>
 <p class="prow__name"><b>{{ row.name }}</b> <small class="prow__note">{{ row.note }}</small></p>
-<p class="prow__v"><span class="prow__val"><span class="tnum" data-qd-text="sell">{{ row.val("sell") }}</span>{% if !row.unit.is_empty() %}<small class="prow__unit">{{ row.unit }}</small>{% endif %}</span><span class="prow__none"><span aria-hidden="true">—</span><span class="sr">{{ row.none }}</span></span><span class="prow__skel" aria-hidden="true"></span></p>
-<p class="prow__sub tnum"><span class="prow__buy" data-qd-text="buy">{{ row.val("buy") }}</span><span class="chg chg--up" data-qd-text="up">{{ row.val("up") }}</span><span class="chg chg--down" data-qd-text="down">{{ row.val("down") }}</span><span class="chg chg--flat" data-qd-text="flat">{{ row.val("flat") }}</span><span class="prow__basis" data-qd-text="basis">{{ row.val("basis") }}</span></p>
+<p class="prow__v"><button class="prow__val" type="button" popovertarget="ph-{{ row.key }}"><span class="tnum" data-qd-text="sell">{{ row.val("sell") }}</span>{% if !row.unit.is_empty() %}<small class="prow__unit">{{ row.unit }}</small>{% endif %}<svg class="ico prow__ch" aria-hidden="true"><use href="#g-chart"/></svg><span class="sr">{{ row.chart.open }}</span></button><span class="prow__none"><span aria-hidden="true">—</span><span class="sr">{{ row.none }}</span></span><span class="prow__skel" aria-hidden="true"></span></p>
+<p class="prow__sub tnum"><span class="prow__buy" data-qd-text="buy">{{ row.val("buy") }}</span><span class="chg chg--up" data-qd-text="up">{{ row.val("up") }}</span><span class="chg chg--down" data-qd-text="down">{{ row.val("down") }}</span><span class="chg chg--flat" data-qd-text="flat">{{ row.val("flat") }}</span><span class="prow__basis" data-qd-text="basis">{{ row.val("basis") }}</span><span class="prow__new" data-qd-text="new">{{ row.val("new") }}</span></p>
 <p class="prow__src">{% if let Some(c) = row.live.source %}{% include "components/credit.html" %}{% endif %}<span class="prow__age" data-qd-age data-age-s="{{ row.live.age_s }}" data-stale-s="{{ row.live.stale_s }}" data-expire-s="{{ row.live.expire_s }}"><span class="live__badge">{{ row.live.badge }}</span><span class="live__age">{{ row.live.foot }}</span></span></p>
+{% let chart = row.chart %}{% include "components/price-chart.html" %}
 </li>
 {%- endfor %}
 </ul>

@@ -5,14 +5,15 @@
     about the request is ever templated into it. No inline style, no on…
     attribute anywhere (cargo xtask lint). Attributes of <html> beyond the
     theme and the clock (R2-PLAN § 2): data-rendered (real render time, for
-    a page the service worker stored), data-idle-min, data-life (shortest
+    a page the service worker stored), data-build (the binary that rendered
+    it, features/status.js), data-idle-min, data-life (shortest
     and longest gap of the scene animations, absent when off), data-pwa,
     data-mascot-default and data-hints (printed only when off),
     data-occasion and data-fx (only on an occasion day), data-test-life
     (test-hook build only). The bootstrap also sets data-keys="mac" on
     Apple platforms (the search key hint reads ⌘K, css/header.css). -#}
 <!doctype html>
-<html lang="{{ lang }}" data-theme="{{ page.theme_auto }}" data-theme-auto="{{ page.theme_auto }}" data-sky="{{ page.sky }}" data-sunrise="{{ page.sunrise }}" data-sunset="{{ page.sunset }}" data-now="{{ page.now }}" data-today="{{ page.today }}" data-rendered="{{ page.rendered }}" data-idle-min="{{ page.idle_min }}"
+<html lang="{{ lang }}" data-theme="{{ page.theme_auto }}" data-theme-auto="{{ page.theme_auto }}" data-sky="{{ page.sky }}" data-sunrise="{{ page.sunrise }}" data-sunset="{{ page.sunset }}" data-now="{{ page.now }}" data-today="{{ page.today }}" data-rendered="{{ page.rendered }}" data-build="{{ page.build }}" data-idle-min="{{ page.idle_min }}"
 {%- if let Some((low, high)) = page.life_gap %} data-life="{{ low }} {{ high }}"{% endif %}
 {%- if page.pwa %} data-pwa{% endif %}
 {%- if !page.mascot_show %} data-mascot-default="off"{% endif %}

@@ -1,538 +1,380 @@
-//! The news adapter (R1-08) against the `news` fixtures of
-//! `tests/fixtures/upstream/`: item checks and list rules without a
-//! network, then the whole adapter through the hub against a loopback
-//! server (fresh, stale, expired, kept-old, empty).
+//! Headlines (contract D1, D2): the fourteen RSS files of
+//! `tests/fixtures/upstream/news/` give the very lists the script before
+//! 1.4.0 made (`tests/fixtures/golden/news.json`); then the rules one by one
+//! without a network, and the adapter through the hub.
+//!
+//! `QDASH_NEWS_GOLDEN=<dir>` compares more sets: every folder in it holds
+//! `news/<name>.xml` and `news.golden.json`.
 
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+mod common;
 
-use jiff::Timestamp;
-use qdash_config::Config;
-use qdash_data::clock::{Clock, FakeClock, Zone};
-use qdash_data::http::{ErrorKind, Http, HttpOptions};
-use qdash_data::hub::{Hub, Limits, Part, SlotHandle};
-use qdash_data::source::{State, parse_feed_file};
-use qdash_data::sources::news::{self, MAX_TITLE, News, decode};
-use qdash_data::sources::{self, Overrides};
+use std::path::Path;
+
+use common::{NOW, Page, Rig, Upstream, fixture, golden, repo, ts};
+use qdash_data::http::ErrorKind;
+use qdash_data::source::State;
+use qdash_data::sources::news::{
+    self, FILES, Item, MAX_TITLE, News, Side, choose, decode, web_url,
+};
 use qdash_data::store::Store;
 use serde_json::{Value, json};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
 
-const NOW: &str = "2026-12-17T03:12:00Z";
-
-fn ts(s: &str) -> Timestamp {
-    s.parse().unwrap()
+fn lists(dir: &Path) -> News {
+    let files = FILES
+        .iter()
+        .map(|f| {
+            let body = std::fs::read(dir.join(format!("{}.xml", f.name))).unwrap();
+            (*f, decode(&body, f.publisher, ts(NOW)).unwrap())
+        })
+        .collect();
+    choose(files).unwrap()
 }
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+/// The lists as the old script wrote them.
+fn as_old(n: &News) -> Value {
+    let row = |category: &'static str| {
+        move |i: &Item| {
+            json!({
+                "title": i.title, "url": i.url, "source": i.source, "category": category,
+                "publishedAt": i.published_at.map_or(String::new(), |t| t.strftime("%Y-%m-%dT%H:%M:%S+00:00").to_string()),
+            })
+        }
+    };
+    let domestic = n.domestic.iter().map(row("Trong nước"));
+    domestic
+        .chain(n.world.iter().map(row("Thế giới")))
+        .collect()
 }
 
-fn fixture(name: &str) -> Vec<u8> {
-    std::fs::read(repo().join("tests/fixtures/upstream/news").join(name)).unwrap()
+#[test]
+fn the_lists_are_those_of_the_old_script() {
+    let ours = as_old(&lists(&repo().join("tests/fixtures/upstream/news")));
+    let old = golden("news");
+    assert_eq!(old.as_array().unwrap().len(), 30);
+    for (a, b) in ours.as_array().unwrap().iter().zip(old.as_array().unwrap()) {
+        assert_eq!(a, b);
+    }
+    assert_eq!(ours, old);
+
+    let Some(more) = std::env::var_os("QDASH_NEWS_GOLDEN") else {
+        return;
+    };
+    let mut n = 0;
+    for dir in std::fs::read_dir(more).unwrap() {
+        let dir = dir.unwrap().path();
+        let old: Value =
+            serde_json::from_slice(&std::fs::read(dir.join("news.golden.json")).unwrap()).unwrap();
+        assert_eq!(as_old(&lists(&dir.join("news"))), old, "{}", dir.display());
+        n += 1;
+    }
+    println!("{n} more sets are equal");
 }
 
-fn json_of(name: &str) -> Value {
-    parse_feed_file(&fixture(name), news::GLOBAL).unwrap()
+fn rss(items: &str) -> String {
+    format!("<rss version=\"2.0\"><channel><title>Mẫu</title>{items}</channel></rss>")
 }
 
-/// `ok.js` with `edit` applied, decoded at the test clock.
-fn decoded(edit: impl FnOnce(&mut Value)) -> Result<News, ErrorKind> {
-    let mut v = json_of("ok.js");
-    edit(&mut v);
-    decode(v, ts(NOW)).map(|f| f.value).map_err(|e| e.kind())
+fn item(title: &str, link: &str, date: &str) -> String {
+    format!("<item><title>{title}</title><link>{link}</link><pubDate>{date}</pubDate></item>")
 }
 
-fn item(title: &str, url: &str, category: &str) -> Value {
-    json!({ "title": title, "url": url, "source": "Mẫu", "category": category, "publishedAt": "" })
+fn read(items: &str) -> Vec<Item> {
+    decode(rss(items).as_bytes(), "Mẫu", ts(NOW)).unwrap()
 }
 
-/// A file with exactly these items.
-fn file(items: Vec<Value>) -> Value {
-    json!({ "updatedAt": "2026-12-17T03:01:07.512331+00:00", "items": items })
+const LINK: &str = "https://a.example/1";
+
+#[test]
+fn an_item_without_a_title_or_a_safe_link_is_left_out() {
+    let ok = read(&item(" Một &amp;amp; hai ", LINK, ""));
+    assert_eq!(ok[0].title, "Một & hai");
+    assert_eq!((ok[0].source.as_str(), ok[0].published_at), ("Mẫu", None));
+    for (title, link) in [
+        ("", LINK),
+        ("\u{200b} ", LINK),
+        ("Tin", ""),
+        ("Tin", "javascript:alert(1)"),
+        ("Tin", "//a.example/1"),
+        ("Tin", "https://a.example@b.example/"),
+        ("Tin", "https://b.example\\@a.example/"),
+        // A company notice and a stock code.
+        ("HPG: Báo cáo", LINK),
+        ("CTG1234567890: Tin", LINK),
+    ] {
+        assert!(
+            read(&item(title, link, "")).is_empty(),
+            "{title:?} {link:?}"
+        );
+    }
+    assert_eq!(read(&item("HPG:Tin", LINK, "")).len(), 1);
+    assert_eq!(read(&item("Hà Nội: Tin", LINK, "")).len(), 1);
+    // Markup in a title stays text; a long one is cut.
+    let t = &read(&item("<![CDATA[<b>x</b>]]>", LINK, ""))[0].title;
+    assert_eq!(t, "<b>x</b>");
+    let t = &read(&item(&"ệ".repeat(400), LINK, ""))[0].title;
+    assert_eq!(t.chars().count(), MAX_TITLE);
+    assert!(t.ends_with('…'));
 }
 
-/// `n` good items of a category, titles `t0`, `t1`, ...
-fn good(category: &str, n: usize) -> Vec<Value> {
+#[test]
+fn a_named_source_wins_and_leaves_the_title() {
+    let one = |title: &str| {
+        let xml = format!(
+            "<item><title>{title}</title><link>{LINK}</link><source url=\"x\">CafeF</source></item>"
+        );
+        read(&xml).pop()
+    };
+    let i = one("Giá gạo tăng - cafef").unwrap();
+    assert_eq!(
+        (i.title.as_str(), i.source.as_str()),
+        ("Giá gạo tăng", "CafeF")
+    );
+    assert!(one("Ngân hàng Mẫu: Thay đổi nhân sự - CafeF").is_none());
+}
+
+#[test]
+fn not_rss_is_an_error() {
+    let e = |body: &str| decode(body.as_bytes(), "Mẫu", ts(NOW)).unwrap_err().kind();
+    assert_eq!(e("<html><p></html>"), ErrorKind::Parse);
+    assert_eq!(e("<!DOCTYPE rss><rss/>"), ErrorKind::Parse);
+    assert_eq!(e("<rss/>"), ErrorKind::Invalid);
+}
+
+#[test]
+fn times_as_the_papers_write_them() {
+    let t = |s: &str| news::time(s, ts(NOW)).map(|t| t.to_string());
+    let want = Some("2026-12-17T02:30:00Z".to_owned());
+    for s in [
+        "Thu, 17 Dec 2026 09:30:00 +0700",
+        "Thu, 17 Dec 26 09:30:00 +0700",
+        "17 Dec 2026 09:30 +07:00",
+        // The old script took this zone for UTC, seven hours off.
+        "Thu, 17 Dec 2026 09:30:00 GMT+7",
+        "Thu, 17 Dec 2026 02:30:00 GMT",
+        "Thu, 17 Dec 2026 02:30:00",
+        "Wed, 16 December 2026 21:30:00 -0500",
+    ] {
+        assert_eq!(t(s), want, "{s}");
+    }
+    for s in [
+        "",
+        "hôm nay",
+        "Thu, 31 Feb 2026 09:30:00 +0700",
+        "Thu, 17 Dec 1989 09:30:00 GMT",
+        "Thu, 17 Dec 2026 25:30:00 GMT",
+        "Sat, 19 Dec 2026 03:13:00 GMT",
+        "Thu, 17 Déc 2026 09:30:00 GMT",
+    ] {
+        assert_eq!(t(s), None, "{s}");
+    }
+}
+
+#[test]
+fn only_absolute_web_links() {
+    let long = format!("https://a.example/{}", "x".repeat(2048));
+    for (u, ok) in [
+        ("https://vnexpress.net/a.html", true),
+        ("http://A.example:8080/a?b=1", true),
+        ("https://[2001:db8::1]/", true),
+        ("ftp://a.example/", false),
+        ("https:///a", false),
+        ("https://a b.example/", false),
+        ("https://b.example\\@a.example/", false),
+        (long.as_str(), false),
+    ] {
+        assert_eq!(web_url(u), ok, "{u}");
+    }
+}
+
+/// `n` items of one publisher, all different, newest first.
+fn many(publisher: &str, n: usize, words: &str) -> Vec<Item> {
     (0..n)
-        .map(|i| {
-            item(
-                &format!("t{i}"),
-                &format!("https://a.example/{i}"),
-                category,
-            )
+        .map(|i| Item {
+            title: format!("{words} t{i}a t{i}b t{i}c t{i}d t{i}e"),
+            url: format!("https://a.example/{publisher}/{words}/{i}").replace(' ', "-"),
+            source: publisher.into(),
+            published_at: Some(ts(NOW) - jiff::SignedDuration::from_mins(i as i64)),
         })
         .collect()
 }
 
-fn both(d: usize, w: usize) -> Value {
-    let mut v = good("Trong nước", d);
-    v.extend(good("Thế giới", w));
-    file(v)
-}
-
-fn run(v: Value) -> Result<News, ErrorKind> {
-    decode(v, ts(NOW)).map(|f| f.value).map_err(|e| e.kind())
-}
-
-struct Capture(Mutex<Vec<String>>);
-
-impl log::Log for Capture {
-    fn enabled(&self, _: &log::Metadata<'_>) -> bool {
-        true
-    }
-    fn log(&self, r: &log::Record<'_>) {
-        self.0.lock().unwrap().push(r.args().to_string());
-    }
-    fn flush(&self) {}
-}
-
-static LOG: Capture = Capture(Mutex::new(Vec::new()));
-
-#[test]
-fn ok_fixture_gives_two_lists_of_fifteen() {
-    let f = decode(json_of("ok.js"), ts(NOW)).unwrap();
-    // `as_of` is `updatedAt` (microseconds and a numeric offset parsed).
-    assert_eq!(f.as_of, ts("2026-12-17T03:01:07.512331Z"));
-    let n = f.value;
-    assert_eq!((n.domestic.len(), n.world.len()), (15, 15));
-    assert!(!news::is_empty(&n));
-    let first = &n.domestic[0];
-    assert_eq!(first.source, "CafeF");
-    assert_eq!(
-        first.url,
-        "https://news.google.com/rss/articles/CBMiqdashFixture01?oc=5"
-    );
-    assert_eq!(first.published_at, Some(ts("2026-12-17T02:55:00Z")));
-    // Order within a list is the feed's; the two lists do not mix.
-    assert!(
-        n.domestic
-            .iter()
-            .all(|i| i.title.starts_with("Tiêu đề mẫu"))
-    );
-    assert!(n.world.iter().all(|i| i.title.starts_with("Tin thế giới")));
-    // One item has `publishedAt` `""`: kept, without a time.
-    assert_eq!(
-        n.domestic
-            .iter()
-            .filter(|i| i.published_at.is_none())
-            .count(),
-        1
-    );
-}
-
-#[test]
-fn a_script_closing_title_survives_as_text() {
-    let n = decode(json_of("ok.js"), ts(NOW)).unwrap().value;
-    let t = n
-        .domestic
+/// Files with the given items; the others are empty.
+fn files(items: &[(&str, Vec<Item>)]) -> Vec<(news::File, Vec<Item>)> {
+    FILES
         .iter()
-        .find(|i| i.title.contains("</script>"))
-        .unwrap();
-    assert!(t.title.contains("</script><b>thẻ HTML</b>"));
-    let amp = n.domestic.iter().find(|i| i.title.contains('&')).unwrap();
-    assert!(amp.title.contains("\"mẫu\""));
-    // Stored and served as JSON, the text is the same text.
-    let back: News = serde_json::from_str(&serde_json::to_string(&n).unwrap()).unwrap();
-    assert_eq!(back, n);
+        .map(|f| {
+            let i = items.iter().find(|(n, _)| *n == f.name);
+            (*f, i.map(|(_, i)| i.clone()).unwrap_or_default())
+        })
+        .collect()
 }
 
 #[test]
-fn bad_fixture_drops_items_then_rejects_the_update() {
-    // Each list is left with fewer than three valid items.
-    assert_eq!(run(json_of("bad.js")).unwrap_err(), ErrorKind::Invalid);
+fn each_publisher_has_its_share() {
+    let n = choose(files(&[
+        ("cafef", many("CafeF", 20, "Hà Nội")),
+        ("vnexpress-thoi-su", many("VnExpress", 20, "tin")),
+        ("tuoitre-thoi-su", many("Tuổi Trẻ", 20, "báo")),
+        ("vnexpress-the-gioi", many("VnExpress", 3, "xa")),
+    ]))
+    .unwrap();
+    let count = |s: &str| n.domestic.iter().filter(|i| i.source == s).count();
+    assert_eq!(n.domestic.len(), 15);
+    // Five and four and two, then VnExpress and Tuổi Trẻ fill up by time.
+    assert_eq!(count("CafeF"), 5);
+    assert_eq!(count("VnExpress") + count("Tuổi Trẻ"), 10);
+    assert_eq!(n.world.len(), 3);
+    // Too few in one list: no update.
+    let e = choose(files(&[("vnexpress-the-gioi", many("VnExpress", 9, "xa"))]));
+    assert_eq!(e.unwrap_err().kind(), ErrorKind::Invalid);
 }
 
 #[test]
-fn empty_fixture_is_rejected() {
-    assert_eq!(run(json_of("empty.js")).unwrap_err(), ErrorKind::Invalid);
-}
-
-#[test]
-fn old_fixture_decodes_age_is_the_states_business() {
-    let f = decode(json_of("old.js"), ts(NOW)).unwrap();
-    assert_eq!(f.as_of, ts("2026-12-16T23:40:00.100000Z"));
-}
-
-#[test]
-fn fewer_than_three_in_a_category_fails_the_update() {
-    assert!(run(both(3, 3)).is_ok());
-    assert_eq!(run(both(2, 3)).unwrap_err(), ErrorKind::Invalid);
-    assert_eq!(run(both(3, 2)).unwrap_err(), ErrorKind::Invalid);
-    assert_eq!(run(both(0, 0)).unwrap_err(), ErrorKind::Invalid);
-    assert_eq!(run(both(15, 0)).unwrap_err(), ErrorKind::Invalid);
-    // Dropped items do not count towards the three.
-    let mut v = both(3, 3);
-    v["items"][0]["url"] = json!("ftp://a.example/x");
-    assert_eq!(run(v).unwrap_err(), ErrorKind::Invalid);
-}
-
-#[test]
-fn lists_are_cut_to_fifteen_in_feed_order() {
-    let n = run(both(20, 17)).unwrap();
-    assert_eq!((n.domestic.len(), n.world.len()), (15, 15));
-    assert_eq!(n.domestic[14].title, "t14");
-}
-
-#[test]
-fn only_http_and_https_links_with_a_host_stay() {
-    let ok = [
-        "https://vnexpress.net/tin.html",
-        "http://a.example/x",
-        "HTTPS://A.example/x",
-        "https://a.example:8443/x?q=1#f",
-        "https://a.example",
-        "https://a.example?x=1",
-        "https://[2001:db8::1]:8443/x",
-        "https://news.google.com/rss/articles/CBMi?oc=5",
-    ];
-    let no = [
-        "javascript:alert(1)",
-        "JavaScript://a.example/%0aalert(1)",
-        "data:text/html,x",
-        "ftp://a.example/x",
-        "file:///etc/hosts",
-        "//a.example/x",
-        "/x",
-        "a.example/x",
-        "https://",
-        "https:///x",
-        "https://:80/x",
-        "https://u@/x",
-        // R1-21 m2: forms whose real host is not the one shown.
-        "https://vnexpress.net@evil.example/a",
-        "https://user:pass@vnexpress.net/a",
-        "https://evil.example\\@vnexpress.net/a",
-        "https://vnexpress.net\\a",
-        "https://vnéxpress.net/a",
-        "https://vnexpress.net%2eevil.example/a",
-        "https://[]/a",
-        "https://a.example/a b",
-        "https://a.example/\n",
-        "",
-    ];
-    for u in ok {
-        let mut items = good("Thế giới", 3);
-        items.push(item("probe", u, "Trong nước"));
-        items.extend(good("Trong nước", 3));
-        let n = run(file(items)).unwrap();
-        assert!(n.domestic.iter().any(|i| i.title == "probe"), "{u} dropped");
-    }
-    for u in no {
-        let mut items = good("Thế giới", 3);
-        items.push(item("probe", u, "Trong nước"));
-        items.extend(good("Trong nước", 3));
-        let n = run(file(items)).unwrap();
-        assert!(n.domestic.iter().all(|i| i.title != "probe"), "{u} kept");
-    }
-    let long = format!("https://a.example/{}", "x".repeat(2100));
-    let mut items = both(3, 3)["items"].as_array().unwrap().clone();
-    items.push(item("probe", &long, "Trong nước"));
-    let n = run(file(items)).unwrap();
-    assert!(n.domestic.iter().all(|i| i.title != "probe"));
-}
-
-#[test]
-fn titles_are_trimmed_cleaned_and_capped() {
-    let probe = |title: &str| {
-        let mut items = both(3, 3)["items"].as_array().unwrap().clone();
-        items.push(item(title, "https://a.example/p", "Trong nước"));
-        run(file(items)).unwrap().domestic.pop().unwrap().title
+fn foreign_news_and_repeated_stories_are_passed_over() {
+    let one = |title: &str, i: usize| Item {
+        title: title.into(),
+        url: format!("https://a.example/{i}"),
+        source: "VnExpress".into(),
+        published_at: None,
     };
-    assert_eq!(probe("  hai   bên \t\n giữa  "), "hai bên giữa");
-    assert_eq!(probe("a\u{0}b\u{7}c\u{1b}[31md\u{7f}"), "abc[31md");
-    assert_eq!(probe("a\u{85}b\u{202e}c\u{200b}d\u{feff}"), "a bcd");
-    // Markup and quotes are text: nothing is escaped or removed.
-    assert_eq!(
-        probe("</script><b>x</b> & \"y\" 'z'"),
-        "</script><b>x</b> & \"y\" 'z'"
-    );
-    // Capped at MAX_TITLE characters, not bytes, and marked.
-    let long = "ế".repeat(MAX_TITLE + 50);
-    let t = probe(&long);
-    assert_eq!(t.chars().count(), MAX_TITLE);
-    assert!(t.ends_with('…'));
-    let exact = "ế".repeat(MAX_TITLE);
-    assert_eq!(probe(&exact), exact);
-    // Nothing left after cleaning: the item is dropped.
-    let mut items = both(3, 3)["items"].as_array().unwrap().clone();
-    items.push(item(" \u{0}\t ", "https://a.example/p", "Trong nước"));
-    assert_eq!(run(file(items)).unwrap().domestic.len(), 3);
-}
-
-#[test]
-fn the_publisher_is_cleaned_and_capped_and_must_not_be_empty() {
-    let mut items = both(3, 3)["items"].as_array().unwrap().clone();
-    let mut a = item("a", "https://a.example/a", "Trong nước");
-    a["source"] = json!(format!("  {}  ", "S".repeat(60)));
-    let mut b = item("b", "https://a.example/b", "Trong nước");
-    b["source"] = json!("  ");
-    let mut c = item("c", "https://a.example/c", "Trong nước");
-    c["source"] = json!(7);
-    items.extend([a, b, c]);
-    let n = run(file(items)).unwrap();
-    assert_eq!(n.domestic.len(), 4);
-    let a = n.domestic.last().unwrap();
-    assert_eq!(a.title, "a");
-    assert_eq!(a.source.chars().count(), 40);
-}
-
-#[test]
-fn wrong_types_and_times_drop_the_item_alone() {
-    type Break = fn(&mut Value);
-    let cases: [(&str, Break); 9] = [
-        ("title number", |v| v["title"] = json!(12345)),
-        ("title missing", |v| {
-            v.as_object_mut().unwrap().remove("title");
-        }),
-        ("url null", |v| v["url"] = json!(null)),
-        ("source missing", |v| {
-            v.as_object_mut().unwrap().remove("source");
-        }),
-        ("time garbage", |v| v["publishedAt"] = json!("not-a-date")),
-        ("time number", |v| v["publishedAt"] = json!(1_765_000_000)),
-        ("time missing", |v| {
-            v.as_object_mut().unwrap().remove("publishedAt");
-        }),
-        ("item is a string", |v| *v = json!("x")),
-        ("category number", |v| v["category"] = json!(1)),
+    let titles = [
+        "Mỹ họp bàn chuyện riêng",
+        "Hàng Việt vào Mỹ tăng mạnh",
+        "Ngành thép xoay xở đủ đường",
+        "Khánh thành cầu Mẫu bắc qua sông Mẫu",
+        "Cầu Mẫu bắc qua sông khánh thành",
+        "Nga mở đường bay mới",
+        "Xe buýt điện chạy thử",
     ];
-    for (name, break_it) in cases {
-        let mut probe = item("probe", "https://a.example/p", "Trong nước");
-        break_it(&mut probe);
-        let mut items = both(3, 3)["items"].as_array().unwrap().clone();
-        items.push(probe);
-        let n = run(file(items)).unwrap_or_else(|e| panic!("{name}: rejected {e:?}"));
-        assert_eq!((n.domestic.len(), n.world.len()), (3, 3), "{name}");
-    }
-    // Offsets are accepted and normalised to UTC.
-    let mut items = both(3, 3)["items"].as_array().unwrap().clone();
-    let mut t = item("probe", "https://a.example/p", "Trong nước");
-    t["publishedAt"] = json!("2026-12-17T09:55:00.250000+07:00");
-    items.push(t);
-    let n = run(file(items)).unwrap();
+    let items = titles.iter().enumerate().map(|(i, t)| one(t, i)).collect();
+    let world = [
+        "Mỹ ký thỏa thuận đầu tiên",
+        "Trump phát biểu buổi sáng",
+        "Hoa Kỳ hoãn chuyến thăm biển",
+        "Singapore mở cảng xanh",
+        "Úc trồng rừng ven sa mạc",
+    ];
+    let world = world
+        .iter()
+        .enumerate()
+        .map(|(i, t)| one(t, 100 + i))
+        .collect();
+    let n = choose(files(&[
+        ("vnexpress-thoi-su", items),
+        ("vnexpress-the-gioi", world),
+    ]))
+    .unwrap();
+    let got = |l: &[Item]| l.iter().map(|i| i.title.clone()).collect::<Vec<_>>();
     assert_eq!(
-        n.domestic.last().unwrap().published_at,
-        Some(ts("2026-12-17T02:55:00.250Z"))
+        got(&n.domestic),
+        [titles[1], titles[2], titles[3], titles[6]]
     );
+    assert_eq!(got(&n.world).len(), 4, "two about one country at most");
+    assert!(!got(&n.world).contains(&"Hoa Kỳ hoãn chuyến thăm biển".to_owned()));
 }
 
-#[test]
-fn the_envelope_is_checked() {
-    for edit in [
-        (|v: &mut Value| *v = json!([])) as fn(&mut Value),
-        |v| *v = json!(null),
-        |v| {
-            v.as_object_mut().unwrap().remove("updatedAt");
-        },
-        |v| v["updatedAt"] = json!("yesterday"),
-        |v| v["updatedAt"] = json!(5),
-        |v| {
-            v.as_object_mut().unwrap().remove("items");
-        },
-        |v| v["items"] = json!("none"),
-        // More than 5 min ahead of the test clock.
-        |v| v["updatedAt"] = json!("2026-12-17T10:17:01.000000+07:00"),
-    ] {
-        assert_eq!(decoded(edit).unwrap_err(), ErrorKind::Invalid);
+fn upstream() -> Upstream {
+    let up = Upstream::default();
+    for f in FILES {
+        let body = fixture(&format!("upstream/news/{}.xml", f.name));
+        up.set(f.name, Page::ok(body));
     }
-    // Up to 5 min ahead is clock skew.
-    assert!(decoded(|v| v["updatedAt"] = json!("2026-12-17T10:17:00.000000+07:00")).is_ok());
+    up
 }
 
-#[test]
-fn an_unknown_category_is_dropped_and_logged_once() {
-    log::set_logger(&LOG).unwrap();
-    log::set_max_level(log::LevelFilter::Warn);
-    let mut items = both(3, 3)["items"].as_array().unwrap().clone();
-    for i in 0..4 {
-        items.push(item(&format!("x{i}"), "https://a.example/x", "Kinh tế mẫu"));
-    }
-    items.push(item("y", "https://a.example/y", "Thể thao mẫu"));
-    for _ in 0..3 {
-        let n = run(file(items.clone())).unwrap();
-        assert_eq!((n.domestic.len(), n.world.len()), (3, 3));
-    }
-    let lines = LOG.0.lock().unwrap().clone();
-    let count = |name: &str| lines.iter().filter(|l| l.contains(name)).count();
-    assert_eq!(count("Kinh tế mẫu"), 1, "{lines:?}");
-    assert_eq!(count("Thể thao mẫu"), 1, "{lines:?}");
+async fn rig(up: &Upstream, store: Store) -> Rig<News> {
+    let base = up.start().await;
+    Rig::start(("news", ""), base, store, NOW, |s| s.news).await
 }
 
-// ---------------------------------------------------------------------------
-// The whole adapter through the hub, against a loopback server.
-// ---------------------------------------------------------------------------
+fn value(r: &Rig<News>) -> News {
+    r.slot.snapshot().value.unwrap().value.clone()
+}
 
-/// Serves whatever `body` holds, as a 200.
-async fn serve(body: Arc<Mutex<Vec<u8>>>) -> String {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!(
-        "http://{}/qhome-news-index.js",
-        listener.local_addr().unwrap()
+#[tokio::test]
+async fn the_adapter_reads_all_files_and_revalidates() {
+    let up = upstream();
+    let page = Page {
+        etag: Some("\"v1\""),
+        ..Page::ok(fixture("upstream/news/vnexpress-the-gioi.xml"))
+    };
+    up.set("vnexpress-the-gioi", page);
+    let r = rig(&up, Store::in_memory()).await;
+    let first = value(&r);
+    assert_eq!(as_old(&first), golden("news"));
+    assert_eq!(up.seen().len(), FILES.len());
+    r.pass(15).await;
+    let seen = up.seen();
+    assert!(
+        seen.contains(&"/vnexpress-the-gioi 304".to_owned()),
+        "{seen:?}"
     );
-    tokio::spawn(async move {
-        loop {
-            let Ok((mut sock, _)) = listener.accept().await else {
-                return;
-            };
-            let body = body.lock().unwrap().clone();
-            tokio::spawn(async move {
-                let mut buf = Vec::new();
-                let mut chunk = [0u8; 1024];
-                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                    match sock.read(&mut chunk).await {
-                        Ok(0) | Err(_) => return,
-                        Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                    }
-                }
-                let head = format!(
-                    "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
-                    body.len()
-                );
-                let _ = sock.write_all(head.as_bytes()).await;
-                let _ = sock.write_all(&body).await;
-                let _ = sock.shutdown().await;
-            });
-        }
-    });
-    url
+    assert_eq!(value(&r), first, "a 304 keeps the headlines");
+    assert_eq!(r.slot.snapshot().as_of, Some(r.now()));
 }
 
-fn config() -> Config {
-    let example = std::fs::read_to_string(repo().join("config/example/qdash.toml")).unwrap();
-    let head = &example[..example.find("[sources]").unwrap()];
-    let apps =
-        "# ---------------------------------------------------------------------------\n# Apps";
-    let tail = &example[example.find(apps).unwrap()..];
-    let sources =
-        r#"news = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-news-index.js" }"#;
-    let text = format!("{head}[sources]\n{sources}\n{tail}");
-    qdash_config::load_str(&text, "t.toml")
-        .unwrap_or_else(|p| panic!("{}", p.iter().map(|p| format!("{p}\n")).collect::<String>()))
-        .config
+#[tokio::test]
+async fn a_publisher_that_fails_keeps_its_headlines() {
+    let up = upstream();
+    let r = rig(&up, Store::in_memory()).await;
+    let first = value(&r);
+    for f in FILES.iter().filter(|f| f.publisher == "VnExpress") {
+        up.set(f.name, Page::status(503));
+    }
+    r.pass(15).await;
+    assert_eq!(value(&r), first);
+    assert_eq!(r.slot.snapshot().error, None, "eleven files still answer");
+    let all = r.hub.status();
+    let news = all.iter().find(|s| s.id == "news").unwrap();
+    assert_eq!(news.parts.values().filter(|p| p.error.is_some()).count(), 3);
+    // A day later they are gone, and the list fills with the others.
+    for _ in 0..97 {
+        r.pass(15).await;
+    }
+    let later = value(&r);
+    assert!(later.domestic.iter().all(|i| i.source != "VnExpress"));
+    assert!(later.world.len() >= 3);
+
+    // Every file fails: the read fails, the lists stay and age.
+    for f in FILES {
+        up.set(f.name, Page::status(503));
+    }
+    r.pass(15).await;
+    let s = r.slot.snapshot();
+    assert_eq!((s.state, s.error), (State::Fresh, Some(ErrorKind::Http)));
 }
 
-struct Rig {
-    clock: Arc<FakeClock>,
-    _hub: Hub,
-    slot: SlotHandle<News>,
-    body: Arc<Mutex<Vec<u8>>>,
-}
-
-impl Rig {
-    async fn start(first: &str) -> Self {
-        let body = Arc::new(Mutex::new(fixture(first)));
-        let url = serve(body.clone()).await;
-        let clock = FakeClock::new(ts(NOW));
-        let http = Http::with_roots(
-            HttpOptions {
-                allow_loopback_http: true,
-                ..HttpOptions::default()
-            },
-            rustls::RootCertStore::empty(),
-        );
-        let hub = Hub::new(clock.clone(), http, Store::in_memory(), Zone::VIETNAM);
-        let overrides = Overrides {
-            urls: vec![("news".into(), url)],
-            never: Vec::new(),
+#[tokio::test]
+async fn after_a_restart_a_failing_publisher_is_taken_from_the_held_lists() {
+    let dir = std::env::temp_dir().join(format!("qdash-news-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let up = upstream();
+    let r = rig(&up, Store::new(&dir)).await;
+    let of = |n: &News, side: Side| {
+        let l = match side {
+            Side::Domestic => &n.domestic,
+            Side::World => &n.world,
         };
-        let slots = sources::apply(&hub, &config(), &overrides);
-        let slot = slots.news.unwrap();
-        let rig = Self {
-            clock,
-            _hub: hub,
-            slot,
-            body,
-        };
-        rig.first_attempt().await;
-        rig
+        l.iter().filter(|i| i.source == "Dân trí").count()
+    };
+    let before = value(&r);
+    assert!(of(&before, Side::World) > 0);
+    drop(r);
+    let up = upstream();
+    for f in FILES.iter().filter(|f| f.publisher == "Dân trí") {
+        up.set(f.name, Page::status(503));
     }
-
-    /// Waits until the first attempt finished (good or failed) and the job
-    /// is asleep until its next one.
-    async fn first_attempt(&self) {
-        for _ in 0..2000 {
-            let s = self.slot.snapshot();
-            if (s.checked_at.is_some() || s.error.is_some()) && self.clock.sleepers() >= 1 {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-        panic!("the news job did not finish its first attempt");
+    let r = rig(&up, Store::new(&dir)).await;
+    let after = value(&r);
+    for side in [Side::Domestic, Side::World] {
+        assert_eq!(of(&after, side), of(&before, side));
     }
-
-    fn state_at(&self, now: Timestamp) -> State {
-        self.slot.snapshot_at(now).state
-    }
-}
-#[tokio::test]
-async fn ok_is_fresh_old_is_stale_and_ages_follow_updated_at() {
-    let r = Rig::start("ok.js").await;
-    assert_eq!(r.state_at(r.clock.now()), State::Fresh);
-    let now = r.clock.now();
-    let snap = r.slot.snapshot_at(now);
-    let env = snap.envelope();
-    assert_eq!(env.as_of.as_deref(), Some("2026-12-17T03:01:07Z"));
-    assert_eq!(env.stale_after_s, Some(90 * 60));
-    assert_eq!(env.expire_after_s, Some(24 * 3600));
-    // The lists share the file's limits.
-    let list = snap.part(now, Limits::of(&snap.policy), |v: &News| {
-        Some(Part::of(&news::List { items: &v.domestic }, None))
-    });
-    assert_eq!(list.state, State::Fresh);
-    assert!(list.value.is_some());
-
-    // 3 h 32 min old: stale, still shown.
-    let r = Rig::start("old.js").await;
-    assert_eq!(r.state_at(r.clock.now()), State::Stale);
-    assert!(r.slot.snapshot().value.is_some());
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[tokio::test]
-async fn boundaries_of_90_minutes_and_24_hours() {
-    let r = Rig::start("ok.js").await;
-    // Ages count whole seconds from `updatedAt` (03:01:07.51).
-    let at = |t: &str| r.state_at(ts(t));
-    assert_eq!(at("2026-12-17T04:31:07Z"), State::Fresh);
-    assert_eq!(at("2026-12-17T04:31:09Z"), State::Stale);
-    assert_eq!(at("2026-12-18T03:01:07Z"), State::Stale);
-    assert_eq!(at("2026-12-18T03:01:09Z"), State::Expired);
-}
-
-#[tokio::test]
-async fn a_bad_read_keeps_the_old_value_and_an_empty_file_is_rejected() {
-    let r = Rig::start("ok.js").await;
-    assert_eq!(r.state_at(r.clock.now()), State::Fresh);
-    let before = r.slot.snapshot().value.unwrap().json.clone();
-
-    for next in ["bad.js", "empty.js"] {
-        *r.body.lock().unwrap() = fixture(next);
-        r.clock.advance(Duration::from_secs(11 * 60));
-        let mut seen = None;
-        for _ in 0..2000 {
-            let s = r.slot.snapshot();
-            if s.error == Some(ErrorKind::Invalid) {
-                seen = Some(s);
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-        let s = seen.unwrap_or_else(|| panic!("{next} was never rejected"));
-        assert_eq!(s.as_of, Some(ts("2026-12-17T03:01:07.512331Z")), "{next}");
-        assert_eq!(s.value.unwrap().json, before, "{next}");
-        // Let the job go back to sleep before the next round.
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-
-    // As the first answer there is nothing to show: `empty`.
-    for first in ["empty.js", "bad.js"] {
-        let r = Rig::start(first).await;
-        let s = r.slot.snapshot();
-        assert!(s.value.is_none(), "{first}");
-        assert_eq!(s.state, State::Empty, "{first}");
-        assert_eq!(s.error, Some(ErrorKind::Invalid), "{first}");
-    }
+async fn never_a_good_read_is_empty() {
+    let up = Upstream::default();
+    let r = rig(&up, Store::in_memory()).await;
+    assert_eq!(r.slot.snapshot().state, State::Empty);
 }
