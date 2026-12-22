@@ -502,10 +502,14 @@ enabled = true           # installable app; false makes the installed worker rem
 # and a countdown to the day. Dates are "MM-DD" in the calendar of the key:
 # solar = "12-25" or lunar = "01-01" (the ordinary month, never a leap one).
 # Optional, all built in:
-#   effect, played once on load: mai, spark, star, petal, lantern, snow
+#   effect, played once on load: mai, spark, star, petal, lantern, snow, carp,
+#     balloon, bat
+#   effect_lasts = true: the effect falls on lightly while the page is in use,
+#     every day of the window (snow, petal or mai only)
 #   outfit, worn by the mascot: tet, tet-duong-lich, gio-to, khan-do, vu-lan,
-#     trung-thu, hoa, sach, noel, non-la
-#   decoration, over the sky: tet, trung-thu, noel, co-do (red flags)
+#     trung-thu, hoa, sach, noel, non-la, ong-tao, bong-bay (balloons), halloween
+#   decoration, over the sky: tet, trung-thu, noel, co-do (red flags), ong-tao
+#     (carps), hoa (flowers), thieu-nhi (balloons, pinwheels), halloween
 #   greeting, the mascot's line (at most 60 characters): "..." or { vi = "...", en = "..." }
 # Without effect and outfit an occasion only counts down.
 # Family days are added the same way, for example a death anniversary:
@@ -526,6 +530,17 @@ outfit = "tet"
 decoration = "tet"
 greeting = { vi = "Chúc cả nhà năm mới an khang!", en = "Happy Lunar New Year!" }
 
+# One day, the first of the Tết window: when two windows meet, the occasion
+# whose day is nearest shows, so Tết takes over the next morning.
+[[occasions]]
+id = "ong-tao"
+name = { vi = "Ông Công ông Táo", en = "Kitchen Gods' Day" }
+lunar = "12-23"
+effect = "carp"
+outfit = "ong-tao"
+decoration = "ong-tao"
+greeting = { vi = "Tiễn ông Táo cưỡi cá chép về trời!", en = "The Kitchen Gods ride their carps to heaven!" }
+
 [[occasions]]
 id = "tet-duong-lich"
 name = { vi = "Tết Dương lịch", en = "New Year's Day" }
@@ -534,6 +549,15 @@ from = "12-31"
 effect = "spark"
 outfit = "tet-duong-lich"
 greeting = { vi = "Chúc cả nhà năm mới vui khỏe!", en = "Happy New Year!" }
+
+[[occasions]]
+id = "quoc-te-phu-nu"
+name = { vi = "Quốc tế Phụ nữ", en = "International Women's Day" }
+solar = "03-08"
+effect = "petal"
+outfit = "hoa"
+decoration = "hoa"
+greeting = { vi = "Chúc mừng ngày 8/3!", en = "Happy International Women's Day!" }
 
 [[occasions]]
 id = "gio-to-hung-vuong"
@@ -547,11 +571,21 @@ greeting = { vi = "Giỗ Tổ Hùng Vương, nhớ về cội nguồn.", en = "H
 id = "thong-nhat"
 name = { vi = "Ngày Thống nhất và Quốc tế Lao động", en = "Reunification Day and Labour Day" }
 solar = "04-30"
+from = "04-29"
 to = "05-01"
 effect = "star"
 outfit = "khan-do"
 decoration = "co-do"
 greeting = { vi = "Chúc cả nhà nghỉ lễ 30/4, 1/5 vui vẻ!", en = "Happy Reunification Day and Labour Day!" }
+
+[[occasions]]
+id = "thieu-nhi"
+name = { vi = "Quốc tế Thiếu nhi", en = "Children's Day" }
+solar = "06-01"
+effect = "balloon"
+outfit = "bong-bay"
+decoration = "thieu-nhi"
+greeting = { vi = "Chúc các bé ngày 1/6 thật vui!", en = "Happy Children's Day!" }
 
 [[occasions]]
 id = "vu-lan"
@@ -565,6 +599,8 @@ greeting = { vi = "Vu Lan, nhớ ơn cha mẹ.", en = "Vu Lan, a day to honour o
 id = "quoc-khanh"
 name = { vi = "Quốc khánh", en = "National Day" }
 solar = "09-02"
+from = "09-01"
+to = "09-03"
 effect = "star"
 outfit = "khan-do"
 decoration = "co-do"
@@ -590,6 +626,16 @@ outfit = "hoa"
 greeting = { vi = "Chúc mừng ngày 20/10!", en = "Happy Vietnamese Women's Day!" }
 
 [[occasions]]
+id = "halloween"
+name = "Halloween"
+solar = "10-31"
+from = "10-29"
+effect = "bat"
+outfit = "halloween"
+decoration = "halloween"
+greeting = { vi = "Halloween vui vẻ, cho kẹo hay bị ghẹo?", en = "Happy Halloween, trick or treat?" }
+
+[[occasions]]
 id = "nha-giao"
 name = { vi = "Ngày Nhà giáo Việt Nam", en = "Vietnamese Teachers' Day" }
 solar = "11-20"
@@ -601,8 +647,9 @@ greeting = { vi = "Chúc mừng ngày Nhà giáo Việt Nam 20/11!", en = "Happy
 id = "noel"
 name = { vi = "Giáng sinh", en = "Christmas" }
 solar = "12-25"
-from = "12-24"
+from = "12-12"
 effect = "snow"
+effect_lasts = true
 outfit = "noel"
 decoration = "noel"
 greeting = { vi = "Chúc cả nhà Giáng sinh an lành!", en = "Merry Christmas!" }

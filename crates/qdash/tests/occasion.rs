@@ -136,8 +136,8 @@ fn the_year_turns_at_tet_2027_local_midnight() {
 
 #[test]
 fn an_ordinary_day_adds_no_decoration_byte() {
-    // 17/12/2026 10:12 local (the browser tests' instant): no occasion.
-    let body = page("2026-12-17T03:12:00Z");
+    // 10/12/2026 10:12 local: two days before the Christmas window.
+    let body = page("2026-12-10T03:12:00Z");
     let tag = html_tag(&body);
     assert!(
         !tag.contains("data-occasion") && !tag.contains("data-fx"),
@@ -176,6 +176,34 @@ fn each_decoration_and_outfit_reaches_the_page() {
             "spark",
             None,
             "acc-gio-to",
+        ),
+        (
+            "2027-01-30T03:00:00Z",
+            "ong-tao",
+            "carp",
+            Some("ong-tao"),
+            "acc-ong-tao",
+        ),
+        (
+            "2027-03-08T03:00:00Z",
+            "quoc-te-phu-nu",
+            "petal",
+            Some("hoa"),
+            "acc-hoa",
+        ),
+        (
+            "2027-06-01T03:00:00Z",
+            "thieu-nhi",
+            "balloon",
+            Some("thieu-nhi"),
+            "acc-bong-bay",
+        ),
+        (
+            "2027-10-29T03:00:00Z",
+            "halloween",
+            "bat",
+            Some("halloween"),
+            "acc-halloween",
         ),
         (
             "2027-04-30T03:00:00Z",
@@ -220,7 +248,7 @@ fn each_decoration_and_outfit_reaches_the_page() {
             "acc-sach",
         ),
         (
-            "2026-12-24T03:00:00Z",
+            "2026-12-12T03:00:00Z",
             "noel",
             "snow",
             Some("noel"),
@@ -234,6 +262,8 @@ fn each_decoration_and_outfit_reaches_the_page() {
             tag.contains(&format!(" data-occasion=\"{id}\" data-fx=\"{fx}\"")),
             "{at}: {tag}"
         );
+        // only the Christmas snow falls on (effect_lasts)
+        assert_eq!(tag.contains(" data-fx-lasts"), id == "noel", "{at}: {tag}");
         // the effect's one particle, then its layer at the end of <body>,
         // and the replay row of the control sheet
         let template = body.find("<template id=\"qd-fx\">").expect("qd-fx");

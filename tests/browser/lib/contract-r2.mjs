@@ -188,7 +188,13 @@ export function r2Checks(h) {
         { today: got.today, occasion: o.occasion },
         { timeout: 12_000, polling: 100 },
       ).catch(() => out.push("the occasion effect did not play"));
-      await page.waitForFunction(() => document.querySelector(".scene__fx")?.childElementCount === 0, null, { timeout: 6000, polling: 100 }).catch(() => out.push("the effect layer is not empty after the effect"));
+      // (the Christmas snow falls on: one canvas stays, owner 22/12/2026)
+      if (o.lasts) {
+        await page.waitForTimeout(4000);
+        if ((await page.locator(".scene__fx > canvas[data-lasts]").count()) !== 1) out.push("the snow does not fall on");
+      } else {
+        await page.waitForFunction(() => document.querySelector(".scene__fx")?.childElementCount === 0, null, { timeout: 6000, polling: 100 }).catch(() => out.push("the effect layer is not empty after the effect"));
+      }
       const left = await page.evaluate(() => document.getAnimations().length);
       if (left) out.push(`${left} animations left after the effect`);
       return out;

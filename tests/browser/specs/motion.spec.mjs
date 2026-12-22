@@ -1324,7 +1324,7 @@ for (const mode of ["full", "reduced", "off"]) {
         const quiet = mode !== "full";
         // an occasion's effect does not exist when quiet: enter by hand
         await openState(page, servers, state, { effects: mode === "off" ? "off" : null, enter: !quiet || !occasion });
-        if (occasion && !quiet) {
+        if (occasion && !quiet && !state.lasts) {
           await expect
             .poll(() => page.evaluate(() => document.querySelector(".scene__fx")?.childElementCount ?? 0), { message: "the effect ends", timeout: 30_000 })
             .toBe(0);

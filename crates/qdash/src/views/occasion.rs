@@ -1,5 +1,6 @@
 //! The occasion of the day (R2-PLAN § 2.4): at most one, server-rendered as
-//! `<html data-occasion="<id>" data-fx="<effect>">` (`base.html`), its
+//! `<html data-occasion="<id>" data-fx="<effect>">` (`base.html`; and
+//! `data-fx-lasts` when the effect goes on), its
 //! decoration over the sky (`components/deco.html`) and the mascot's outfit
 //! (`views/mascot.rs`). An ordinary day adds no byte.
 //!
@@ -22,8 +23,10 @@ pub struct Occasion {
     pub id: String,
     /// The one-shot effect (`data-fx`), if the occasion has one.
     pub fx: Option<&'static str>,
-    /// The piece over the sky (`components/deco.html`): `tet`,
-    /// `trung-thu`, `noel`, `co-do`, or `rain` for the rain layer.
+    /// The effect goes on while the page is in use (`data-fx-lasts`).
+    pub fx_lasts: bool,
+    /// The piece over the sky (`components/deco.html`): the config
+    /// decoration's id, or `rain` for the rain layer.
     pub deco: Option<&'static str>,
 }
 
@@ -43,6 +46,7 @@ pub fn current(inp: &Inputs<'_>, moment: &Moment) -> Option<Occasion> {
     Some(Occasion {
         id: look.id().to_owned(),
         fx: look.effect().map(|e| e.id()),
+        fx_lasts: look.effect_lasts(),
         deco,
     })
 }

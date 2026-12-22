@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 300 120">
+<g id="deco-halloween-corner" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="var(--deco-wood, #6B4A35)" stroke-width="3.6" d="M-4 74C16 60 30 46 44 18"/>
+<path fill="none" stroke="var(--deco-wood, #6B4A35)" stroke-width="2.2" d="M16 59C34 54 48 52 64 40M32 40C28 30 20 24 14 12M48 50q10 0 16 8"/>
+<path fill="var(--deco-bat, #5A4A78)" d="M128 21.8L131.2 20.8L132.2 16.5L134.3 20.8L140.6 17.6L147.9 16.5L155.3 22.9L149 23.9L145.8 29.1L140.6 26L135.3 30.2L128 35.5L120.7 30.2L115.4 26L110.2 29.1L107 23.9L100.7 22.9L108 16.5L115.4 17.6L121.7 20.8L123.8 16.5L124.8 20.8zM206 51.2L208.1 50.5L208.8 47.7L210.2 50.5L214.4 48.4L219.3 47.7L224.2 51.9L220 52.6L217.9 56.1L214.4 54L210.9 56.8L206 60.3L201.1 56.8L197.6 54L194.1 56.1L192 52.6L187.8 51.9L192.7 47.7L197.6 48.4L201.8 50.5L203.2 47.7L203.9 50.5zM86 11.8L87.7 11.2L88.2 9.1L89.3 11.2L92.6 9.6L96.5 9.1L100.3 12.3L97 12.9L95.3 15.7L92.6 14L89.8 16.2L86 18.9L82.2 16.2L79.4 14L76.7 15.7L75 12.9L71.7 12.3L75.5 9.1L79.4 9.6L82.7 11.2L83.8 9.1L84.3 11.2z"/>
+<path fill="none" stroke="var(--deco-leaf, #7FB069)" stroke-width="5" d="M62 70.2q0 -8.4 7.8 -10.6"/>
+<g fill="var(--deco-pumpkin, #EE8432)" stroke="var(--deco-pumpkin-line, #B4551B)" stroke-width="1.2"><path d="M33.4 92a14 23 0 1 0 28 0a14 23 0 1 0 -28 0zM62.6 92a14 23 0 1 0 28 0a14 23 0 1 0 -28 0z"/><path d="M46.6 92a15.4 23 0 1 0 30.8 0a15.4 23 0 1 0 -30.8 0z"/></g>
+<path fill="var(--deco-pumpkin-glow, #FFE08A)" stroke="var(--deco-pumpkin-line, #B4551B)" stroke-width=".8" d="M46.6 90.6l5.6 -9l5.6 9zM66.2 90.6l5.6 -9l5.6 9zM45.2 97q16.8 7.8 33.6 0q-6.2 12.9 -16.8 12.9t-16.8 -12.9z"/>
+<path fill="none" stroke="var(--deco-leaf, #7FB069)" stroke-width="3.2" d="M122 88q0 -5.4 5 -6.8"/>
+<g fill="var(--deco-pumpkin, #EE8432)" stroke="var(--deco-pumpkin-line, #B4551B)" stroke-width="1.2"><path d="M103.6 102a9 14.8 0 1 0 18 0a9 14.8 0 1 0 -18 0zM122.4 102a9 14.8 0 1 0 18 0a9 14.8 0 1 0 -18 0z"/><path d="M112.1 102a9.9 14.8 0 1 0 19.8 0a9.9 14.8 0 1 0 -19.8 0z"/></g>
+<path fill="var(--deco-pumpkin-glow, #FFE08A)" stroke="var(--deco-pumpkin-line, #B4551B)" stroke-width=".8" d="M112.1 101.1l3.6 -5.8l3.6 5.8zM124.7 101.1l3.6 -5.8l3.6 5.8zM111.2 105.2q10.8 5 21.6 0q-4 8.3 -10.8 8.3t-10.8 -8.3z"/>
+<path fill="none" stroke="var(--deco-leaf, #7FB069)" stroke-width="2" d="M160 100.4q0 -3.3 3.1 -4.2"/>
+<g fill="var(--deco-pumpkin, #EE8432)" stroke="var(--deco-pumpkin-line, #B4551B)" stroke-width="1.2"><path d="M148.8 109a5.5 9 0 1 0 11 0a5.5 9 0 1 0 -11 0zM160.2 109a5.5 9 0 1 0 11 0a5.5 9 0 1 0 -11 0z"/><path d="M153.9 109a6.1 9 0 1 0 12.1 0a6.1 9 0 1 0 -12.1 0z"/></g>
+</g></svg>

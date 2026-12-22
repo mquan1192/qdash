@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 240 72">
+<g id="deco-thieu-nhi-hang" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="var(--deco-string, #8A6A4A)" stroke-width="1.3" d="M2 3Q120 30 238 3"/>
+<path fill="var(--deco-balloon-1, #EF6F6C)" d="M13.8 5.6L31.5 8.9L22.6 24.2z"/>
+<path fill="var(--deco-balloon-2, #F7C04A)" d="M41.6 10.5L59.3 12.9L50.5 28.7z"/>
+<path fill="var(--deco-balloon-3, #5DB7DE)" d="M69.5 14L87.2 15.5L78.3 31.7z"/>
+<path fill="var(--deco-balloon-4, #7CC48A)" d="M97.3 16L115 16.5L106.2 33.2z"/>
+<path fill="var(--deco-balloon-1, #EF6F6C)" d="M125.2 16.5L142.9 16L134 33.2z"/>
+<path fill="var(--deco-balloon-2, #F7C04A)" d="M153 15.4L170.7 14L161.9 31.7z"/>
+<path fill="var(--deco-balloon-3, #5DB7DE)" d="M180.9 12.9L198.6 10.5L189.7 28.7z"/>
+<path fill="var(--deco-balloon-4, #7CC48A)" d="M208.7 8.9L226.4 5.5L217.6 24.2z"/>
+</g></svg>

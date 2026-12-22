@@ -343,8 +343,9 @@ fn tet_dinh_mui_is_6_2_2027_and_its_countdown() {
     assert_eq!(on_tet[0].name.en.as_deref(), Some("Tết (Lunar New Year)"));
     assert!(all.windows(2).all(|w| w[0].date <= w[1].date));
 
-    // As `/api/today` calls it (occasions in their window): on the test
-    // clock's day the next three come from the feed.
+    // As `/api/today` calls it (occasions in their window): the
+    // test clock's day lies in the Christmas window (from 12/12), so the
+    // occasion stands for the feed's 25/12.
     let next = holidays::upcoming(
         Some(&h),
         &occasions::active(&config, TODAY, offset),
@@ -357,7 +358,7 @@ fn tet_dinh_mui_is_6_2_2027_and_its_countdown() {
         [
             "ngay-thanh-lap-quan-doi-nhan-dan-viet-nam",
             "dem-giang-sinh",
-            "le-giang-sinh"
+            "noel"
         ]
     );
     assert_eq!(next[0].days_left, 5);
@@ -373,11 +374,12 @@ fn tet_dinh_mui_is_6_2_2027_and_its_countdown() {
         ids,
         [("dem-giang-sinh", 0), ("noel", 1), ("tet-duong-lich", 8)]
     );
-    // Tết's window opens on 23 tháng Chạp (30/1/2027): a week to go.
+    // Tết's window opens on 23 tháng Chạp (30/1/2027), ông Táo's day:
+    // a week to go.
     let window = date(2027, 1, 30);
     let next = holidays::upcoming(None, &occasions::active(&config, window, offset), window, 3);
-    assert_eq!(next.len(), 1);
-    assert_eq!((next[0].id.as_str(), next[0].days_left), ("tet", 7));
+    let ids: Vec<(&str, i32)> = next.iter().map(|u| (u.id.as_str(), u.days_left)).collect();
+    assert_eq!(ids, [("ong-tao", 0), ("tet", 7)]);
     // A limit of zero, and no data at all.
     assert!(holidays::upcoming(Some(&h), &occ, TODAY, 0).is_empty());
     assert!(holidays::upcoming(None, &[], TODAY, 3).is_empty());

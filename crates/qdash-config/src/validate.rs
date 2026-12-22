@@ -8,7 +8,7 @@ use std::ops::Range;
 
 use toml::Spanned;
 
-use crate::model::{App, Calendar, Config, Health, Mode, MonthDay, Occasion, Text};
+use crate::model::{App, Calendar, Config, Effect, Health, Mode, MonthDay, Occasion, Text};
 use crate::{Location, Problem, Severity};
 
 /// Paths qdash answers itself (ARCHITECTURE-D0 § 3.1), by first segment.
@@ -707,6 +707,13 @@ fn check_occasion(r: &mut Report<'_>, o: &Occasion) {
     check_text(r, &format!("{what}: `name`"), &o.name);
     if let Some(greeting) = &o.greeting {
         check_greeting(r, &format!("{what}: `greeting`"), greeting);
+    }
+    if o.effect_lasts && !o.effect.is_some_and(Effect::falls) {
+        r.error(
+            o.id.span(),
+            format!("{what}: `effect_lasts` needs an effect that falls"),
+            Some("use `effect = \"snow\"`, \"petal\" or \"mai\", or remove `effect_lasts`"),
+        );
     }
     let (calendar, day) = match (&o.solar, &o.lunar) {
         (Some(d), None) => (Calendar::Solar, d),
