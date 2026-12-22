@@ -79,8 +79,8 @@ App tile names are title-cased in Vietnamese (owner's decision): every word star
 | Phim | Films | app |
 | Kế Hoạch | Plans | app (QTask) |
 | Tử Vi | Astrology | app (QMystic) |
-| QStock | QStock | app (Chứng Khoán / Stocks before 1.3.0) |
-| QHealth | QHealth | app |
+| Chứng Khoán | Stocks | app (QStock) |
+| Sức Khỏe | Health | app (QHealth) |
 | Tra Luật | Law | app (QLaw), tile name; replaces "Luật Việt / Vietnamese law" |
 | bé Ngọ / bé Mùi | Ngọ / Mùi (foal / kid goat) | mascot of the year, Bính Ngọ until 5/2/2027, Đinh Mùi from 6/2/2027; names not translated; replaces bé Mây (little cloud), now retired |
 

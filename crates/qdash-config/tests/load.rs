@@ -96,7 +96,7 @@ fn example_loads_without_any_warning() {
         .collect();
     assert_eq!(
         names,
-        ["Tử Vi", "Tra Luật", "Kế Hoạch", "QStock", "QHealth"]
+        ["Tử Vi", "Tra Luật", "Kế Hoạch", "Chứng Khoán", "Sức Khỏe"]
     );
 
     // AI on the front door, brokers in markets.

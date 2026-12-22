@@ -210,9 +210,9 @@ text = { vi = "tài khoản riêng hoặc Google", en = "your own account or Goo
 id = "stocks"
 kind = "own"
 site = "qstock"
-name = "QStock"
-subtitle = { vi = "Dự báo giá đóng cửa", en = "Closing price forecast" }
-hint = { vi = "Khoảng giá đóng cửa dự báo", en = "Forecast closing price ranges" }
+name = { vi = "Chứng Khoán", en = "Stocks" }
+subtitle = { vi = "QStock: dự báo giá đóng cửa", en = "QStock: closing price forecast" }
+hint = { vi = "QStock: dự báo giá đóng cửa", en = "QStock: closing price forecast" }
 href = "https://qstock.qhome.cloud/"
 icon = "qstock"
 check = { url = "https://qstock.qhome.cloud/healthz", expect = [200] }
@@ -226,9 +226,9 @@ note = { vi = "Cần mã 6 số. Chỉ để tham khảo, không phải khuyến
 id = "health"
 kind = "own"
 site = "health"
-name = "QHealth"
-subtitle = { vi = "Thông tin sức khỏe tổng hợp", en = "Health information digest" }
-hint = { vi = "Thông tin sức khỏe tổng hợp", en = "Health information digest" }
+name = { vi = "Sức Khỏe", en = "Health" }
+subtitle = { vi = "QHealth: thông tin sức khỏe", en = "QHealth: health information" }
+hint = { vi = "QHealth: thông tin sức khỏe", en = "QHealth: health information" }
 href = "https://qhealth.qhome.cloud/"
 icon = "qhealth"
 check = { url = "https://qhealth.qhome.cloud/healthz", expect = [200] }

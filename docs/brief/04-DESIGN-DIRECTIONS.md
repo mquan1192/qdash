@@ -194,4 +194,4 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 2. The mascot never opens its tooltip by itself, on an occasion day neither; it speaks on a click or a tap only, and stays until closed.
 3. Titles stand out: group titles of the overview (QHome, Tiện ích, AI, Chứng khoán, Công cụ) and the overview's Đu đỉnh title 16 px, bold, the text colour, as written (were 12 px muted capitals and 13.5 px); card titles (Trong nước, Thế giới, prices, Đu đỉnh, calendar, rain) 19 px, bold (were 15 to 17 px).
 4. Footer: the build line goes (`/version` still tells the commit); the source link is the GitHub mark, its words kept as the accessible name and tooltip.
-5. Apps: Chứng Khoán becomes QStock, QHealth joins the QHome group (public health information, no sign-in), both with the owner's logos. QMystic, QLaw, QStock and QHealth link to their own subdomains.
+5. Apps: Chứng Khoán opens QStock, Sức Khỏe (QHealth, public health information, no sign-in) joins the QHome group, both with the owner's logos; the tiles keep Vietnamese names, not the app names (owner, 22:09 VN). QMystic, QLaw, QStock and QHealth link to their own subdomains.

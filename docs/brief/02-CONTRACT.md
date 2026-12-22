@@ -61,9 +61,9 @@ Each card: icon, name, one-line description, link, live status (up / slow / down
 | C5 | Phim | Jellyfin: phim tại nhà | `https://media.qhome.cloud/` | the link |
 | C6 | Kế hoạch | QTask: sự kiện & công việc | `https://wd.qhome.cloud/` | the link |
 | C7 | Tử Vi | QMystic: lá số, chọn ngày | `https://qmystic.qhome.cloud/` (since 1.3.0) | `/healthz` |
-| C8 | QStock (Chứng khoán before 1.3.0) | Dự báo giá đóng cửa | `https://qstock.qhome.cloud/` | `/healthz` |
+| C8 | Chứng Khoán | QStock: dự báo giá đóng cửa | `https://qstock.qhome.cloud/` | `/healthz` |
 | C9 | Luật Việt | QLaw: tra cứu luật Việt Nam | `https://qlaw.qhome.cloud/` (since 1.3.0) | `/healthz` |
-| C10 | QHealth (new in 1.3.0) | Thông tin sức khỏe tổng hợp | `https://qhealth.qhome.cloud/` | `/healthz` |
+| C10 | Sức Khỏe (new in 1.3.0) | QHealth: thông tin sức khỏe | `https://qhealth.qhome.cloud/` | `/healthz` |
 
 Every app card also has the "about" popover (A16) with a short description list (for example QMystic: chart, choosing days, divination, feng shui, prayers, dictionary). The status dot must never collide with the subtitle (03 § Lesson 6).
 
