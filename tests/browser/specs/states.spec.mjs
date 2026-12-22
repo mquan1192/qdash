@@ -274,7 +274,7 @@ for (const p of PAGES) {
       expect(await page.evaluate(() => document.documentElement.dataset.qdFailed), "features that failed to start").toBe("");
       // The overview: ten apps, five AI links and three brokers, the tool
       // links, the Đu đỉnh zone, the four jump links, the clock.
-      expect(await page.locator("li.tile--app a.tile__link").count()).toBe(9);
+      expect(await page.locator("li.tile--app a.tile__link").count()).toBe(10);
       expect(await page.locator("#sc-ai a.tile__link").count()).toBe(5);
       expect(await page.locator("#sc-brokers a.tile__link").count()).toBe(3);
       expect(await page.locator("#shortcuts a.sc__a").count()).toBeGreaterThanOrEqual(8);
