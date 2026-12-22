@@ -8,7 +8,6 @@
 # (a fallback picture) and the brokers' wordmarks (logos.txt). sftpgo.svg
 # holds its picture as a WebP data URI (R2-20b: one request less).
 app.svg
-chung-khoan.svg
 claude-ai.svg
 google-gemini.svg
 grok.svg
@@ -17,8 +16,10 @@ jellyfin.svg
 microsoft-copilot.svg
 navidrome.svg
 openai.svg
+qhealth.svg
 qlaw.svg
 qmystic.svg
+qstock.svg
 qtask.svg
 qtask-dark.svg
 sftpgo.svg

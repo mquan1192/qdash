@@ -9,7 +9,7 @@
 // from door.ftl; no summary line in the card (the header chip has it) and
 // the legend in the card's about box; the apps' state cells of R1-PLAN § 5
 // (fresh, loading, stale) with the same box. A private server runs the
-// example config (nine apps, five AI links, three brokers, eight tools,
+// example config (ten apps, five AI links, three brokers, eight tools,
 // Đu đỉnh) against the mock upstream. Words come from the island, the
 // page, the example config or the Fluent files, never from this file.
 
@@ -30,12 +30,13 @@ import { startUpstream } from "../lib/upstream.mjs";
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
 
-/** Health of the example's nine apps (mock upstream); `never` stays unknown. */
+/** Health of the example's ten apps (mock upstream); `never` stays unknown. */
 const STATES = {
   astrology: "up",
   law: "slow",
   plans: "down",
   stocks: "up",
+  health: "up",
   passwords: "up",
   files: "up",
   photos: "up",
@@ -67,11 +68,15 @@ function words(lang) {
 function exampleApps() {
   const text = fs.readFileSync(path.join(ROOT, "config/example/qdash.toml"), "utf8");
   const field = (block, key) => {
+    const same = block.match(new RegExp(`^${key} = "([^"]*)"`, "m"));
+    if (same) return { vi: same[1], en: same[1] };
     const m = block.match(new RegExp(`^${key} = \\{ vi = "([^"]*)", en = "([^"]*)" \\}`, "m"));
     return m ? { vi: m[1], en: m[2] } : null;
   };
   const out = {};
-  for (const block of text.split("[[apps]]").slice(1)) {
+  for (const part of text.split("[[apps]]").slice(1)) {
+    // the last app ends where the next table of another kind begins
+    const block = part.split(/^\[+(?!\[|apps\.)/m)[0];
     const id = block.match(/^id = "([^"]+)"/m)[1];
     const items = [...block.matchAll(/^label = (?:\{ vi = "([^"]*)", en = "([^"]*)" \}|"([^"]*)")$/gm)].map((m) => ({ vi: m[1] ?? m[3], en: m[2] ?? m[3] }));
     out[id] = {
@@ -340,7 +345,7 @@ test.describe("first screen", () => {
       });
       testInfo.annotations.push({ type: "first screen", description: JSON.stringify({ apps: Math.round(fit.appsLow), sc: Math.round(fit.scLow), limit: Math.round(fit.limit) }) });
       expect(fit.scrollY).toBe(0);
-      expect(fit.apps, "nine apps").toBe(APPS.length);
+      expect(fit.apps, "ten apps").toBe(APPS.length);
       expect(fit.ai, "five AI links").toBe(AI_HOSTS.length);
       expect(fit.brokers, "three brokers, named").toEqual(BROKERS);
       expect(fit.tools, "the tools, logo-only").toBe(TOOLS);
@@ -378,7 +383,7 @@ test.describe("first screen", () => {
 });
 
 test.describe("tiles", () => {
-  test("C1–C9: short name, link, logo, live status, hint tooltip, about with subtitle", async ({ page }, testInfo) => {
+  test("C1–C10: short name, link, logo, live status, hint tooltip, about with subtitle", async ({ page }, testInfo) => {
     await openDoor(page, "fresh");
     await settle(page);
     const strings = (await island(page)).status;

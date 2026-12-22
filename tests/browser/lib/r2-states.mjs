@@ -166,7 +166,12 @@ export const R2_STATES = [
     // no effect and says no greeting (features/occasion.js, mascot.js)
     fixed: false,
     async enter(page) {
-      if (o.greeting) await page.locator(".mhint__greet").waitFor({ state: "visible" });
+      if (o.greeting) {
+        // the mascot speaks only when tapped (owner, 22/12/2026)
+        await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
+        await page.locator(".mascot").click();
+        await page.locator(".mhint__greet").waitFor({ state: "visible" });
+      }
       // the effect is mid-play for about three seconds, once a day
       await page.waitForFunction(() => document.querySelector(".scene__fx")?.childElementCount > 0, null, { timeout: 8000 });
     },

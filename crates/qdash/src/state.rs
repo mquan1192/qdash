@@ -475,9 +475,9 @@ mod tests {
         assert!(astro.local);
         let law = targets.iter().find(|t| t.id == "law").unwrap();
         assert_eq!(law.url, "http://local-probe.invalid:8092/healthz");
-        // no local address for stocks: its configured link is checked
+        // no local address for stocks: its configured check is used
         let stocks = targets.iter().find(|t| t.id == "stocks").unwrap();
-        assert_eq!(stocks.url, "https://qhome.cloud/chung-khoan/");
+        assert_eq!(stocks.url, "https://qstock.qhome.cloud/healthz");
         assert!(!stocks.local);
         // the page link is the public one
         let app = merged.apps.iter().find(|a| a.id.get_ref() == "astrology");

@@ -4,8 +4,6 @@
 # also exists in locales/vi/footer.ftl.
 
 footer-brand = { -brand } Dashboard
-# $label: the short commit of this build, or "dev".
-footer-build = Build { $label }
 footer-nav = About qdash
 footer-source = qdash source code
 footer-version = Version { $version }: read the README

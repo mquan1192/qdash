@@ -187,3 +187,11 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 1. Four more dressed occasions: ông Công ông Táo (23 tháng Chạp: leaping carps, the mandarin hat), 8/3 (flowers, falling petals), 1/6 (balloons, bunting, pinwheels) and Halloween (pumpkins, bats, a witch hat).
 2. Big occasions show for several days, small ones for one. Dates proposed by the coordinator, the owner may still move them; each is `from` / `to` in the config: Tết 23 tháng Chạp to mùng 7 (as before), Noel 12 to 25/12, Trung thu 12 to 18 tháng Tám (as before), Halloween 29 to 31/10, 30/4 from 29/4 to 1/5, 2/9 from 1 to 3/9, Tết Dương lịch 31/12 to 1/1 (as before); one day: ông Công ông Táo, 8/3, 1/6, Giỗ Tổ, Vu Lan, 20/10, 20/11. On 23 tháng Chạp ông Táo shows, Tết from the next day (the nearest day wins).
 3. It snows for the two weeks of Noel (`effect_lasts = true`): small, slow, see-through flakes instead of one 3 s shot. It is the one exception to "nothing moves at rest", asked for by the owner: 30 frames per second at most, one canvas, still under an open popover, gone with effects off, reduced motion, in a hidden tab and once the page rests (5 minutes without input). Every other effect still plays once, ≤ 3 s.
+
+## Owner changes, 22/12/2026 21:33 VN (release 1.3.0, approved 21:41 VN)
+
+1. Card motion, on first open and on a page change: each card 0.6 s (was 0.8 s), 150 ms between cards (was 110 ms); the last starts by 0.75 s.
+2. The mascot never opens its tooltip by itself, on an occasion day neither; it speaks on a click or a tap only, and stays until closed.
+3. Titles stand out: group titles of the overview (QHome, Tiện ích, AI, Chứng khoán, Công cụ) and the overview's Đu đỉnh title 16 px, bold, the text colour, as written (were 12 px muted capitals and 13.5 px); card titles (Trong nước, Thế giới, prices, Đu đỉnh, calendar, rain) 19 px, bold (were 15 to 17 px).
+4. Footer: the build line goes (`/version` still tells the commit); the source link is the GitHub mark, its words kept as the accessible name and tooltip.
+5. Apps: Chứng Khoán becomes QStock, QHealth joins the QHome group (public health information, no sign-in), both with the owner's logos. QMystic, QLaw, QStock and QHealth link to their own subdomains.

@@ -41,7 +41,7 @@
   align-items: center;
   min-height: 24px;
   padding: 0 6px 2px;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -49,10 +49,11 @@
 .door .lz:first-child .lz__h {
   padding-right: 44px;
 }
+/* a group's title stands out (owner, 22/12/2026): 16 px, the text colour,
+   as written; it was 12 px muted capitals */
 .lz__t {
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 .lz__grid {
   display: grid;
@@ -579,6 +580,13 @@
   .sc__a {
     width: 44px;
     height: 44px;
+  }
+}
+/* where the "i" is 44 px high (base.css) the first heading is as tall, so
+   the fifth app's tile starts under it and stays a link to its edge */
+@media (pointer: coarse), (max-width: 759.98px) {
+  .door .lz:first-child .lz__h {
+    min-height: 36px;
   }
 }
 /* narrow phones (360 px is the common Android width): one step down */

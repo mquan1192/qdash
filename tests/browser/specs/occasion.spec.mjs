@@ -14,7 +14,8 @@
 // decorations of a phone keep clear of the Today card. The
 // mascot (owner, 20/12/2026): its tooltip opens on a tap (it hops), beside
 // it and never over the clock; Escape or its close button closes it; an
-// occasion's greeting opens it once a day by itself, an ordinary day never.
+// tooltip never opens by itself, on an occasion day neither (owner,
+// 22/12/2026); the occasion's greeting is in it.
 //
 // The server of each case runs at the day's instant (QDASH_TEST_NOW); the
 // browser keeps its real clock, so the page is never "old" (data-rendered is
@@ -518,16 +519,19 @@ test.describe("mascot", () => {
     expect(await ours(page, ".mascot")).toBe(0);
   });
 
-  test("an occasion: the greeting once a day; the mascot switch hides the bubble too", async ({ page }) => {
+  test("an occasion: nothing opens by itself; a tap says the greeting; the mascot switch hides the bubble too", async ({ page }) => {
     const q = await dayServer("mai");
     await openDay(page, q, { effects: "off", init: () => localStorage.setItem("qdash:hint", "seen") });
     const hint = page.locator(".mhint");
+    await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
+    await page.waitForTimeout(500);
+    await expect(hint).toBeHidden();
+    await page.locator(".mascot #body").click();
     await expect(hint).toBeVisible();
     await expect(hint.locator(".mhint__greet")).toHaveText("Chúc cả nhà năm mới an khang!");
     // the day's greeting first, the year's hello and tip after it (owner, 20/12/2026)
     await expect(hint.locator(".mhint__day")).toHaveText(/^Chào buổi /);
     await expect(hint.locator(".mhint__hi")).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem("qdash:greet"))).toBe("2027-02-06:tet");
     await page.evaluate(() => {
       document.documentElement.dataset.mascot = "off";
     });

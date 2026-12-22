@@ -4,8 +4,6 @@
 # also exists in locales/en/footer.ftl.
 
 footer-brand = { -brand } Dashboard
-# $label: the short commit of this build, or "dev".
-footer-build = Bản dựng { $label }
 footer-nav = Về qdash
 footer-source = Mã nguồn qdash
 footer-version = Phiên bản { $version }: đọc README

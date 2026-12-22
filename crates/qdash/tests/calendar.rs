@@ -210,7 +210,7 @@ async fn the_current_month_is_in_the_first_html() {
     assert!(c.contains("Kim, nạp âm Hải Trung Kim"));
     assert!(c.contains("id=\"cal-day\" popover"));
     assert!(c.contains("popovertarget=\"cal-day\""));
-    assert!(c.contains("href=\"https://qhome.cloud/khk/\""));
+    assert!(c.contains("href=\"https://qmystic.qhome.cloud/\""));
 }
 
 #[tokio::test]

@@ -80,6 +80,7 @@ fn example_loads_without_any_warning() {
             "law",
             "plans",
             "stocks",
+            "health",
             "passwords",
             "files",
             "photos",
@@ -88,12 +89,15 @@ fn example_loads_without_any_warning() {
         ]
     );
     let own = cfg.apps.iter().filter(|a| a.kind == AppKind::Own).count();
-    assert_eq!(own, 4);
-    let names: Vec<&str> = cfg.apps[..4]
+    assert_eq!(own, 5);
+    let names: Vec<&str> = cfg.apps[..5]
         .iter()
         .map(|a| a.name.get_ref().get(Lang::Vi))
         .collect();
-    assert_eq!(names, ["Tử Vi", "Tra Luật", "Kế Hoạch", "Chứng Khoán"]);
+    assert_eq!(
+        names,
+        ["Tử Vi", "Tra Luật", "Kế Hoạch", "QStock", "QHealth"]
+    );
 
     // AI on the front door, brokers in markets.
     let ai = &cfg.bookmarks[0];

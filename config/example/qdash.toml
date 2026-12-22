@@ -40,7 +40,7 @@ donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg" }
 # the payload). `part` names one block of a source: weather, air (weather);
 # usd, gold, fuel (markets); domestic, world (news).
 [sources]
-almanac = { mode = "native", url = "https://qhome.cloud/khk/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qhome.cloud/khk/" }] }
+almanac = { mode = "native", url = "https://qmystic.qhome.cloud/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qmystic.qhome.cloud/" }] }
 holidays = { mode = "feed", url = "https://feeds.qhome.cloud/qhome-holidays.ics" }
 # Native mode reads the channel's public YouTube Atom feed; feed mode reads
 # https://feeds.qhome.cloud/qhome-du-dinh.js instead.
@@ -93,9 +93,9 @@ name = { vi = "Tử Vi", en = "Astrology" }
 subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
 about = { vi = "Lá số, chọn ngày, gieo quẻ, phong thủy, văn khấn, từ điển.", en = "Birth charts, choosing days, divination, feng shui, prayers, dictionary." }
 hint = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: birth charts, choosing days" }
-href = "https://qhome.cloud/khk/"
+href = "https://qmystic.qhome.cloud/"
 icon = "qmystic"
-check = { url = "https://qhome.cloud/khk/api/health", expect = [200] }
+check = { url = "https://qmystic.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QMystic — Khảo Huyền Kinh, tra cứu theo sách cổ", en = "QMystic — Khảo Huyền Kinh, lookups from the classical books" }
@@ -136,9 +136,9 @@ site = "qlaw"
 name = { vi = "Tra Luật", en = "Law" }
 subtitle = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
 hint = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
-href = "https://qhome.cloud/luat/"
+href = "https://qlaw.qhome.cloud/"
 icon = "qlaw"
-check = { url = "https://qhome.cloud/luat/healthz", expect = [200] }
+check = { url = "https://qlaw.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QLaw — tra cứu luật Việt Nam", en = "QLaw — Vietnamese law search" }
@@ -210,36 +210,33 @@ text = { vi = "tài khoản riêng hoặc Google", en = "your own account or Goo
 id = "stocks"
 kind = "own"
 site = "qstock"
-name = { vi = "Chứng Khoán", en = "Stocks" }
-subtitle = { vi = "Báo cáo hằng ngày", en = "Daily report" }
-hint = { vi = "Báo cáo hằng ngày", en = "Daily market report" }
-href = "https://qhome.cloud/chung-khoan/"
-icon = "chung-khoan"
+name = "QStock"
+subtitle = { vi = "Dự báo giá đóng cửa", en = "Closing price forecast" }
+hint = { vi = "Khoảng giá đóng cửa dự báo", en = "Forecast closing price ranges" }
+href = "https://qstock.qhome.cloud/"
+icon = "qstock"
+check = { url = "https://qstock.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
-title = { vi = "Báo cáo chứng khoán — cập nhật hằng ngày", en = "Stock report — updated daily" }
-lede = { vi = "Giá và dự báo 10 phiên tới cho 104 cổ phiếu, trong đó có 6 mã theo dõi.", en = "Prices and a forecast of the next 10 sessions for 104 stocks, 6 of them on the watch list." }
-note = { vi = "Cần mật mã gia đình. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the family passcode. For reference only, not investment advice." }
+title = { vi = "QStock — khoảng giá đóng cửa dự báo", en = "QStock — forecast closing price ranges" }
+lede = { vi = "Khoảng giá đóng cửa dự báo của VN-Index và 6 mã theo dõi.", en = "Forecast closing price ranges for the VN-Index and 6 watched stocks." }
+note = { vi = "Cần mã 6 số. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the 6-digit code. For reference only, not investment advice." }
 
-[[apps.tip.items]]
-label = { vi = "Vùng giá", en = "Price range" }
-text = { vi = "khoảng giá ước tính cho từng phiên", en = "the estimated range of each session" }
+[[apps]]
+id = "health"
+kind = "own"
+site = "health"
+name = "QHealth"
+subtitle = { vi = "Thông tin sức khỏe tổng hợp", en = "Health information digest" }
+hint = { vi = "Thông tin sức khỏe tổng hợp", en = "Health information digest" }
+href = "https://qhealth.qhome.cloud/"
+icon = "qhealth"
+check = { url = "https://qhealth.qhome.cloud/healthz", expect = [200] }
 
-[[apps.tip.items]]
-label = { vi = "Xếp hạng", en = "Ranking" }
-text = { vi = "so sánh 104 mã, không phải đề xuất mua", en = "the 104 stocks compared, not a buy list" }
-
-[[apps.tip.items]]
-label = { vi = "Tình huống", en = "Scenarios" }
-text = { vi = "mua mới, chờ giảm 2% hoặc đang giữ", en = "buy now, wait for a 2% dip, or already holding" }
-
-[[apps.tip.items]]
-label = { vi = "Mốc giá", en = "Price levels" }
-text = { vi = "khả năng chạm mốc trên, mốc dưới", en = "the odds of touching the upper and the lower level" }
-
-[[apps.tip.items]]
-label = "ĐQK"
-text = { vi = "tín hiệu và vùng giá tham khảo", en = "signals and reference price ranges" }
+[apps.tip]
+title = { vi = "QHealth — thông tin sức khỏe tổng hợp", en = "QHealth — a health information digest" }
+lede = { vi = "Thông tin sức khỏe tổng hợp từ các nguồn trên mạng.", en = "Health information gathered from sources on the web." }
+note = { vi = "Chỉ để tham khảo, không thay lời khuyên của bác sĩ.", en = "For reference only, not medical advice." }
 
 [[apps]]
 id = "passwords"
@@ -489,7 +486,7 @@ rain = true              # light rain and the mascot's nón lá while it rains (
 
 [mascot]
 show = true              # default of the mascot switch; the browser's own choice wins
-hints = true             # first-visit hint and the occasion greeting
+hints = true             # the occasion greeting in the tooltip a tap opens
 
 [idle]
 after_min = 5            # minutes without input before the page rests; 0 = never

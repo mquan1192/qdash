@@ -9,9 +9,9 @@
     or a click opens its tooltip on its left (features/mascot.js; it replaces
     the hello bubble of R2-11): the day's greeting, the occasion's line, the
     year's hello and a search tip for a keyboard or a touch screen
-    (css/mascot.css keeps the one that fits). An occasion day opens it
-    once a day by itself (qdash:greet); Escape, a tap outside or its close
-    button closes it. -#}
+    (css/mascot.css keeps the one that fits). It never opens by itself
+    (owner, 22/12/2026); Escape, a tap outside or its close button closes
+    it. -#}
 {%- if let Some(art) = mascot.art %}
 <button class="mascot" type="button" data-qd="mascot" data-art="{{ art }}"{% if let Some(outfit) = mascot.outfit %} data-outfit="{{ outfit }}"{% endif %}{% if let Some(line) = mascot.greeting %} data-greeting="{{ line }}"{% endif %} aria-label="{{ i18n.t(lang, "mascot-open") }}" aria-expanded="false" aria-controls="mhint"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
 {%- if *art == "mascot-ngo" %}{% include "art/mascot-ngo.svg" %}{% else if *art == "mascot-mui" %}{% include "art/mascot-mui.svg" %}{% endif -%}

@@ -332,7 +332,7 @@
   },
   {
    "id": "A9",
-   "title": "Footer: brand, build, version to the README, source link, donate popover (no maintainer line)",
+   "title": "Footer: brand, version to the README, source link as the GitHub mark, donate popover (no maintainer line, no build line)",
    "ships": "R1-17",
    "by": "B",
    "also": "R1-17: card-footer.spec; Rust footer.rs",
@@ -348,10 +348,8 @@
     },
     {
      "sel": ".foot__line",
-     "re": {
-      "vi": "Bản dựng \\S+$",
-      "en": "Build \\S+$"
-     }
+     "re": "^(?!.*(Bản dựng|Build))",
+     "note": "owner change 22/12/2026: the build line is gone (/version tells the commit)"
     },
     {
      "sel": "a.foot__ver",
@@ -364,7 +362,8 @@
     },
     {
      "sel": ".foot__nav a[href=\"https://github.com/mquan1192/qdash\"]",
-     "has": {
+     "attr": "aria-label",
+     "eq": {
       "vi": "Mã nguồn qdash",
       "en": "qdash source code"
      }
@@ -773,7 +772,7 @@
     {
      "sel": ".cal__foot a",
      "attr": "href",
-     "eq": "https://qhome.cloud/khk/"
+     "eq": "https://qmystic.qhome.cloud/"
     },
     {
      "sel": ".cal__foot a",
@@ -1902,7 +1901,7 @@
     {
      "sel": "li.tile[data-svc=\"astrology\"] a.tile__link",
      "attr": "href",
-     "eq": "https://qhome.cloud/khk/"
+     "eq": "https://qmystic.qhome.cloud/"
     },
     {
      "sel": "li.tile[data-svc=\"astrology\"] .tile__icon img",
@@ -1928,7 +1927,7 @@
     {
      "sel": "#about-astrology p:not(.pop__sub):not(.pop__st) a.lnk",
      "attr": "href",
-     "eq": "https://qhome.cloud/khk/"
+     "eq": "https://qmystic.qhome.cloud/"
     },
     {
      "custom": "tile",
@@ -1938,7 +1937,7 @@
   },
   {
    "id": "C8",
-   "title": "App Stocks: short name, link, local icon, live status, whole tile clickable, about popover",
+   "title": "App QStock: short name, link, local icon, live status, whole tile clickable, about popover",
    "ships": "R1-14",
    "by": "B",
    "also": "C card-door",
@@ -1946,14 +1945,14 @@
     {
      "sel": "li.tile[data-svc=\"stocks\"] .tile__name",
      "text": {
-      "vi": "Chứng Khoán",
-      "en": "Stocks"
+      "vi": "QStock",
+      "en": "QStock"
      }
     },
     {
      "sel": "li.tile[data-svc=\"stocks\"] a.tile__link",
      "attr": "href",
-     "eq": "https://qhome.cloud/chung-khoan/"
+     "eq": "https://qstock.qhome.cloud/"
     },
     {
      "sel": "li.tile[data-svc=\"stocks\"] .tile__icon img",
@@ -1972,14 +1971,14 @@
     {
      "sel": "#about-stocks .pop__sub",
      "text": {
-      "vi": "Báo cáo hằng ngày",
-      "en": "Daily report"
+      "vi": "Dự báo giá đóng cửa",
+      "en": "Closing price forecast"
      }
     },
     {
      "sel": "#about-stocks p:not(.pop__sub):not(.pop__st) a.lnk",
      "attr": "href",
-     "eq": "https://qhome.cloud/chung-khoan/"
+     "eq": "https://qstock.qhome.cloud/"
     },
     {
      "custom": "tile",
@@ -2004,7 +2003,7 @@
     {
      "sel": "li.tile[data-svc=\"law\"] a.tile__link",
      "attr": "href",
-     "eq": "https://qhome.cloud/luat/"
+     "eq": "https://qlaw.qhome.cloud/"
     },
     {
      "sel": "li.tile[data-svc=\"law\"] .tile__icon img",
@@ -2030,11 +2029,62 @@
     {
      "sel": "#about-law p:not(.pop__sub):not(.pop__st) a.lnk",
      "attr": "href",
-     "eq": "https://qhome.cloud/luat/"
+     "eq": "https://qlaw.qhome.cloud/"
     },
     {
      "custom": "tile",
      "svc": "law"
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "title": "App QHealth: short name, link, local icon, live status, whole tile clickable, about popover",
+   "ships": "1.3.0",
+   "by": "B",
+   "also": "C card-door",
+   "checks": [
+    {
+     "sel": "li.tile[data-svc=\"health\"] .tile__name",
+     "text": {
+      "vi": "QHealth",
+      "en": "QHealth"
+     }
+    },
+    {
+     "sel": "li.tile[data-svc=\"health\"] a.tile__link",
+     "attr": "href",
+     "eq": "https://qhealth.qhome.cloud/"
+    },
+    {
+     "sel": "li.tile[data-svc=\"health\"] .tile__icon img",
+     "attr": "src",
+     "re": "^/assets/icons/[\\w.-]+\\.(svg|png)(#[\\w-]+)?$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"health\"]",
+     "attr": "data-state",
+     "re": "^(up|slow|down|unknown)$"
+    },
+    {
+     "sel": "li.tile[data-svc=\"health\"] [data-qd-text=\"state\"]",
+     "re": ".+"
+    },
+    {
+     "sel": "#about-health .pop__sub",
+     "text": {
+      "vi": "Thông tin sức khỏe tổng hợp",
+      "en": "Health information digest"
+     }
+    },
+    {
+     "sel": "#about-health p:not(.pop__sub):not(.pop__st) a.lnk",
+     "attr": "href",
+     "eq": "https://qhealth.qhome.cloud/"
+    },
+    {
+     "custom": "tile",
+     "svc": "health"
     }
    ]
   },
