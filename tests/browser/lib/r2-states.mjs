@@ -45,7 +45,7 @@ export const OCCASIONS = {
   // (it opens by itself and closes after 6 s, features/mascot.js)
   tet: { occasion: "tet", fx: "mai", deco: "tet", outfit: "tet", theme: "light", greeting: true },
   "trung-thu": { occasion: "trung-thu", fx: "lantern", deco: "trung-thu", outfit: "trung-thu", theme: "dark", greeting: false },
-  noel: { occasion: "noel", fx: "snow", deco: "noel", outfit: "noel", theme: "dark", greeting: false },
+  noel: { occasion: "noel", fx: "snow", deco: "noel", outfit: "noel", theme: "dark", greeting: false, lasts: true },
 };
 
 export const ready = (page, ...ids) =>
@@ -159,6 +159,8 @@ export const R2_STATES = [
     server: key,
     hint: true,
     theme: o.theme,
+    // the Christmas snow falls on (effect_lasts); the others end in 3 s
+    lasts: Boolean(o.lasts),
     // the browser keeps its real clock: with the clock fixed at the day,
     // the page (rendered now) would be an "old" one, and an old page plays
     // no effect and says no greeting (features/occasion.js, mascot.js)

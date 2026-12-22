@@ -181,3 +181,9 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 1. World prices symbols: `CAPITALCOM:DXY` instead of `TVC:DXY`, which TradingView's widgets give no price for (seen on the host).
 2. Light theme: cards a little more opaque, fill 60 % (from 50 %), same mint.
 3. All four symbols (gold, WTI, DXY, BTC) must show at every card width; the `tickers` widget shows only as many as fit (3 at 634 px, 1 at 330 px). Owner chose A (22/12 07:19 VN): one `market-overview` frame, the chart over the four symbols; a click on a symbol charts it; the frame at least 420 px tall. Rejected: four single quotes under the gold chart; a table without a chart.
+
+## Owner changes, 22/12/2026 14:57 VN (release 1.2.0)
+
+1. Four more dressed occasions: ông Công ông Táo (23 tháng Chạp: leaping carps, the mandarin hat), 8/3 (flowers, falling petals), 1/6 (balloons, bunting, pinwheels) and Halloween (pumpkins, bats, a witch hat).
+2. Big occasions show for several days, small ones for one. Dates proposed by the coordinator, the owner may still move them; each is `from` / `to` in the config: Tết 23 tháng Chạp to mùng 7 (as before), Noel 12 to 25/12, Trung thu 12 to 18 tháng Tám (as before), Halloween 29 to 31/10, 30/4 from 29/4 to 1/5, 2/9 from 1 to 3/9, Tết Dương lịch 31/12 to 1/1 (as before); one day: ông Công ông Táo, 8/3, 1/6, Giỗ Tổ, Vu Lan, 20/10, 20/11. On 23 tháng Chạp ông Táo shows, Tết from the next day (the nearest day wins).
+3. It snows for the two weeks of Noel (`effect_lasts = true`): small, slow, see-through flakes instead of one 3 s shot. It is the one exception to "nothing moves at rest", asked for by the owner: 30 frames per second at most, one canvas, still under an open popover, gone with effects off, reduced motion, in a hidden tab and once the page rests (5 minutes without input). Every other effect still plays once, ≤ 3 s.

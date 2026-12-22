@@ -1,13 +1,16 @@
 // Occasion effects, decorations and mascot behaviour (R2-PLAN § 2.4, task
 // R2-11).
 //
-// Each built-in effect (mai, spark, star, petal, lantern, snow) plays on its
+// Each built-in effect (mai, spark, star, petal, lantern, snow, carp,
+// balloon, bat) plays on its
 // day from config/example/qdash.toml: 12 to 24 particles drawn on one
 // canvas of the device's pixel ratio (one layer, R2-11b), the last one done
 // within 3 s, then 0 nodes and 0 animations; once per browser, day and
 // occasion; never under effects off, reduced motion, an old page or a hidden
 // tab, and a change of motion or an opened popover ends it at once; it never
-// flies with a scene actor. The rain look has no effect and no module. The
+// flies with a scene actor. An effect that lasts (effect_lasts, the
+// Christmas snow) falls on instead, on every load; it stands still under a
+// popover and goes and comes back with motion and the tab. The rain look has no effect and no module. The
 // decorations of a phone keep clear of the Today card. The
 // mascot (owner, 20/12/2026): its tooltip opens on a tap (it hops), beside
 // it and never over the clock; Escape or its close button closes it; an
@@ -36,7 +39,11 @@ const DAYS = {
   star: { at: "2027-04-30T13:12:00Z", occasion: "thong-nhat", deco: "co-do" },
   petal: { at: "2027-10-20T03:12:00Z", occasion: "phu-nu-viet-nam" },
   lantern: { at: "2027-09-15T13:12:00Z", occasion: "trung-thu", deco: "trung-thu" },
-  snow: { at: "2026-12-24T13:12:00Z", occasion: "noel", deco: "noel" },
+  // the example's snow falls on (below); here it plays once
+  snow: { at: "2026-12-24T13:12:00Z", occasion: "noel", deco: "noel", edit: (text) => text.replace("effect_lasts = true\n", "") },
+  carp: { at: "2027-01-30T03:12:00Z", occasion: "ong-tao", deco: "ong-tao" },
+  balloon: { at: "2027-06-01T03:12:00Z", occasion: "thieu-nhi", deco: "thieu-nhi" },
+  bat: { at: "2027-10-31T13:12:00Z", occasion: "halloween", deco: "halloween" },
 };
 const RAIN_AT = "2027-06-15T13:00:00Z";
 const SHOTS = process.env.QDASH_FX_SHOTS || path.join(ROOT, "tests/browser/shots");
@@ -47,7 +54,8 @@ function server(key, start) {
   if (!servers.has(key)) servers.set(key, start());
   return servers.get(key);
 }
-const dayServer = (fx) => server(fx, () => startQdash({ seed: "fresh", configFile: EXAMPLE, now: DAYS[fx].at }));
+const dayServer = (fx) => server(fx, () => startQdash({ seed: "fresh", configFile: EXAMPLE, now: DAYS[fx].at, edit: DAYS[fx].edit }));
+const snowServer = () => server("lasting", () => startQdash({ seed: "fresh", configFile: EXAMPLE, now: DAYS.snow.at }));
 test.afterAll(async () => {
   for (const s of servers.values()) await (await s).stop();
   servers.clear();
@@ -206,6 +214,114 @@ test("the replay row plays it again under the same rules", async ({ page }) => {
   await expect.poll(() => rest(page)).toEqual({ nodes: 0, animations: 0 });
 });
 
+test.describe("the snow that lasts (Noel)", () => {
+  const canvases = (page) => page.evaluate(() => document.querySelectorAll(".scene__fx > canvas[data-lasts]").length);
+  /** Whether the canvas changes within 400 ms. */
+  const moves = (page) =>
+    page.evaluate(async () => {
+      const c = document.querySelector(".scene__fx > canvas");
+      const shot = () => c.toDataURL();
+      const a = shot();
+      await new Promise((r) => setTimeout(r, 400));
+      return shot() !== a;
+    });
+
+  test("falls on past 3 s, on every load, on one light canvas, and lets the scene live", async ({ page }) => {
+    const q = await snowServer();
+    await openDay(page, q, { theme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-fx-lasts", "");
+    await waitFx(page, { played: true });
+    const plan = (await fxLog(page)).find((d) => d.played);
+    expect(plan.n).toBeGreaterThanOrEqual(12);
+    expect(plan.n).toBeLessThanOrEqual(28);
+    expect(plan.ms).toBeNull();
+    await page.waitForTimeout(4000);
+    expect(await canvases(page)).toBe(1);
+    expect(await moves(page)).toBe(true);
+    expect(await ours(page, ".scene__fx")).toBe(0);
+    // at most 30 frames per second
+    const fps = await page.evaluate(async () => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const real = proto.drawImage;
+      const times = new Set();
+      proto.drawImage = function (...a) {
+        times.add(document.timeline.currentTime);
+        return real.apply(this, a);
+      };
+      await new Promise((r) => setTimeout(r, 2000));
+      proto.drawImage = real;
+      return times.size / 2;
+    });
+    expect(fps).toBeGreaterThan(5);
+    expect(fps).toBeLessThanOrEqual(33);
+    // a tap goes through it
+    expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest(".scene__fx") ?? null)).toBeNull();
+    // it is no claim on the sky: scene actors fly (core/motion.js free())
+    expect(await page.evaluate(() => document.querySelector(".scene__life > :not(.is-probe), .scene__fx > :not([data-lasts])"))).toBeNull();
+    // the next load has it again
+    await page.reload({ waitUntil: "load" });
+    await waitFx(page, { played: true });
+    expect(await canvases(page)).toBe(1);
+  });
+
+  test("stands still under a popover, goes with motion or the tab and comes back", async ({ page }) => {
+    const q = await snowServer();
+    await openDay(page, q, { theme: "dark" });
+    await waitFx(page, { played: true });
+    await page.evaluate(() => document.getElementById("qd-controls").showPopover());
+    await page.waitForTimeout(300);
+    expect(await canvases(page), "still there").toBe(1);
+    expect(await moves(page), "but still").toBe(false);
+    await page.evaluate(() => document.getElementById("qd-controls").hidePopover());
+    await page.waitForTimeout(300);
+    expect(await moves(page)).toBe(true);
+    // reduced motion, and back
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => canvases(page), { timeout: 1000 }).toBe(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect.poll(() => canvases(page), { timeout: 3000 }).toBe(1);
+    // a hidden tab, and back
+    const tab = (hidden) =>
+      page.evaluate((hidden) => {
+        window.__hidden = hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, hidden);
+    await tab(true);
+    expect(await canvases(page)).toBe(0);
+    await tab(false);
+    await expect.poll(() => canvases(page), { timeout: 3000 }).toBe(1);
+    // another theme draws it anew in that theme's colours
+    const played = (await fxLog(page)).filter((d) => d.played).length;
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    await waitFx(page, { played: true }, 5000, played + 1);
+    expect(await canvases(page)).toBe(1);
+    expect(await moves(page)).toBe(true);
+  });
+
+  test("none with effects off, nor when the page rests; it comes back on waking", async ({ page }) => {
+    const q = await snowServer();
+    await openDay(page, q, { theme: "dark", effects: "off" });
+    await waitFx(page, { why: "motion" });
+    expect(await canvases(page)).toBe(0);
+    const two = await page.context().newPage();
+    await openDay(two, q, {
+      theme: "dark",
+      // the five minutes of idle.js in 2.5 s
+      init: () => {
+        localStorage.removeItem("qdash:effects");
+        const real = window.setTimeout.bind(window);
+        window.setTimeout = (fn, ms, ...a) => real(fn, ms === 300_000 ? 2500 : ms, ...a);
+      },
+    });
+    await waitFx(two, { played: true });
+    await expect(two.locator("html")).toHaveAttribute("data-idle", "", { timeout: 10_000 });
+    expect(await canvases(two)).toBe(0);
+    await two.mouse.move(50, 50);
+    await two.mouse.move(60, 60);
+    await expect.poll(() => canvases(two), { timeout: 3000 }).toBe(1);
+  });
+});
+
 for (const [name, opts, reduced, why] of [
   ["effects off", { effects: "off" }, false, "motion"],
   ["reduced motion", {}, true, "motion"],
@@ -305,7 +421,7 @@ test("rain: the rain layer and the nón lá, no effect and no effect module", as
 
 test("phone: each decoration keeps clear of the Today card", async ({ context }, testInfo) => {
   test.skip(testInfo.project.name !== "390", "the garland hangs under 1100 px; the corner pieces stand under the cards");
-  for (const fx of ["mai", "star", "lantern", "snow"]) {
+  for (const fx of ["mai", "star", "lantern", "snow", "carp", "balloon", "bat"]) {
     const q = await dayServer(fx);
     for (const theme of ["dark", "light"]) {
       const page = await context.newPage();

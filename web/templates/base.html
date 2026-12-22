@@ -17,7 +17,7 @@
 {%- if page.pwa %} data-pwa{% endif %}
 {%- if !page.mascot_show %} data-mascot-default="off"{% endif %}
 {%- if !page.hints %} data-hints="off"{% endif %}
-{%- if let Some(o) = page.occasion %} data-occasion="{{ o.id }}"{% if let Some(fx) = o.fx %} data-fx="{{ fx }}"{% endif %}{% endif %}
+{%- if let Some(o) = page.occasion %} data-occasion="{{ o.id }}"{% if let Some(fx) = o.fx %} data-fx="{{ fx }}"{% if o.fx_lasts %} data-fx-lasts{% endif %}{% endif %}{% endif %}
 {%- if let Some(life) = page.test_life %} data-test-life="{{ life }}"{% endif %}>
 <head>
 <meta charset="utf-8">

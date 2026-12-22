@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="acc-ong-tao" stroke="var(--m-line, #6E4630)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="var(--acc-hat, #3A3F58)" d="M37 25C24 15 13 14 6 19c5 9 17 13 31 12zM83 25c13-10 24-11 31-6c-5 9-17 13-31 12z"/>
+<path fill="none" stroke="var(--acc-gold, #F2C14E)" stroke-width="1.6" d="M31 26C23 21 17 20 12 21M89 26c8-5 14-6 19-5"/>
+<path fill="var(--acc-hat, #3A3F58)" d="M43 20C43 8 50 2 60 2s17 6 17 18z"/>
+<path fill="var(--acc-red, #D8433A)" d="M36 24q24-9 48 0v9q-24-9-48 0z"/>
+<circle fill="var(--acc-gold, #F2C14E)" cx="60" cy="21" r="4.6"/>
+</g>
+</svg>

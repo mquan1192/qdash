@@ -93,6 +93,8 @@ apply();
 // nothing to release and no second timer. A scene probe (measured, not yet
 // flying) does not count. Kept here, in a first-load module, so that
 // neither costs a request of its own (R2-20b: first-load requests ≤ 30).
+// An effect that lasts (data-lasts, the Christmas snow) claims nothing: the
+// actors fly behind it, or none would for two weeks.
 export function free() {
-  return !document.querySelector(".scene__life > :not(.is-probe), .scene__fx > *");
+  return !document.querySelector(".scene__life > :not(.is-probe), .scene__fx > :not([data-lasts])");
 }

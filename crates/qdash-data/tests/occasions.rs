@@ -173,10 +173,22 @@ fn example_occasions_of_2027_with_their_windows() {
                 date(2027, 1, 1)
             ),
             (
+                "ong-tao",
+                date(2027, 1, 30),
+                date(2027, 1, 30),
+                date(2027, 1, 30)
+            ),
+            (
                 "tet",
                 date(2027, 2, 6),
                 date(2027, 1, 30),
                 date(2027, 2, 12)
+            ),
+            (
+                "quoc-te-phu-nu",
+                date(2027, 3, 8),
+                date(2027, 3, 8),
+                date(2027, 3, 8)
             ),
             (
                 "gio-to-hung-vuong",
@@ -187,8 +199,14 @@ fn example_occasions_of_2027_with_their_windows() {
             (
                 "thong-nhat",
                 date(2027, 4, 30),
-                date(2027, 4, 30),
+                date(2027, 4, 29),
                 date(2027, 5, 1)
+            ),
+            (
+                "thieu-nhi",
+                date(2027, 6, 1),
+                date(2027, 6, 1),
+                date(2027, 6, 1)
             ),
             (
                 "vu-lan",
@@ -199,8 +217,8 @@ fn example_occasions_of_2027_with_their_windows() {
             (
                 "quoc-khanh",
                 date(2027, 9, 2),
-                date(2027, 9, 2),
-                date(2027, 9, 2)
+                date(2027, 9, 1),
+                date(2027, 9, 3)
             ),
             // Lunar 12–18 tháng Tám.
             (
@@ -216,6 +234,12 @@ fn example_occasions_of_2027_with_their_windows() {
                 date(2027, 10, 20)
             ),
             (
+                "halloween",
+                date(2027, 10, 31),
+                date(2027, 10, 29),
+                date(2027, 10, 31)
+            ),
+            (
                 "nha-giao",
                 date(2027, 11, 20),
                 date(2027, 11, 20),
@@ -224,7 +248,7 @@ fn example_occasions_of_2027_with_their_windows() {
             (
                 "noel",
                 date(2027, 12, 25),
-                date(2027, 12, 24),
+                date(2027, 12, 12),
                 date(2027, 12, 25)
             ),
         ]
@@ -245,7 +269,8 @@ fn ids(days: &[OccasionDay]) -> Vec<(&str, Date)> {
 fn active_windows_cross_the_year_end() {
     let cfg = config(None);
     let at = |d| occasions::active(&cfg, d, VN);
-    assert!(at(date(2026, 12, 17)).is_empty());
+    assert!(at(date(2026, 12, 11)).is_empty());
+    assert_eq!(ids(&at(date(2026, 12, 12))), [("noel", date(2026, 12, 25))]);
     assert_eq!(ids(&at(date(2026, 12, 24))), [("noel", date(2026, 12, 25))]);
     assert_eq!(
         ids(&at(date(2026, 12, 31))),
@@ -256,7 +281,12 @@ fn active_windows_cross_the_year_end() {
         [("tet-duong-lich", date(2027, 1, 1))]
     );
     assert!(at(date(2027, 1, 29)).is_empty());
-    for d in [date(2027, 1, 30), date(2027, 2, 6), date(2027, 2, 12)] {
+    // 23 tháng Chạp is in both windows; `current` picks ông Táo.
+    assert_eq!(
+        ids(&at(date(2027, 1, 30))),
+        [("ong-tao", date(2027, 1, 30)), ("tet", date(2027, 2, 6))]
+    );
+    for d in [date(2027, 1, 31), date(2027, 2, 6), date(2027, 2, 12)] {
         assert_eq!(ids(&at(d)), [("tet", date(2027, 2, 6))], "{d}");
     }
     assert!(at(date(2027, 2, 13)).is_empty());
@@ -345,13 +375,18 @@ fn every_built_in_occasion_dresses_its_whole_window_2026_to_2030() {
     let cfg = config(None);
     let mut seen = 0;
     for year in 2026..=2030 {
-        for d in occasions::in_year(&cfg, year, VN) {
+        let days = occasions::in_year(&cfg, year, VN);
+        for d in &days {
             // The day itself, both window edges and every day between.
             let mut day = d.from;
             while day <= d.to {
+                // A day that is another occasion's own is that one's: ông
+                // Táo on Tết's first day, Vu Lan on 3/9/2028.
+                let own = days.iter().find(|o| o.date == day).unwrap_or(d);
+                let want = own.id.as_str();
                 assert_eq!(
                     look(&cfg, day, false).as_deref(),
-                    Some(d.id.as_str()),
+                    Some(want),
                     "{} {day}",
                     d.id
                 );
@@ -369,7 +404,7 @@ fn every_built_in_occasion_dresses_its_whole_window_2026_to_2030() {
             seen += 1;
         }
     }
-    assert_eq!(seen, 50, "ten occasions a year");
+    assert_eq!(seen, 70, "fourteen occasions a year");
 }
 
 #[test]
@@ -378,7 +413,10 @@ fn lunar_occasions_land_on_their_days() {
     let at = |y, m, d| look(&cfg, date(y, m, d), false);
     // Tết Đinh Mùi: 23 tháng Chạp (30/1) to mùng 7 (12/2/2027).
     assert_eq!(at(2027, 1, 29), None);
-    assert_eq!(at(2027, 1, 30).as_deref(), Some("tet"));
+    // 23 tháng Chạp is ông Táo's day, Tết from the next.
+    assert_eq!(at(2027, 1, 30).as_deref(), Some("ong-tao"));
+    assert_eq!(at(2027, 1, 31).as_deref(), Some("tet"));
+    assert_eq!(at(2026, 2, 10).as_deref(), Some("ong-tao"));
     assert_eq!(at(2027, 2, 6).as_deref(), Some("tet"));
     assert_eq!(at(2027, 2, 12).as_deref(), Some("tet"));
     assert_eq!(at(2027, 2, 13), None);

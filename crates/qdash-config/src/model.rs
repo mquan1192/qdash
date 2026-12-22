@@ -756,6 +756,11 @@ pub struct Occasion {
     /// Built-in one-shot effect played on load; none when absent.
     #[serde(default)]
     pub effect: Option<Effect>,
+    /// The effect goes on lightly while the page is in use, on every day of
+    /// the window, instead of playing once a day (owner, 22/12/2026: the
+    /// Christmas snow). Only for an effect that falls ([`Effect::falls`]).
+    #[serde(default)]
+    pub effect_lasts: bool,
     /// Shown in the "coming days" countdown.
     #[serde(default = "yes")]
     pub countdown: bool,
@@ -774,7 +779,8 @@ fn yes() -> bool {
     true
 }
 
-/// One-shot occasion effects drawn by the page (≤ 3 s, effects on only).
+/// Occasion effects drawn by the page (effects on only): one shot of ≤ 3 s,
+/// or, for one that falls, all along with `effect_lasts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Effect {
@@ -784,6 +790,9 @@ pub enum Effect {
     Petal,
     Lantern,
     Snow,
+    Carp,
+    Balloon,
+    Bat,
 }
 
 /// Built-in accessories of the mascot (R2-PLAN § 2.4; drawn in `web/art/`).
@@ -800,6 +809,9 @@ pub enum Outfit {
     Sach,
     Noel,
     NonLa,
+    OngTao,
+    BongBay,
+    Halloween,
 }
 
 impl Outfit {
@@ -816,6 +828,9 @@ impl Outfit {
             Outfit::Sach => "sach",
             Outfit::Noel => "noel",
             Outfit::NonLa => "non-la",
+            Outfit::OngTao => "ong-tao",
+            Outfit::BongBay => "bong-bay",
+            Outfit::Halloween => "halloween",
         }
     }
 }
@@ -829,6 +844,14 @@ pub enum Decoration {
     Noel,
     /// Small red flags with the yellow star (30/4, 2/9).
     CoDo,
+    /// Carps leaping to heaven (23 tháng Chạp).
+    OngTao,
+    /// Flowers (8/3).
+    Hoa,
+    /// Balloons, bunting and pinwheels (1/6).
+    ThieuNhi,
+    /// Pumpkins and bats (31/10).
+    Halloween,
 }
 
 impl Decoration {
@@ -839,6 +862,10 @@ impl Decoration {
             Decoration::TrungThu => "trung-thu",
             Decoration::Noel => "noel",
             Decoration::CoDo => "co-do",
+            Decoration::OngTao => "ong-tao",
+            Decoration::Hoa => "hoa",
+            Decoration::ThieuNhi => "thieu-nhi",
+            Decoration::Halloween => "halloween",
         }
     }
 }
@@ -853,7 +880,16 @@ impl Effect {
             Effect::Petal => "petal",
             Effect::Lantern => "lantern",
             Effect::Snow => "snow",
+            Effect::Carp => "carp",
+            Effect::Balloon => "balloon",
+            Effect::Bat => "bat",
         }
+    }
+
+    /// Whether its particles fall from the sky, so that it may go on
+    /// (`effect_lasts`).
+    pub fn falls(self) -> bool {
+        matches!(self, Effect::Mai | Effect::Petal | Effect::Snow)
     }
 }
 

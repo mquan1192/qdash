@@ -73,6 +73,8 @@
   --deco-snow: #c4ccc8;
   --deco-candle: #e6cf8f;
   --deco-rain: #5f7f76;
+  --deco-bat: #8374a8;
+  --deco-cloud: #cdbf9d;
 }
 @media (min-width: 760px) {
   .deco.deco--rain > svg {
@@ -97,7 +99,8 @@
    pointer and is not drawn while empty; while it plays it holds one
    <canvas> over the band the particles cross (placed by the module). The
    particle box (.fx) is only measured and read for its colours, never
-   shown. Over the cards rather than in the sky: the cards cover most of
+   shown. An effect that lasts (data-fx-lasts) keeps its canvas and falls
+   small, slow and see-through. Over the cards rather than in the sky: the cards cover most of
    it, and nothing moves behind the glass. */
 .scene__fx {
   position: fixed;
@@ -143,12 +146,37 @@
   width: 22px;
   height: 29px;
 }
+.fx--carp {
+  width: 40px;
+  height: 22px;
+}
+.fx--balloon {
+  width: 24px;
+  height: 40px;
+}
+.fx--bat {
+  width: 36px;
+  height: 20px;
+}
+.fx--balloon:nth-child(3n + 2) {
+  --fx-c: #f7c04a;
+}
+.fx--balloon:nth-child(3n) {
+  --fx-c: #5db7de;
+}
 .fx--spark:nth-child(3n + 2) {
   --fx-c: #f28b74;
 }
 .fx--spark:nth-child(3n) {
   --fx-c: #7fd1bd;
 }
+/* the small flakes of the snow that lasts need a stronger edge on mint */
+[data-fx-lasts] .fx--snow {
+  --fx-snow-edge: #5f8ba3;
+}
 [data-theme="dark"] .fx--snow {
   --fx-snow-edge: #5d7884;
+}
+[data-theme="dark"] .fx--bat {
+  --fx-bat: #8f80b8;
 }

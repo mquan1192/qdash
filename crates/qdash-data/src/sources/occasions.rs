@@ -102,11 +102,19 @@ impl Current<'_> {
         }
     }
 
-    /// The one-shot effect.
+    /// The effect, one shot unless [`Current::effect_lasts`].
     pub fn effect(&self) -> Option<Effect> {
         match self {
             Current::Occasion { config, .. } => config.effect,
             Current::Rain => None,
+        }
+    }
+
+    /// Whether the effect goes on while the page is in use.
+    pub fn effect_lasts(&self) -> bool {
+        match self {
+            Current::Occasion { config, .. } => config.effect_lasts,
+            Current::Rain => false,
         }
     }
 

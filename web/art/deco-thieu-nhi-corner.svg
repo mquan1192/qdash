@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 300 120">
+<g id="deco-thieu-nhi-corner" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="var(--deco-string, #8A6A4A)" stroke-width="1.1" d="M26 67.8Q26 92 58 124M92 63.8Q92 90 58 124M58 52.4Q58 83 58 124M62 83.1Q62 101 58 124"/>
+<path fill="var(--deco-balloon-3, #5DB7DE)" d="M26 24.2C49.4 24.2 45.8 56.6 26 64.7C6.2 56.6 2.6 24.2 26 24.2zM26 63.8l3.6 4.3h-7.2z"/>
+<path fill="var(--deco-balloon-4, #7CC48A)" d="M92 20.2C115.4 20.2 111.8 52.6 92 60.7C72.2 52.6 68.6 20.2 92 20.2zM92 59.8l3.6 4.3h-7.2z"/>
+<path fill="var(--deco-balloon-1, #EF6F6C)" d="M58 4C84 4 80 40 58 49C36 40 32 4 58 4zM58 48l4 4.8h-8z"/>
+<path fill="var(--deco-balloon-2, #F7C04A)" d="M62 44.4C82.8 44.4 79.6 73.2 62 80.4C44.4 73.2 41.2 44.4 62 44.4zM62 79.6l3.2 3.8h-6.4z"/>
+<path fill="none" stroke="var(--deco-shine, #FFFFFF)" stroke-width="2" opacity=".7" d="M17 40.4q0 -7.2 5.4 -9M83 36.4q0 -7.2 5.4 -9M48 22q0 -8 6 -10M54 58.8q0 -6.4 4.8 -8"/>
+<path fill="none" stroke="var(--deco-wood, #6B4A35)" stroke-width="2.4" d="M148 62L140 124"/>
+<path fill="var(--deco-balloon-1, #EF6F6C)" transform="translate(148 62) rotate(12)" d="M0 0L0 -27Q24.3 -21.6 14.9 -10.8z"/>
+<path fill="var(--deco-balloon-2, #F7C04A)" transform="translate(148 62) rotate(102)" d="M0 0L0 -27Q24.3 -21.6 14.9 -10.8z"/>
+<path fill="var(--deco-balloon-3, #5DB7DE)" transform="translate(148 62) rotate(192)" d="M0 0L0 -27Q24.3 -21.6 14.9 -10.8z"/>
+<path fill="var(--deco-balloon-4, #7CC48A)" transform="translate(148 62) rotate(282)" d="M0 0L0 -27Q24.3 -21.6 14.9 -10.8z"/>
+<path fill="var(--deco-gold, #DDAD50)" d="M144.2 62a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0z"/>
+<path fill="none" stroke="var(--deco-wood, #6B4A35)" stroke-width="2.4" d="M200 90L204 124"/>
+<path fill="var(--deco-balloon-1, #EF6F6C)" transform="translate(200 90) rotate(12)" d="M0 0L0 -17Q15.3 -13.6 9.4 -6.8z"/>
+<path fill="var(--deco-balloon-2, #F7C04A)" transform="translate(200 90) rotate(102)" d="M0 0L0 -17Q15.3 -13.6 9.4 -6.8z"/>
+<path fill="var(--deco-balloon-3, #5DB7DE)" transform="translate(200 90) rotate(192)" d="M0 0L0 -17Q15.3 -13.6 9.4 -6.8z"/>
+<path fill="var(--deco-balloon-4, #7CC48A)" transform="translate(200 90) rotate(282)" d="M0 0L0 -17Q15.3 -13.6 9.4 -6.8z"/>
+<path fill="var(--deco-gold, #DDAD50)" d="M197.6 90a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0z"/>
+</g></svg>

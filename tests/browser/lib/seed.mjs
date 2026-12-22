@@ -12,7 +12,13 @@
 // `sources`: the rest of QDASH_TEST_SOURCES (`<id>=<url>`, `<id>=never`).
 // `config`: TOML appended to the base file (a new table only).
 // `configFile`: the config file, relative to the repository (default tests/fixtures/qdash.toml;
-// the contract spec passes config/example/qdash.toml).
+// the contract spec passes config/example/qdash.toml), or an absolute path.
+// `edit`: changes the config file's text first.
+//
+// The suites' ordinary day (NOW, 17/12/2026, the day of the seeds) lies in
+// the example's Christmas window (from 12/12 since 22/12/2026). A server
+// started from 12 to 23/12/2026 therefore reads the example with that window
+// from its eve, 24/12, so the ordinary day stays one.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -55,14 +61,23 @@ export function assetUrl(logical) {
   return entry.url;
 }
 
-export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", env = {}, now = NOW } = {}) {
+const EVE = (text) => text.replace('solar = "12-25"\nfrom = "12-12"\n', 'solar = "12-25"\nfrom = "12-24"\n');
+const plainDay = (now) => now >= "2026-12-11T17:00" && now < "2026-12-23T17:00";
+/** The config text a server started at `now` reads (see above). */
+export const configAt = (text, now) => (plainDay(now) ? EVE(text) : text);
+
+export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", edit = null, env = {}, now = NOW } = {}) {
   const bin = path.resolve(ROOT, process.env.QDASH_BIN || "target/test-hooks/debug/qdash");
   if (!fs.existsSync(bin)) throw new Error(`${bin}: missing; run tests/browser/run.sh`);
   const data = seedDir(seed);
   let configPath = configFile;
-  if (config) {
+  const original = fs.readFileSync(path.resolve(ROOT, configFile), "utf8");
+  let text = configAt(original, now);
+  if (edit) text = edit(text);
+  if (config) text = `${text}\n${config}\n`;
+  if (text !== original) {
     configPath = path.join(data, "qdash.toml");
-    fs.writeFileSync(configPath, `${fs.readFileSync(path.join(ROOT, configFile), "utf8")}\n${config}\n`);
+    fs.writeFileSync(configPath, text);
   }
   // A port from freePort() is free when asked, but another worker's server
   // (or any socket) may take it before qdash binds. qdash then exits at once

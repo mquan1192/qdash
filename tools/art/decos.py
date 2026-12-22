@@ -12,7 +12,8 @@ Every decoration has two pieces, both small and flat:
                         page mirrors it into the bottom-right corner with
                         <use href="#deco-<id>-corner">, 300 x 120
 
-for <id> = tet, trung-thu, noel and co-do (30/4 and 2/9), plus
+for <id> = tet, trung-thu, noel, co-do (30/4 and 2/9), ong-tao (23 tháng
+Chạp), hoa (8/3), thieu-nhi (1/6) and halloween, plus
 deco-rain.svg (a pattern over the whole scene, the rain look) and
 deco-moon-ring.svg (the Trung thu ring as a symbol for the night scene,
 centred on the moon; not printed by components/deco.html).
@@ -305,6 +306,168 @@ def codo_corner():
     return svg(CORNER, "deco-co-do-corner", o)
 
 
+# ------------------------------------------------------------------ ông Công ông Táo (23 tháng Chạp): the carps that carry them to heaven
+CARP, CARP2, CARP_LINE = ("deco-carp", "#E8693A"), ("deco-carp-2", "#F6B45E"), ("deco-carp-line", "#A83F1E")
+CLOUD, WAVE = ("deco-cloud", "#F4E3BE"), ("deco-wave", "#6FB3B8")
+
+
+def carp(o, x, y, size, turn):
+    """a carp swimming to the right, its middle at (x, y), `size` times 60 x 30, turned by `turn` degrees"""
+    o.append(f'<g transform="translate({f(x)} {f(y)}) rotate({f(turn)}) scale({size})" stroke="{v(CARP_LINE)}" stroke-width="1.4">')
+    # tail and fins, then the body, the paler belly, scales, gill, whisker and eye
+    o.append(f'<path fill="{v(CARP2)}" d="M-20 0C-28-3-34-10-40-13C-38-6-37-3-34 0C-38 4-39 8-41 14C-33 11-27 5-20 0zM-6-10C-3-18 6-19 13-16C10-13 9-11 9-9zM0 9C-3 14-8 16-12 16C-11 12-9 10-7 8z"/>')
+    o.append(f'<path fill="{v(CARP)}" d="M-22 0C-12-13 14-15 27-3Q29 0 27 3C14 13-12 12-22 0z"/>')
+    o.append(f'<path fill="{v(CARP2)}" stroke="none" d="M-12 5.5C2 11 17 9.5 26 3.4C14 5 0 6-12 5.5z"/>')
+    o.append(f'<path fill="none" d="M15-9q-5 8 0 16M-11-3q3 3 0 6M-4-6q3 3 0 6M-4 1q3 3 0 6M3-7q3 3 0 6M3 0q3 3 0 6M27 2q3 2 3 6"/>')
+    o.append(f'<path fill="{v(CARP_LINE)}" stroke="none" d="{circ(20.5, -3, 1.9)}"/></g>')
+
+
+def cloud(x, y, w):
+    """a lucky cloud: three round heads on a flat foot"""
+    return (f"M{f(x)} {f(y)}a{f(w * .16)} {f(w * .16)} 0 0 1 {f(w * .1)} {f(-w * .3)}a{f(w * .2)} {f(w * .2)} 0 0 1 {f(w * .38)} {f(-w * .08)}"
+            f"a{f(w * .17)} {f(w * .17)} 0 0 1 {f(w * .32)} {f(w * .1)}a{f(w * .14)} {f(w * .14)} 0 0 1 {f(w * .06)} {f(w * .28)}z")
+
+
+def ongtao_hang():
+    o = [string_path(GOLD)]
+    p1, p2, p3 = qpt(A, C, B, .2), qpt(A, C, B, .5), qpt(A, C, B, .8)
+    o.append(f'<path fill="{v(CLOUD)}" stroke="{v(GOLD)}" stroke-width="1.2" d="{cloud(p1[0] - 17, p1[1] + 24, 34)}{cloud(p3[0] - 17, p3[1] + 24, 34)}"/>')
+    o.append(f'<path fill="none" stroke="{v(GOLD)}" stroke-width="1.2" d="M{f(p1[0])} {f(p1[1])}v8M{f(p2[0])} {f(p2[1])}v14M{f(p3[0])} {f(p3[1])}v8"/>')
+    carp(o, p2[0] + 4, p2[1] + 27, .95, -10)
+    return svg(HANG, "deco-ong-tao-hang", o)
+
+
+def ongtao_corner():
+    o = []
+    # waves in the corner, a big carp leaping out of them, a small one after it, lucky clouds ahead
+    o.append(f'<path fill="{v(CLOUD)}" stroke="{v(GOLD)}" stroke-width="1.4" d="{cloud(196, 34, 58)}{cloud(140, 100, 40)}"/>')
+    carp(o, 112, 48, 1.5, -32)
+    carp(o, 40, 78, .85, -44)
+    waves = "M-4 124V104" + "".join("q8-12 17 0t17 0" for _ in range(4)) + "q10-10 20 2q8 8 26 18z"
+    o.append(f'<path fill="{v(WAVE)}" opacity=".9" d="{waves}"/>')
+    o.append(f'<path fill="none" stroke="{v(CLOUD)}" stroke-width="1.8" opacity=".9" d="M4 113q8-9 17 0t17 0M58 114q8-9 17 0t17 0M112 113q8-9 17 0"/>')
+    o.append(f'<path fill="none" stroke="{v(WAVE)}" stroke-width="4" d="{dot(66, 90)}{dot(76, 80)}{dot(22, 92)}{dot(92, 92)}"/>')
+    return svg(CORNER, "deco-ong-tao-corner", o)
+
+
+# ------------------------------------------------------------------ hoa (8/3)
+ROSE, ROSE_LINE, ROSE_EYE = ("deco-rose", "#EE86A6"), ("deco-rose-line", "#C24F76"), ("deco-rose-eye", "#F7D774")
+LILAC, LILAC_LINE = ("deco-lilac", "#C3A3E0"), ("deco-lilac-line", "#8E69B4")
+
+
+def hoa_hang():
+    rnd = random.Random(83)
+    o = [string_path(LEAF, 2)]
+    ts = [.06, .2, .35, .5, .65, .8, .94]
+    pts = [qpt(A, C, B, t) for t in ts]
+    leaves(o, [(x, y, a) for (x, y) in pts for a in (35, 145)], 13)
+    leaves(o, [(*qpt(A, C, B, t), 90) for t in (.13, .28, .42, .58, .72, .87)], 10)
+    blossoms(o, rnd, [(x, y + 3, 7.5 if i == 3 else 6) for i, (x, y) in enumerate(pts) if i % 2], ROSE, ROSE_LINE, ROSE_EYE)
+    blossoms(o, rnd, [(x, y + 3, 5) for i, (x, y) in enumerate(pts) if not i % 2], LILAC, LILAC_LINE, ROSE_EYE)
+    return svg(HANG, "deco-hoa-hang", o)
+
+
+def hoa_corner():
+    rnd = random.Random(84)
+    o = []
+    # a flower bed growing from the corner: stems, leaves, big and small flowers, buds
+    stems = [(24, 40, 10), (62, 26, 18), (100, 52, 60), (136, 70, 112), (172, 88, 158), (206, 98, 200)]
+    o.append(f'<path fill="none" stroke="{v(LEAF)}" stroke-width="2.6" d="{"".join(f"M{b} 124Q{b} {f((y + 124) / 2)} {x} {y}" for x, y, b in stems)}"/>')
+    leaves(o, [(16, 96, -50), (20, 84, -140), (44, 78, -30), (52, 62, -150), (76, 96, -40), (78, 88, -150), (118, 104, -30), (124, 94, -150), (162, 108, -30), (202, 112, -20)], 17)
+    blossoms(o, rnd, [(24, 40, 12), (100, 52, 11.5), (172, 88, 9)], ROSE, ROSE_LINE, ROSE_EYE)
+    blossoms(o, rnd, [(62, 26, 10), (136, 70, 9), (206, 98, 7)], LILAC, LILAC_LINE, ROSE_EYE)
+    o.append(f'<path fill="none" stroke="{v(ROSE)}" stroke-width="5" d="{"".join(dot(x, y) for x, y in [(44, 78), (84, 74), (150, 98), (226, 104)])}"/>')
+    return svg(CORNER, "deco-hoa-corner", o)
+
+
+# ------------------------------------------------------------------ thiếu nhi (1/6)
+BALLOONS = [("deco-balloon-1", "#EF6F6C"), ("deco-balloon-2", "#F7C04A"), ("deco-balloon-3", "#5DB7DE"), ("deco-balloon-4", "#7CC48A")]
+SHINE = ("deco-shine", "#FFFFFF")
+
+
+def balloons(o, items, foot=None):
+    """balloons (x, y, r, colour) with their knots and shine; strings run down, or to the point `foot`"""
+    strings = "".join(f"M{f(x)} {f(y + r * 1.32)}" + (f"Q{f(x)} {f((y + foot[1]) / 2 + 8)} {f(foot[0])} {f(foot[1])}" if foot else f"q3 {f(r * .5)} 0 {f(r)}") for x, y, r, _ in items)
+    o.append(f'<path fill="none" stroke="{v(STRING)}" stroke-width="1.1" d="{strings}"/>')
+    for x, y, r, c in items:
+        body = (f"M{f(x)} {f(y - r * 1.1)}C{f(x + r * 1.3)} {f(y - r * 1.1)} {f(x + r * 1.1)} {f(y + r * .7)} {f(x)} {f(y + r * 1.15)}"
+                f"C{f(x - r * 1.1)} {f(y + r * .7)} {f(x - r * 1.3)} {f(y - r * 1.1)} {f(x)} {f(y - r * 1.1)}z")
+        o.append(f'<path fill="{v(c)}" d="{body}M{f(x)} {f(y + r * 1.1)}l{f(r * .2)} {f(r * .24)}h{f(-r * .4)}z"/>')
+    o.append(f'<path fill="none" stroke="{v(SHINE)}" stroke-width="2" opacity=".7" d="{"".join(f"M{f(x - r * .5)} {f(y - r * .2)}q0 {f(-r * .4)} {f(r * .3)} {f(-r * .5)}" for x, y, r, _ in items)}"/>')
+
+
+def pinwheel(o, x, y, r, foot):
+    """chong chóng: four paper blades on a stick down to `foot`"""
+    o.append(f'<path fill="none" stroke="{v(WOOD)}" stroke-width="2.4" d="M{f(x)} {f(y)}L{f(foot[0])} {f(foot[1])}"/>')
+    for i, c in enumerate(BALLOONS):
+        o.append(f'<path fill="{v(c)}" transform="translate({f(x)} {f(y)}) rotate({i * 90 + 12})" d="M0 0L0 {f(-r)}Q{f(r * .9)} {f(-r * .8)} {f(r * .55)} {f(-r * .4)}z"/>')
+    o.append(f'<path fill="{v(GOLD)}" d="{circ(x, y, r * .14)}"/>')
+
+
+def thieunhi_hang():
+    o = [string_path(STRING, 1.3)]
+    # paper bunting on the string
+    for i in range(8):
+        x, y = qpt(A, C, B, .05 + i * .118)
+        x2, y2 = qpt(A, C, B, .05 + i * .118 + .075)
+        o.append(f'<path fill="{v(BALLOONS[i % 4])}" d="M{f(x)} {f(y)}L{f(x2)} {f(y2)}L{f((x + x2) / 2)} {f((y + y2) / 2 + 17)}z"/>')
+    return svg(HANG, "deco-thieu-nhi-hang", o)
+
+
+def thieunhi_corner():
+    o = []
+    # a bunch of balloons tied in the corner, a pinwheel and a small one beside it
+    balloons(o, [(26, 44, 18, BALLOONS[2]), (92, 40, 18, BALLOONS[3]), (58, 26, 20, BALLOONS[0]), (62, 62, 16, BALLOONS[1])], (58, 124))
+    pinwheel(o, 148, 62, 27, (140, 124))
+    pinwheel(o, 200, 90, 17, (204, 124))
+    return svg(CORNER, "deco-thieu-nhi-corner", o)
+
+
+# ------------------------------------------------------------------ Halloween (31/10)
+PUMPKIN, PUMPKIN_LINE = ("deco-pumpkin", "#EE8432"), ("deco-pumpkin-line", "#B4551B")
+BAT, GLOW = ("deco-bat", "#5A4A78"), ("deco-pumpkin-glow", "#FFE08A")
+
+
+def pumpkin(o, x, y, r, face=True):
+    """a round pumpkin with ribs and a stem, and a smiling lantern face"""
+    e = lambda dx, rx: f"M{f(x + dx - rx)} {f(y)}a{f(rx)} {f(r * .82)} 0 1 0 {f(2 * rx)} 0a{f(rx)} {f(r * .82)} 0 1 0 {f(-2 * rx)} 0z"  # noqa: E731
+    o.append(f'<path fill="none" stroke="{v(LEAF)}" stroke-width="{f(max(2, r * .18))}" d="M{f(x)} {f(y - r * .78)}q0 {f(-r * .3)} {f(r * .28)} {f(-r * .38)}"/>')
+    o.append(f'<g fill="{v(PUMPKIN)}" stroke="{v(PUMPKIN_LINE)}" stroke-width="1.2"><path d="{e(-r * .52, r * .5)}{e(r * .52, r * .5)}"/><path d="{e(0, r * .55)}"/></g>')
+    if face:
+        o.append(f'<path fill="{v(GLOW)}" stroke="{v(PUMPKIN_LINE)}" stroke-width=".8" d="M{f(x - r * .55)} {f(y - r * .05)}l{f(r * .2)} {f(-r * .32)}l{f(r * .2)} {f(r * .32)}z'
+                 f'M{f(x + r * .15)} {f(y - r * .05)}l{f(r * .2)} {f(-r * .32)}l{f(r * .2)} {f(r * .32)}z'
+                 f'M{f(x - r * .6)} {f(y + r * .18)}q{f(r * .6)} {f(r * .28)} {f(r * 1.2)} 0q{f(-r * .22)} {f(r * .46)} {f(-r * .6)} {f(r * .46)}t{f(-r * .6)} {f(-r * .46)}z"/>')
+
+
+def bat(x, y, s):
+    """a bat seen from the front, 2 x 26 s wide"""
+    half = [(3, -5), (4, -9), (6, -5), (12, -8), (19, -9), (26, -3), (20, -2), (17, 3), (12, 0), (7, 4), (0, 9)]
+    pts = [(0, -4)] + half + [(-a, b) for a, b in reversed(half[:-1])]
+    return "M" + "L".join(f"{f(x + a * s)} {f(y + b * s)}" for a, b in pts) + "z"
+
+
+def halloween_hang():
+    o = [string_path(BAT, 1.3)]
+    ps = [qpt(A, C, B, t) for t in (.14, .32, .5, .68, .86)]
+    o.append(f'<path fill="none" stroke="{v(BAT)}" stroke-width="1.2" d="{"".join(f"M{f(x)} {f(y)}v9" for x, y in ps)}"/>')
+    for i in (0, 2, 4):
+        pumpkin(o, ps[i][0], ps[i][1] + 20, 12 if i == 2 else 10)
+    o.append(f'<path fill="{v(BAT)}" d="{bat(ps[1][0], ps[1][1] + 14, .62)}{bat(ps[3][0], ps[3][1] + 14, .62)}"/>')
+    return svg(HANG, "deco-halloween-hang", o)
+
+
+def halloween_corner():
+    o = []
+    # a bare branch from the corner with a bat over it, two lantern pumpkins on the ground
+    o.append(f'<path fill="none" stroke="{v(WOOD)}" stroke-width="3.6" d="M-4 74C16 60 30 46 44 18"/>')
+    o.append(f'<path fill="none" stroke="{v(WOOD)}" stroke-width="2.2" d="M16 59C34 54 48 52 64 40M32 40C28 30 20 24 14 12M48 50q10 0 16 8"/>')
+    o.append(f'<path fill="{v(BAT)}" d="{bat(128, 26, 1.05)}{bat(206, 54, .7)}{bat(86, 14, .55)}"/>')
+    pumpkin(o, 62, 92, 28)
+    pumpkin(o, 122, 102, 18)
+    pumpkin(o, 160, 109, 11, False)
+    return svg(CORNER, "deco-halloween-corner", o)
+
+
 # ------------------------------------------------------------------ rain: a pattern tile filling any box at a constant size
 def rain():
     rnd = random.Random(11)
@@ -358,6 +521,10 @@ FILES = [
     ("deco-trung-thu-hang", trungthu_hang), ("deco-trung-thu-corner", trungthu_corner),
     ("deco-noel-hang", noel_hang), ("deco-noel-corner", noel_corner),
     ("deco-co-do-hang", codo_hang), ("deco-co-do-corner", codo_corner),
+    ("deco-ong-tao-hang", ongtao_hang), ("deco-ong-tao-corner", ongtao_corner),
+    ("deco-hoa-hang", hoa_hang), ("deco-hoa-corner", hoa_corner),
+    ("deco-thieu-nhi-hang", thieunhi_hang), ("deco-thieu-nhi-corner", thieunhi_corner),
+    ("deco-halloween-hang", halloween_hang), ("deco-halloween-corner", halloween_corner),
     ("deco-rain", rain), ("deco-moon-ring", moon_ring),
 ]
 

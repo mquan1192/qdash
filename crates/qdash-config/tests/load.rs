@@ -139,7 +139,7 @@ fn example_loads_without_any_warning() {
     );
 
     // Occasions of 04 § Owner choice 6.
-    assert_eq!(cfg.occasions.len(), 10);
+    assert_eq!(cfg.occasions.len(), 14);
     let tet = &cfg.occasions[0];
     assert_eq!(
         tet.day(),
@@ -170,10 +170,22 @@ fn example_loads_without_any_warning() {
                 Some(Decoration::Tet)
             ),
             (
+                "ong-tao",
+                Some(Effect::Carp),
+                Some(Outfit::OngTao),
+                Some(Decoration::OngTao)
+            ),
+            (
                 "tet-duong-lich",
                 Some(Effect::Spark),
                 Some(Outfit::TetDuongLich),
                 None
+            ),
+            (
+                "quoc-te-phu-nu",
+                Some(Effect::Petal),
+                Some(Outfit::Hoa),
+                Some(Decoration::Hoa)
             ),
             (
                 "gio-to-hung-vuong",
@@ -186,6 +198,12 @@ fn example_loads_without_any_warning() {
                 Some(Effect::Star),
                 Some(Outfit::KhanDo),
                 Some(Decoration::CoDo)
+            ),
+            (
+                "thieu-nhi",
+                Some(Effect::Balloon),
+                Some(Outfit::BongBay),
+                Some(Decoration::ThieuNhi)
             ),
             ("vu-lan", Some(Effect::Petal), Some(Outfit::VuLan), None),
             (
@@ -206,6 +224,12 @@ fn example_loads_without_any_warning() {
                 Some(Outfit::Hoa),
                 None
             ),
+            (
+                "halloween",
+                Some(Effect::Bat),
+                Some(Outfit::Halloween),
+                Some(Decoration::Halloween)
+            ),
             ("nha-giao", Some(Effect::Petal), Some(Outfit::Sach), None),
             (
                 "noel",
@@ -215,6 +239,13 @@ fn example_loads_without_any_warning() {
             ),
         ]
     );
+    let lasting: Vec<&str> = cfg
+        .occasions
+        .iter()
+        .filter(|o| o.effect_lasts)
+        .map(|o| o.id.get_ref().as_str())
+        .collect();
+    assert_eq!(lasting, ["noel"], "only the Christmas snow falls on");
     let greeting = tet.greeting.as_ref().expect("Tết has a greeting");
     assert_eq!(greeting.get_ref().get(Lang::En), "Happy Lunar New Year!");
     // The R2 tables spell out their defaults.
@@ -1006,6 +1037,25 @@ fn occasion_outfit_is_built_in() {
         p.message().contains("tet-duong-lich"),
         "the known ids are listed: {p}"
     );
+}
+
+#[test]
+fn effect_lasts_needs_an_effect_that_falls() {
+    for (effect, ok) in [
+        ("effect = \"snow\"", true),
+        ("effect = \"petal\"", true),
+        ("effect = \"mai\"", true),
+        ("effect = \"bat\"", false),
+        ("", false),
+    ] {
+        let body = occasion_with(&format!("{effect}\neffect_lasts = true"));
+        if ok {
+            assert!(problems(&body).is_empty(), "{effect}");
+        } else {
+            let p = one_error(&body);
+            assert!(p.message().contains("needs an effect that falls"), "{p}");
+        }
+    }
 }
 
 #[test]

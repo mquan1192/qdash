@@ -23,7 +23,7 @@ import { expect, test } from "@playwright/test";
 
 import { NOW, PAGES } from "../lib/fixture.mjs";
 import { island, nextFrames, open, settle, shot } from "../lib/page.mjs";
-import { ROOT, seedDir } from "../lib/seed.mjs";
+import { ROOT, configAt, seedDir } from "../lib/seed.mjs";
 import { box, boxDiff, guardOrigin } from "../lib/states.mjs";
 import { startUpstream } from "../lib/upstream.mjs";
 
@@ -109,7 +109,7 @@ async function startExample(states) {
   const data = seedDir("fresh");
   const config = path.join(data, "qdash.toml");
   const example = fs.readFileSync(path.join(ROOT, "config/example/qdash.toml"), "utf8");
-  fs.writeFileSync(config, example.replace(/slow_ms = \d+/, "slow_ms = 600"));
+  fs.writeFileSync(config, configAt(example, NOW).replace(/slow_ms = \d+/, "slow_ms = 600"));
   const port = await freePort();
   const logPath = path.join(data, "qdash.log");
   const log = fs.openSync(logPath, "w");
