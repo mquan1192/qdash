@@ -34,7 +34,7 @@
 | 🚀 **Visible at once** | Server-rendered HTML; background tasks fetch data, so no visitor waits for a third party | First load: JS 8.3 KB, CSS 26.7 KB, font 26.6 KB (gzip). Page response p95 0.6 ms [¹] | [`hub.rs`](crates/qdash-data/src/hub.rs) |
 | 🦀 **Small footprint** | One binary with all web files built in | 9.2 MB binary; about 10 MB RAM, 15.7 MB peak under load [¹] | [`assets.rs`](xtask/src/assets.rs) |
 | 🌙 **Lunar calendar with no library** | Written from Jean Meeus's astronomical formulas: new moons, solar terms, leap months | Against PyEphem over 1900–2100: lunar months differ in exactly one place (7/1967) [²] | [`qplat-astro`](crates/qplat-astro/README.md) |
-| 🔋 **Effects that cost nothing at rest** | Animation runs only when something happens | 0 frames drawn in 10 idle seconds [³] | [`gpu.spec.mjs`](tests/browser/specs/gpu.spec.mjs) |
+| 🔋 **Effects that cost nothing at rest** | Animation runs only when something happens. Exception: the Christmas snow (12–25/12) falls while the page is in use and stops after 5 idle minutes | 0 frames drawn in 10 idle seconds [³] | [`gpu.spec.mjs`](tests/browser/specs/gpu.spec.mjs) |
 | 🛡️ **Strict security** | CSP `default-src 'none'`, Trusted Types, `unsafe` forbidden in Rust | The browser blocks injected scripts | [`security.rs`](crates/qplat-web/src/security.rs) |
 | ⚖️ **Budgets are merge gates** | Size, speed, RAM and glass layers have limits; over the limit does not merge | Largest contentful paint limit on a simulated phone: under 1 second | [`budgets.json`](tests/budgets.json) |
 
