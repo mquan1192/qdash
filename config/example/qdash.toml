@@ -256,15 +256,15 @@ kind = "own"
 site = "qstock"
 name = { vi = "Chứng Khoán", en = "Stocks" }
 subtitle = { vi = "QStock: dự báo giá đóng cửa", en = "QStock: closing price forecast" }
-hint = { vi = "QStock: dự báo giá đóng cửa", en = "QStock: closing price forecast" }
+hint = { vi = "Dự báo khoảng giá đóng cửa và sách Bí kíp ĐQK", en = "Closing price range forecasts and the Bí kíp ĐQK book" }
 href = "https://qstock.qhome.cloud/"
 icon = "qstock"
 check = { url = "https://qstock.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QStock: khoảng giá đóng cửa dự báo", en = "QStock: forecast closing price ranges" }
-lede = { vi = "Khoảng giá đóng cửa dự báo của VN-Index và 6 mã theo dõi.", en = "Forecast closing price ranges for the VN-Index and 6 watched stocks." }
-note = { vi = "Cần mã 6 số. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the 6-digit code. For reference only, not investment advice." }
+lede = { vi = "Dự báo khoảng giá đóng cửa và sách Bí kíp ĐQK.", en = "Closing price range forecasts and the Bí kíp ĐQK book." }
+note = { vi = "Cần mật mã chung. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the shared passcode. For reference only, not investment advice." }
 
 [[apps]]
 id = "health"
