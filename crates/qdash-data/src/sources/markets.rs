@@ -13,8 +13,9 @@
 //! restart: the day's first prices ([`DayOpen`]), the petrol price before
 //! the last adjustment, and one line per day for the chart
 //! ([`HISTORY_DAYS`]). Petrol changes about once a week, so its page is read
-//! every [`FUEL_EVERY`] only.
+//! every [`FUEL_EVERY`] only, and [`FUEL_RETRY`] after a failure.
 
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -33,8 +34,6 @@ use crate::xml;
 
 /// The config id.
 pub const ID: &str = "markets";
-/// `true`: the adapter is built (R1-06).
-pub const BUILT: bool = true;
 /// USD and gold rows: stale after 6 h, expired after 72 h.
 pub const USD_GOLD: Limits = Limits {
     stale_after: Some(Duration::from_secs(6 * 3600)),
@@ -49,6 +48,8 @@ pub const FUEL: Limits = Limits {
 pub const HISTORY_DAYS: usize = 31;
 /// The petrol page is read again after this long.
 pub const FUEL_EVERY: Duration = Duration::from_secs(3 * 3600);
+/// A petrol page that failed is not asked again before this.
+pub const FUEL_RETRY: Duration = Duration::from_secs(3600);
 
 const USD_URL: &str =
     "https://portal.vietcombank.com.vn/Usercontrols/TVPortal.TyGia/pXML.aspx?b=10";
@@ -172,6 +173,7 @@ pub fn adapter(setup: &Setup<'_>) -> impl Source<Value = Markets> + use<> {
         fuel: setup.url("fuel", FUEL_URL),
         agent: setup.agent(),
         policy: setup.policy.clone(),
+        fuel_failed: Mutex::new(None),
     }
 }
 
@@ -192,12 +194,19 @@ struct Adapter {
     fuel: String,
     agent: String,
     policy: Policy,
+    /// When the petrol page last failed while a price of the same read
+    /// answered; a good answer clears it.
+    fuel_failed: Mutex<Option<Timestamp>>,
 }
 
 impl Adapter {
     async fn get(&self, http: &Http, url: &str) -> Result<Bytes, FetchError> {
         let req = Request::get(url).user_agent(&self.agent).same_site();
         Ok(http.send(req).await?.ok()?.body)
+    }
+
+    fn last_failure(&self) -> MutexGuard<'_, Option<Timestamp>> {
+        self.fuel_failed.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
 
@@ -216,7 +225,10 @@ impl Source for Adapter {
         let held = cx.held();
         let due = held
             .and_then(|h| h.fuel.as_ref())
-            .is_none_or(|f| fuel_due(f, cx.now()));
+            .is_none_or(|f| older(f.fetched_at, cx.now(), FUEL_EVERY))
+            && self
+                .last_failure()
+                .is_none_or(|at| older(at, cx.now(), FUEL_RETRY));
         let (usd, gold, fuel) = tokio::join!(
             self.get(&cx.http, &self.usd),
             self.get(&cx.http, &self.gold),
@@ -240,6 +252,9 @@ impl Source for Adapter {
             .report("gold", answer(&read.gold, |q| said(q.sell)));
         if let Some(f) = &read.fuel {
             cx.parts.report("fuel", answer(f, |q| said(q.ron95v)));
+            // With every address down it is our network: ask again soon.
+            let theirs = f.is_err() && (read.usd.is_ok() || read.gold.is_ok());
+            *self.last_failure() = theirs.then_some(now);
         }
         let markets = merge(held, read, now, cx.zone)?;
         let as_of = newest(&markets).unwrap_or(now);
@@ -273,11 +288,10 @@ fn answer<T>(r: &Result<T, FetchError>, say: impl Fn(&T) -> String) -> Result<St
     r.as_ref().map(say).map_err(Clone::clone)
 }
 
-/// Whether the petrol page is read at `now`: the held row is [`FUEL_EVERY`]
-/// old, or dated ahead of the clock.
-fn fuel_due(f: &Fuel, now: Timestamp) -> bool {
-    let age = crate::clock::seconds_between(f.fetched_at, now);
-    !(0..FUEL_EVERY.as_secs() as i64).contains(&age)
+/// `at` lies `wait` or more before `now`, or ahead of the clock.
+fn older(at: Timestamp, now: Timestamp, wait: Duration) -> bool {
+    let age = crate::clock::seconds_between(at, now);
+    !(0..wait.as_secs() as i64).contains(&age)
 }
 
 fn newest(m: &Markets) -> Option<Timestamp> {
@@ -324,7 +338,8 @@ pub struct Read {
 }
 
 /// The new value: each good answer makes a row dated `now`, each failed one
-/// keeps the held row. No good answer at all is the first error.
+/// keeps the held row. No good answer at all is the first error. A row dated
+/// ahead of `now` (read while the clock was wrong) counts as read now.
 pub fn merge(
     held: Option<&Markets>,
     read: Read,
@@ -332,23 +347,13 @@ pub fn merge(
     zone: Zone,
 ) -> Result<Markets, FetchError> {
     let today = zone.date(now);
-    let row = |name: &str, e: &FetchError| {
-        log::warn!(
-            "markets: {name} not read, the held row stays: {}",
-            e.detail()
-        );
-    };
-    let (usd, gold) = (
-        read.usd.inspect_err(|e| row("usd", e)),
-        read.gold.inspect_err(|e| row("gold", e)),
-    );
-    let fuel = read.fuel.map(|f| f.inspect_err(|e| row("fuel", e)));
-    if let (Err(e), Err(_)) = (&usd, &gold)
-        && !matches!(fuel, Some(Ok(_)))
+    if let (Err(e), Err(_)) = (&read.usd, &read.gold)
+        && !matches!(read.fuel, Some(Ok(_)))
     {
         return Err(e.clone());
     }
-    let (usd, gold, fuel) = (usd.ok(), gold.ok(), fuel.and_then(Result::ok));
+    let (usd, gold) = (read.usd.ok(), read.gold.ok());
+    let fuel = read.fuel.and_then(Result::ok);
 
     let mut open = opening(held, today, zone);
     if let Some(q) = &usd {
@@ -391,6 +396,7 @@ pub fn merge(
             if zone.date(r.fetched_at) != today {
                 (r.change, r.change_from) = (None, None);
             }
+            r.fetched_at = r.fetched_at.min(now);
             r
         }),
     };
@@ -408,13 +414,17 @@ pub fn merge(
             if zone.date(r.fetched_at) != today {
                 (r.change, r.change_from) = (None, None);
             }
+            r.fetched_at = r.fetched_at.min(now);
             r
         }),
     };
     let old = held.and_then(|h| h.fuel.as_ref());
     let fuel = match fuel {
         Some(q) => Some(petrol(old, &q, now, today)),
-        None => old.cloned(),
+        None => old.cloned().map(|mut r| {
+            r.fetched_at = r.fetched_at.min(now);
+            r
+        }),
     };
     Ok(Markets {
         usd,

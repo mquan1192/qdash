@@ -21,8 +21,6 @@ use crate::source::{FetchCx, Fetched, Policy, Source, Update};
 
 /// The config id.
 pub const ID: &str = "holidays";
-/// `true`: R1-04 landed the adapter.
-pub const BUILT: bool = true;
 
 /// Years computed after this one; one before it, for the month grid.
 pub const YEARS_AHEAD: i16 = 9;

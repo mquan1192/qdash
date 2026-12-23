@@ -141,6 +141,9 @@ and a price shows its chart once it has two days.
 error, never a value or an address. For Zabbix, an HTTP agent item with a
 JSONPath step is enough:
 
+- `$.disk_ok`: `false` when the last copy of a source did not reach
+  `data_dir` (disk full, wrong owner); the page keeps working, but a restart
+  would lose the value and the price history. `$.ok` is `false` too
 - `$.ok`: `true` while every source is fresh and neither it nor one of its
   addresses (`parts`: the dollar, gold, petrol, air quality...) has failed twice
   in a row; of the newspapers, fewer than half may be down

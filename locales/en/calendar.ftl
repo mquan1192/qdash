@@ -4,7 +4,7 @@
 # also exists in locales/vi/calendar.ftl.
 
 cal-title = Month calendar
-cal-about = The lunar date sits in the lower corner of each day cell; "1/11" is the first day of lunar month 11. Holidays are underlined, days off are red. Day details come from QMystic.
+cal-about = The lunar date sits in the lower corner of each day cell; “1/11” is the first day of lunar month 11. Holidays are underlined, days off are red. Day details come from QMystic.
 # $month: 1 to 12; $year: "2026" (text, no grouping).
 cal-month = { $month ->
     [1] January

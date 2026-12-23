@@ -9,10 +9,6 @@
 //!   hold) and the envelope value types of `/api/*` (ARCHITECTURE-D0 § 4.3
 //!   as changed by R1-PAYLOADS § 9);
 //! - `adapter(setup)`: the adapter;
-//! - `BUILT`: `false` while the adapter is a stub. [`apply`] then *holds*
-//!   the slot ([`Hub::hold`]): the disk copy is loaded and ages, nothing is
-//!   fetched, a source without a copy stays `pending`. The task that builds
-//!   the adapter sets it to `true`;
 //! - `is_empty`: whether a valid value is a legitimately empty one.
 //!
 //! [`occasions`] has no slot: occasions are computed from config.
@@ -22,10 +18,7 @@ use std::time::Duration;
 
 use qdash_config::Config;
 use qdash_config::model::{DayOff, Source as SourceCfg};
-use serde::Serialize;
-use serde::de::DeserializeOwned;
 
-use crate::http::{ErrorKind, FetchError};
 use crate::hub::{Hub, SlotHandle};
 use crate::source::{FetchCx, Parts, Policy, Source, Update, fingerprint};
 
@@ -180,63 +173,27 @@ pub fn apply(hub: &Hub, config: &Config, overrides: &Overrides) -> Slots {
     let mut slots = Slots::default();
     if let Some(cfg) = &s.almanac {
         let setup = setup(almanac::ID, cfg, config, overrides);
-        slots.almanac = Some(start(
-            hub,
-            almanac::adapter(&setup),
-            &setup,
-            almanac::BUILT,
-            overrides,
-        ));
+        slots.almanac = Some(start(hub, almanac::adapter(&setup), &setup, overrides));
     }
     if let Some(cfg) = &s.holidays {
         let setup = setup(holidays::ID, cfg, config, overrides);
-        slots.holidays = Some(start(
-            hub,
-            holidays::adapter(&setup),
-            &setup,
-            holidays::BUILT,
-            overrides,
-        ));
+        slots.holidays = Some(start(hub, holidays::adapter(&setup), &setup, overrides));
     }
     if let Some(cfg) = &s.weather {
         let setup = setup(weather::ID, cfg, config, overrides);
-        slots.weather = Some(start(
-            hub,
-            weather::adapter(&setup),
-            &setup,
-            weather::BUILT,
-            overrides,
-        ));
+        slots.weather = Some(start(hub, weather::adapter(&setup), &setup, overrides));
     }
     if let Some(cfg) = &s.markets {
         let setup = setup(markets::ID, cfg, config, overrides);
-        slots.markets = Some(start(
-            hub,
-            markets::adapter(&setup),
-            &setup,
-            markets::BUILT,
-            overrides,
-        ));
+        slots.markets = Some(start(hub, markets::adapter(&setup), &setup, overrides));
     }
     if let Some(cfg) = &s.dudinh {
         let setup = setup(dudinh::ID, cfg, config, overrides);
-        slots.dudinh = Some(start(
-            hub,
-            dudinh::adapter(&setup),
-            &setup,
-            dudinh::BUILT,
-            overrides,
-        ));
+        slots.dudinh = Some(start(hub, dudinh::adapter(&setup), &setup, overrides));
     }
     if let Some(cfg) = &s.news {
         let setup = setup(news::ID, cfg, config, overrides);
-        slots.news = Some(start(
-            hub,
-            news::adapter(&setup),
-            &setup,
-            news::BUILT,
-            overrides,
-        ));
+        slots.news = Some(start(hub, news::adapter(&setup), &setup, overrides));
     }
     let keep: Vec<&str> = s.iter().map(|(id, _)| id).collect();
     hub.retain(&keep);
@@ -266,15 +223,14 @@ fn start<S: Source>(
     hub: &Hub,
     source: S,
     setup: &Setup<'_>,
-    built: bool,
     overrides: &Overrides,
 ) -> SlotHandle<S::Value> {
     let id = source.id();
     let print = setup.fingerprint(id);
-    if built && !overrides.never(id) {
-        hub.run(source, print)
-    } else {
+    if overrides.never(id) {
         hub.hold(source, print)
+    } else {
+        hub.run(source, print)
     }
 }
 
@@ -341,63 +297,4 @@ async fn ask<S: Source>(
             Err(e) => Err(e.to_string()),
         },
     ));
-}
-
-/// The adapter of a source whose task has not landed yet: it holds the
-/// slot's type, policy and emptiness rule. [`apply`] never fetches it
-/// (`BUILT` is `false`); a call fails as `invalid`.
-pub struct NotBuilt<V> {
-    id: &'static str,
-    policy: Policy,
-    empty: fn(&V) -> bool,
-}
-
-impl<V> NotBuilt<V> {
-    pub fn new(id: &'static str, policy: Policy, empty: fn(&V) -> bool) -> Self {
-        Self { id, policy, empty }
-    }
-}
-
-impl<V> Source for NotBuilt<V>
-where
-    V: Serialize + DeserializeOwned + Send + Sync + 'static,
-{
-    type Value = V;
-
-    fn id(&self) -> &'static str {
-        self.id
-    }
-
-    fn policy(&self) -> Policy {
-        self.policy.clone()
-    }
-
-    async fn fetch(&self, _cx: &FetchCx<V>) -> Result<Update<V>, FetchError> {
-        Err(FetchError::new(
-            ErrorKind::Invalid,
-            format!("source {}: adapter not built yet", self.id),
-        ))
-    }
-
-    fn is_empty(&self, value: &V) -> bool {
-        (self.empty)(value)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::LogOnce;
-
-    #[test]
-    fn log_once_is_cut_and_capped() {
-        let mut seen = LogOnce::default();
-        let long = "ệ".repeat(1_000_000);
-        assert_eq!(seen.first(&long), Some("ệ".repeat(40)));
-        assert_eq!(seen.first(&long), None, "logged once");
-        for i in 1..LogOnce::MAX {
-            assert!(seen.first(&format!("name {i}")).is_some());
-        }
-        assert_eq!(seen.first("one more"), None, "full: nothing more");
-        assert!(seen.0.iter().map(String::len).sum::<usize>() < 32 * 40 * 4);
-    }
 }

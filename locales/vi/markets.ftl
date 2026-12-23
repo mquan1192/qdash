@@ -50,7 +50,7 @@ price-chart-high = Cao nhất { $amount }
 price-chart-low = Thấp nhất { $amount }
 # $date: day and month; $amount: that day's last price.
 price-chart-day = { $date }: { $amount }
-price-chart-wait = Chưa đủ dữ liệu: qdash ghi giá mỗi ngày, biểu đồ hiện khi có ít nhất hai ngày.
+price-chart-wait = Chưa đủ dữ liệu: trang ghi giá mỗi ngày, biểu đồ hiện khi có ít nhất hai ngày.
 
 # $n: millions of đồng, already formatted ("135,5"); "tr" = triệu.
 amount-million = { $n } tr ₫

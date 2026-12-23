@@ -21,12 +21,12 @@ rain-tomorrow = Ngày mai
 # $first: high, $second: low (°C, formatted).
 rain-temps = { $first }° / { $second }°
 # $label: rain-pct.
-rain-day-pct = Mưa { $label }
+rain-day-pct = Khả năng mưa { $label }
 # The Today card's rain column of the current hour, in place of its hour.
 rain-now = Bây giờ
 # Screen readers, one day. $name: rain-today, rain-tomorrow or a weekday;
 # $first: high, $second: low; $label: rain-pct.
-rain-sr-day = { $name } cao { $first }°, thấp { $second }°, mưa { $label }
+rain-sr-day = { $name } cao { $first }°, thấp { $second }°, khả năng mưa { $label }
 rain-expired = Dự báo mưa đã cũ, chưa có bản mới.
 rain-empty = Chưa có dự báo mưa.
 # The frame's title, and its placeholder while it loads and when it fails.

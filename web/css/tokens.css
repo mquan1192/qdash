@@ -95,8 +95,21 @@
      page and the footer fit one screen (owner, 21/12/2026 23:52 VN); on a
      phone it includes the room of the section bar over its foot */
   --foot-h: calc(97px + var(--bar-h) + var(--safe-b));
+  /* the corner scale: a mark or a row, a control, a tile or a box, a card;
+     and 999px or 50% for a pill or a disc */
+  --r-xs: 6px;
+  --r-s: 10px;
+  --r-tile: 14px;
   --r-card: 20px;
-  --r-tile: 16px;
+  /* the type scale; the clock and the 404 figure have sizes of their own */
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-m: 14px;
+  --fs-b: 15px;
+  --fs-l: 16px;
+  --fs-t: 19px;
+  --fs-n: 24px;
+  --fs-h: 32px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --safe-b: env(safe-area-inset-bottom, 0px);

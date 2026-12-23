@@ -1,0 +1,118 @@
+// What 1.4.1 repairs (audit of 23/12/2026): the search panel keeps its place
+// while results come, a news card does not shrink when the reader reaches it,
+// no text under 12 px and no cut date on a narrow phone, and the drawn marks
+// that the browser's high contrast mode would wipe out.
+
+import { expect, test } from "@playwright/test";
+
+import { settle } from "../lib/page.mjs";
+import { startQdash } from "../lib/seed.mjs";
+
+let q;
+test.beforeAll(async () => {
+  q = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml" });
+});
+test.afterAll(async () => {
+  await q?.stop();
+});
+
+/** A page of its own size, whatever the project's; other origins are cut. */
+async function visit(browser, width, height, path = "/", options = {}) {
+  const phone = width < 760;
+  const cx = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, ...options });
+  const page = await cx.newPage();
+  await page.route((u) => u.origin !== new URL(q.base).origin, (r) => r.abort());
+  await page.goto(`${q.base}${path}`, { waitUntil: "load" });
+  await settle(page);
+  return page;
+}
+
+test("the search panel stays where it opened while the results change", async ({ browser }) => {
+  for (const [w, h] of [[1440, 900], [1280, 800], [390, 844]]) {
+    const page = await visit(browser, w, h);
+    const panel = page.locator("#qd-search");
+    await page.evaluate(() => document.getElementById("qd-search").showPopover());
+    const field = panel.locator("input").first();
+    await field.focus();
+    const at = async () => {
+      await page.waitForTimeout(150);
+      const box = await panel.boundingBox();
+      return [Math.round(box.x), Math.round(box.y), Math.round(box.width)];
+    };
+    const opened = await at();
+    for (const key of ["d", "u", " ", "Backspace", "Backspace", "Backspace", "n"]) {
+      await page.keyboard.press(key === " " ? "Space" : key);
+      expect(await at(), `${w} × ${h}, after "${key}"`).toEqual(opened);
+    }
+    await page.context().close();
+  }
+});
+
+test("a news card has its final height before the reader reaches it", async ({ browser }) => {
+  for (const [w, h] of [[390, 844], [360, 780], [768, 1024], [1440, 900]]) {
+    const page = await visit(browser, w, h);
+    await page.evaluate(() => {
+      window.heights = new Set();
+      const read = () => {
+        const cards = [...document.querySelectorAll(".news")];
+        if (cards.every((c) => c.checkVisibility({ contentVisibilityAuto: true }))) {
+          window.heights.add(cards.map((c) => Math.round(c.getBoundingClientRect().height)).join(" "));
+        }
+        requestAnimationFrame(read);
+      };
+      read();
+      document.getElementById("news").scrollIntoView({ block: "start" });
+    });
+    await expect(page.locator(".news__list[data-fit]")).toHaveCount(2);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => [...window.heights]), `${w} × ${h}`).toHaveLength(1);
+    await page.context().close();
+  }
+});
+
+test("a narrow phone: no text under 12 px, the dates whole, also with wider letters", async ({ browser }) => {
+  const cut = () => {
+    const bad = [];
+    for (const el of document.querySelectorAll(".today__line > span:not(.dot), .jump span, .tile__name, .rain__p, .wxnow__s")) {
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 3) bad.push(el.textContent.trim());
+    }
+    return bad;
+  };
+  for (const w of [320, 360, 390]) {
+    for (const path of ["/", "/en/"]) {
+      const page = await visit(browser, w, 800, path);
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll("body *")]
+          .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.checkVisibility() && parseFloat(getComputedStyle(e).fontSize) < 12)
+          .map((e) => `${e.className} ${e.textContent.trim().slice(0, 20)}`),
+      );
+      expect(small, `${w} ${path}`).toEqual([]);
+      await page.locator("#calendar").scrollIntoViewIfNeeded();
+      expect(await page.evaluate(cut), `${w} ${path}`).toEqual([]);
+      await page.context().close();
+    }
+  }
+  // WCAG 1.4.12: the reader's own letter and word spacing
+  const page = await visit(browser, 390, 844);
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll(".today__line, .today__line *")) {
+      el.style.letterSpacing = "0.12em";
+      el.style.wordSpacing = "0.16em";
+    }
+  });
+  expect(await page.evaluate(() => [...document.querySelectorAll(".today__line > span:not(.dot)")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim()))).toEqual([]);
+  await expect(page.locator(".today__line .wd > span")).toHaveText(/^(Thứ|Chủ)/);
+  await page.context().close();
+});
+
+test("high contrast mode keeps the price arrows and the rain columns", async ({ browser }) => {
+  const page = await visit(browser, 1440, 900, "/", { forcedColors: "active" });
+  const seen = await page.evaluate(() => {
+    const canvas = getComputedStyle(document.querySelector(".pstrip")).backgroundColor;
+    const marks = [...document.querySelectorAll(".pstrip__d, .hours__bar")].filter((e) => e.checkVisibility());
+    return { n: marks.length, lost: marks.filter((e) => getComputedStyle(e).backgroundColor === canvas).length };
+  });
+  expect(seen.n).toBeGreaterThan(6);
+  expect(seen.lost).toBe(0);
+  await page.context().close();
+});

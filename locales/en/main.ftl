@@ -20,4 +20,3 @@ apps-count = { $count ->
     [one] { $count } app
    *[other] { $count } apps
 }
-amount-vnd = { NUMBER($amount, style: "currency", currency: "VND") }

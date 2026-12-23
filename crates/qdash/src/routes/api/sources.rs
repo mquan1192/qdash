@@ -18,17 +18,22 @@ use crate::state::AppState;
 struct Body {
     schema: u32,
     generated_at: String,
-    /// Every source is [`healthy`]: one field for a monitor to watch.
+    /// Every source is [`healthy`] and the disk takes the copies: one field
+    /// for a monitor to watch.
     ok: bool,
+    /// `false`: a copy was not written, so a restart would lose it.
+    disk_ok: bool,
     sources: Vec<SourceStatus>,
 }
 
 pub async fn sources(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let sources = state.hub.status();
+    let disk_ok = state.hub.disk_ok();
     let body = Body {
         schema: super::SCHEMA,
         generated_at: rfc3339(state.clock.now()),
-        ok: sources.iter().all(healthy),
+        ok: disk_ok && sources.iter().all(healthy),
+        disk_ok,
         sources,
     };
     super::json(&body, NO_STORE, &headers)

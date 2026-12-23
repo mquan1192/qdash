@@ -4,13 +4,12 @@
 # also exists in locales/vi/footer.ftl.
 
 footer-brand = { -brand } Dashboard
-footer-nav = About qdash
+footer-nav = About this page
 footer-source = qdash source code
 footer-version = Version { $version }: read the README
 footer-donate = Donate
 
 donate-title = Buy the admin a beer
-donate-text = Scan the QR code with a banking app.
 donate-qr = Donation QR code
 
 not-found-title = Page not found

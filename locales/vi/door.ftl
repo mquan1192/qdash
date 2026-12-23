@@ -28,4 +28,4 @@ legend-title = Chú giải trạng thái
 tip-sign-in = Cần đăng nhập
 # Badge on the title line of an app's large tooltip, by its group.
 tip-badge-own = QHome
-tip-badge-selfhost = Selfhost
+tip-badge-selfhost = Tiện ích

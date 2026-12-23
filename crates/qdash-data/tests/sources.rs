@@ -107,8 +107,6 @@ async fn reload_restarts_only_changed_sources() {
 #[tokio::test]
 async fn held_sources_stay_pending() {
     let (_clock, hub) = hub(Store::in_memory());
-    // `never` holds every slot the way a stub (`BUILT = false`) is held, so
-    // this stays true once the adapters are built.
     let never = Overrides {
         urls: Vec::new(),
         never: vec!["*".into()],

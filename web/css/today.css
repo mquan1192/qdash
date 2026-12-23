@@ -40,12 +40,12 @@
   flex-direction: column;
   height: 100%;
   padding: 8px 10px 10px 14px;
-  border-radius: 24px;
+  border-radius: var(--r-card);
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--card-rim), var(--card-shadow);
   color: var(--sky-text);
-  font-size: 14px;
+  font-size: var(--fs-m);
   line-height: 1.45;
 }
 [data-theme="dark"] .today {
@@ -135,11 +135,11 @@
   width: max-content;
   max-width: min(16rem, 80vw);
   padding: 9px 13px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-tile);
   background: var(--tipx-bg);
   color: var(--tipx-ink);
   box-shadow: var(--tipx-shadow);
-  font-size: 13px;
+  font-size: var(--fs-s);
   font-weight: 500;
   line-height: 1.4;
   text-align: left;
@@ -148,7 +148,7 @@
   translate: -50% 0;
 }
 .tmoon__tip b {
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 650;
 }
 .tmoon__tip > span {
@@ -184,7 +184,7 @@
   display: inline-block;
   min-width: 2.2ch;
   margin-left: 3px;
-  font-size: 0.42em;
+  font-size: var(--fs-l);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--sky-muted);
@@ -203,7 +203,7 @@
   width: 44px;
   height: 44px;
   margin-left: auto;
-  border-radius: 14px;
+  border-radius: var(--r-tile);
   background: var(--sky-press);
   color: var(--sky-text);
 }
@@ -214,17 +214,18 @@
 .today__more[aria-expanded="true"] .ico {
   rotate: 180deg;
 }
-/* one line in every state: the day's mark shows only once the almanac is
-   in, so a wrapping line would be taller fresh than loading; on a narrow
-   phone the dates give way (ellipsis), the lunar date is in full below */
+/* one line in every state, so the card does not grow when the almanac's
+   mark comes; with the reader's own wider letters it takes a second one
+   rather than cut a date */
 .today__line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0 6px;
   min-width: 0;
   margin-top: 2px;
   padding-right: 8px;
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -235,6 +236,24 @@
 }
 .today__line > :is(.dot, .tbq) {
   flex: none;
+}
+/* a phone up to 393 px writes the weekday short ("T5"), so the dates are
+   whole with the reader's wider letters too; its name stays for a screen
+   reader */
+@media (max-width: 399.98px) {
+  .wd {
+    position: relative;
+  }
+  .wd::before {
+    content: attr(data-s) / "";
+  }
+  .wd > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .today__line > .tmoon {
   align-self: center;
@@ -304,7 +323,7 @@
     position: absolute;
     z-index: -1;
     inset: 4px 2px;
-    border-radius: 12px;
+    border-radius: var(--r-tile);
     background: var(--sky-press);
   }
   /* the open rest a little tighter above the rain chart, which takes the
@@ -341,7 +360,7 @@
   .today__line {
     gap: 0 5px;
     padding-right: 0;
-    font-size: 13.5px;
+    font-size: var(--fs-m);
   }
   [data-motion] .today__more {
     display: grid;
@@ -376,7 +395,7 @@
   display: block;
   width: 72px;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--skel);
 }
 .tb:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .tb__v {
@@ -429,20 +448,21 @@
 }
 .wxnow__t {
   min-height: 1.15em;
-  font-size: 24px;
+  font-size: var(--fs-n);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 .wxnow__s {
   min-height: 1.15em;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
+  letter-spacing: -0.02em;
   color: var(--sky-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .tb__dash {
-  font-size: 24px;
+  font-size: var(--fs-n);
   font-weight: 600;
   color: var(--sky-muted);
 }
@@ -502,7 +522,7 @@
   min-width: 0;
   padding: 12px 12px 9px;
   border: 1.5px solid var(--alm-edge);
-  border-radius: 14px;
+  border-radius: var(--r-tile);
   background: var(--alm-wash);
 }
 .alm:is([data-state="fresh"], [data-state="stale"]) {
@@ -546,7 +566,7 @@
   background: var(--alm-tag-bg);
   box-shadow: inset 0 0 0 1px var(--alm-tag-edge);
   color: var(--alm-tag-ink);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 18px;
   letter-spacing: 0.01em;
@@ -566,7 +586,7 @@
 .lunar__d {
   min-width: 0;
   text-wrap: balance;
-  font-size: 15px;
+  font-size: var(--fs-b);
   font-weight: 600;
   line-height: 1.35;
   color: var(--sky-gold);
@@ -576,7 +596,7 @@
 }
 .lunar__c,
 .alm__god {
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.4;
   color: var(--sky-muted);
 }
@@ -596,7 +616,7 @@
   text-overflow: ellipsis;
 }
 .alm .tb__msg {
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   line-height: 1.4;
 }
 /* the message's source link takes the tag's corner (the tag hides without
@@ -610,7 +630,7 @@
   border-radius: 999px;
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--alm-edge);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   translate: 0 -50%;
 }
 .alm .tb__skel i {
@@ -634,7 +654,7 @@
 .wxmore__l {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
+  gap: 2px 14px;
   padding: 0;
   list-style: none;
 }
@@ -667,7 +687,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   color: var(--sky-muted);
 }
 .wxmore .tb__foot,
@@ -782,7 +802,7 @@
 }
 .hours__cap {
   grid-area: 1 / 1;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   font-weight: 600;
   color: var(--sky-muted);
 }
@@ -792,7 +812,7 @@
   align-items: center;
   gap: 4px;
   height: 20px;
-  font-size: 13px;
+  font-size: var(--fs-s);
   font-weight: 600;
 }
 .hours__hl .ico {
@@ -850,7 +870,7 @@
   justify-items: center;
   row-gap: 1px;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 14px;
 }
 .hours__v {
@@ -930,6 +950,14 @@
 .hours__l li:not([data-l="0"]) .hours__bar {
   min-height: 3px;
 }
+/* the browser's high contrast mode repaints backgrounds: the columns are
+   drawn with one */
+@media (forced-colors: active) {
+  .hours__bar {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
 .hours[data-top="0"] li:nth-child(1),
 .hours[data-top="1"] li:nth-child(2),
 .hours[data-top="2"] li:nth-child(3),
@@ -949,7 +977,7 @@
   inset: 0 0 18px;
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: var(--fs-s);
   font-weight: 600;
   color: var(--sky-muted);
   visibility: hidden;
@@ -973,7 +1001,7 @@
 .hours .tb__dash {
   align-self: center;
   justify-self: center;
-  font-size: 20px;
+  font-size: var(--fs-t);
 }
 
 /* the sun (computed: never a state): the arc over its sentence and its
@@ -1027,14 +1055,14 @@
   justify-items: center;
   min-width: 0;
   min-height: 4.5em;
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.5;
 }
 .sunline {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 600;
 }
 .sunline .ico {
@@ -1061,10 +1089,10 @@
 }
 .count__l li {
   display: grid;
-  grid-template-rows: minmax(38px, auto) auto auto;
+  grid-template-rows: minmax(calc(2.8 * var(--fs-m)), auto) auto auto;
   align-content: start;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.4;
 }
 .count__l b {
@@ -1073,7 +1101,7 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -1100,7 +1128,7 @@
   height: 48px;
   padding: 2px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-tile);
   background: none;
   filter: drop-shadow(0 3px 4px rgb(10 40 30 / 0.2));
   cursor: pointer;
@@ -1130,26 +1158,26 @@
     padding: 11px 9px 8px;
   }
   .lunar__d {
-    font-size: 13.5px;
+    font-size: var(--fs-m);
   }
   .lunar__c,
   .alm__god {
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
   .alm__tag {
     right: 8px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
   }
   .arc {
     width: 96px;
     height: 31px;
   }
   .sky__txt {
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
   .sunline {
     gap: 4px;
-    font-size: 13px;
+    font-size: var(--fs-s);
   }
   .sunline .ico {
     width: 16px;
@@ -1172,12 +1200,12 @@
     margin: 2px 0 2px;
   }
   .clock__s {
-    font-size: 0.4em;
+    font-size: var(--fs-n);
     margin-left: 4px;
   }
   .date {
     display: flex;
-    font-size: 15.5px;
+    font-size: var(--fs-b);
   }
   .today__time {
     flex: 1 1 auto;
@@ -1194,10 +1222,10 @@
   }
   .wxnow__t,
   .tb__dash {
-    font-size: 34px;
+    font-size: var(--fs-h);
   }
   .wxnow__s {
-    font-size: 13.5px;
+    font-size: var(--fs-m);
   }
   .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
     width: 96px;
@@ -1272,7 +1300,7 @@
     width: 112px;
   }
   .wxnow__s {
-    font-size: 14px;
+    font-size: var(--fs-m);
   }
   /* one grid of rows: the clock and its about button, then the weather
      now opens the weather line */
@@ -1380,10 +1408,10 @@
     font-size: 84px;
   }
   .date {
-    font-size: 17px;
+    font-size: var(--fs-l);
   }
   .today {
-    font-size: 15px;
+    font-size: var(--fs-b);
   }
 }
 /* phone: the weather now a step smaller, the weather details a little
@@ -1400,7 +1428,7 @@
     width: 76px;
   }
   .wxnow__s {
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
 }
 /* narrow phones: a smaller clock and glyph, so the top row stays one row */
@@ -1417,11 +1445,11 @@
     width: 74px;
   }
   .wxnow__s {
-    font-size: 11px;
+    font-size: var(--fs-xs);
   }
   .today__line {
     gap: 0 4px;
-    font-size: 13px;
+    font-size: var(--fs-s);
   }
 }
 /* under 380 px: the clock one step down and a tighter row (R1-1 m8) */
@@ -1434,12 +1462,22 @@
   }
   .today__line {
     gap: 0 3px;
-    font-size: 12.5px;
+    font-size: var(--fs-s);
   }
 }
 @media (max-width: 359.98px) {
   .clock {
     font-size: 30px;
+  }
+  .clock__s {
+    font-size: var(--fs-s);
+  }
+  .today__line {
+    gap: 0 1px;
+    font-size: var(--fs-xs);
+  }
+  .today__line:lang(en) {
+    letter-spacing: -0.04em;
   }
   .today__top {
     gap: 6px;
@@ -1473,7 +1511,7 @@
 .pop__grp {
   min-width: 0;
   padding: 8px 10px 9px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   background: var(--surface-2);
 }
 .pop__grp--wide {
@@ -1488,7 +1526,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   line-height: 1.45;
 }
 /* one hour never breaks; columns as wide as the longest entry ("Thân

@@ -55,6 +55,7 @@ function fit(card) {
   const pitch = parseFloat(cs.getPropertyValue("--nrow")) || 64;
   const n = room > 0 ? Math.max(1, Math.min(Math.round(room / pitch), MAX_FIT)) : SHOWN;
   fits.set(card, n);
+  list.dataset.fit = "";
   if (!list.hasAttribute("data-open")) {
     rows.slice(SHOWN, n).forEach((li) => li.setAttribute("data-extra", ""));
     rows.slice(n, SHOWN).forEach((li) => li.setAttribute("data-cut", ""));

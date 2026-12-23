@@ -397,6 +397,11 @@ impl<V: Serialize> Slot<V> {
         }
     }
 
+    /// The disk copy was not written: the next value is, unchanged or not.
+    fn unsaved(&self) {
+        write(&self.data).saved_at = None;
+    }
+
     fn failures(&self) -> u32 {
         read(&self.data).failures
     }
@@ -439,7 +444,11 @@ impl<V: Serialize> Slot<V> {
                 d.failures = 0;
                 d.error = None;
                 let new = new?;
-                if d.held.as_ref().is_some_and(|h| new.as_of < h.as_of) {
+                if d.held.as_ref().is_some_and(|h| {
+                    // A held time in the future comes from a clock that was
+                    // wrong for a while: it must not block every new answer.
+                    new.as_of < h.as_of && check_as_of(h.as_of, now).is_ok()
+                }) {
                     // An older copy (an edge cache, a feed job that went back):
                     // keep the newer value we hold.
                     log::info!("source {}: answer older than the held value, kept", self.id);
@@ -623,9 +632,9 @@ impl Hub {
     }
 
     /// Like [`Hub::run`], but the source is never fetched: the slot holds
-    /// its disk copy (or nothing, `pending`) and ages by the clock. For an
-    /// adapter not built yet, and for the `never` test hook. Holding and
-    /// running are different jobs: switching between them restarts.
+    /// its disk copy (or nothing, `pending`) and ages by the clock. For the
+    /// `never` test hook. Holding and running are different jobs: switching
+    /// between them restarts.
     pub fn hold<S: Source>(
         &self,
         source: S,
@@ -773,6 +782,13 @@ impl Hub {
         Some(slot.envelope(self.inner.clock.now()))
     }
 
+    /// The disk took the last copy of every source.
+    pub fn disk_ok(&self) -> bool {
+        lock(&self.inner.jobs)
+            .keys()
+            .all(|id| self.inner.store.writes(id))
+    }
+
     /// Runs a named background task owned by the hub (the health scheduler,
     /// R0-12). A task with the same name is stopped first.
     pub fn spawn_task<F>(&self, name: &'static str, task: F)
@@ -824,7 +840,13 @@ async fn run_job<S: Source>(
         if let Some(saved) = saved {
             let store = store.clone();
             // Small files (≤ 1 MiB); off the async workers all the same.
-            let _ = tokio::task::spawn_blocking(move || store.save(&saved)).await;
+            let written = tokio::task::spawn_blocking(move || {
+                store.save(&saved);
+                store.writes(&saved.id)
+            });
+            if !written.await.unwrap_or(false) {
+                slot.unsaved();
+            }
         }
         let delay = policy.next_delay(slot.failures(), now, zone);
         clock.sleep(delay).await;

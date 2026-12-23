@@ -94,7 +94,7 @@ async fn summary_in_both_languages() {
     assert_eq!(slot(c, "rain_d1"), "Ngày mai");
     assert_eq!(slot(c, "rain_d2"), "Thứ Bảy");
     assert!(slot(c, "rain_d0_t").ends_with('°'));
-    assert!(slot(c, "rain_d0_p").starts_with("Mưa "));
+    assert!(slot(c, "rain_d0_p").starts_with("Khả năng mưa "));
     // no hourly bars: the map takes their height
     assert!(!c.contains("rain__bars"));
     assert!(!c.contains("data-qd-text=\"rain_h0\""));

@@ -12,7 +12,7 @@ name: gpu-real
 on:
   workflow_dispatch:
   push:
-    branches: [claude/project-thread-fzj5tw]
+    branches: ["claude/**"]
     paths:
       - .github/workflows/gpu-real.yml
       - tests/browser/gpu-real.sh

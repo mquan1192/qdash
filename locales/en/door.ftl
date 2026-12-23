@@ -24,4 +24,4 @@ legend-title = Status legend
 tip-sign-in = Needs sign-in
 # Badge on the title line of an app's large tooltip, by its group.
 tip-badge-own = QHome
-tip-badge-selfhost = Selfhost
+tip-badge-selfhost = Utility

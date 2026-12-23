@@ -19,7 +19,7 @@
 .cal__h {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 19px;
+  font-size: var(--fs-t);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -42,14 +42,14 @@
   place-items: center;
   min-width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   color: var(--text);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .cal__today {
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -90,7 +90,7 @@
 }
 .cal__grid th {
   padding-bottom: 2px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.4;
   color: var(--muted);
@@ -107,7 +107,7 @@
   position: relative;
   height: var(--row);
   padding: 0;
-  border-radius: 12px;
+  border-radius: var(--r-tile);
   vertical-align: middle;
   line-height: 1.25;
 }
@@ -122,7 +122,7 @@
    21:23 VN: 24 px and 13 px, both a step up) */
 .cal__s {
   padding-bottom: 4px;
-  font-size: 24px;
+  font-size: var(--fs-n);
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -131,7 +131,7 @@
   position: absolute;
   right: 5px;
   bottom: 2px;
-  font-size: 13px;
+  font-size: var(--fs-s);
   font-weight: 500;
   line-height: 1.2;
   color: var(--muted);
@@ -196,7 +196,7 @@
   content: "";
   position: absolute;
   inset: 12px 22%;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: var(--skel);
 }
 
@@ -222,7 +222,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -234,7 +234,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 600;
   color: var(--down);
 }
@@ -249,7 +249,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -288,7 +288,7 @@
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 600;
   line-height: 1.45;
 }
@@ -300,7 +300,7 @@
   align-content: start;
   justify-items: start;
   gap: 4px;
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   line-height: 1.5;
 }
 .cal__q {
@@ -314,7 +314,7 @@
 .cal__tone {
   padding: 1px 9px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   font-weight: 700;
 }
 /* the day's mark: a gold tint for hoàng đạo (the ink of the overview's day
@@ -350,7 +350,7 @@
 .cal__more {
   min-height: 32px;
   margin-top: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   color: var(--link);
   font-weight: 600;
   text-decoration: underline;
@@ -372,7 +372,7 @@
   gap: 12px;
 }
 .cal__dl dt {
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   line-height: 1.7;
   color: var(--muted);
 }
@@ -396,7 +396,7 @@
   .cal__today {
     min-width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--r-tile);
   }
   .cal__today {
     flex: 1;

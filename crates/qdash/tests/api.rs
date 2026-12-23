@@ -215,8 +215,9 @@ async fn sources_say_how_they_stand() {
     let (status, cache, v) = get(&seeded_app(), "/api/sources").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(cache.as_deref(), Some("no-store"));
-    assert_eq!(keys(&v), ["generated_at", "ok", "schema", "sources"].into());
-    assert_eq!(v["ok"], true, "{v}");
+    let want = ["disk_ok", "generated_at", "ok", "schema", "sources"];
+    assert_eq!(keys(&v), want.into());
+    assert_eq!((&v["ok"], &v["disk_ok"]), (&true.into(), &true.into()));
     let list = v["sources"].as_array().unwrap();
     let mut got: Vec<&str> = list.iter().map(|s| s["id"].as_str().unwrap()).collect();
     got.sort_unstable();

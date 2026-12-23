@@ -24,8 +24,6 @@ use crate::source::{FetchCx, Fetched, Policy, Source, Update};
 
 /// The config id.
 pub const ID: &str = "weather";
-/// `true`: the adapter is built (R1-05).
-pub const BUILT: bool = true;
 /// Age limits of the air block (from its own read).
 pub const AIR: Limits = Limits {
     stale_after: Some(Duration::from_secs(90 * 60)),
@@ -242,13 +240,7 @@ impl Source for Adapter {
         let air = match air {
             Ok(a) => Some(a),
             // The held block keeps its own time, so it ages on its own.
-            Err(e) => {
-                log::warn!(
-                    "weather: air not read, the held block stays: {}",
-                    e.detail()
-                );
-                cx.held().and_then(|h| h.air.clone())
-            }
+            Err(_) => cx.held().and_then(|h| h.air.clone()),
         };
         let weather = weather?;
         Ok(Update::New(Fetched::new(WeatherFile { weather, air }, now)))

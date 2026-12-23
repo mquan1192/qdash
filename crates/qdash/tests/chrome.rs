@@ -228,7 +228,7 @@ fn chip_says_checking_until_the_first_round_is_complete() {
     st.summary.up = 1;
     st.summary.unknown = 8;
     for (state, long, short) in [
-        ("starting", "Dịch vụ: đang kiểm tra…", "…"),
+        ("starting", "Dịch vụ: đang kiểm tra…", "–/–"),
         ("ok", "Dịch vụ: 1/9 đang chạy", "1/9"),
     ] {
         st.checker.state = state;

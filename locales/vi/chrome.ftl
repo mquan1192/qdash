@@ -68,5 +68,5 @@ svc-chip = Dịch vụ: { $up }/{ $total } đang chạy
 svc-chip-short = { $up }/{ $total }
 # Until every app has had its first check, a count would read as failures.
 svc-chip-checking = Dịch vụ: đang kiểm tra…
-svc-chip-checking-short = …
+svc-chip-checking-short = –/–
 svc-chip-label = Xem trạng thái các ứng dụng

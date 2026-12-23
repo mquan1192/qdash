@@ -300,8 +300,14 @@ fn ticker(inp: &Inputs<'_>, cx: &Cx<'_>) -> Option<Ticker> {
             ),
         }))
     });
+    let mut embed = Embed::of(cx, e, "ticker");
+    embed.open = cx.i18n.t_args(
+        tag(cx.lang),
+        "open-link",
+        &args(&[("name", Arg("TradingView"))]),
+    );
     Some(Ticker {
-        embed: Embed::of(cx, e, "ticker"),
+        embed,
         title,
         about,
     })

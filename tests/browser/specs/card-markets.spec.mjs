@@ -656,9 +656,11 @@ test.describe("the markets page (R2-15)", () => {
         v: parseFloat(getComputedStyle(r.querySelector(".prow__v")).fontSize),
         src: parseFloat(getComputedStyle(r.querySelector(".prow__src")).fontSize),
       }));
-      expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 20);
+      // one step of the type scale each (1.4.1): 32 px wide, 19 px on a
+      // phone, where the next step up (24) wraps the names at 390
+      expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 19);
       expect(f.src, `${k} source size`).toBeLessThanOrEqual(12.5);
-      expect(f.v / f.src, `${k} value against source`).toBeGreaterThanOrEqual(wide ? 2.1 : 1.6);
+      expect(f.v / f.src, `${k} value against source`).toBeGreaterThanOrEqual(wide ? 2.1 : 1.55);
       // the strip and the card draw a row's symbol the same way
       const chip = (loc) => loc.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
       expect(await chip(row(page, k).locator(".prow__pi")), `${k} symbol`).toEqual(await chip(stripItem(page, k).locator(".pstrip__sym")));
