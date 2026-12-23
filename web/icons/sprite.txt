@@ -17,6 +17,7 @@ microsoft-copilot.svg
 navidrome.svg
 openai.svg
 qhealth.svg
+qkit.svg
 qlaw.svg
 qmystic.svg
 qstock.svg

@@ -135,35 +135,32 @@ check = { url = "https://qmystic.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QMystic: Khảo Huyền Kinh, tra cứu theo sách cổ", en = "QMystic: Khảo Huyền Kinh, lookups from the classical books" }
-lede = { vi = "Bộ công cụ tra cứu huyền học; chỉ dùng quy tắc truyền thống tổng hợp từ 98 bộ sách cổ.", en = "Tools for Eastern esoteric lookups; only traditional rules, gathered from 98 classical books." }
+lede = { vi = "Tra cứu huyền học theo sách cổ, đã đọc 125 bộ.", en = "Eastern esoteric lookups from the classical books, 125 read so far." }
+note = { vi = "Kết quả là lời sách xưa, để tham khảo.", en = "Results are the words of old books, for reference." }
 
 [[apps.tip.items]]
 label = { vi = "Lá số", en = "Charts" }
-text = { vi = "Tử Vi Đẩu Số, Bát Tự, Sổ vận mệnh", en = "Tử Vi Đẩu Số (Purple Star), Bát Tự (Four Pillars), the destiny book" }
+text = { vi = "Tử Vi, Bát Tự, Sổ vận mệnh", en = "Tử Vi (Purple Star), Bát Tự (Four Pillars), the destiny book" }
 
 [[apps.tip.items]]
-label = { vi = "Chọn ngày", en = "Choosing days" }
-text = { vi = "93 việc, lịch tiết khí, thẻ Hôm nay", en = "93 activities, the solar-term calendar, the Today card" }
+label = { vi = "Lịch, chọn ngày", en = "Calendar, days" }
+text = { vi = "âm lịch, giờ hoàng đạo, ngày hợp cho 93 việc", en = "lunar dates, auspicious hours, good days for 93 activities" }
 
 [[apps.tip.items]]
-label = { vi = "Gieo quẻ", en = "Divination" }
-text = { vi = "Mai Hoa, Lục Hào", en = "Mai Hoa (Plum Blossom), Lục Hào (Six Lines)" }
-
-[[apps.tip.items]]
-label = { vi = "Tam Thức", en = "Three Arts" }
-text = { vi = "Kỳ Môn, Thái Ất", en = "Kỳ Môn (Qimen), Thái Ất (Taiyi)" }
+label = { vi = "Hỏi một việc", en = "Divination" }
+text = { vi = "Mai Hoa, Lục Hào, Lục Nhâm", en = "Mai Hoa (Plum Blossom), Lục Hào (Six Lines), Lục Nhâm (Liuren)" }
 
 [[apps.tip.items]]
 label = { vi = "Phong thủy", en = "Feng shui" }
-text = { vi = "Bát Trạch, Huyền Không", en = "Bát Trạch (Eight Mansions), Huyền Không (Flying Stars)" }
+text = { vi = "hướng nhà, thế đất, bếp, cửa, cách sửa", en = "house direction, land form, stove, doors, remedies" }
 
 [[apps.tip.items]]
 label = { vi = "Văn khấn", en = "Prayers" }
-text = { vi = "20 lễ", en = "20 ceremonies" }
+text = { vi = "20 lễ, kèm đồ cúng", en = "20 ceremonies, with the offerings" }
 
 [[apps.tip.items]]
-label = { vi = "Từ điển", en = "Dictionary" }
-text = { vi = "giải nghĩa thuật ngữ", en = "the terms explained" }
+label = { vi = "Hợp tuổi, nhắc ngày", en = "Pairs, reminders" }
+text = { vi = "so tuổi hai người; rằm, giỗ vào lịch điện thoại", en = "compare two birth years; full moons and anniversaries in the phone calendar" }
 
 [[apps]]
 id = "law"
@@ -256,15 +253,15 @@ kind = "own"
 site = "qstock"
 name = { vi = "Chứng Khoán", en = "Stocks" }
 subtitle = { vi = "QStock: dự báo giá đóng cửa", en = "QStock: closing price forecast" }
-hint = { vi = "QStock: dự báo giá đóng cửa", en = "QStock: closing price forecast" }
+hint = { vi = "Dự báo khoảng giá đóng cửa và sách Bí kíp ĐQK", en = "Closing price range forecasts and the Bí kíp ĐQK book" }
 href = "https://qstock.qhome.cloud/"
 icon = "qstock"
 check = { url = "https://qstock.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QStock: khoảng giá đóng cửa dự báo", en = "QStock: forecast closing price ranges" }
-lede = { vi = "Khoảng giá đóng cửa dự báo của VN-Index và 6 mã theo dõi.", en = "Forecast closing price ranges for the VN-Index and 6 watched stocks." }
-note = { vi = "Cần mã 6 số. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the 6-digit code. For reference only, not investment advice." }
+lede = { vi = "Dự báo khoảng giá đóng cửa và sách Bí kíp ĐQK.", en = "Closing price range forecasts and the Bí kíp ĐQK book." }
+note = { vi = "Cần mật mã chung. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the shared passcode. For reference only, not investment advice." }
 
 [[apps]]
 id = "health"
@@ -352,7 +349,8 @@ lede = { vi = "Xem thư viện phim và chương trình trên trình duyệt, đ
 # owner 18/12/2026). section = "door" or "markets": logo tiles with the name
 # under the logo (AI, brokers); "bookmarks" (the default): small logo-only
 # links, the name in the tooltip and the accessible name (tools). `about` is
-# a link's tooltip. Each category's links follow its [[bookmarks]] header.
+# a link's tooltip. `wide = true` draws a small link as a long card with the
+# name beside the logo. Each category's links follow its [[bookmarks]] header.
 
 [[bookmarks]]
 id = "ai"
@@ -471,6 +469,14 @@ id = "github"
 name = "GitHub"
 href = "https://github.com/mquan1192"
 icon = "github"
+
+[[bookmarks.links]]
+id = "qkit"
+name = "QKit"
+href = "https://github.com/mquan1192/ai-skills"
+icon = "qkit"
+wide = true
+about = { vi = "Q Kit 4.0.0: 13 gói, 66 skill cho Claude Code trên Windows và Linux. Tra tri thức dự án, viết và soát code, viết và dịch Việt – Anh – Nhật, vẽ sơ đồ.", en = "Q Kit 4.0.0: 13 plugins, 66 skills for Claude Code on Windows and Linux. Look up project knowledge, write and review code, write and translate Vietnamese, English and Japanese, draw diagrams." }
 
 # More categories go here, for example:
 #

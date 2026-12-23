@@ -582,6 +582,10 @@ pub struct Link {
     pub icon: Option<Spanned<String>>,
     #[serde(default)]
     pub about: Option<Spanned<Text>>,
+    /// A long card in the small link rows: the icon with the name beside
+    /// it. Named tiles (`section` "door" or "markets") ignore it.
+    #[serde(default)]
+    pub wide: bool,
 }
 
 /// The Đu đỉnh item (B7).
