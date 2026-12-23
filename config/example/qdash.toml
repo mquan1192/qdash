@@ -126,8 +126,8 @@ id = "astrology"
 kind = "own"
 site = "khk"
 name = { vi = "Tử Vi", en = "Astrology" }
-subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
-about = { vi = "Lá số, chọn ngày, gieo quẻ, phong thủy, văn khấn, từ điển.", en = "Birth charts, choosing days, divination, feng shui, prayers, dictionary." }
+subtitle = { vi = "QMystic: lá số, lịch, chọn ngày", en = "QMystic: charts, calendar, choosing days" }
+about = { vi = "Lá số, lịch âm, chọn ngày, hỏi một việc, phong thủy, văn khấn, hợp tuổi, từ điển.", en = "Birth charts, lunar calendar, choosing days, divination, feng shui, prayers, compatibility, dictionary." }
 hint = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: birth charts, choosing days" }
 href = "https://qmystic.qhome.cloud/"
 icon = "qmystic"
@@ -135,35 +135,48 @@ check = { url = "https://qmystic.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QMystic: Khảo Huyền Kinh, tra cứu theo sách cổ", en = "QMystic: Khảo Huyền Kinh, lookups from the classical books" }
-lede = { vi = "Bộ công cụ tra cứu huyền học; chỉ dùng quy tắc truyền thống tổng hợp từ 98 bộ sách cổ.", en = "Tools for Eastern esoteric lookups; only traditional rules, gathered from 98 classical books." }
+lede = { vi = "Tra cứu huyền học theo sách cổ, đã đọc 125 bộ. Trang nào cũng có hướng dẫn và giải nghĩa cho người mới.", en = "Eastern esoteric lookups from the classical books, 125 read so far. Every page has a guide for newcomers." }
+note = { vi = "Kết quả là lời sách xưa, để tham khảo.", en = "Results are the words of old books, for reference." }
 
 [[apps.tip.items]]
 label = { vi = "Lá số", en = "Charts" }
-text = { vi = "Tử Vi Đẩu Số, Bát Tự, Sổ vận mệnh", en = "Tử Vi Đẩu Số (Purple Star), Bát Tự (Four Pillars), the destiny book" }
+text = { vi = "Tử Vi, Bát Tự, Sổ vận mệnh", en = "Tử Vi (Purple Star), Bát Tự (Four Pillars), the destiny book" }
 
 [[apps.tip.items]]
-label = { vi = "Chọn ngày", en = "Choosing days" }
-text = { vi = "93 việc, lịch tiết khí, thẻ Hôm nay", en = "93 activities, the solar-term calendar, the Today card" }
+label = { vi = "Lịch, chọn ngày", en = "Calendar, days" }
+text = { vi = "âm lịch, giờ hoàng đạo, ngày hợp cho 93 việc", en = "lunar dates, auspicious hours, good days for 93 activities" }
 
 [[apps.tip.items]]
-label = { vi = "Gieo quẻ", en = "Divination" }
-text = { vi = "Mai Hoa, Lục Hào", en = "Mai Hoa (Plum Blossom), Lục Hào (Six Lines)" }
+label = { vi = "Hỏi một việc", en = "Divination" }
+text = { vi = "Mai Hoa, Lục Hào, Lục Nhâm", en = "Mai Hoa (Plum Blossom), Lục Hào (Six Lines), Lục Nhâm (Liuren)" }
 
 [[apps.tip.items]]
-label = { vi = "Tam Thức", en = "Three Arts" }
-text = { vi = "Kỳ Môn, Thái Ất", en = "Kỳ Môn (Qimen), Thái Ất (Taiyi)" }
+label = { vi = "Công cụ khác", en = "More tools" }
+text = { vi = "Kỳ Môn, Thái Ất, Thất Chính", en = "Kỳ Môn (Qimen), Thái Ất (Taiyi), Thất Chính (Seven Luminaries)" }
 
 [[apps.tip.items]]
 label = { vi = "Phong thủy", en = "Feng shui" }
-text = { vi = "Bát Trạch, Huyền Không", en = "Bát Trạch (Eight Mansions), Huyền Không (Flying Stars)" }
+text = { vi = "hướng nhà, thế đất, bếp, cửa, cách sửa", en = "house direction, land form, stove, doors, remedies" }
 
 [[apps.tip.items]]
 label = { vi = "Văn khấn", en = "Prayers" }
-text = { vi = "20 lễ", en = "20 ceremonies" }
+text = { vi = "20 lễ, kèm đồ cúng", en = "20 ceremonies, with the offerings" }
+
+[[apps.tip.items]]
+label = { vi = "Hợp tuổi, nhắc ngày", en = "Pairs, reminders" }
+text = { vi = "so tuổi hai người; rằm, giỗ vào lịch điện thoại", en = "compare two birth years; full moons and anniversaries in the phone calendar" }
+
+[[apps.tip.items]]
+label = { vi = "Mộng, điềm, khuôn mặt", en = "Dreams, omens, face" }
+text = { vi = "tra theo sách", en = "looked up in the books" }
+
+[[apps.tip.items]]
+label = { vi = "Khoa học", en = "Science" }
+text = { vi = "nắng gió theo hướng nhà, phiếu xem nhà, thử mù lá số", en = "sun and wind by direction, a house checklist, a blind chart test" }
 
 [[apps.tip.items]]
 label = { vi = "Từ điển", en = "Dictionary" }
-text = { vi = "giải nghĩa thuật ngữ", en = "the terms explained" }
+text = { vi = "giải nghĩa thuật ngữ và chữ Hán", en = "terms and Chinese characters explained" }
 
 [[apps]]
 id = "law"
