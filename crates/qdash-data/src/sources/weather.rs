@@ -239,8 +239,12 @@ impl Source for Adapter {
         );
         let air = match air {
             Ok(a) => Some(a),
-            // The held block keeps its own time, so it ages on its own.
-            Err(_) => cx.held().and_then(|h| h.air.clone()),
+            // The held block keeps its own time, so it ages on its own; a time
+            // in the future came from a wrong clock and counts as now.
+            Err(_) => cx.held().and_then(|h| h.air.clone()).map(|mut a| {
+                a.generated_at = a.generated_at.min(now);
+                a
+            }),
         };
         let weather = weather?;
         Ok(Update::New(Fetched::new(WeatherFile { weather, air }, now)))

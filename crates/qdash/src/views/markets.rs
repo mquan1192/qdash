@@ -15,7 +15,7 @@
 
 use jiff::Timestamp;
 use qdash_config::Lang;
-use qdash_data::clock::seconds_between;
+use qdash_data::clock::{Zone, seconds_between};
 use qdash_data::hub::{Envelope, Part};
 use qdash_data::sources::dudinh::{self, AgeClass, DuDinh};
 use qdash_data::sources::markets::{self, ChangeFrom, DayPrices, Fuel, Gold, Markets as Rows, Usd};
@@ -206,7 +206,11 @@ fn rows(inp: &Inputs<'_>, cx: &Cx<'_>) -> Vec<Row> {
         |m| m.fuel.as_ref().map(|r| Part::of(r, Some(r.fetched_at))),
         markets::FUEL,
     );
-    let days = value.map_or(&[][..], |m| &m.history[..]);
+    // Days after today were written by a wrong clock: not in the chart.
+    let today = Zone::from_minutes(cx.config.utc_offset_minutes()).date(now);
+    let days = value.map_or(&[][..], |m| {
+        &m.history[..m.history.partition_point(|d| d.date <= today)]
+    });
     vec![
         row(
             cx,

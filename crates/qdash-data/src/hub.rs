@@ -397,7 +397,8 @@ impl<V: Serialize> Slot<V> {
         }
     }
 
-    /// The disk copy was not written: the next value is, unchanged or not.
+    /// The disk copy was not written: the next answer writes it, unchanged,
+    /// "not modified" or new.
     fn unsaved(&self) {
         write(&self.data).saved_at = None;
     }
@@ -408,6 +409,18 @@ impl<V: Serialize> Slot<V> {
 
     fn set_policy(&self, policy: Policy) {
         write(&self.data).policy = policy;
+    }
+
+    fn to_disk(&self, held: &Value<V>, now: Timestamp) -> Saved<serde_json::Value> {
+        Saved {
+            schema: CACHE_SCHEMA,
+            id: self.id.to_owned(),
+            as_of: held.as_of,
+            expires_at: held.expires_at,
+            etag: held.etag.clone(),
+            saved_at: now,
+            value: held.json.clone(),
+        }
     }
 
     /// Records one finished attempt; returns what to write to disk, if anything.
@@ -443,17 +456,30 @@ impl<V: Serialize> Slot<V> {
             Ok(new) => {
                 d.failures = 0;
                 d.error = None;
-                let new = new?;
-                if d.held.as_ref().is_some_and(|h| {
-                    // A held time in the future comes from a clock that was
-                    // wrong for a while: it must not block every new answer.
-                    new.as_of < h.as_of && check_as_of(h.as_of, now).is_ok()
-                }) {
-                    // An older copy (an edge cache, a feed job that went back):
-                    // keep the newer value we hold.
-                    log::info!("source {}: answer older than the held value, kept", self.id);
-                    return None;
-                }
+                let newer = new.filter(|new| {
+                    // An older copy (an edge cache, a feed job that went back)
+                    // loses to the value we hold; but a held time in the
+                    // future comes from a clock that was wrong for a while,
+                    // and must not block every new answer.
+                    let older = d
+                        .held
+                        .as_ref()
+                        .is_some_and(|h| new.as_of < h.as_of && check_as_of(h.as_of, now).is_ok());
+                    if older {
+                        log::info!("source {}: answer older than the held value, kept", self.id);
+                    }
+                    !older
+                });
+                let Some(new) = newer else {
+                    // The held value stays. After a failed write it is not on
+                    // disk yet: try again.
+                    if d.saved_at.is_some() {
+                        return None;
+                    }
+                    let saved = self.to_disk(d.held.as_deref()?, now);
+                    d.saved_at = Some(now);
+                    return Some(saved);
+                };
                 let same = d
                     .held
                     .as_ref()
@@ -466,15 +492,7 @@ impl<V: Serialize> Slot<V> {
                     return None;
                 }
                 d.saved_at = Some(now);
-                let saved = Saved {
-                    schema: CACHE_SCHEMA,
-                    id: self.id.to_owned(),
-                    as_of: new.as_of,
-                    expires_at: new.expires_at,
-                    etag: new.etag.clone(),
-                    saved_at: now,
-                    value: new.json.clone(),
-                };
+                let saved = self.to_disk(&new, now);
                 d.held = Some(Arc::new(new));
                 Some(saved)
             }

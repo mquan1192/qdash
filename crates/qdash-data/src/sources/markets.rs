@@ -363,16 +363,25 @@ pub fn merge(
         open.gold.get_or_insert(q.sell);
     }
     let mut history = held.map(|h| h.history.clone()).unwrap_or_default();
-    history.retain(|d| d.date <= today);
-    if history.last().is_none_or(|d| d.date != today) {
-        history.push(DayPrices {
-            date: today,
-            usd: None,
-            gold: None,
-            fuel: None,
-        });
-    }
-    if let Some(d) = history.last_mut() {
+    // Days after today stay: this clock or the one that wrote them was wrong,
+    // and a clock some days behind must not cost the real days. The chart
+    // leaves them out.
+    let at = match history.binary_search_by_key(&today, |d| d.date) {
+        Ok(i) => i,
+        Err(i) => {
+            history.insert(
+                i,
+                DayPrices {
+                    date: today,
+                    usd: None,
+                    gold: None,
+                    fuel: None,
+                },
+            );
+            i
+        }
+    };
+    if let Some(d) = history.get_mut(at) {
         d.usd = usd.as_ref().map(|q| q.sell).or(d.usd);
         d.gold = gold.as_ref().map(|q| q.sell).or(d.gold);
         d.fuel = fuel.as_ref().map(|q| q.ron95v).or(d.fuel);

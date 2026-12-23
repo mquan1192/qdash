@@ -154,7 +154,9 @@
 }
 .tile__name {
   text-rendering: geometricPrecision; /* the same width on every renderer (fonts.css .tnum) */
-  max-width: 100%;
+  /* one long word ("Passwords") may reach into the gap between two tiles */
+  max-width: calc(100% + 6px);
+  margin-inline: -3px;
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.3;

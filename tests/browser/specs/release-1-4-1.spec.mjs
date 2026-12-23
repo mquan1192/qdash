@@ -105,6 +105,51 @@ test("a narrow phone: no text under 12 px, the dates whole, also with wider lett
   await page.context().close();
 });
 
+test("the longest dates and names fit every phone (from 340 px, in English 359)", async ({ browser }) => {
+  for (const [path, words, name, from] of [
+    ["/", ["Chủ Nhật, 28/12", "20/11 âm", "Hoàng đạo"], "vi", 340],
+    ["/en/", ["Wed, 20 Nov", "lunar 20/12", "Inauspicious"], "en", 359],
+  ]) {
+    const page = await visit(browser, 390, 800, path);
+    await page.evaluate(([date, lunar, quality]) => {
+      const line = document.querySelector(".today__line");
+      const [first, second] = [...line.children].filter((e) => e.matches("span:not([class])"));
+      const wd = first.querySelector(".wd");
+      if (wd) {
+        wd.dataset.s = "CN";
+        wd.firstElementChild.textContent = "Chủ Nhật";
+        wd.nextSibling.textContent = date.slice(date.indexOf(","));
+      } else first.textContent = date;
+      second.textContent = lunar;
+      line.querySelector(".tbq .tb__v").textContent = quality;
+    }, words);
+    for (const w of [340, 359, 360, 375, 380, 384, 390, 393, 400, 405, 411, 412, 430, 440].filter((w) => w >= from)) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.waitForTimeout(50);
+      const r = await page.evaluate(() => ({
+        line: document.querySelector(".today__line").getClientRects()[0].height,
+        cut: [...document.querySelectorAll(".tile__name")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+      }));
+      expect(r.line, `${name} ${w}: one line`).toBeLessThan(26);
+      expect(r.cut, `${name} ${w}`).toEqual([]);
+    }
+    await page.context().close();
+  }
+});
+
+test("on paper both news cards print their first five rows", async ({ browser }) => {
+  const page = await visit(browser, 794, 1100);
+  await page.emulateMedia({ media: "print" });
+  const rows = await page.evaluate(() =>
+    [...document.querySelectorAll(".news__list")].map((l) => {
+      const end = l.getBoundingClientRect().bottom + 1;
+      return [...l.children].filter((li) => li.checkVisibility() && li.getBoundingClientRect().bottom <= end).length;
+    }),
+  );
+  expect(rows).toEqual([5, 5]);
+  await page.context().close();
+});
+
 test("high contrast mode keeps the price arrows and the rain columns", async ({ browser }) => {
   const page = await visit(browser, 1440, 900, "/", { forcedColors: "active" });
   const seen = await page.evaluate(() => {

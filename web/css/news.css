@@ -103,9 +103,11 @@
    near), the list shows only what the card has room for: the card does not
    shrink under the reader. hidden, not clip: axe reads only the first as
    "these rows cover nothing below" */
-:root[data-motion]:not([data-qd-failed~="news"]) .news__list:not([data-open], [data-fit]) {
-  max-height: var(--news-fit);
-  overflow: hidden;
+@media screen {
+  :root[data-motion]:not([data-qd-failed~="news"]) .news__list:not([data-open], [data-fit]) {
+    max-height: var(--news-fit);
+    overflow: hidden;
+  }
 }
 .news__a {
   display: flex;

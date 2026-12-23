@@ -210,7 +210,7 @@ The owner chose to repair every finding of the audit of 23/12. What shows:
 
 1. One type scale of eight steps, 12, 13, 14, 15, 16, 19, 24 and 32 px (`--fs-*` in tokens.css), and one corner scale, 6, 10, 14 and 20 px beside pills and discs (`--r-*`). New CSS takes a step, never a size of its own. Outside the scale on purpose: the clock, the figure of the 404 page, the 40 px temperature of the wide Today card and the 1 to 4 px corners of drawn marks. Nothing under 12 px. The titles of 1.3.0 (16 and 19 px) stay.
 2. The search panel keeps its place while the results change; a news card has its final height before the reader reaches it.
-3. A phone under 400 px writes the weekday short ("T5, 17/12"), so the dates are never cut.
+3. A phone under 412 px writes the weekday short ("T5, 17/12"), so the dates are never cut.
 4. The service chip shows "–/–" on a phone until every app has had its first check.
 5. The browser's high contrast mode keeps the price arrows and the rain columns.
 6. Wording: "Khả năng mưa 40%", the badge "Tiện ích", "Ủng hộ" in the control sheet too, tip titles with a colon, "và" in place of "&".

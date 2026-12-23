@@ -228,6 +228,7 @@
   font-size: var(--fs-m);
   font-weight: 500;
   white-space: nowrap;
+  text-rendering: geometricPrecision; /* as .tile__name */
 }
 .today__line > span:not(.dot, .tbq) {
   min-width: 0;
@@ -237,14 +238,19 @@
 .today__line > :is(.dot, .tbq) {
   flex: none;
 }
-/* a phone up to 393 px writes the weekday short ("T5"), so the dates are
+/* a phone up to 411 px writes the weekday short ("T5"), so the dates are
    whole with the reader's wider letters too; its name stays for a screen
    reader */
-@media (max-width: 399.98px) {
+@media (max-width: 411.98px) {
+  .today__line:lang(en) {
+    font-size: var(--fs-s);
+    letter-spacing: -0.03em;
+  }
   .wd {
     position: relative;
   }
   .wd::before {
+    content: attr(data-s);
     content: attr(data-s) / "";
   }
   .wd > span {
@@ -1464,6 +1470,9 @@
   .today__line {
     gap: 0 3px;
     font-size: var(--fs-s);
+  }
+  .today__line:lang(en) {
+    font-size: var(--fs-xs);
   }
 }
 @media (max-width: 359.98px) {

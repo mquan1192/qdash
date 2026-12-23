@@ -298,3 +298,21 @@ async fn ask<S: Source>(
         },
     ));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LogOnce;
+
+    #[test]
+    fn log_once_is_cut_and_capped() {
+        let mut seen = LogOnce::default();
+        let long = "ệ".repeat(1_000_000);
+        assert_eq!(seen.first(&long), Some("ệ".repeat(40)));
+        assert_eq!(seen.first(&long), None, "logged once");
+        for i in 1..LogOnce::MAX {
+            assert!(seen.first(&format!("name {i}")).is_some());
+        }
+        assert_eq!(seen.first("one more"), None, "full: nothing more");
+        assert!(seen.0.iter().map(String::len).sum::<usize>() < 32 * 40 * 4);
+    }
+}

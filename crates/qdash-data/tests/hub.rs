@@ -651,6 +651,13 @@ async fn unreadable_or_foreign_cache_files_are_ignored() {
 
 #[tokio::test]
 async fn an_unwritable_data_dir_keeps_working_in_memory() {
+    // The disk is back: the next answer writes the value though it did not
+    // change, a "not modified" too.
+    unwritable_then_back(Step::ValueAged(0, items(1))).await;
+    unwritable_then_back(Step::NotModified).await;
+}
+
+async fn unwritable_then_back(next: Step) {
     let tmp = TempDir::new("readonly");
     // A file where the data directory should be: nothing can be created under it.
     let not_a_dir = tmp.path().join("data");
@@ -662,9 +669,8 @@ async fn an_unwritable_data_dir_keeps_working_in_memory() {
     assert_eq!(state(&h), State::Fresh);
     assert_eq!(h.snapshot().value.unwrap().value, items(1));
     assert!(!r.hub.disk_ok());
-    // The disk is back: the next value is written though it did not change.
     std::fs::remove_file(&not_a_dir).unwrap();
-    src.push(Step::ValueAged(0, items(1)));
+    src.push(next);
     r.tick(&src, mins(10)).await;
     wait_for_file(&not_a_dir.join("cache/weather.json")).await;
     for _ in 0..2000 {
