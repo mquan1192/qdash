@@ -24,9 +24,10 @@
 // overlay ends it at once.
 //
 // An effect that lasts (<html data-fx-lasts>, config effect_lasts; owner,
-// 22/12/2026: snow for the two weeks of Christmas) falls on instead: 12 to
-// 28 small, slow, see-through particles at 30 frames per second, at most two
-// canvas pixels per CSS pixel, on every load, with no claim on the sky
+// 22/12/2026: snow for the two weeks of Christmas) falls on instead: 8 to
+// 14 small, slow, see-through particles at 20 frames per second, one canvas
+// pixel per CSS pixel (owner, 23/12/2026: less snow, lighter on the
+// machine), on every load, with no claim on the sky
 // (free()). It stands still under an open dialog or popover, and is gone
 // under reduced motion, effects off, idle mode and in a hidden tab; each
 // time it comes back by itself. A new theme or window size draws it anew.
@@ -49,7 +50,7 @@ const RETRY_MS = 600;
 const TRIES = 15;
 const SOON = new Set(["entrance", "busy", "overlay"]);
 const LASTS = "fxLasts" in root.dataset;
-const FRAME_MS = 31; // 30 frames per second on a 60 or 120 Hz screen
+const FRAME_MS = 48; // 20 frames per second on a 60 or 120 Hz screen
 const FADE_MS = 900;
 
 const between = (a, b) => a + Math.random() * (b - a);
@@ -106,7 +107,7 @@ function rising(sway, tilt) {
 // One particle of an effect that lasts: it falls down the whole screen
 // again and again, each time at another place. at(ms) as above, plus alpha.
 function drifting(i, n, w, h, size) {
-  const ms = (h / between(38, 72)) * 1000;
+  const ms = (h / between(32, 60)) * 1000;
   const from = Math.random();
   const x0 = (i + Math.random()) / n;
   const sway = between(10, 26);
@@ -356,7 +357,7 @@ export function init({ nodes }) {
     set("fx", key);
     const w = layer.clientWidth || window.innerWidth;
     const h = layer.clientHeight || window.innerHeight;
-    const dpr = LASTS ? Math.min(2, window.devicePixelRatio || 1) : window.devicePixelRatio || 1;
+    const dpr = LASTS ? 1 : window.devicePixelRatio || 1;
     // larger on a wide screen: 1 at a phone's width, 1.4 from 1400 px
     const k = Math.min(1.4, Math.max(1, w / 1000));
     // three boxes of the template for their size and colours (a spark's
@@ -367,7 +368,7 @@ export function init({ nodes }) {
     const sprites = probes.map((b) => sprite(b, dpr * k * 1.5));
     const size = sprites[0].w;
     const parts = [];
-    const n = LASTS ? Math.round(Math.min(28, Math.max(12, w / 50))) : kind.n;
+    const n = LASTS ? Math.round(Math.min(14, Math.max(8, w / 120))) : kind.n;
     for (let i = 0; i < n; i++) parts.push({ p: LASTS ? drifting(i, n, w, h, size) : kind.path(i, n, w, h), s: sprites[i % 3] });
     const total = LASTS ? Infinity : Math.max(...parts.map(({ p }) => p.delay + p.ms));
     // the canvas covers only the band the particles cross (a burst of
