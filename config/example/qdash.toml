@@ -171,27 +171,35 @@ kind = "own"
 site = "qlaw"
 name = { vi = "Tra Luật", en = "Law" }
 subtitle = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
-hint = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
+hint = { vi = "QLaw: tìm điều luật, mức phạt, công cụ tính", en = "QLaw: find law articles, fines, calculators" }
 href = "https://qlaw.qhome.cloud/"
 icon = "qlaw"
 check = { url = "https://qlaw.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
-lede = { vi = "Tra tới từng điều luật, thấy rõ nguồn gốc của từng văn bản.", en = "Search down to each article, and see where every document comes from." }
+lede = { vi = "Hỏi bằng lời thường, tìm tới từng điều luật, thấy rõ nguồn gốc của từng văn bản.", en = "Ask in everyday words, search down to each article, and see where every document comes from." }
 note = { vi = "Chỉ để tra cứu; khi cần căn cứ pháp lý, hãy đối chiếu bản gốc.", en = "For lookup only; when you need a legal basis, check the original." }
 
 [[apps.tip.items]]
 label = { vi = "Tìm kiếm", en = "Search" }
-text = { vi = "gõ có dấu hoặc không dấu, ra tới từng điều", en = "type with or without diacritics, land on the article" }
+text = { vi = "gõ có dấu, không dấu hoặc số hiệu; AI chọn 3 điều gần câu hỏi", en = "with or without diacritics, or by document number; AI picks 3 articles close to the question" }
 
 [[apps.tip.items]]
-label = { vi = "Số hiệu", en = "Document number" }
-text = { vi = "gõ đúng số hiệu thì mở thẳng văn bản", en = "type it exactly and the document opens" }
+label = { vi = "Giao thông", en = "Traffic" }
+text = { vi = "mức phạt theo lỗi và loại xe, biển báo", en = "fines by offence and vehicle, road signs" }
 
 [[apps.tip.items]]
-label = { vi = "Danh mục", en = "Catalogue" }
-text = { vi = "lọc theo loại và năm", en = "filter by type and year" }
+label = { vi = "Công cụ tính", en = "Calculators" }
+text = { vi = "thuế thu nhập, lương hưu, thai sản, thất nghiệp, nhà đất, án phí", en = "income tax, pension, maternity, unemployment, property, court fees" }
+
+[[apps.tip.items]]
+label = { vi = "Thay đổi gì?", en = "What changed?" }
+text = { vi = "điều cũ đặt cạnh điều mới", en = "old and new articles side by side" }
+
+[[apps.tip.items]]
+label = { vi = "Luật Nhật, điều ước", en = "Japanese law, treaties" }
+text = { vi = "luật Nhật cho người Việt, điều ước quốc tế", en = "Japanese law for Vietnamese readers, international treaties" }
 
 [[apps.tip.items]]
 label = { vi = "Phiếu nguồn", en = "Source card" }
