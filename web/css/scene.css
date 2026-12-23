@@ -61,8 +61,8 @@
   --sky-dx: 0;
   --g-top: calc(100% - var(--foot) - var(--art-h));
   background: var(--g-low);
-  --g-mid: var(--scene-sky-mid, #ddf1e8);
-  --g-low: var(--scene-sky-bot, #eef6f2);
+  --g-mid: var(--scene-sky-mid, #addac6);
+  --g-low: var(--scene-sky-bot, #cbe5d9);
 }
 /* The sky: flat sky-top down to --g-top, then sky-top → mid (62 % of the
    band) → low down to the ground's foot, then low. The part above the band
@@ -142,31 +142,38 @@
 /* light theme: the city, tinted per time slot ("day" is the drawing's own) */
 :root {
   --scene-canvas: var(--canvas);
-  --scene-sky-top: #c3e5d6;
+  --scene-sky-top: #90cbb1;
+  --scene-sky-mid: #addac6;
+  --scene-sky-bot: #cbe5d9;
+  --scene-cloud: #e4f3ec;
+  --scene-far: #99cbb4;
+  --scene-far-2: #b9ddcc;
+  --scene-near: #63b193;
+  --scene-tree: #55a284;
 }
 :root[data-theme="light"][data-sky="dawn"] {
-  --scene-sky-top: #cfe5e0;
-  --scene-sky-mid: #e5efe9;
-  --scene-sky-bot: #f3efe7;
+  --scene-sky-top: #a9d3cd;
+  --scene-sky-mid: #c6e0d8;
+  --scene-sky-bot: #eae3ce;
 }
 :root[data-theme="light"][data-sky="golden"] {
-  --scene-sky-top: #cde6d7;
-  --scene-sky-mid: #e8efdc;
-  --scene-sky-bot: #f5eedd;
-  --scene-far: #bcd8c3;
-  --scene-far-2: #d6e6d6;
-  --scene-near: #93c2ab;
-  --scene-tree: #7fb59c;
+  --scene-sky-top: #a9d3b9;
+  --scene-sky-mid: #d5debd;
+  --scene-sky-bot: #ede3c2;
+  --scene-far: #a3cbaa;
+  --scene-far-2: #c0dabd;
+  --scene-near: #6db18f;
+  --scene-tree: #5ba17f;
 }
 :root[data-theme="light"][data-sky="dusk"] {
-  --scene-sky-top: #afd0c9;
-  --scene-sky-mid: #d3e2dc;
-  --scene-sky-bot: #eee4e1;
-  --scene-cloud: #f5f1f0;
-  --scene-far: #a9c9bf;
-  --scene-far-2: #c4dbd3;
-  --scene-near: #86b3a5;
-  --scene-tree: #76a897;
+  --scene-sky-top: #8ec2ba;
+  --scene-sky-mid: #b6d4cb;
+  --scene-sky-bot: #e5d3cc;
+  --scene-cloud: #eae4e1;
+  --scene-far: #8dbcae;
+  --scene-far-2: #a9cec2;
+  --scene-near: #63a18f;
+  --scene-tree: #56947f;
 }
 :root[data-theme="light"][data-sky="night"] {
   --scene-sky-top: #1f3440;

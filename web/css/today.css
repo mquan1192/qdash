@@ -533,11 +533,11 @@
   background: var(--alm-wash);
 }
 .alm:is([data-state="fresh"], [data-state="stale"]) {
-  --alm-edge: #a07614;
+  --alm-edge: #946b0e;
   --alm-wash: linear-gradient(160deg, rgb(230 180 60 / 0.16), rgb(230 180 60 / 0.06));
   --alm-tag-bg: #f6e4ad;
   --alm-tag-ink: var(--glass-gold);
-  --alm-tag-edge: #a07614;
+  --alm-tag-edge: #946b0e;
 }
 .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] {
   --alm-edge: #4a1414;

@@ -9,7 +9,7 @@ import { all, root } from "../core/dom.js";
 import { get, remove, set } from "../core/store.js";
 
 const DAY = 86400;
-const COLORS = { light: "#eef6f2", dark: "#070a09" };
+const COLORS = { light: "#d0e5dc", dark: "#070a09" };
 
 function sun() {
   const r = Number(root.dataset.sunrise);

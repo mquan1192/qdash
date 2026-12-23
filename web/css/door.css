@@ -431,7 +431,7 @@
   filter: brightness(0.8) saturate(1.1);
 }
 .sc :is(.tile__icon, .sc__a) img.tune {
-  filter: brightness(0.65) saturate(1.1);
+  filter: brightness(0.6) saturate(1.1);
 }
 [data-theme="dark"] .sc :is(.tile__icon, .sc__a) img:not(.invert-dark) {
   filter: none;
