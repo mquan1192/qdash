@@ -50,7 +50,7 @@ flowchart LR
 
 ## 🚦 Trạng thái
 
-| Mục | Hiện tại (ngày 22/12/2026) |
+| Mục | Hiện tại (ngày 23/12/2026) |
 |---|---|
 | Giai đoạn | Đang chạy trên máy chủ nhà, tiếp tục chỉnh theo góp ý |
 | Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |

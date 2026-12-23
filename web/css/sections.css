@@ -45,7 +45,7 @@
 .group__head h2 {
   flex: none;
   white-space: nowrap;
-  font-size: 24px;
+  font-size: var(--fs-n);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -75,7 +75,7 @@
     margin-bottom: 10px;
   }
   .group__head h2 {
-    font-size: 32px;
+    font-size: var(--fs-h);
   }
   .card {
     padding: 18px 20px;

@@ -12,10 +12,10 @@
 // screen-reader text and the tooltip's status line.
 // The answer also names the running build: when it is not the one that
 // rendered this page, the page reloads once, as soon as nobody uses it
-// (hidden or idle) and no search text is being typed.
+// (hidden or idle), no panel is open and no text is being typed.
 
 import { poll, readNow, secondsSince } from "../core/api.js";
-import { all, change, fill, island, one, root, text } from "../core/dom.js";
+import { all, change, fill, island, one, overlayOpen, root, text } from "../core/dom.js";
 import { isIdle, subscribe } from "../core/motion.js";
 
 const ORDER = ["down", "slow", "unknown", "up"];
@@ -72,7 +72,7 @@ export function init({ nodes }) {
   // history.state outlives the reload: one try per build, never a loop
   let build = "";
   const renew = () => {
-    if (!build || !(document.hidden || isIdle()) || document.activeElement?.value) return;
+    if (!build || !(document.hidden || isIdle()) || overlayOpen() || document.activeElement?.value) return;
     if (history.state?.build === build) return;
     history.replaceState({ build }, "");
     location.reload();

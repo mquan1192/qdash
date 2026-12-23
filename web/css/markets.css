@@ -16,13 +16,13 @@
   min-width: 0;
   height: 48px;
   padding: 0 4px;
-  border-radius: 16px;
+  border-radius: var(--r-tile);
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--card-rim), var(--card-shadow);
   color: var(--text);
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
@@ -48,7 +48,7 @@
   width: 28px;
   height: 28px;
   padding: 5px;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.9;
@@ -68,7 +68,7 @@
 }
 .pstrip__k {
   grid-area: k;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.06em;
@@ -101,7 +101,7 @@
   width: 100%;
   min-width: 44px;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: var(--skel);
 }
 /* pending: the bar; expired and empty: "—" in the value's box */
@@ -176,10 +176,18 @@
 @media (min-width: 760px) {
   .pstrip {
     height: 52px;
-    font-size: 14.5px;
+    font-size: var(--fs-m);
   }
   .pstrip__k {
-    font-size: 11px;
+    font-size: var(--fs-xs);
+  }
+}
+/* the browser's high contrast mode repaints backgrounds: the arrows are
+   drawn with one */
+@media (forced-colors: active) {
+  .pstrip__d {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }
 @media (max-width: 379.98px) {
@@ -207,7 +215,7 @@
 .ddc__head :is(h2, h3) {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 19px;
+  font-size: var(--fs-t);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -258,7 +266,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: var(--r-s);
 }
 .prow__pi .ico {
   width: 22px;
@@ -268,7 +276,7 @@
 .prow__name {
   grid-area: name;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--fs-m);
   line-height: 1.4;
 }
 .prow__name b {
@@ -276,7 +284,7 @@
 }
 .prow__name small,
 .prow__unit {
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   color: var(--muted);
 }
 .prow__v {
@@ -284,7 +292,7 @@
   display: grid;
   align-items: center;
   justify-items: end;
-  font-size: 22px;
+  font-size: var(--fs-n);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -313,7 +321,7 @@ button.prow__val::after {
   content: "";
   position: absolute;
   inset: -9px -6px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
 }
 .prow__ch {
   display: inline-block;
@@ -333,7 +341,7 @@ button.prow__val::after {
   align-self: center;
   width: 4.5em;
   height: 0.8em;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   background: var(--skel);
 }
 .prow__sub {
@@ -344,7 +352,7 @@ button.prow__val::after {
   align-items: baseline;
   gap: 0 8px;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -369,13 +377,19 @@ button.prow__val::after {
 .prow__basis {
   margin-left: -4px;
 }
+/* it may start a line of its own here, on the text's edge */
+@media (max-width: 359.98px) {
+  .prow__basis {
+    margin-left: 0;
+  }
+}
 .prow__new {
   align-self: center;
   padding: 0 8px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--gold) 22%, var(--surface));
   color: var(--gold-ink);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 650;
   line-height: 20px;
 }
@@ -418,7 +432,7 @@ button.prow__val::after {
   gap: 12px;
 }
 .ph__ax {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 .pop .ph__hl {
@@ -434,7 +448,7 @@ button.prow__val::after {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 10px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--muted);
 }
@@ -452,7 +466,7 @@ button.prow__val::after {
 .prow[data-state="stale"] .live__badge {
   display: inline-flex;
   height: 20px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .prow[data-state="stale"] .prow__val {
   color: var(--stale-ink);
@@ -481,7 +495,7 @@ button.prow__val::after {
 }
 @media (max-width: 479.98px) {
   .prow__v {
-    font-size: 20px;
+    font-size: var(--fs-t);
   }
   .prow__ch {
     width: 14px;
@@ -490,10 +504,10 @@ button.prow__val::after {
 }
 @media (min-width: 760px) {
   .prow__v {
-    font-size: 27px;
+    font-size: var(--fs-n);
   }
   .prow__name {
-    font-size: 15px;
+    font-size: var(--fs-b);
   }
 }
 /* two columns under 1200 px: the name on one line, whatever the value's
@@ -505,12 +519,12 @@ button.prow__val::after {
     white-space: nowrap;
   }
   .prow__v {
-    font-size: 24px;
+    font-size: var(--fs-n);
   }
 }
 @media (min-width: 1360px) {
   .prow__v {
-    font-size: 30px;
+    font-size: var(--fs-h);
   }
 }
 /* in the pager the card's height is fixed: the value stands in the middle
@@ -640,7 +654,7 @@ button.prow__val::after {
   border-radius: 999px;
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -696,7 +710,7 @@ button.prow__val::after {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: var(--r-s);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -731,7 +745,7 @@ button.prow__val::after {
   display: block;
   width: 96px;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
+  border-radius: var(--r-tile);
   background:
     linear-gradient(var(--g) 0 0) 6.2% 79.5% / 3.6% 12%,
     linear-gradient(var(--g) 0 0) 13.5% 72.7% / 3.6% 12%,
@@ -774,7 +788,7 @@ button.prow__val::after {
   width: 34px;
   height: 24px;
   translate: -50% -50%;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   background: #e5372c;
 }
 .ddc__play::after {
@@ -795,13 +809,13 @@ button.prow__val::after {
   .ddc__play::before {
     width: 46px;
     height: 32px;
-    border-radius: 9px;
+    border-radius: var(--r-s);
   }
   .ddc__play::after {
     border-width: 8px 0 8px 13px;
   }
   .ddc__video {
-    font-size: 18px;
+    font-size: var(--fs-t);
     -webkit-line-clamp: 3;
     line-clamp: 3;
   }
@@ -810,7 +824,7 @@ button.prow__val::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: var(--r-tile);
 }
 .ddc__video {
   display: -webkit-box;
@@ -819,15 +833,15 @@ button.prow__val::after {
   line-clamp: 2;
   overflow: hidden;
   color: var(--text);
-  font-size: 16.5px;
+  font-size: var(--fs-l);
   font-weight: 650;
   line-height: 1.45;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 }
 .ddc__latest {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   color: var(--muted);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -846,7 +860,7 @@ button.prow__val::after {
 .ddc__skel i {
   display: block;
   height: 14px;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   background: var(--skel);
 }
 .ddc__skel i:first-child {
@@ -861,7 +875,7 @@ button.prow__val::after {
 }
 .ddc__empty {
   align-self: center;
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 600;
 }
 .ddc__skel,
@@ -881,10 +895,10 @@ button.prow__val::after {
   align-items: flex-start;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-tile);
   background: var(--stale-bg);
   color: var(--stale-ink);
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   font-weight: 500;
   line-height: 1.5;
 }
@@ -900,7 +914,7 @@ button.prow__val::after {
   align-items: center;
   justify-content: space-between;
   gap: 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-s);
   color: var(--muted);
 }
 .ddc__age {
@@ -941,7 +955,7 @@ button.prow__val::after {
   .pg__grid--markets .ddc__play::before {
     width: 52px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: var(--r-s);
   }
   .pg__grid--markets .ddc__play::after {
     border-width: 8px 0 8px 14px;
@@ -979,7 +993,7 @@ button.prow__val::after {
   width: 100%;
   max-width: 420px;
   padding: 10px 12px 10px 10px;
-  border-radius: 20px;
+  border-radius: var(--r-card);
 }
 .ddc--zone .ddc__body {
   grid-template-columns: 104px minmax(0, 1fr);
@@ -988,17 +1002,17 @@ button.prow__val::after {
   row-gap: 2px;
   align-items: start;
   min-height: 0;
-  font-size: 14px;
+  font-size: var(--fs-m);
 }
 .ddc--zone .ddc__play {
   grid-area: 1 / 1 / 3 / 2;
   width: 104px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
 }
 .ddc--zone .ddc__play::before {
   width: 30px;
   height: 21px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 }
 .ddc--zone .ddc__play::after {
   border-width: 5px 0 5px 8px;
@@ -1010,7 +1024,7 @@ button.prow__val::after {
   gap: 8px;
   min-width: 0;
   min-height: 22px;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   color: var(--muted);
 }
 /* one line in every state: the "Mới" mark and the stale badge keep their
@@ -1023,7 +1037,7 @@ button.prow__val::after {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 16px;
+  font-size: var(--fs-l);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -1070,7 +1084,7 @@ button.prow__val::after {
   border-radius: 999px;
   background: color-mix(in oklab, var(--ddz-warm) 16%, transparent);
   color: var(--ddz-warm-ink);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1;
 }
@@ -1175,7 +1189,7 @@ button.prow__val::after {
   grid-area: 2 / 2;
 }
 .ddc--zone .ddc__video {
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -1192,13 +1206,13 @@ button.prow__val::after {
 }
 .ddc--zone .ddc__empty {
   align-self: start;
-  font-size: 13px;
+  font-size: var(--fs-s);
 }
 .ddc--zone .ddc__warn {
   gap: 6px;
   padding: 4px 8px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--r-s);
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 .ddc--zone .ddc__warn-i {

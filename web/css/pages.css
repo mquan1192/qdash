@@ -86,6 +86,11 @@ main > .pg:not(.pg--home):last-child {
   min-height: 0;
   content-visibility: visible;
 }
+/* laid out before it is seen: its frames load ahead (features/embed.js), and
+   a frame in a skipped page would load at a size of 0 × 0 */
+.pg[data-drawn]:not(.pg--home) {
+  content-visibility: visible;
+}
 /* the first frame draws the overview alone: on a phone the overview is
    about one screen tall, so `auto` would lay out the next page in that
    frame too (it sits within the browser's margin around the screen), a

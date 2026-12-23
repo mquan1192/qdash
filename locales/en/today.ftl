@@ -25,7 +25,7 @@ sun-rise-tomorrow = Sunrise tomorrow { $time }
 today-sun-times = Sunrise { $first } · sunset { $second }
 today-more = Today's details
 today-about = Time, solar and lunar date, can chi, day quality from QMystic, { $place } weather and the coming holidays.
-today-about-sky = Sun, moon, solar term and season are computed by qdash.
+today-about-sky = Sun, moon, solar term and season are computed by the page.
 # The about popover's groups (owner, 21/12/2026 20:30).
 today-about-lunar = Lunar date
 today-about-season = Season and solar term

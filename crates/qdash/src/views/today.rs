@@ -109,7 +109,11 @@ pub struct Today {
     pub iso: String,
     pub offset_s: i32,
     pub date_long: String,
-    pub date_short: String,
+    /// The phone's date: the weekday, its short form for a narrow screen
+    /// (Vietnamese only; English is short already) and the day.
+    pub weekday: &'static str,
+    pub weekday_abbr: Option<String>,
+    pub day_month: String,
     pub lunar: String,
     pub lunar_short: String,
     pub lunar_year: String,
@@ -450,6 +454,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         })
         .collect();
 
+    let weekday = qfmt::weekday_name(loc, date.weekday());
     Today {
         greeting: i18n.t_args(l, "greeting", &args(&[("period", Text(period))])),
         hm: format!("{:02}:{:02}", t.hour, t.minute),
@@ -459,17 +464,16 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         date_long: qfmt::date_long(loc, date),
         // the phone's line: English gives the weekday short ("Thu, 17 Dec"),
         // as the long date does, so the month is not cut (R2-2 m16)
-        date_short: format!(
-            "{}, {}",
-            {
-                let weekday = qfmt::weekday_name(loc, date.weekday());
-                match lang {
-                    Lang::Vi => weekday,
-                    Lang::En => weekday.get(..3).unwrap_or(weekday),
-                }
-            },
-            qfmt::day_month(loc, date)
-        ),
+        weekday: match lang {
+            Lang::Vi => weekday,
+            Lang::En => weekday.get(..3).unwrap_or(weekday),
+        },
+        weekday_abbr: (lang == Lang::Vi).then(|| {
+            // cal-wd counts from Sunday
+            let day = (date.weekday() as usize + 1) % 7;
+            i18n.t_args(l, "cal-wd", &args(&[("day", Num(day as f64))]))
+        }),
+        day_month: qfmt::day_month(loc, date),
         lunar: lunar_line,
         lunar_short,
         lunar_year,

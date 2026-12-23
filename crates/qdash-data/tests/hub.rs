@@ -348,6 +348,27 @@ async fn future_and_older_answers_keep_the_held_value() {
     assert_eq!(s.checked_at, Some(r.clock.now()));
 }
 
+/// The host's clock ran a day ahead for a while (a dead battery, a wrong
+/// NTP answer), then came back: the copy of that time is replaced at once.
+#[tokio::test]
+async fn a_held_value_from_the_future_gives_way() {
+    let tmp = TempDir::new("future");
+    let file = tmp.path().join("cache/weather.json");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(
+        &file,
+        br#"{"schema":1,"id":"weather","as_of":"2026-12-18T05:00:00Z","saved_at":"2026-12-18T05:00:00Z","value":{"items":["old"]}}"#,
+    )
+    .unwrap();
+    let r = rig(Store::new(tmp.path()));
+    let src = Scripted::new("weather", weather(), vec![Step::ValueAged(0, items(3))]);
+    let h = r.hub.run(src.clone(), "v1");
+    r.settle(&src, 1).await;
+    let s = h.snapshot();
+    assert_eq!(s.as_of, Some(r.clock.now()));
+    assert_eq!(s.value.unwrap().value, items(3));
+}
+
 #[tokio::test]
 async fn a_hanging_fetch_ends_at_the_fetch_limit() {
     let r = rig(Store::in_memory());
@@ -630,6 +651,13 @@ async fn unreadable_or_foreign_cache_files_are_ignored() {
 
 #[tokio::test]
 async fn an_unwritable_data_dir_keeps_working_in_memory() {
+    // The disk is back: the next answer writes the value though it did not
+    // change, a "not modified" too.
+    unwritable_then_back(Step::ValueAged(0, items(1))).await;
+    unwritable_then_back(Step::NotModified).await;
+}
+
+async fn unwritable_then_back(next: Step) {
     let tmp = TempDir::new("readonly");
     // A file where the data directory should be: nothing can be created under it.
     let not_a_dir = tmp.path().join("data");
@@ -640,4 +668,16 @@ async fn an_unwritable_data_dir_keeps_working_in_memory() {
     r.settle(&src, 1).await;
     assert_eq!(state(&h), State::Fresh);
     assert_eq!(h.snapshot().value.unwrap().value, items(1));
+    assert!(!r.hub.disk_ok());
+    std::fs::remove_file(&not_a_dir).unwrap();
+    src.push(next);
+    r.tick(&src, mins(10)).await;
+    wait_for_file(&not_a_dir.join("cache/weather.json")).await;
+    for _ in 0..2000 {
+        if r.hub.disk_ok() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    panic!("the disk trouble did not end");
 }

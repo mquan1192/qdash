@@ -30,8 +30,6 @@ use crate::source::{FetchCx, Fetched, Policy, Source, Update};
 
 /// The config id.
 pub const ID: &str = "almanac";
-/// `true`: the adapter is built (R1-03).
-pub const BUILT: bool = true;
 /// The only `schema` value accepted.
 pub const SCHEMA: &str = "KHK_LICH_NGAY_V1";
 

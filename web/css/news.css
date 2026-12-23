@@ -99,6 +99,16 @@
 :root[data-motion]:not([data-qd-failed~="news"]) .news__list:not([data-open]) > li[data-cut] {
   display: none;
 }
+/* until features/news.js has chosen the rows (it loads when the page comes
+   near), the list shows only what the card has room for: the card does not
+   shrink under the reader. hidden, not clip: axe reads only the first as
+   "these rows cover nothing below" */
+@media screen {
+  :root[data-motion]:not([data-qd-failed~="news"]) .news__list:not([data-open], [data-fit]) {
+    max-height: var(--news-fit);
+    overflow: hidden;
+  }
+}
 .news__a {
   display: flex;
   flex-direction: column;
@@ -106,7 +116,7 @@
   gap: 3px;
   height: 100%;
   min-width: 0;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   color: var(--text);
   text-decoration: none;
 }
@@ -117,7 +127,7 @@
   line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: var(--fs-b);
   font-weight: 500;
   line-height: 20px;
 }
@@ -127,7 +137,7 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   line-height: 16px;
   color: var(--muted);
 }
@@ -170,9 +180,9 @@
   min-height: 40px;
   margin-left: -10px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   color: var(--link);
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 600;
 }
 .news__more[hidden],
@@ -201,7 +211,7 @@
 }
 .news__open {
   margin-left: auto;
-  font-size: 14px;
+  font-size: var(--fs-m);
 }
 @media (pointer: coarse), (max-width: 759.98px) {
   .news {
@@ -225,7 +235,7 @@
   align-self: center;
   width: 88%;
   height: 14px;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
 }
 .news .news__skel > i:nth-child(even) {
   width: 72%;

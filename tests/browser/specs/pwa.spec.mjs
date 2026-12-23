@@ -201,8 +201,8 @@ test("install: the worker controls the page, stores the first-load set and the p
     await started(page);
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", colour);
   }
-  expect(m.theme_color).toBe("#eef6f2");
-  expect(m.background_color).toBe("#eef6f2");
+  expect(m.theme_color).toBe("#d0e5dc");
+  expect(m.background_color).toBe("#d0e5dc");
 });
 
 test("install again: with /sw.js warm in the HTTP cache, a new registration still installs (R2-sec M1)", async ({ page }) => {

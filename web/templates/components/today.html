@@ -39,7 +39,7 @@
 </div>
 <button class="today__more" type="button" aria-expanded="false" aria-controls="today-full" aria-label="{{ today.more }}" data-qd-more><svg class="ico" aria-hidden="true"><use href="#tg-chev"/></svg></button>
 </div>
-<p class="today__line">{% let mid = "l" %}{% include "components/today-moon.html" %}<span>{{ today.date_short }}</span><span class="dot" aria-hidden="true">·</span><span>{{ today.lunar_short }}</span>
+<p class="today__line">{% let mid = "l" %}{% include "components/today-moon.html" %}<span>{% if let Some(s) = today.weekday_abbr %}<span class="wd" data-s="{{ s }}"><span>{{ today.weekday }}</span></span>{% else %}{{ today.weekday }}{% endif %}, {{ today.day_month }}</span><span class="dot" aria-hidden="true">·</span><span>{{ today.lunar_short }}</span>
 {%- let b = today.almanac %}
 <span class="tb tbq" data-qd-src="almanac" data-state="{{ b.live.state }}" data-q="{{ b.tx("q") }}" data-until-s="{{ today.until_midnight_s }}"><span class="dot" aria-hidden="true">·</span><b class="tb__v" data-qd-text="quality">{{ b.tx("quality") }}</b><span hidden data-qd-text="q" data-qd-set="q">{{ b.tx("q") }}</span>{% include "components/today-foot.html" %}</span></p>
 <div class="today__full" id="today-full">

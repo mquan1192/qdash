@@ -9,7 +9,7 @@ import { all, root } from "../core/dom.js";
 import { get, remove, set } from "../core/store.js";
 
 const DAY = 86400;
-const COLORS = { light: "#eef6f2", dark: "#070a09" };
+const COLORS = { light: "#d0e5dc", dark: "#070a09" };
 
 function sun() {
   const r = Number(root.dataset.sunrise);
@@ -21,8 +21,14 @@ function sinceMod(now, t) {
   return (((now - t) % DAY) + DAY) % DAY;
 }
 
-/** Same rule as boot.js and the server's Moment. */
+/**
+ * Same rule as boot.js and the server's Moment. A browser that forces web
+ * pages dark (Chrome's "Auto Dark Mode for Web Contents", Android's dark theme
+ * for sites) paints a light canvas dark; boot.js saw that and wrote
+ * data-force-dark, and Auto answers with the page's own dark theme.
+ */
 export function autoTheme(now = Date.now() / 1000) {
+  if ("forceDark" in root.dataset) return "dark";
   const t = sun();
   if (!t) return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   return sinceMod(now, t.r) < t.s - t.r ? "light" : "dark";

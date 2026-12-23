@@ -24,12 +24,12 @@ rain-tomorrow = Tomorrow
 # $first: high, $second: low (°C, formatted).
 rain-temps = { $first }° / { $second }°
 # $label: rain-pct.
-rain-day-pct = Rain { $label }
+rain-day-pct = Chance of rain { $label }
 # The Today card's rain column of the current hour, in place of its hour.
 rain-now = Now
 # Screen readers, one day. $name: rain-today, rain-tomorrow or a weekday;
 # $first: high, $second: low; $label: rain-pct.
-rain-sr-day = { $name }: high { $first }°, low { $second }°, rain { $label }
+rain-sr-day = { $name }: high { $first }°, low { $second }°, chance of rain { $label }
 rain-expired = The rain forecast is out of date; no new one yet.
 rain-empty = No rain forecast yet.
 # The frame's title, and its placeholder while it loads and when it fails.

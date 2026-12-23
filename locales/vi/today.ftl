@@ -40,7 +40,7 @@ today-sun-times = Mọc { $first } · lặn { $second }
 today-more = Chi tiết hôm nay
 # About popover; $place: "TP.HCM".
 today-about = Giờ, ngày dương và âm, can chi, ngày tốt xấu từ QMystic, thời tiết { $place } và các ngày lễ sắp tới.
-today-about-sky = Mặt trời, mặt trăng, tiết khí và mùa do qdash tự tính.
+today-about-sky = Mặt trời, mặt trăng, tiết khí và mùa do trang tự tính.
 # The about popover's groups (owner, 21/12/2026 20:30).
 today-about-lunar = Âm lịch
 today-about-season = Mùa và tiết khí

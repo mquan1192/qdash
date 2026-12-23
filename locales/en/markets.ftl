@@ -50,7 +50,7 @@ price-chart-high = Highest { $amount }
 price-chart-low = Lowest { $amount }
 # $date: day and month; $amount: that day's last price.
 price-chart-day = { $date }: { $amount }
-price-chart-wait = Not enough data yet: qdash records the price each day, and the chart needs at least two days.
+price-chart-wait = Not enough data yet: the page records the price each day, and the chart needs at least two days.
 
 # $n: millions of đồng, already formatted ("135.5").
 amount-million = { $n }M VND

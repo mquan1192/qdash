@@ -318,8 +318,8 @@ async fn manifest_is_installable_and_its_icons_are_served() {
     assert!(!m["short_name"].as_str().unwrap_or("").is_empty());
     // The page's own light colour (views/sky.rs); dark comes from the
     // page's <meta name="theme-color"> (features/theme.js).
-    assert_eq!(m["theme_color"], "#eef6f2");
-    assert_eq!(m["background_color"], "#eef6f2");
+    assert_eq!(m["theme_color"], "#d0e5dc");
+    assert_eq!(m["background_color"], "#d0e5dc");
     let icons = m["icons"].as_array().expect("icons");
     let mut found = Vec::new();
     for icon in icons {

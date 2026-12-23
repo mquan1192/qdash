@@ -8,7 +8,7 @@
    across two sheets; no sheet holds the footer alone. */
 @media print {
   :root:root:root[data-theme] {
-    color-scheme: light;
+    color-scheme: only light;
     --canvas: #fff;
     --surface: #fff;
     --surface-2: #f2f7f4;

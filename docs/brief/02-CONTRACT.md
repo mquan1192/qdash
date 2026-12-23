@@ -23,7 +23,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | A9 | Footer: "QHome Dashboard · Maintained by mquan1192 · Build N", engine version linking to its release notes, version and build info, GitHub link, support QR / "beer" images (`https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg`, `https://r2.qhome.cloud/qhome-imgs-beer.png`). Owner change 18/12/2026: no "Người duy trì" (maintainer) line. Owner change 22/12/2026: no build line, the source link is the GitHub mark alone | footer |
 | A10 | Service summary chip in the header: "Dịch vụ: 9/9 đang chạy" with the per-app list in its label; press jumps to the Apps group. Owner change 18/12/2026: the chip is the only status summary (the door's summary line is gone); the status legend is in the apps card's about box | `qhome-service-status` |
 | A11 | Skip link "Bỏ qua tới nội dung" to the first group | skip link |
-| A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Nuôi admin bằng một ly bia" (A9) | `qhome-control-dock` |
+| A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Ủng hộ" (A9) | `qhome-control-dock` |
 | A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice). Owner change 22/12/2026: its tooltip opens on a click or a tap only, never by itself | dock `may` on/off |
 | A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form). Owner change 18/12/2026: it names the four pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức (en Overview, Markets, Calendar, News), and marks the current one without changing any item's width. Owner change 19/12/2026: order Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (en Overview, Calendar & Weather, Markets, News) | `qhome-jump` |
 | A15 | Group headers are buttons that collapse / expand their group | group header |
@@ -55,7 +55,7 @@ Each card: icon, name, one-line description, link, live status (up / slow / down
 | ID | Name | Subtitle | Link | Health check |
 |---|---|---|---|---|
 | C1 | Mật khẩu | Vaultwarden: két mật khẩu | `https://luupass.qhome.cloud` | the link |
-| C2 | Lưu trữ | SFTPGo: tệp & chia sẻ | `https://luutru.qhome.cloud` | the link |
+| C2 | Lưu trữ | SFTPGo: tệp và chia sẻ | `https://luutru.qhome.cloud` | the link |
 | C3 | Ảnh | Immich: album gia đình | `https://photo.qhome.cloud` | the link |
 | C4 | Nhạc | Navidrome: thư viện nhạc | `https://nhac.qhome.cloud/` | the link |
 | C5 | Phim | Jellyfin: phim tại nhà | `https://media.qhome.cloud/` | the link |

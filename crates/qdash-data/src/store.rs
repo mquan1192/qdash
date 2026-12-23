@@ -4,12 +4,13 @@
 //! Written as a temporary file, flushed, then renamed, so a crash leaves the
 //! old copy or the new one, never half a file. Read once at start, so a
 //! restart does not blank the page. Health is never written here (RQ-08).
-//! An unwritable directory is logged once; qdash then runs in memory.
+//! An unwritable directory is logged once per file; qdash then runs in memory.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard};
 
 use jiff::Timestamp;
 use serde::de::DeserializeOwned;
@@ -37,7 +38,8 @@ pub struct Saved<V> {
 #[derive(Debug)]
 pub struct Store {
     dir: Option<PathBuf>,
-    warned: AtomicBool,
+    /// Ids whose last write failed.
+    failing: Mutex<BTreeSet<String>>,
 }
 
 impl Store {
@@ -45,7 +47,7 @@ impl Store {
     pub fn new(data_dir: &Path) -> Self {
         Self {
             dir: Some(data_dir.join("cache")),
-            warned: AtomicBool::new(false),
+            failing: Mutex::default(),
         }
     }
 
@@ -53,7 +55,7 @@ impl Store {
     pub fn in_memory() -> Self {
         Self {
             dir: None,
-            warned: AtomicBool::new(false),
+            failing: Mutex::default(),
         }
     }
 
@@ -92,16 +94,31 @@ impl Store {
         }
     }
 
-    /// Writes `saved` atomically. Returns `false` (logged once per store)
-    /// when the disk refuses; the value stays in memory either way.
+    /// The last write of `id` went through (always so in memory).
+    pub fn writes(&self, id: &str) -> bool {
+        !self.failing().contains(id)
+    }
+
+    fn failing(&self) -> MutexGuard<'_, BTreeSet<String>> {
+        self.failing.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Writes `saved` atomically. Returns `false` when the disk refuses; the
+    /// value stays in memory either way. The log names each file when its
+    /// trouble starts and when it ends.
     pub fn save<V: Serialize>(&self, saved: &Saved<V>) -> bool {
         let Some(path) = self.path(&saved.id) else {
             return false;
         };
         match write_atomic(&path, saved) {
-            Ok(()) => true,
+            Ok(()) => {
+                if self.failing().remove(&saved.id) {
+                    log::info!("cache {}: written again", path.display());
+                }
+                true
+            }
             Err(e) => {
-                if !self.warned.swap(true, Ordering::Relaxed) {
+                if self.failing().insert(saved.id.clone()) {
                     log::error!(
                         "cache {}: not written ({e}); continuing in memory",
                         path.display()

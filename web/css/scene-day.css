@@ -5,26 +5,33 @@
    what the v2 drawing adds (landmarks, river, the boat) and places the day
    actors' start boxes. */
 
-/* time-slot tints ("day" is the drawing's own fallbacks) */
+/* time-slot tints; :root is the day */
+:root {
+  --scene-mark: #78b99e;
+  --scene-hi: #cce5d9;
+  --scene-river: #bddfd2;
+  --scene-ripple: #dff0e8;
+  --scene-boat: #5aa387;
+}
 :root[data-theme="light"][data-sky="dawn"] {
-  --scene-mark: #9cc5b7;
-  --scene-hi: #f3efe7;
-  --scene-river: #e2ece7;
-  --scene-ripple: #f8f3ec;
+  --scene-mark: #7bb8a5;
+  --scene-hi: #eae3ce;
+  --scene-river: #c5dfd6;
+  --scene-ripple: #ebe6d9;
 }
 :root[data-theme="light"][data-sky="golden"] {
-  --scene-mark: #9cc3ad;
-  --scene-hi: #f6f0dd;
-  --scene-river: #e6ecdb;
-  --scene-ripple: #f8f2e2;
-  --scene-boat: #86b39c;
+  --scene-mark: #7db594;
+  --scene-hi: #efe4c0;
+  --scene-river: #ced9b9;
+  --scene-ripple: #eee6cb;
+  --scene-boat: #629e80;
 }
 :root[data-theme="light"][data-sky="dusk"] {
-  --scene-mark: #8eb5aa;
-  --scene-hi: #f6e6cf;
-  --scene-river: #dce3e1;
-  --scene-ripple: #f2ebea;
-  --scene-boat: #7aa799;
+  --scene-mark: #6fa496;
+  --scene-hi: #f0d9b4;
+  --scene-river: #b9d0c9;
+  --scene-ripple: #dfdad5;
+  --scene-boat: #558f7e;
 }
 /* the light theme chosen at night: dark teal shapes, warm lit details */
 :root[data-theme="light"][data-sky="night"] {

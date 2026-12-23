@@ -33,8 +33,6 @@ use crate::xml;
 
 /// The config id.
 pub const ID: &str = "news";
-/// `true`: the adapter is built (R1-08).
-pub const BUILT: bool = true;
 /// Items kept per list.
 pub const PER_LIST: usize = 15;
 /// Fewer valid items than this in a list rejects the update.
@@ -256,7 +254,6 @@ impl Source for Adapter {
                     Ok(format!("{n} headlines"))
                 }
                 Err(e) => {
-                    log::warn!("news: {} not read: {}", file.name, e.detail());
                     if slot
                         .as_ref()
                         .is_some_and(|l| seconds_between(l.at, now) > KEEP.as_secs() as i64)

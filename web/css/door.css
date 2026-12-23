@@ -14,7 +14,7 @@
 .sc {
   position: relative;
   min-width: 0;
-  border-radius: 24px;
+  border-radius: var(--r-card);
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--card-rim), var(--card-shadow);
@@ -41,7 +41,7 @@
   align-items: center;
   min-height: 24px;
   padding: 0 6px 2px;
-  font-size: 16px;
+  font-size: var(--fs-l);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -125,7 +125,7 @@
   animation: qd-fade 0.3s var(--ease-out) backwards;
 }
 .tile__initial {
-  font-size: 18px;
+  font-size: var(--fs-t);
   font-weight: 700;
   line-height: 1;
   color: var(--accent-ink);
@@ -153,8 +153,11 @@
   outline-width: 2px;
 }
 .tile__name {
-  max-width: 100%;
-  font-size: 11.5px;
+  text-rendering: geometricPrecision; /* the same width on every renderer (fonts.css .tnum) */
+  /* one long word ("Passwords") may reach into the gap between two tiles */
+  max-width: calc(100% + 6px);
+  margin-inline: -3px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -182,11 +185,11 @@
   width: max-content;
   max-width: 220px;
   padding: 6px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   background: var(--tipx-bg);
   color: var(--tipx-ink);
   box-shadow: var(--tipx-shadow);
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   font-weight: 500;
   line-height: 1.4;
   text-align: center;
@@ -195,7 +198,7 @@
 }
 /* one tooltip look in both themes: the large tooltip's tokens (R2-1 n1) */
 .tip__a {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 650;
 }
 .tip__st {
@@ -239,11 +242,11 @@
   width: max-content;
   max-width: min(21rem, calc(100vw - 16px));
   padding: 10px 14px 11px;
-  border-radius: 14px;
+  border-radius: var(--r-tile);
   background: var(--tipx-bg);
   box-shadow: var(--tipx-shadow);
   color: var(--tipx-ink);
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.45;
   pointer-events: none;
   translate: var(--tx, 0) var(--ty, 0);
@@ -252,16 +255,16 @@
   display: none;
 }
 .tipx__h {
-  font-size: 14.5px;
+  font-size: var(--fs-m);
   font-weight: 650;
 }
 .tipx__u {
   color: var(--tipx-muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
 .tipx__a {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 .tipx__st {
@@ -281,8 +284,8 @@
 .tip--rich {
   width: min(24rem, calc(100vw - 16px));
   padding: 10px 14px 11px;
-  border-radius: 14px;
-  font-size: 13px;
+  border-radius: var(--r-tile);
+  font-size: var(--fs-s);
   font-weight: 400;
   line-height: 1.45;
 }
@@ -301,7 +304,7 @@
   gap: 10px;
 }
 .tip__title {
-  font-size: 14.5px;
+  font-size: var(--fs-m);
   font-weight: 650;
   line-height: 1.35;
 }
@@ -311,7 +314,7 @@
   border-radius: 999px;
   background: var(--tipx-badge-bg);
   color: var(--tipx-badge-ink);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 650;
   letter-spacing: 0.02em;
 }
@@ -321,7 +324,7 @@
   margin: 3px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
 }
 /* a small gold dot before each item */
 .tip__list li {
@@ -345,7 +348,7 @@
 .tip__note {
   margin-top: 6px;
   color: var(--tipx-muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .tipx[data-rich] .tipx__u {
   margin-top: 2px;
@@ -392,7 +395,7 @@
   min-width: 0;
 }
 .sc__named .tile__name {
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .sc__list {
   display: flex;
@@ -428,7 +431,7 @@
   filter: brightness(0.8) saturate(1.1);
 }
 .sc :is(.tile__icon, .sc__a) img.tune {
-  filter: brightness(0.65) saturate(1.1);
+  filter: brightness(0.6) saturate(1.1);
 }
 [data-theme="dark"] .sc :is(.tile__icon, .sc__a) img:not(.invert-dark) {
   filter: none;
@@ -440,7 +443,7 @@
   filter: invert(1) hue-rotate(180deg);
 }
 .sc__initial {
-  font-size: 15px;
+  font-size: var(--fs-b);
   font-weight: 700;
   color: var(--accent-ink);
 }
@@ -485,7 +488,7 @@
     gap: 7px;
   }
   .tile__name {
-    font-size: 13.5px;
+    font-size: var(--fs-m);
     letter-spacing: -0.01em;
   }
   /* an app's name takes two lines of room at this size, and the full width
@@ -505,7 +508,7 @@
     gap: 12px;
   }
   .sc__named .tile__name {
-    font-size: 12.5px;
+    font-size: var(--fs-s);
   }
   .sc__a {
     width: 40px;
@@ -598,14 +601,16 @@
     --tile-icon: 40px;
     --tile-img: 26px;
   }
+  .tile__link {
+    padding-inline: 0;
+  }
   .tile__name {
-    font-size: 11px;
     letter-spacing: -0.03em;
   }
 }
 .pop__every {
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-s);
   color: var(--muted);
 }
 [data-theme="dark"] .invert-dark {

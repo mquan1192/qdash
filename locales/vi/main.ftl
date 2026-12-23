@@ -23,4 +23,3 @@ close = Đóng
 
 # Vietnamese has one plural form.
 apps-count = { $count } ứng dụng
-amount-vnd = { NUMBER($amount, style: "currency", currency: "VND") }

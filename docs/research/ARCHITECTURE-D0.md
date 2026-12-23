@@ -80,6 +80,7 @@ One Tokio runtime (2 worker threads, to be confirmed by the RSS test), Axum, HTT
 | `GET /en/` | HTML, English | `no-cache` | `/en` → `308 /en/`. Never redirects by cookie |
 | `GET /api/status` | JSON, RQ-08 | `no-store` | language-free |
 | `GET /api/today`, `/api/markets`, `/api/news` | JSON, § 4.3 | `no-store` | `?lang=vi\|en` (default `vi`) adds ready-to-print text |
+| `GET /api/sources` | JSON: `ok`, `disk_ok`, and per source its state, age and failures | `no-store` | for a monitor; no value and no address ([HOST.md](../ops/HOST.md)) |
 | `GET /api/calendar/{yyyy-mm}` | JSON month grid | `public, max-age=3600` | years 1900–2100, else 404; new in this document (RQ-03 asked for "a small JSON endpoint") |
 | `POST /api/csp-report` | 204 | `no-store` | 16 KB limit, rate-limited per client, one log line per distinct (directive, origin) (RQ-06 D7) |
 | `GET /healthz` | `200 ok` once config is valid and the listener is up | `no-store` | independent of every upstream |
@@ -87,8 +88,8 @@ One Tokio runtime (2 worker threads, to be confirmed by the RSS test), Axum, HTT
 | `GET /assets/*` | embedded file | `public, max-age=31536000, immutable` | hashed names only; unknown name → 404 |
 | `GET /favicon.ico`, `/apple-touch-icon.png`, `/manifest.webmanifest`, `/og.png`, `/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png` | embedded file | `public, max-age=86400` | fixed names that clients ask for by convention; the three icons are the web app manifest's (R2-06) |
 | `GET /sw.js` | service worker (R2-06, RQ-09), built by `cargo xtask assets` from `web/sw.js` | `no-cache` | own CSP (§ 8) for a script answer at this path; `[pwa] enabled = false` answers a worker that removes itself |
-| `GET /robots.txt` | only when `robots_txt` is set in config | `public, max-age=3600` | default: not answered by qdash (RQ-12 point 5) |
-| a reserved prefix (`/khk`, `/luat`, `/chung-khoan`) | plain 404 | `no-store` | the route in front is missing; never cacheable |
+| `GET /robots.txt` | text | `public, max-age=3600` | built in: `User-agent: *`, `Disallow: /api/`; `robots_txt` in config replaces it |
+| a prefix in `reserved_prefixes` (none by default) | plain 404 | `no-store` | for a path that a proxy in front serves; never cacheable |
 | anything else | the designed 404 page, English under `/en/`, else Vietnamese | `no-store` | same headers as a page |
 
 `HEAD` follows `GET`; other methods get 405. Query strings on pages are ignored and never echoed. A new top-level path needs a line in this table; new features go under `/api/` or `/assets/`.
@@ -344,7 +345,7 @@ Browser tests (390 and 1440 px, light and dark, `/` and `/en/`):
 | Process | unprivileged user, no capabilities, `SIGTERM` drains within 5 s; exit code 2 = invalid config at start |
 | Memory | budget 40 MB steady, 80 MB peak; a hard limit of 96 MB or more is suggested (PROPOSED; the operator's call) |
 | Proxy | TLS ends in front; `X-Forwarded-For` / `-Proto` are honoured only from `trusted_proxies`, and only for logs and rate limits; qdash builds URLs from `public_origin`, never from `Host` |
-| Routing | send everything to qdash except the three app prefixes; qdash answers only the paths in § 3.1 and a 404 for the rest. `robots.txt` and HSTS stay in front |
+| Routing | send everything to qdash except the three app prefixes; qdash answers only the paths in § 3.1 and a 404 for the rest. qdash answers `robots.txt` itself; HSTS is its `hsts_max_age_s`, off by default |
 | Outbound | only the URLs in config: health targets, the feed files, QMystic, the YouTube Atom feed. A source may be pointed at a private address in the private config |
 | Edge cache | hashed assets may be cached for a year; pages and `/api/*` must not be cached by a "cache everything" rule |
 | **Cloudflare** | features that inject script into HTML or rewrite it must stay **off** for this host: JavaScript detections, automatic Web Analytics, Rocket Loader, e-mail obfuscation, any HTML minification. The hash policy refuses injected scripts and a rewritten bootstrap. If one is needed, qdash must first switch to the nonce variant |

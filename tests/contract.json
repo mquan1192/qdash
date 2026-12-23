@@ -469,8 +469,8 @@
     {
      "sel": "#qd-controls [data-act=\"donate\"] .row__t",
      "text": {
-      "vi": "Nuôi admin bằng một ly bia",
-      "en": "Buy the admin a beer"
+      "vi": "Ủng hộ",
+      "en": "Donate"
      }
     },
     {
@@ -1665,8 +1665,8 @@
     {
      "sel": "#about-files .pop__sub",
      "text": {
-      "vi": "SFTPGo: tệp & chia sẻ",
-      "en": "SFTPGo: files & sharing"
+      "vi": "SFTPGo: tệp và chia sẻ",
+      "en": "SFTPGo: files and sharing"
      }
     },
     {
@@ -1869,8 +1869,8 @@
     {
      "sel": "#about-plans .pop__sub",
      "text": {
-      "vi": "QTask: sự kiện & công việc",
-      "en": "QTask: events & tasks"
+      "vi": "QTask: sự kiện và công việc",
+      "en": "QTask: events and tasks"
      }
     },
     {

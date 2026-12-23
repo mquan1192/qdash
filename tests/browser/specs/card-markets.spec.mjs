@@ -516,7 +516,8 @@ test.describe("Đu đỉnh pulse (B7)", () => {
 });
 
 test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () => {
-  test("ticker frames near the viewport only, sandboxed, with their link", async ({ page }) => {
+  test("ticker frames (data saver on: near the viewport only), sandboxed, with their link", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "connection", { get: () => ({ saveData: true }) }));
     const outside = await openCase(page, "fresh");
     await settle(page);
     const embed = page.locator('.ticker [data-qd="embed"]');
@@ -572,7 +573,7 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
       return { origin, reach };
     });
     expect(got).toEqual({ origin: TV_ORIGIN, reach: false });
-    expect(await frames.first().evaluate((el) => getComputedStyle(el).colorScheme)).toBe("light");
+    expect(await frames.first().evaluate((el) => getComputedStyle(el).colorScheme)).toBe("light only");
     // a switch to light loads the frame again with the new theme
     const loads = [];
     page.on("request", (r) => r.url().startsWith(TV) && loads.push(r.url()));
@@ -656,9 +657,11 @@ test.describe("the markets page (R2-15)", () => {
         v: parseFloat(getComputedStyle(r.querySelector(".prow__v")).fontSize),
         src: parseFloat(getComputedStyle(r.querySelector(".prow__src")).fontSize),
       }));
-      expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 20);
+      // one step of the type scale each (1.4.1): 32 px wide, 19 px on a
+      // phone, where the next step up (24) wraps the names at 390
+      expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 19);
       expect(f.src, `${k} source size`).toBeLessThanOrEqual(12.5);
-      expect(f.v / f.src, `${k} value against source`).toBeGreaterThanOrEqual(wide ? 2.1 : 1.6);
+      expect(f.v / f.src, `${k} value against source`).toBeGreaterThanOrEqual(wide ? 2.1 : 1.55);
       // the strip and the card draw a row's symbol the same way
       const chip = (loc) => loc.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
       expect(await chip(row(page, k).locator(".prow__pi")), `${k} symbol`).toEqual(await chip(stripItem(page, k).locator(".pstrip__sym")));

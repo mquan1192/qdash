@@ -19,8 +19,6 @@ use crate::xml;
 
 /// The config id.
 pub const ID: &str = "dudinh";
-/// `true`: the adapter is built (R1-07).
-pub const BUILT: bool = true;
 /// Upper bounds of the age classes, hours (RQ-03; the feed's own values are
 /// ignored).
 pub const AGE_HOURS: [u32; 4] = [12, 24, 48, 72];

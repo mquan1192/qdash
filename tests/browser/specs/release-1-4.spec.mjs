@@ -76,6 +76,14 @@ test("a resting tab reloads once for a new build, never while a text is typed", 
 
   await page.evaluate(() => {
     document.activeElement.remove();
+    document.getElementById("ph-usd").showPopover();
+    window.hide(true);
+  });
+  await page.waitForTimeout(500);
+  expect(loads, "a panel is open").toBe(1);
+
+  await page.evaluate(() => {
+    document.getElementById("ph-usd").hidePopover();
     window.hide(true);
   });
   await expect.poll(() => loads).toBe(2);

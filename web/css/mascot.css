@@ -24,11 +24,11 @@
   width: max-content;
   max-width: var(--mh-w, min(19rem, calc(100% - 8px)));
   padding: 9px 4px 10px 13px;
-  border-radius: 14px;
+  border-radius: var(--r-tile);
   background: var(--tipx-bg);
   box-shadow: var(--tipx-shadow);
   color: var(--tipx-ink);
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.4;
 }
 /* the card with its tooltip open paints over the cards after it */
@@ -73,7 +73,7 @@
   padding-top: 1px;
 }
 .mhint__day {
-  font-size: 14px;
+  font-size: var(--fs-m);
   font-weight: 650;
 }
 .mhint__greet {
@@ -117,7 +117,7 @@
 }
 @media (min-width: 760px) {
   .mhint {
-    font-size: 13.5px;
+    font-size: var(--fs-m);
   }
   .mhint__tip--key {
     display: inline;

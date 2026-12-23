@@ -22,7 +22,7 @@
   position: relative;
   z-index: 1;
   width: min(520px, 100%);
-  border-radius: 28px;
+  border-radius: var(--r-card);
   padding: 24px 20px 22px;
   text-align: center;
 }
@@ -35,7 +35,7 @@
 }
 .nf__h {
   margin-top: 4px;
-  font-size: 22px;
+  font-size: var(--fs-n);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -49,7 +49,7 @@
   border-top: 1px solid var(--glass-press);
 }
 .nf__sec {
-  font-size: 13.5px;
+  font-size: var(--fs-m);
   color: var(--glass-muted);
 }
 .nf__list {

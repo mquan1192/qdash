@@ -8,7 +8,7 @@
 use qdash_config::model::{Landmark, Scene as SceneConfig};
 
 /// `<meta name="theme-color">` of the light theme (the mint canvas).
-pub const THEME_COLOR_LIGHT: &str = "#eef6f2";
+pub const THEME_COLOR_LIGHT: &str = "#d0e5dc";
 /// `<meta name="theme-color">` of the dark theme (near-black, never #000).
 pub const THEME_COLOR_DARK: &str = "#070a09";
 

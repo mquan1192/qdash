@@ -50,7 +50,7 @@ flowchart LR
 
 ## 🚦 Status
 
-| | As of 22/12/2026 |
+| | As of 23/12/2026 |
 |---|---|
 | Stage | Running on the home server, still being refined |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |

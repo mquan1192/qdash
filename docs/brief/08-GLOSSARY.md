@@ -18,6 +18,7 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Giỗ | Death anniversary | family days |
 | Dự báo mưa | Rain forecast | |
 | Giá trong nước | Domestic prices | |
+| Công ty chứng khoán | Brokers | bookmark group |
 | Vàng miếng SJC | SJC gold bar | |
 | USD bán | USD (sell) | |
 | Xăng E10 RON 95-V | E10 RON 95-V petrol | |
@@ -30,15 +31,16 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Chưa rõ | Unknown | service status when the last check is too old (RQ-08); door line "Chưa rõ: N ứng dụng" / "Unknown: N apps" (one → "app") |
 | N/M đang chạy | N/M up | count form of "Đang hoạt động"; counts up and slow together |
 | Dịch vụ | Services | only in the health chip and status wording; elsewhere "Ứng dụng / Apps" |
-| Cửa chính | Front door | launcher card on the first screen (H1 v2) |
 | QHome (nhóm) | QHome | group of own apps; product name, not translated; note "Ứng dụng nhà tự viết / Apps built at home" |
-| Tiện ích | Utilities | group of self-hosted apps; owner to confirm |
+| Tiện ích | Utilities | group of self-hosted apps; the badge on one app is "Tiện ích" / "Utility" |
 | Lối tắt | Shortcuts | bookmarks; their own section below the first screen |
 | Giao diện | Theme | menu of Sáng / Tối / Tự động |
 | Điều khiển | Controls | sheet with theme and effects |
 | Giới thiệu | About | about button and popover (A16) |
 | Sắp có | Coming soon | placeholder of an R1 section |
 | Mã nguồn | Source code | footer link |
+| Ủng hộ | Donate | footer, control sheet and its panel; one word for all three |
+| Về trang này | About this page | footer links |
 | Phiên bản | Version | footer |
 | Mặt trời mọc / lặn | Sunrise / Sunset | |
 | Mùng X tháng Y âm lịch | Lunar date: day X, month Y | "Mùng" for days 1–10, "Ngày" from 11; month 1 "tháng Giêng", month 12 "tháng Chạp" (vi only); leap: "tháng Y nhuận" / "leap month Y"; short form "X/Y âm" / "lunar X/Y" |
@@ -55,11 +57,10 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Hợp / Kỵ | Good for / Avoid | labels; the items come from QMystic and stay Vietnamese on /en/ (owner, 18/12/2026) |
 | Tốt xấu | Day quality | |
 | Lưu ý (Tam Nương, Nguyệt Kỵ) | Note | folk days; names never translated |
-| Khả năng mưa | Chance of rain | |
+| Khả năng mưa | Chance of rain | always with the per cent: "Khả năng mưa 40%" / "Chance of rain 40%" |
 | Bụi mịn | PM2.5 / PM10 | AQI words: Tốt, Trung bình, Kém, Xấu, Rất xấu, Nguy hại |
 | Trong nước / Thế giới | Domestic / World | news columns |
 | Linh vật | Mascot | switch in the control sheet; the animal of the zodiac year |
-| Ngắm cảnh | Scenery | removed by the owner on 20/12/2026 (scenery mode, contract F2); not used on the page |
 | Mục / Ngày / Lệnh / Web | Sections / Dates / Commands / Web | groups of the command palette, after Ứng dụng and Lối tắt |
 | Xem lại hiệu ứng | Replay the effect | control row and palette command; plays the effect of today's occasion |
 | Bây giờ | Now | the current hour's bar in the rain chart |

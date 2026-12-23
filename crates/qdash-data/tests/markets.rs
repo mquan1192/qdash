@@ -417,6 +417,72 @@ async fn the_petrol_page_is_asked_every_three_hours_only() {
 }
 
 #[tokio::test]
+async fn a_petrol_page_that_fails_is_left_alone_for_an_hour() {
+    let up = upstream();
+    up.set("fuel", Page::ok("<p>down for repairs</p>"));
+    let r = rig(&up).await;
+    let count = |seen: &[String]| seen.iter().filter(|p| *p == "/fuel").count();
+    assert_eq!(count(&up.seen()), 1);
+    for _ in 0..5 {
+        r.pass(10).await;
+    }
+    assert_eq!(count(&up.seen()), 0, "50 minutes later");
+    up.set("fuel", Page::ok(page("fuel.html")));
+    r.pass(10).await;
+    assert_eq!(count(&up.seen()), 1, "an hour later");
+    assert_eq!(states(&r), [State::Fresh; 3]);
+}
+
+/// The host's clock some days behind (a restored machine) must not cost the
+/// real days.
+#[test]
+fn a_clock_that_runs_behind_keeps_the_later_days() {
+    let read = |sell| Read {
+        usd: usd(sell),
+        gold: down(),
+        fuel: None,
+    };
+    let mut held = None;
+    for (sell, at) in [
+        (26_100, "2026-12-15T03:00:00Z"),
+        (26_200, "2026-12-16T03:00:00Z"),
+        (26_300, "2026-12-17T03:00:00Z"),
+        (26_310, "2026-12-14T03:00:00Z"),
+        (26_320, "2026-12-15T03:00:00Z"),
+        (26_400, "2026-12-17T05:00:00Z"),
+    ] {
+        held = Some(step(held.as_ref(), read(sell), at));
+    }
+    let days: Vec<_> = held
+        .unwrap()
+        .history
+        .iter()
+        .map(|d| (d.date.day(), d.usd))
+        .collect();
+    let usd = [(14, 26_310), (15, 26_320), (16, 26_200), (17, 26_400)];
+    assert_eq!(days, usd.map(|(d, v)| (d, Some(v))));
+}
+
+#[test]
+fn a_row_read_while_the_clock_was_ahead_counts_as_read_now() {
+    let read = Read {
+        usd: usd(26_300),
+        gold: gold(151_000_000),
+        fuel: fuel(21_000),
+    };
+    let held = step(None, read, "2026-12-18T03:00:00Z");
+    let now = "2026-12-17T03:00:00Z";
+    let read = Read {
+        usd: usd(26_310),
+        gold: down(),
+        fuel: None,
+    };
+    let m = step(Some(&held), read, now);
+    assert_eq!(m.gold.unwrap().fetched_at, ts(now));
+    assert_eq!(m.fuel.unwrap().fetched_at, ts(now));
+}
+
+#[tokio::test]
 async fn a_row_that_fails_keeps_its_value_and_ages_alone() {
     let up = upstream();
     let r = rig(&up).await;
