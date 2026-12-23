@@ -153,6 +153,7 @@
   outline-width: 2px;
 }
 .tile__name {
+  text-rendering: geometricPrecision; /* the same width on every renderer (fonts.css .tnum) */
   max-width: 100%;
   font-size: var(--fs-xs);
   font-weight: 600;

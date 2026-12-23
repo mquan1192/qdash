@@ -139,7 +139,7 @@
     padding-inline: 8px;
   }
   .rain__days li > .rain__p {
-    letter-spacing: -0.02em;
+    font-size: var(--fs-xs);
   }
   .rain__days li > .rain__t {
     font-size: var(--fs-m);

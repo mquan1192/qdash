@@ -249,4 +249,7 @@
 .tnum {
   font-family: var(--font-tnum);
   font-variant-numeric: tabular-nums;
+  /* a renderer that hints glyphs to whole pixels rounds each digit's width on
+     its own (2 px between "26.290" and "26.227" at 14 px): keep them equal */
+  text-rendering: geometricPrecision;
 }

@@ -453,6 +453,7 @@
   letter-spacing: -0.02em;
 }
 .wxnow__s {
+  text-rendering: geometricPrecision; /* as .tile__name */
   min-height: 1.15em;
   overflow: hidden;
   font-size: var(--fs-s);
