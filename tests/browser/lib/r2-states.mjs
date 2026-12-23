@@ -214,6 +214,15 @@ export async function openState(page, servers, state, { lang = "vi", theme = sta
     { theme, hint: state.hint, effects },
   );
   if (fixed) await page.clock.setFixedTime(new Date(DAYS[state.server]));
+  // A real clock still has to show the server's time of day, or the sky (and
+  // the contrast axe reads) depends on when the suite runs. Date.now() goes
+  // back, never forward, so the page never counts as an old one.
+  else
+    await page.addInitScript((at) => {
+      const real = Date.now.bind(Date);
+      const back = (((real() - at) % 86_400_000) + 86_400_000) % 86_400_000;
+      Date.now = () => real() - back;
+    }, Date.parse(DAYS[state.server]));
   await page.goto(new URL(lang === "vi" ? "/" : "/en/", q.base).href, { waitUntil: "load" });
   await settle(page);
   if (enter) await state.enter(page);

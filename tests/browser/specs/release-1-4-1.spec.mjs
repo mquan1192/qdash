@@ -6,6 +6,7 @@
 import { expect, test } from "@playwright/test";
 
 import { settle } from "../lib/page.mjs";
+import { NOW } from "../lib/fixture.mjs";
 import { startQdash } from "../lib/seed.mjs";
 
 let q;
@@ -190,6 +191,8 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
     await cx.addInitScript((t) => t && localStorage.setItem("qdash:theme", t), theme);
     const page = await cx.newPage();
     await page.route((u) => u.origin !== new URL(q.base).origin, (r) => r.abort());
+    // by day, whenever the suite runs: Auto follows the sun
+    await page.clock.setFixedTime(new Date(NOW));
     await page.goto(q.base, { waitUntil: "load" });
     await settle(page);
     const seen = {
