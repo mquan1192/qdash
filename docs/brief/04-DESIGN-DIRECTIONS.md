@@ -218,6 +218,12 @@ The owner chose to repair every finding of the audit of 23/12. What shows:
 8. The Windy map and the world prices load ahead (owner, 23/12 08:51 VN: they took seconds to show once reached): on a computer once the page rests, one after the other; on a phone at the first scroll; with the browser's data saver on, near the viewport only, as before.
 9. Light theme, softer but not dull (owner, 23/12 08:51 and 08:57 VN; direction approved 08:58): the sky and the canvas are darker and more saturated (OKLCH lightness 0.89 to 0.79, chroma 0.04 to 0.07), never greyer; the cards stay a clear step lighter than the sky (72 % fill); inks, accent and state colours deeper. The tints of dawn, golden hour and dusk follow. The dark theme is unchanged. The contrast receipts in docs/design are of the earlier values; `tests/browser/specs/contrast.spec.mjs` measures the present ones.
 
+## Owner changes, 23/12/2026 23:20 VN and 23:39 VN (release 1.5.0)
+
+1. QKit in "Công cụ" as a long card: the square icon and the name "QKit"; its tooltip is the text the AI-skills project sent.
+2. The QLaw, QStock and QMystic texts as their own projects sent them.
+3. All of it merged at once as one release, then handed to QHome-Network to tag and deploy.
+
 ## Owner changes, 23/12/2026 21:45 VN (release 1.4.2, at once: 21:56 VN)
 
 1. The Noel snow falls less and weighs less on the machine (owner: it falls too much and might cost performance): 8 to 14 flakes (were 12 to 28), a little slower, 20 frames per second (was 30), one canvas pixel per CSS pixel (was up to two). The rest of point 3 of 22/12 14:57 stays.

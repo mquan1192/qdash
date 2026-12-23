@@ -40,6 +40,8 @@ pub struct LinkItem {
     pub initial: String,
     /// Drawn as a long card with the name visible.
     pub wide: bool,
+    /// A long card's `about`: its tooltip, since the name is on the card.
+    pub about: Option<String>,
 }
 
 /// The URL of a link's icon: a bookmark logo of [`ICONS`] first, then the
@@ -77,6 +79,11 @@ pub fn link_groups(inp: &Inputs<'_>, lang: Lang, section: Section) -> Vec<LinkGr
                         icon_class: icons::class(link.icon.as_ref().map(|i| i.get_ref().as_str())),
                         initial: initial(&name),
                         wide: link.wide,
+                        about: link
+                            .about
+                            .as_ref()
+                            .filter(|_| link.wide)
+                            .map(|a| a.get_ref().get(lang).to_owned()),
                         name,
                     }
                 })

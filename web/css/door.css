@@ -197,6 +197,10 @@
   translate: calc(-50% + var(--tip-x, 0px)) 0;
 }
 /* one tooltip look in both themes: the large tooltip's tokens (R2-1 n1) */
+/* a long card's `about` is a sentence or two */
+.tip--about {
+  max-width: min(280px, calc(100vw - 16px));
+}
 .tip__a {
   font-size: var(--fs-xs);
   font-weight: 650;
