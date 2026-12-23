@@ -4,7 +4,8 @@
 // hourly bars since the owner's change of 21/12/2026 20:30, the map takes
 // their height) and the sandboxed Windy frame over a dark placeholder in
 // both themes: no request to Windy before the
-// frame nears the viewport, then an iframe whose src is the contract URL,
+// frame nears the viewport (with the data saver on; without it the frame
+// loads ahead, release-1-4-1.spec), then an iframe whose src is the contract URL,
 // four sandbox tokens and a title over a sized placeholder; "Mở Windy";
 // "Thử lại" when the map does not load in 12 s. The summary and the frame
 // fail independently. The § 5 cells of the summary (loading, stale, error,
@@ -251,7 +252,8 @@ test.describe("Windy frame", () => {
     }
   });
 
-  test("no request before it nears the viewport; contract src, sandbox, title", async ({ page }, testInfo) => {
+  test("data saver on: no request before it nears the viewport; contract src, sandbox, title", async ({ page }, testInfo) => {
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "connection", { get: () => ({ saveData: true }) }));
     const { windy } = await openCase(page, "fresh");
     const e = embed(page);
     const ref = await box(e);

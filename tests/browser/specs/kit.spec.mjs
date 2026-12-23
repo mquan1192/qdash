@@ -369,6 +369,7 @@ test.describe("popovers stay inside the window", () => {
 test.describe("embed", () => {
   test("sized placeholder, sandboxed frame near the viewport, failure and Thử lại", async ({ page }) => {
     const csp = [];
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "connection", { get: () => ({ saveData: true }) }));
     await guardOrigin(page, new URL(kit.base).origin);
     let mode = "hold";
     await page.route(FRAME, (route) => (mode === "hold" ? undefined : route.fulfill(BLANK)));

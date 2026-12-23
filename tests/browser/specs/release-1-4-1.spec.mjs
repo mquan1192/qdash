@@ -219,3 +219,57 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
     await plain.close();
   }
 });
+
+test("the map and the world prices load ahead of the reader", async ({ browser }) => {
+  // the frame's page tells its own size: 0 × 0 would mean it loaded in a page the browser skips
+  const body = "<script>parent.postMessage(`${location.host} ${innerWidth} ${innerHeight}`, '*')</script>";
+  const HOSTS = ["embed.windy.com", "www.tradingview-widget.com"];
+  const watch = async (width, height, { saveData = false, fail = false } = {}) => {
+    const phone = width < 760;
+    const cx = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone });
+    const page = await cx.newPage();
+    await page.addInitScript((on) => {
+      window.sizes = [];
+      window.addEventListener("message", (e) => window.sizes.push(e.data));
+      if (on) Object.defineProperty(Navigator.prototype, "connection", { get: () => ({ saveData: true }) });
+    }, saveData);
+    const asked = [];
+    page.on("request", (r) => HOSTS.includes(new URL(r.url()).host) && asked.push(new URL(r.url()).host));
+    await page.route(
+      (u) => u.origin !== new URL(q.base).origin,
+      (r) => (!HOSTS.includes(new URL(r.request().url()).host) ? r.abort() : fail ? undefined : r.fulfill({ contentType: "text/html", body })),
+    );
+    await page.goto(q.base, { waitUntil: "load" });
+    await settle(page);
+    return { page, asked, close: () => cx.close() };
+  };
+  const state = (page) => page.locator('[data-qd="embed"]').evaluateAll((all) => all.map((e) => e.dataset.state));
+
+  // a computer: by itself, not during the first load, the reader still at the top
+  let w = await watch(1440, 900);
+  expect(w.asked, "nothing during the first load").toEqual([]);
+  await expect.poll(() => state(w.page), { timeout: 15_000 }).toEqual(["ready", "ready"]);
+  expect(await w.page.evaluate(() => scrollY)).toBe(0);
+  expect(w.asked).toEqual(HOSTS);
+  for (const s of await w.page.evaluate(() => window.sizes)) {
+    const [host, x, y] = s.split(" ");
+    expect(Number(x), `${host} width`).toBeGreaterThan(300);
+    expect(Number(y), `${host} height`).toBeGreaterThan(150);
+  }
+  await w.close();
+
+  // a phone: nothing while it stays at the top, both at the first scroll
+  w = await watch(390, 844);
+  await w.page.waitForTimeout(6500);
+  expect(w.asked, "a phone at rest").toEqual([]);
+  await w.page.evaluate(() => window.scrollBy(0, 60));
+  await expect.poll(() => state(w.page), { timeout: 5000 }).toEqual(["ready", "ready"]);
+  await w.close();
+
+  // data saver: a scroll alone asks for nothing
+  w = await watch(390, 844, { saveData: true });
+  await w.page.evaluate(() => window.scrollBy(0, 60));
+  await w.page.waitForTimeout(1500);
+  expect(w.asked, "data saver").toEqual([]);
+  await w.close();
+});

@@ -516,7 +516,8 @@ test.describe("Đu đỉnh pulse (B7)", () => {
 });
 
 test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () => {
-  test("ticker frames near the viewport only, sandboxed, with their link", async ({ page }) => {
+  test("ticker frames (data saver on: near the viewport only), sandboxed, with their link", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "connection", { get: () => ({ saveData: true }) }));
     const outside = await openCase(page, "fresh");
     await settle(page);
     const embed = page.locator('.ticker [data-qd="embed"]');

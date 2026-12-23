@@ -9,6 +9,7 @@ import { features } from "./registry.js";
 const root = document.documentElement;
 const failed = new Set();
 const ready = new Set();
+const begun = new Set();
 
 function fail(id, error) {
   failed.add(id);
@@ -17,6 +18,8 @@ function fail(id, error) {
 }
 
 async function start(entry) {
+  if (begun.has(entry.id)) return;
+  begun.add(entry.id);
   try {
     // Markup first: a feature without any on this page is never fetched.
     const nodes = Array.from(document.querySelectorAll(`[data-qd="${entry.id}"]`));
@@ -58,6 +61,14 @@ function whenVisible(entry) {
   nodes.forEach((n) => io.observe(n));
 }
 
+// "ahead": what takes seconds to arrive from other sites is asked for before
+// the reader gets there, but never during the first load.
+function whenAhead(entry) {
+  whenVisible(entry);
+  whenLate(() => start(entry));
+  window.addEventListener("scroll", () => start(entry), { once: true, passive: true });
+}
+
 function onInteraction(entry) {
   const go = () => {
     for (const type of ["pointerdown", "keydown"]) window.removeEventListener(type, go, true);
@@ -73,6 +84,7 @@ for (const entry of features) {
   else if (entry.when === "idle") whenIdle(() => start(entry));
   else if (entry.when === "late") whenLate(() => start(entry));
   else if (entry.when === "visible") whenVisible(entry);
+  else if (entry.when === "ahead") whenAhead(entry);
   else if (entry.when === "interaction") onInteraction(entry);
   else fail(entry.id, new Error(`unknown time ${entry.when}`));
 }

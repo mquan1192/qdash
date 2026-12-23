@@ -6,8 +6,10 @@
 // the lint refuses the flag once its markup exists. R1-01 lists every R1
 // feature here; only the coordinator adds or removes lines.
 // when: "boot" (at start), "idle" (requestIdleCallback), "visible" (its
-// markup scrolls into view), "interaction" (first pointer or key) or
-// "late" (3 s after load, then idle: background work such as the worker).
+// markup scrolls into view), "interaction" (first pointer or key), "late"
+// (3 s after load, then idle: background work such as the worker) or
+// "ahead" (late, or the first scroll, or its markup in view, whichever comes
+// first).
 
 export const features = [
   { id: "theme", when: "boot", load: () => import("./features/theme.js") },
@@ -23,7 +25,7 @@ export const features = [
   { id: "rain", when: "visible", load: () => import("./features/rain.js") },
   { id: "news", when: "visible", load: () => import("./features/news.js") },
   { id: "tips", when: "idle", load: () => import("./features/tips.js") },
-  { id: "embed", when: "visible", load: () => import("./features/embed.js") },
+  { id: "embed", when: "ahead", load: () => import("./features/embed.js") },
   { id: "search", when: "idle", load: () => import("./features/search.js") },
   { id: "controls", when: "interaction", load: () => import("./features/controls.js") },
   { id: "jump", when: "idle", load: () => import("./features/jump.js") },
