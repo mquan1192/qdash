@@ -126,7 +126,7 @@ id = "astrology"
 kind = "own"
 site = "khk"
 name = { vi = "Tử Vi", en = "Astrology" }
-subtitle = { vi = "QMystic: lá số, lịch, chọn ngày", en = "QMystic: charts, calendar, choosing days" }
+subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
 about = { vi = "Lá số, lịch âm, chọn ngày, hỏi một việc, phong thủy, văn khấn, hợp tuổi, từ điển.", en = "Birth charts, lunar calendar, choosing days, divination, feng shui, prayers, compatibility, dictionary." }
 hint = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: birth charts, choosing days" }
 href = "https://qmystic.qhome.cloud/"
