@@ -233,14 +233,16 @@ test.describe("the snow that lasts (Noel)", () => {
     await expect(page.locator("html")).toHaveAttribute("data-fx-lasts", "");
     await waitFx(page, { played: true });
     const plan = (await fxLog(page)).find((d) => d.played);
-    expect(plan.n).toBeGreaterThanOrEqual(12);
-    expect(plan.n).toBeLessThanOrEqual(28);
+    expect(plan.n).toBeGreaterThanOrEqual(8);
+    expect(plan.n).toBeLessThanOrEqual(14);
     expect(plan.ms).toBeNull();
     await page.waitForTimeout(4000);
     expect(await canvases(page)).toBe(1);
     expect(await moves(page)).toBe(true);
     expect(await ours(page, ".scene__fx")).toBe(0);
-    // at most 30 frames per second
+    // one canvas pixel per CSS pixel, on any screen
+    expect(await page.evaluate(() => document.querySelector(".scene__fx > canvas").width - document.querySelector(".scene__fx").clientWidth)).toBe(0);
+    // at most 20 frames per second
     const fps = await page.evaluate(async () => {
       const proto = CanvasRenderingContext2D.prototype;
       const real = proto.drawImage;
@@ -254,7 +256,7 @@ test.describe("the snow that lasts (Noel)", () => {
       return times.size / 2;
     });
     expect(fps).toBeGreaterThan(5);
-    expect(fps).toBeLessThanOrEqual(33);
+    expect(fps).toBeLessThanOrEqual(22);
     // a tap goes through it
     expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest(".scene__fx") ?? null)).toBeNull();
     // it is no claim on the sky: scene actors fly (core/motion.js free())

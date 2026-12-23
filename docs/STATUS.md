@@ -1,6 +1,6 @@
 # qdash status
 Updated: 2026-12-23, project thread
-Phase: v1.3.0 is tagged and waits for its installation. 1.4.0 (every data source in qdash itself) is merged but will not be installed (owner, 23/12 06:42 VN). 1.4.1 (every finding of the audit of 23/12) is in PR. The owner approved its pictures (23/12 09:07 VN). Next: v1.4.1 is tagged and the QHome-Network project installs it straight over 1.3.0 (new config and binary together).
+Phase: v1.4.1 is tagged and installed on the host, straight over 1.3.0 (23/12). 1.4.2 (less Noel snow, owner 23/12) is in PR. Next: v1.4.2 is tagged and the QHome-Network project installs it (binary only, no config change) while the Noel snow still falls (to 25/12).
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the older list is in this file's history (before 1.4.1). Still open, none blocks work:
@@ -191,6 +191,7 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-126 | 1.4.0: native weather, markets, news and holidays in place of feeds.qhome.cloud; `check-sources`, `/api/sources`, robots.txt, HSTS switch; 30-day price charts, more fuels; reload on a new build; drawing tools from Python to `cargo xtask art` | T2 | project thread | qdash-data sources, xml, qdash routes and views, qplat-web security, status.js, motion.js, markets.css, xtask/src/art, config sample, HOST.md, specs | merged 23/12: PR #14; not installed, 1.4.1 takes its place. Real answers of the publishers NOT CHECKED (the container cannot reach them): run `check-sources` on the host before the switch |
 | T-127 | 1.4.1: every finding of the audit of 23/12 (04 § release 1.4.1): data MA-1 to MA-6, interface UX-1 to UX-9, wording CC-1 to CC-9, old documents | T2 | project thread | hub, store, markets source, `/api/sources`, all of web/css, locales, config sample, status.js, news.js, docs, specs | in PR #15. Pictures go to the owner before the merge |
 | T-128 | 1.4.1, owner's words of 23/12 08:41 to 09:07 VN (04 § release 1.4.1, points 7 to 9): forced dark mode gets the page's own dark theme; the Windy map and the world prices load ahead; a softer, fresher light theme | T2 | project thread | boot.js, theme.js, main.js, embed.js, tokens, scene, specs | in PR #15, pictures approved 09:07 VN. Dark Reader checked with its npm library (4.9.135) in the default dynamic mode only; the frames with stand-ins, not with Windy and TradingView |
+| T-129 | 1.4.2: the Noel snow falls less and weighs less (04 § owner changes 23/12 21:45) | T2 | project thread, Sonnet 5.6 | occasion.js, occasion.spec, 06, 04 | PR #16. Headless Chromium without a GPU, share of one core: 1920 px 55 → 49 %, 1440 px at DPR 2 75 → 39 %, phone 29 → 17 %; a real GPU NOT MEASURED |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

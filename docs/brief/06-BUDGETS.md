@@ -24,7 +24,7 @@ These are merge gates from R0 on. A PR that breaks one does not merge; raising a
 - Animate `transform` and `opacity` only; no layout-triggering properties in animations.
 - Scroll effects use CSS scroll-driven animations; View Transitions for theme and language changes; both behind `@supports`, with a complete page without them.
   - Coordinator decision 20/12/2026 (R2-25b, T-096; owner may reverse): the theme and language change is instant, without a View Transition. On the first real-GPU run the cross-fade kept theme-to-pixels at 96–116 ms on desktop against the < 100 ms budget below, and an empty transition alone cost 100–146 ms of raster; without it the switch draws in 2–3 frames. Restoring the fade (for example on wide viewports only) is one function in `web/js/features/theme.js`.
-- Exception, owner 22/12/2026: from 12 to 25/12 the Noel snow (`effect_lasts`) draws one canvas at up to 30 frames per second while the page is in use, so "Idle GPU" and "0 frames at rest" do not hold on those days; they hold again once the page rests, and with effects off. `document.getAnimations()` stays empty.
+- Exception, owner 22/12/2026: from 12 to 25/12 the Noel snow (`effect_lasts`) draws one canvas at up to 20 frames per second (30 until 23/12/2026) while the page is in use, so "Idle GPU" and "0 frames at rest" do not hold on those days; they hold again once the page rests, and with effects off. `document.getAnimations()` stays empty.
 - No `will-change` left on permanently; no `backdrop-filter` over moving content.
 - `prefers-reduced-motion: reduce` → fades only; effects switch off → no decorative motion at all; idle mode → everything stops.
 
