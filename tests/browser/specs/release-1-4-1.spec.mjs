@@ -195,7 +195,8 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
     const seen = {
       theme: await page.evaluate(() => document.documentElement.dataset.theme),
       style: await page.evaluate(() => document.documentElement.hasAttribute("style")),
-      shot: await page.screenshot({ animations: "disabled", fullPage: true }),
+      // the first screen only: below it the embeds may load at any moment
+      shot: await page.screenshot({ animations: "disabled" }),
     };
     await cx.close();
     return seen;
@@ -205,12 +206,16 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
       const auto = await look(forced, null, scheme);
       expect(auto.theme, `Auto by day, the browser forces dark (${scheme})`).toBe("dark");
       expect(auto.style).toBe(false);
+      // Chrome 153 heeds "only" when the reader's preference is dark, as it is
+      // when a system's dark mode forces it; with a light preference it
+      // darkens every page, whatever the page says (159 heeds it there too).
+      if (scheme === "light") continue;
       for (const theme of ["light", "dark"]) {
         const [a, b] = [await look(forced, theme, scheme), await look(plain, theme, scheme)];
         expect(a.theme).toBe(theme);
         const n = await differ(a.shot, b.shot);
-        // the clock and the ages move on (about 1300 pixels); an inverted page is millions
-        expect(n, `${theme}, ${scheme}: the picture is the one without the force`).toBeLessThan(5000);
+        // the clock moves on (under 300 pixels); an inverted page is over a million
+        expect(n, `${theme}, ${scheme}: the picture is the one without the force`).toBeLessThan(2000);
       }
     }
     expect((await look(plain, null, "dark")).theme, "Auto by day follows the sun").toBe("light");
