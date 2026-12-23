@@ -161,3 +161,61 @@ test("high contrast mode keeps the price arrows and the rain columns", async ({ 
   expect(seen.lost).toBe(0);
   await page.context().close();
 });
+
+test("a browser that forces dark gets the page's own dark theme, never an inverted page", async ({ playwright }) => {
+  const forced = await playwright.chromium.launch({ args: ["--blink-settings=forceDarkModeEnabled=true"] });
+  const plain = await playwright.chromium.launch();
+  const blank = await plain.newPage();
+  /** Pixels that differ between two pictures of the page. */
+  const differ = (a, b) =>
+    blank.evaluate(async (pictures) => {
+      const [x, y] = await Promise.all(
+        pictures.map(async (data) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${data}`;
+          await image.decode();
+          const cx = new OffscreenCanvas(image.width, image.height).getContext("2d");
+          cx.drawImage(image, 0, 0);
+          return cx.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      let n = Math.abs(x.length - y.length) / 4;
+      for (let i = 0; i < Math.min(x.length, y.length); i += 4) {
+        if ([0, 1, 2].some((c) => Math.abs(x[i + c] - y[i + c]) > 8)) n += 1;
+      }
+      return n;
+    }, [a, b].map((s) => s.toString("base64")));
+  const look = async (browser, theme, colorScheme) => {
+    const cx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", colorScheme });
+    await cx.addInitScript((t) => t && localStorage.setItem("qdash:theme", t), theme);
+    const page = await cx.newPage();
+    await page.route((u) => u.origin !== new URL(q.base).origin, (r) => r.abort());
+    await page.goto(q.base, { waitUntil: "load" });
+    await settle(page);
+    const seen = {
+      theme: await page.evaluate(() => document.documentElement.dataset.theme),
+      style: await page.evaluate(() => document.documentElement.hasAttribute("style")),
+      shot: await page.screenshot({ animations: "disabled", fullPage: true }),
+    };
+    await cx.close();
+    return seen;
+  };
+  try {
+    for (const scheme of ["light", "dark"]) {
+      const auto = await look(forced, null, scheme);
+      expect(auto.theme, `Auto by day, the browser forces dark (${scheme})`).toBe("dark");
+      expect(auto.style).toBe(false);
+      for (const theme of ["light", "dark"]) {
+        const [a, b] = [await look(forced, theme, scheme), await look(plain, theme, scheme)];
+        expect(a.theme).toBe(theme);
+        const n = await differ(a.shot, b.shot);
+        // the clock and the ages move on (about 1300 pixels); an inverted page is millions
+        expect(n, `${theme}, ${scheme}: the picture is the one without the force`).toBeLessThan(5000);
+      }
+    }
+    expect((await look(plain, null, "dark")).theme, "Auto by day follows the sun").toBe("light");
+  } finally {
+    await forced.close();
+    await plain.close();
+  }
+});

@@ -572,7 +572,7 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
       return { origin, reach };
     });
     expect(got).toEqual({ origin: TV_ORIGIN, reach: false });
-    expect(await frames.first().evaluate((el) => getComputedStyle(el).colorScheme)).toBe("light");
+    expect(await frames.first().evaluate((el) => getComputedStyle(el).colorScheme)).toBe("light only");
     // a switch to light loads the frame again with the new theme
     const loads = [];
     page.on("request", (r) => r.url().startsWith(TV) && loads.push(r.url()));

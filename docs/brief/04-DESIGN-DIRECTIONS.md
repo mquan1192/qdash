@@ -143,7 +143,7 @@ The Shortcut plates, named tiles and icon-only tools alike, are the apps' plates
 
 ## Owner changes, 21/12/2026 (after v1.0.0, approved 16:53 VN; release 1.1.0)
 
-1. Dark-mode extensions must follow the page: add `<meta name="darkreader-lock">` (Dark Reader); keep `color-scheme: light dark` so Chrome's auto dark mode stays off.
+1. Dark-mode extensions must follow the page: add `<meta name="darkreader-lock">` (Dark Reader); keep `color-scheme: light dark` so Chrome's auto dark mode stays off (it did not in the light theme: repaired in 1.4.1, see the 23/12 changes).
 2. Thị trường, world prices: the TradingView frame follows the QHome theme (`?theme=light|dark` on the feeds page, frame reloaded on a theme change) and shows a chart: qdash serves its own small embed page with the `tv-mini-chart` web component (no `theme` attribute, so it follows `color-scheme`; `transparent`), XAUUSD by default, the four-symbol ticker row kept.
 3. Source credit links ("Dữ liệu từ …") become a small icon; hover or long press shows the source name; click opens the source.
 4. Today card rain: a low area strip (about 32 px) for the next 6 hours with the peak mm at its end; a flat strip with "Không mưa" when dry.
@@ -214,3 +214,4 @@ The owner chose to repair every finding of the audit of 23/12. What shows:
 4. The service chip shows "–/–" on a phone until every app has had its first check.
 5. The browser's high contrast mode keeps the price arrows and the rain columns.
 6. Wording: "Khả năng mưa 40%", the badge "Tiện ích", "Ủng hộ" in the control sheet too, tip titles with a colon, "và" in place of "&".
+7. Forced dark mode (owner, 23/12 08:41 VN: extensions must follow the page's theme; a forced dark mode is answered by the page's own dark theme). `darkreader-lock` keeps Dark Reader's dynamic mode off; `color-scheme: only light` and `only dark` keep the browser from inverting either theme. When the browser forces dark and the theme is Auto, the page takes its own dark theme by day too; a theme the reader chose stays. An extension that ignores the lock cannot be stopped by a page.

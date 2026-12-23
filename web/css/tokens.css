@@ -9,7 +9,7 @@
    panel, line), with a rim light on top; the night glass sits at the card
    step too. */
 :root {
-  color-scheme: light;
+  color-scheme: only light; /* "only": the browser never inverts the page */
   --font: var(--font-sans);
   --canvas: #eef6f2;
   --surface: #f8fcfa;
@@ -115,7 +115,7 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 [data-theme="dark"] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --canvas: #070a09;
   --surface: #212d29;
   --surface-2: #2a3833;
