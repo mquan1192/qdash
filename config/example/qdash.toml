@@ -352,7 +352,8 @@ lede = { vi = "Xem thư viện phim và chương trình trên trình duyệt, đ
 # owner 18/12/2026). section = "door" or "markets": logo tiles with the name
 # under the logo (AI, brokers); "bookmarks" (the default): small logo-only
 # links, the name in the tooltip and the accessible name (tools). `about` is
-# a link's tooltip. Each category's links follow its [[bookmarks]] header.
+# a link's tooltip. `wide = true` draws a small link as a long card with the
+# name beside the logo. Each category's links follow its [[bookmarks]] header.
 
 [[bookmarks]]
 id = "ai"
@@ -471,6 +472,13 @@ id = "github"
 name = "GitHub"
 href = "https://github.com/mquan1192"
 icon = "github"
+
+[[bookmarks.links]]
+id = "qkit"
+name = "QKit"
+href = "https://github.com/mquan1192/ai-skills"
+icon = "qkit"
+wide = true
 
 # More categories go here, for example:
 #

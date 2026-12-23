@@ -49,7 +49,7 @@ const AI_HOSTS = ["chatgpt.com", "gemini.google.com", "copilot.microsoft.com", "
 /** Contract B6 (in Shortcut since layout v3): the three brokers. */
 const BROKERS = ["VPBS", "VCBS", "VPS"];
 /** The old "Lối tắt" tools, logo-only in Shortcut (owner 18/12/2026). */
-const TOOLS = 8;
+const TOOLS = 9;
 const phone = (testInfo) => testInfo.project.name === "390";
 
 /** `key = value` lines of locales/<lang>/door.ftl. */
@@ -638,12 +638,15 @@ test.describe("tiles", () => {
     for (const a of await tools.all()) {
       const name = await a.getAttribute("aria-label");
       expect(name, "a name").toBeTruthy();
-      expect((await a.innerText()).trim(), "no visible name").toBe("");
+      // only a long card (`wide`, QKit) shows its name beside the logo
+      const wide = await a.evaluate((e) => e.classList.contains("sc__a--wide"));
+      expect((await a.innerText()).trim(), "visible name").toBe(wide ? name : "");
       await expect(a.locator("xpath=following-sibling::span[contains(@class,'tip')]")).toHaveText(name);
       const b = await a.boundingBox();
       expect(Math.min(b.width, b.height), "target size").toBeGreaterThanOrEqual(phone(testInfo) ? 44 : 40);
     }
     await expect(page.locator('#shortcuts .sc__a[href="https://github.com/mquan1192"]')).toHaveCount(1);
+    await expect(page.locator("#shortcuts .sc__a--wide")).toHaveText(["QKit"]);
     if (!phone(testInfo)) {
       const gmail = page.locator("#shortcuts .sc__i").first();
       await gmail.hover();

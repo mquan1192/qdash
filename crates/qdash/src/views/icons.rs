@@ -24,6 +24,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("navidrome", "icons/navidrome.svg"),
     ("openai", "icons/openai.svg"),
     ("qhealth", "icons/qhealth.svg"),
+    ("qkit", "icons/qkit.svg"),
     ("qlaw", "icons/qlaw.svg"),
     ("qmystic", "icons/qmystic.svg"),
     ("qstock", "icons/qstock.svg"),
