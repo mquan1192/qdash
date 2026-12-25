@@ -102,9 +102,9 @@
   /* the corner scale: a mark or a row, a control, a tile or a box, a card;
      and 999px or 50% for a pill or a disc */
   --r-xs: 6px;
-  --r-s: 10px;
-  --r-tile: 14px;
-  --r-card: 20px;
+  --r-s: 8px;
+  --r-tile: 10px;
+  --r-card: 10px;
   /* the type scale; the clock and the 404 figure have sizes of their own */
   --fs-xs: 12px;
   --fs-s: 13px;

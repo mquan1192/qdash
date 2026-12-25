@@ -66,7 +66,8 @@ for (const p of PAGES) {
     }
     const cut = await page.evaluate(() =>
       Array.from(document.querySelectorAll(".tile__name"))
-        .filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 0.5)
+        // a broker's name on a desktop is there for screen readers only (1.6.0)
+        .filter((e) => e.checkVisibility() && e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 0.5)
         .map((e) => e.textContent),
     );
     expect(cut, `tile names cut at ${testInfo.project.name} px`).toEqual([]);

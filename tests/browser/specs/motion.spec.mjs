@@ -269,7 +269,7 @@ test.describe("card effects", () => {
         const count = new Map();
         for (const a of document.getAnimations()) {
           const el = a.effect?.target;
-          if (a.animationName || a.transitionProperty || !el?.matches?.(".pg__grid > *, .hero__body > *")) continue;
+          if (a.animationName || a.transitionProperty || !el?.matches?.(".pg__grid > *, .hero__body > :not(.hcol), .hcol > *")) continue;
           count.set(el, (count.get(el) || 0) + 1);
           let row = seen.get(a);
           if (!row) {
@@ -335,7 +335,7 @@ test.describe("card effects", () => {
     page.evaluate(() =>
       document
         .getAnimations()
-        .filter((a) => !a.animationName && !a.transitionProperty && a.effect?.target?.matches?.(".pg__grid > *, .hero__body > *"))
+        .filter((a) => !a.animationName && !a.transitionProperty && a.effect?.target?.matches?.(".pg__grid > *, .hero__body > :not(.hcol), .hcol > *"))
         .map((a) => a.effect.target.className),
     );
   /**
@@ -425,7 +425,7 @@ test.describe("card effects", () => {
     testInfo.annotations.push({ type: "timing", description: `up: landed ${Math.round(up.landed)} ms after the fade out began; fade-in delays ${up.ins.map((a) => `${a.card} ${a.delay}`).join(", ")}` });
     // done: nothing running, nothing set, every card whole, no shift
     expect(await leftOn(page), "animations after the page change").toEqual([]);
-    const marks = await page.locator(".pg__grid > *, .hero__body > *").evaluateAll((els) => els.filter((el) => el.getAttribute("style") || getComputedStyle(el).opacity !== "1").map((el) => el.className));
+    const marks = await page.locator(".pg__grid > *, .hero__body > :not(.hcol), .hcol > *").evaluateAll((els) => els.filter((el) => el.getAttribute("style") || getComputedStyle(el).opacity !== "1").map((el) => el.className));
     expect(marks, "no style left, every card whole").toEqual([]);
     expect(await page.evaluate(() => window.__qdShifts.reduce((a, b) => a + b, 0)), "layout shift of the page change").toBe(0);
   });
@@ -554,7 +554,7 @@ test.describe("card effects", () => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     const bare = await context.newPage();
     await bare.goto(new URL("/", seeded.base).href);
-    const hidden = await bare.locator(".pg__grid > *, .hero__body > *").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "1").length);
+    const hidden = await bare.locator(".pg__grid > *, .hero__body > :not(.hcol), .hcol > *").evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== "1").length);
     expect(hidden, "every card visible without script").toBe(0);
     await context.close();
   });
@@ -871,7 +871,7 @@ test.describe("pager (one notch, one page)", () => {
 test.describe("overview entrance", () => {
   // The entrance's own blocks (css/motion.css); a wordmark's fade when its
   // sprite arrives (css/door.css) is not the entrance.
-  const ENTRANCE = ".hero__body > *";
+  const ENTRANCE = ".hero__body > :not(.hcol), .hcol > *";
   /** Records every animation of the first second: its name, target, end and whether it fades. */
   const recordEntrance = (page) =>
     page.addInitScript(() => {

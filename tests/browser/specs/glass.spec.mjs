@@ -150,7 +150,7 @@ function surfaces() {
   return out;
 }
 
-const CARDS = ".card, .door, .sc, .pstrip, .today";
+const CARDS = ".card, .door, .sc, .hcol .lz, .pstrip, .today";
 
 /** Runs in the page: each card in view, its fill's alpha and its backdrop filter. */
 function cardsInView(selector) {
@@ -163,6 +163,8 @@ function cardsInView(selector) {
     if (!el.checkVisibility()) continue;
     const r = el.getBoundingClientRect();
     if (r.bottom <= 0 || r.top >= innerHeight || r.width < 40) continue;
+    // from 1000 px the apps card and Shortcut are bare wrappers of group cards
+    if (getComputedStyle(el).borderTopWidth === "0px") continue;
     const cs = getComputedStyle(el);
     out.push({ sel: `.${[...el.classList].join(".")}`, alpha: alpha(cs.backgroundColor), blur: cs.backdropFilter, bg: cs.backgroundColor });
   }

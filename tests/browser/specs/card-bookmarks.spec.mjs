@@ -50,8 +50,8 @@ test.afterAll(async () => {
   await q?.stop();
 });
 
-const group = (page) => page.locator("#shortcuts");
-const card = (page) => page.locator("#shortcuts");
+const group = (page) => page.locator("#tools");
+const card = (page) => page.locator("#tools");
 
 async function openPage(page, p, opts = {}) {
   const outside = await guardOrigin(page, new URL(q.base).origin);
@@ -92,7 +92,7 @@ async function measureStill(page, seen) {
       last = now;
     }
     const trial = new Set(seen);
-    const results = await measureView(page, "#shortcuts", trial);
+    const results = await measureView(page, "#tools", trial);
     if ((await place(page)) === last) {
       for (const k of trial) seen.add(k);
       return results;
@@ -147,8 +147,8 @@ test.describe("with script", () => {
         const before = await card(page).evaluate((el) => el.offsetHeight);
         await reach(page);
         expect(await card(page).evaluate((el) => el.offsetHeight)).toBe(before);
-        // the shortcuts heading for screen readers, the category names visible
-        await expect(card(page).locator("h2")).toHaveText(w["shortcuts-title"]);
+        // the tools card is named after its first category, the names visible
+        await expect(card(page)).toHaveAccessibleName(/\S/);
         await expect(card(page).locator(".sc__icons")).toHaveCount(CATEGORIES);
 
         // 60 links in 8 categories (plus the fixture's one): under 2 screens at 390, 1 at 1440
@@ -185,12 +185,12 @@ test.describe("with script", () => {
         // every logo loads from the page's own origin, and nothing else leaves it
         await card(page).evaluate((el) => el.querySelectorAll("img").forEach((i) => (i.loading = "eager")));
         await page.waitForFunction(() =>
-          Array.from(document.querySelectorAll("#shortcuts img")).every((i) => i.complete && i.naturalWidth > 0),
+          Array.from(document.querySelectorAll("#tools img")).every((i) => i.complete && i.naturalWidth > 0),
         );
         expect(outside, "requests outside the origin").toEqual([]);
 
         // accessibility and rendered contrast (headings, chips, initials)
-        expect(await axe(page, "#shortcuts"), "serious or critical axe violations").toEqual([]);
+        expect(await axe(page, "#tools"), "serious or critical axe violations").toEqual([]);
         const seen = new Set();
         const results = [];
         const top = await group(page).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
@@ -203,7 +203,7 @@ test.describe("with script", () => {
 
         // every Shortcut logo stands on the apps' plate in both themes
         // (owner, 21/12/2026; shortcut-plate.spec.mjs measures the marks)
-        const plates = await page.locator("#shortcuts .sc__a, #shortcuts .tile__icon, .door .tile__icon").evaluateAll((els) => [
+        const plates = await page.locator("#tools .sc__a:not(.sc__a--wide), #shortcuts .tile__icon, .door .tile__icon").evaluateAll((els) => [
           ...new Set(els.map((a) => getComputedStyle(a).backgroundImage)),
         ]);
         expect(plates, "one plate for the apps and Shortcut").toHaveLength(1);
@@ -221,16 +221,16 @@ test.describe("with script", () => {
     const all = card(page).locator(".sc__a");
     const first = all.first();
     await first.focus();
-    const tip = page.locator("#shortcuts .sc__i").first().locator(".tip");
+    const tip = page.locator("#tools .sc__i").first().locator(".tip");
     await expect(tip).toBeVisible();
     await expect(tip).toHaveText((await first.getAttribute("aria-label")) || "");
     await page.keyboard.press("Tab");
     await expect(tip).toBeHidden();
     await expect(all.nth(1)).toBeFocused();
-    await expect(page.locator("#shortcuts .sc__i").nth(1).locator(".tip")).toBeVisible();
+    await expect(page.locator("#tools .sc__i").nth(1).locator(".tip")).toBeVisible();
     // Escape hides it while focus stays (WCAG 1.4.13)
     await page.keyboard.press("Escape");
-    await expect(page.locator("#shortcuts .sc__i").nth(1).locator(".tip")).toBeHidden();
+    await expect(page.locator("#tools .sc__i").nth(1).locator(".tip")).toBeHidden();
     await expect(all.nth(1)).toBeFocused();
   });
 

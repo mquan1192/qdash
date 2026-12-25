@@ -325,10 +325,10 @@ test.describe("first screen", () => {
           apps: document.querySelectorAll("#apps .tile--app").length,
           ai: document.querySelectorAll("#sc-ai .tile").length,
           brokers: [...document.querySelectorAll("#sc-brokers .tile__name")].map((n) => n.textContent.trim()),
-          tools: document.querySelectorAll("#shortcuts .sc__a").length,
+          tools: document.querySelectorAll("#tools .sc__a").length,
           top: Math.min(...[...document.querySelectorAll("#apps .tile")].map((t) => t.getBoundingClientRect().top)),
           appsLow: low("#apps .tile"),
-          scLow: low("#shortcuts .tile, #shortcuts .sc__a"),
+          scLow: low("#shortcuts .tile, #tools .sc__a"),
           dd: rect(".ddc--zone"),
           limit,
           today: rect(".today-wrap"),
@@ -368,8 +368,9 @@ test.describe("first screen", () => {
         expect(fit.dd.top, "Đu đỉnh under Shortcut").toBeGreaterThanOrEqual(fit.sc.bottom);
         expect(fit.dd.left, "Đu đỉnh in the right column").toBeGreaterThan(fit.today.right);
         expect(Math.abs(fit.aiBox.top - fit.bkBox.top), "AI and Chứng Khoán on one row").toBeLessThanOrEqual(2);
-        const tiles = (fit.dd.width * fit.dd.height) / (fit.tile.width * fit.tile.height);
-        expect(tiles, "Đu đỉnh about three or four tiles").toBeLessThanOrEqual(4.5);
+        // the card spans the column (owner, 25/12/2026) and stays low
+        expect(Math.abs(fit.dd.width - fit.door.width), "Đu đỉnh as wide as the apps").toBeLessThanOrEqual(1);
+        expect(fit.dd.height, "Đu đỉnh under two tiles high").toBeLessThanOrEqual(2 * fit.tile.height);
         expect(fit.door.left).toBeGreaterThan(fit.today.right);
         expect(fit.door.left).toBeGreaterThan(fit.strip.right);
         // the whole overview on one screen
@@ -626,14 +627,15 @@ test.describe("tiles", () => {
     const hosts = await ai.evaluateAll((as) => as.map((a) => new URL(a.href).host));
     expect(hosts).toEqual(AI_HOSTS);
     await expect(page.locator("#sc-ai .tile__initial")).toHaveCount(0);
-    for (const src of await page.locator("#shortcuts img").evaluateAll((i) => i.map((e) => e.getAttribute("src")))) {
+    for (const src of await page.locator("#shortcuts img, #tools img").evaluateAll((i) => i.map((e) => e.getAttribute("src")))) {
       expect(src).toMatch(/^\/assets\/icons\//);
     }
-    // names under the logos
-    for (const n of await page.locator("#sc-ai .tile__name, #sc-brokers .tile__name").all()) await expect(n).toBeVisible();
+    // names under the AI logos; the brokers show the logo only from 1000 px
+    // and keep the name for screen readers (desk.spec.mjs)
+    for (const n of await page.locator("#sc-ai .tile__name").all()) await expect(n).toBeVisible();
     await expect(page.locator("#sc-brokers .tile__name")).toHaveText(BROKERS);
     // tools: logo-only, the name as the accessible name and the tooltip
-    const tools = page.locator("#shortcuts .sc__a");
+    const tools = page.locator("#tools .sc__a");
     await expect(tools).toHaveCount(TOOLS);
     for (const a of await tools.all()) {
       const name = await a.getAttribute("aria-label");
@@ -645,15 +647,15 @@ test.describe("tiles", () => {
       const b = await a.boundingBox();
       expect(Math.min(b.width, b.height), "target size").toBeGreaterThanOrEqual(phone(testInfo) ? 44 : 40);
     }
-    await expect(page.locator('#shortcuts .sc__a[href="https://github.com/mquan1192"]')).toHaveCount(1);
-    await expect(page.locator("#shortcuts .sc__a--wide")).toHaveText(["QKit"]);
+    await expect(page.locator('#tools .sc__a[href="https://github.com/mquan1192"]')).toHaveCount(1);
+    await expect(page.locator("#tools .sc__a--wide")).toHaveText(["QKit"]);
     if (!phone(testInfo)) {
-      const gmail = page.locator("#shortcuts .sc__i").first();
+      const gmail = page.locator("#tools .sc__i").first();
       await gmail.hover();
       await expect(gmail.locator(".tip")).toBeVisible();
     }
     // no status and no "i" in Shortcut; no AI group in the apps card
-    await expect(page.locator("#shortcuts [data-state], #shortcuts .about, #shortcuts .mark")).toHaveCount(0);
+    await expect(page.locator(":is(#shortcuts, #tools) :is([data-state], .about, .mark)")).toHaveCount(0);
     await expect(page.locator("#apps .lz--links, #apps .tile--link")).toHaveCount(0);
   });
 

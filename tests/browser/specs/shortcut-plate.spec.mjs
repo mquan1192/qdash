@@ -47,6 +47,9 @@ const MARKS = [
 for (const theme of THEMES) {
   test(`shortcut plates match the app plates, marks keep 3:1 (${theme})`, async ({ page }) => {
     await guard(page);
+    // the plates are drawn under 1000 px; from there the logos stand bare
+    // on their cards (owner, 25/12/2026, css/desk.css)
+    await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/", { theme });
     await settle(page);
 

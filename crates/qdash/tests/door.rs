@@ -349,11 +349,20 @@ async fn page_prints_tiles_with_tooltips_and_the_legend_in_the_about_box() {
             }
             assert!(door.contains(&format!("<span class=\"tile__name\">{name}</span>")));
         }
-        // the Shortcut zone: named tiles, then the logo-only tools
+        // the Shortcut zone: the named tiles
         let sc_start = end;
         let sc_end = body[sc_start..].find("</section>").unwrap() + sc_start;
-        let sc = &body[sc_start..sc_end];
-        assert_eq!(sc.matches("<li class=\"tile tile--link\"").count(), 5 + 3);
+        let named = &body[sc_start..sc_end];
+        assert_eq!(
+            named.matches("<li class=\"tile tile--link\"").count(),
+            5 + 3
+        );
+        assert!(!named.contains("class=\"about"));
+        // the logo-only tools, a card of their own (components/tools.html)
+        let at = body
+            .find("<section class=\"sc sc--tools\"")
+            .expect("tools card");
+        let sc = &body[at..body[at..].find("</section>").unwrap() + at];
         assert_eq!(sc.matches("<li class=\"sc__i\">").count(), 9);
         // QKit is the one long card: the name beside its logo
         assert_eq!(sc.matches("sc__a--wide").count(), 1);

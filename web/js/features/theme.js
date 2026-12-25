@@ -140,7 +140,33 @@ function paper() {
   };
 }
 
+// The "Chữ to" switch of the header (owner, 25/12/2026): bigger text on this
+// device only, remembered as qdash:big. boot.js sets <html data-big> before
+// the first paint; the sizes are in css/desk.css. It lives in this module, not
+// in one of its own, to stay inside the request budget of the first load.
+function bigText() {
+  const switches = all("[data-big-switch]", document);
+  const show = (on) => {
+    root.dataset.big = on ? "on" : "off";
+    for (const b of switches) b.setAttribute("aria-checked", String(on));
+  };
+  for (const b of switches) {
+    b.addEventListener("click", () => {
+      const on = b.getAttribute("aria-checked") !== "true";
+      if (on) set("big", "on");
+      else remove("big");
+      // without storage the choice still holds for this page
+      show(on);
+    });
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.key === "qdash:big") show(get("big") === "on");
+  });
+  show(get("big") === "on");
+}
+
 export function init({ nodes }) {
+  bigText();
   apply(nodes);
   const unpaper = paper();
   for (const node of nodes) {

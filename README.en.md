@@ -25,6 +25,7 @@
 | 🚪 **One front door** | Every QHome app and utility on one page, each with a live up or down status. |
 | 📅 **Vietnamese calendar** | Lunar date, can chi, solar terms, holidays, auspicious hours. |
 | 📈 **At a glance** | Weather, exchange rates, gold and fuel prices, domestic and world news. |
+| 🔠 **Easy to read** | On a desktop every group has its own card and large icons; a "Big text" switch is kept per device. |
 | 🐐 **With some life** | A zodiac mascot, holiday decorations, day and night scenes. |
 
 ## 🧠 Technical highlights

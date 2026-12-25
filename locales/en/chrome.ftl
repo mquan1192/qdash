@@ -25,6 +25,7 @@ controls = Controls
     .aria-label = Open the controls
 effects = Effects
 effects-note = Turn off to stop every decorative motion.
+big-text = Big text
 
 search = Search
 search-open = Open search

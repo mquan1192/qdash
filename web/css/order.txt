@@ -4,7 +4,7 @@
 # and its mascot → apps card and Shortcut → sections → card kit and embeds
 # → cards of the later pages (one file per card slice, R1-PLAN § 1) →
 # overlays (popovers, menu, sheet) and the palette → footer → 404 → motion
-# and its details (fx) → print.
+# and its details (fx) → the desktop overview (desk) → print.
 fonts.css
 tokens.css
 base.css
@@ -32,4 +32,5 @@ footer.css
 not-found.css
 motion.css
 fx.css
+desk.css
 print.css

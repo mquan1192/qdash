@@ -29,7 +29,8 @@ function cardsInView(selector) {
   return Array.from(document.querySelectorAll(selector))
     .filter((el) => {
       const r = el.getBoundingClientRect();
-      return el.checkVisibility() && r.bottom > 0 && r.top < innerHeight && r.width >= 40;
+      // a card has an edge; from 1000 px .door and .sc only wrap the group cards
+      return el.checkVisibility() && r.bottom > 0 && r.top < innerHeight && r.width >= 40 && getComputedStyle(el).borderTopWidth !== "0px";
     })
     .map((el) => {
       const cs = getComputedStyle(el);
@@ -259,7 +260,7 @@ export function r2Checks(h) {
       for (let i = 0; i < pages; i++) {
         await page.evaluate((i) => document.querySelectorAll("main > .pg")[i].scrollIntoView({ block: "start", behavior: "instant" }), i);
         await nextFrames(page, 3);
-        const found = await page.evaluate(cardsInView, ".card, .door, .sc, .pstrip");
+        const found = await page.evaluate(cardsInView, ".card, .door, .sc, .hcol .lz, .pstrip");
         for (const c of found) {
           cards++;
           if (!(c.alpha < 1 && c.alpha >= 0.5)) out.push(`${c.sel}: fill alpha ${c.alpha}, expected clear glass (0.5 up to 1; owner 21/12 23:52, was 0.6, before 21/12/2026 0.7)`);
@@ -442,7 +443,8 @@ export function r2Checks(h) {
       await nextFrames(page, 3);
       const t = await page.evaluate(todayPaint);
       const c = await page.evaluate(() => {
-        const cs = getComputedStyle(document.querySelector("main :is(.card, .door):not(.today)"));
+        const card = [...document.querySelectorAll("main :is(.card, .door, .hcol .lz):not(.today)")].find((el) => getComputedStyle(el).borderTopWidth !== "0px");
+        const cs = getComputedStyle(card);
         return { bg: cs.backgroundColor, border: cs.borderTopWidth };
       });
       const today = await page.evaluate(() => getComputedStyle(document.querySelector(".today")).backgroundColor);

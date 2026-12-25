@@ -25,6 +25,7 @@ Tiếng Việt · [English](README.en.md)
 | 🚪 **Một cửa cho cả nhà** | Mọi ứng dụng QHome và tiện ích trên một trang, kèm trạng thái đang chạy hay ngừng. |
 | 📅 **Lịch Việt** | Âm lịch, can chi, tiết khí, ngày lễ, giờ hoàng đạo. |
 | 📈 **Liếc một cái là biết** | Thời tiết, tỷ giá, giá vàng, giá xăng, tin trong nước và thế giới. |
+| 🔠 **Dễ nhìn** | Trên máy tính mỗi nhóm một thẻ, biểu tượng lớn; nút "Chữ to" nhớ theo từng máy. |
 | 🐐 **Có hồn** | Linh vật theo năm, trang trí theo dịp lễ, cảnh ngày và đêm. |
 
 ## 🧠 Kỹ thuật nổi bật

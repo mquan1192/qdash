@@ -1,0 +1,18 @@
+{#- The tools of the overview (the old "Lối tắt" links): small logo-only
+    links, their own card under the price strip from 1000 px (owner,
+    25/12/2026), last on a narrower screen. The name is the accessible name
+    and the tooltip (hover, keyboard focus, long press; features/tips.js).
+    A link with `wide` is a long chip: its logo and its name, with `about`,
+    when set, as the tooltip. View: views/shortcut.rs. -#}
+<section class="sc sc--tools" id="tools" aria-label="{{ shortcut.icons[0].title }}" data-qd="tips">
+{%- for links in shortcut.icons %}
+<div class="sc__icons" id="sc-{{ links.id }}">
+<h3 class="lz__h"><span class="lz__t">{{ links.title }}</span></h3>
+<ul class="sc__list" role="list">
+{%- for link in links.items %}
+<li class="sc__i"><a class="sc__a{% if link.wide %} sc__a--wide{% endif %} press" href="{{ link.href }}" target="_blank" rel="noopener" aria-label="{{ link.name }}"{% if link.about.is_some() %} aria-describedby="tip-{{ link.id }}"{% endif %}>{% if let Some(icon) = link.icon %}<img class="{{ link.icon_class }}" src="{{ icon }}" width="22" height="22" alt="" loading="lazy" decoding="async">{% else %}<span class="sc__initial" aria-hidden="true">{{ link.initial }}</span>{% endif %}{% if link.wide %}<span class="sc__n" aria-hidden="true">{{ link.name }}</span>{% endif %}</a>{% if let Some(about) = link.about %}<span class="tip tip--about" id="tip-{{ link.id }}" role="tooltip"><span class="tip__t">{{ about }}</span></span>{% else %}<span class="tip" aria-hidden="true"><span class="tip__t">{{ link.name }}</span></span>{% endif %}</li>
+{%- endfor %}
+</ul>
+</div>
+{%- endfor %}
+</section>

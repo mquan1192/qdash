@@ -16,12 +16,17 @@
 <div class="hero__body wrap">
 {% include "components/today.html" %}
 {%- include "components/price-strip.html" %}
+<div class="hcol">
 {% include "components/door.html" %}
-{%- if !shortcut.is_empty() %}
+{%- if !shortcut.named.is_empty() %}
 {% include "components/shortcut.html" %}
 {%- endif %}
 {%- if let Some(dd) = ddz %}
 {% include "components/dudinh-zone.html" %}
+{%- endif %}
+</div>
+{%- if !shortcut.icons.is_empty() %}
+{% include "components/tools.html" %}
 {%- endif %}
 </div>
 {#- The sky, last in the hero (R2-PLAN § 2.2): it is placed absolutely

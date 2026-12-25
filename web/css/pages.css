@@ -211,7 +211,7 @@ main > .pg:not(.pg--home):last-child {
 /* on a phone the Đu đỉnh card is below the first screen: it is laid out
    when it comes near (the first paint is CPU-bound there, RQ-07) */
 @media (max-width: 759.98px) {
-  .hero__body > .ddc--zone {
+  .hero__body .ddc--zone {
     content-visibility: auto;
     contain-intrinsic-size: auto 132px;
   }
@@ -240,28 +240,34 @@ main > .pg:not(.pg--home):last-child {
     align-items: start;
   }
 }
+@media (max-width: 999.98px) {
+  .hcol {
+    display: contents;
+  }
+  /* the tools come before Đu đỉnh, as when they were part of Shortcut */
+  .hero__body .ddc--zone {
+    order: 1;
+  }
+}
 @media (min-width: 1000px) {
   /* the body fills the page (a flex column): the rows share its height */
   .pg--home {
     display: flex;
     flex-direction: column;
   }
+  /* two columns (owner, 25/12/2026): Today, the price strip and the tools
+     on the left; the apps, AI and brokers and Đu đỉnh on the right, one
+     flex column (.hcol). The last row takes what the right column needs
+     beyond the left, so the feet line up */
   .hero__body {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-    /* the page's spare height goes equally to the apps card and Shortcut
-       (the two auto rows). Đu đỉnh spans the last two rows and keeps its
-       own height, so those rows are sized to it, not stretched: the strip's
-       row to the strip's content, the row above it to the rest of the
-       card (the card's 117 px less the gap and the strip's 52 px: 47 px).
-       The three cards then keep one gap and the feet line up. */
-    grid-template-rows: auto auto 47px max-content;
+    grid-template-rows: auto auto 1fr;
     grid-template-areas:
-      "today door"
-      "today sc"
-      "today dd"
-      "strip dd";
-    gap: 18px 22px;
+      "today apps"
+      "strip apps"
+      "tools apps";
+    gap: var(--cg) 22px;
     align-items: stretch;
   }
   .hero__body > .today-wrap {
@@ -269,32 +275,16 @@ main > .pg:not(.pg--home):last-child {
   }
   .hero__body > .pstrip {
     grid-area: strip;
-    align-self: end;
   }
-  .hero__body > .door {
-    grid-area: door;
+  .hero__body > .sc--tools {
+    grid-area: tools;
   }
-  .hero__body > .sc {
-    grid-area: sc;
-  }
-  .hero__body > .ddc--zone {
-    grid-area: dd;
-    align-self: end;
-  }
-  /* without the Đu đỉnh card, Shortcut closes the column */
-  .hero__body:not(:has(> .ddc--zone)) {
-    grid-template-rows: auto auto max-content;
-    grid-template-areas:
-      "today door"
-      "today sc"
-      "strip sc";
-  }
-  .hero__body:not(:has(> .ddc--zone)) > .sc {
-    align-self: stretch;
-  }
-  /* without the price strip, Today spans the column */
-  .hero__body:not(:has(> .pstrip)) > .today-wrap {
-    grid-row: 1 / -1;
+  .hero__body > .hcol {
+    grid-area: apps;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg);
+    min-width: 0;
   }
 }
 /* the scene band under the cards, and on a tall screen the body stops at
@@ -313,6 +303,5 @@ main > .pg:not(.pg--home):last-child {
 @media (min-width: 1700px) {
   .hero__body {
     column-gap: 28px;
-    row-gap: 22px;
   }
 }

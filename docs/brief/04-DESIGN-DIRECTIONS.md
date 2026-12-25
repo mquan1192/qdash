@@ -233,6 +233,19 @@ The owner chose to repair every finding of the audit of 23/12. What shows:
 
 1. The Noel snow falls less and weighs less on the machine (owner: it falls too much and might cost performance): 8 to 14 flakes (were 12 to 28), a little slower, 20 frames per second (was 30), one canvas pixel per CSS pixel (was up to two). The rest of point 3 of 22/12 14:57 stays.
 
+## Owner changes, 25/12/2026 22:40 to 23:33 VN (release 1.6.0)
+
+For a family member who sees poorly and uses 1080p at 150 %. Chosen over mockups; newest wins. From 1000 px only, below it the page is as before (but see points 6 and 7).
+
+1. Every group is its own small card with a tinted title band (QHome, Tiện ích, AI, Chứng khoán, Công cụ); the logos stand without a plate and are larger; the content sits in the middle of its card.
+2. Left column: Today, the price strip, then Công cụ. Right: the apps, AI beside the brokers, Đu đỉnh.
+3. The brokers are buttons with the logo only (the name stays the accessible name).
+4. The price strip's symbols and arrows are larger; no number and no highlight were added.
+5. A "Chữ to" switch in the header, kept per device: larger text. Off is the text size of 1.5.2.
+6. All cards are less rounded (every width).
+7. The tools are their own card at every width; on a narrower screen it comes last.
+8. A short window (under 700 px high, mouse) leaves out the rain columns and the holiday countdown of Today, so the overview fits 1280 × 600.
+
 ## Owner change, 25/12/2026 19:35 VN (release 1.5.2)
 
 1. A press on any logo (apps, AI, brokers, "Lối tắt" and "Công cụ" links, and the "open" link of an app's about box) opens the site in a new tab, so the dashboard stays where it is. The brand mark, the section bar and the price strip move within the page and stay in the same tab.
