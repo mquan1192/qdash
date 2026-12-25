@@ -110,11 +110,11 @@ function build(words, cal) {
   for (const zone of all('[data-qd="dudinh"]')) {
     link(0, one(".ddc__foot a", zone), one("h2, h3", zone)?.textContent, "", "", one(".ddc__icon img", zone));
   }
-  for (const a of all("#shortcuts a.sc__a")) {
+  for (const a of all("#tools a.sc__a")) {
     link(1, a, a.getAttribute("aria-label"), title(a.closest(".sc__icons")), "", one("img, .sc__initial", a));
   }
   for (const a of all('.jump a[href*="#"]')) add(2, a.textContent, "", () => a.click(), one("svg", a));
-  for (const box of all("#apps, #shortcuts")) {
+  for (const box of all("#apps, #shortcuts, #tools")) {
     const h = document.getElementById(box.getAttribute("aria-labelledby"));
     add(2, h?.textContent, "", () => box.scrollIntoView({ behavior: allows("decorative") ? "smooth" : "instant" }), "grid");
   }

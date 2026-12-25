@@ -31,7 +31,8 @@
    nothing left on an element after its end. Only under "full": nothing
    under reduced motion, "off", without script or in print. The sky stays
    still (owner 19/12/2026). */
-[data-motion="full"][data-entrance=""] .hero__body > :not(.today-wrap) {
+[data-motion="full"][data-entrance=""] .hero__body > :not(.today-wrap, .hcol),
+[data-motion="full"][data-entrance=""] .hcol > * {
   animation: qd-card-in 0.6s var(--ease-out) var(--in-d, 0s) backwards;
 }
 /* where each card starts and when, per layout: CSS cannot measure, so the
@@ -41,62 +42,69 @@
    the apps card, Shortcut, Đu đỉnh): the strip and the apps card sit above
    the centre and come up, Shortcut and Đu đỉnh below it and come down. A
    tablet's column (760 px): every card but Today is below the centre. */
-.hero__body > :is(.pstrip, .door) {
+.hero__body :is(.pstrip, .door) {
   --in-y: 16px;
 }
-.hero__body > :is(.sc, .ddc--zone) {
+.hero__body :is(.sc, .ddc--zone) {
   --in-y: -16px;
 }
-.hero__body > .door {
+.hero__body .door {
   --in-d: 0.15s;
 }
-.hero__body > .sc {
+.hero__body .sc {
   --in-d: 0.3s;
 }
-.hero__body > .ddc--zone {
+.hero__body .ddc--zone {
   --in-d: 0.45s;
 }
-.hero__body:not(:has(> .pstrip)) > .door {
+.hero__body > .sc--tools {
+  --in-d: 0.6s;
+}
+.hero__body:not(:has(> .pstrip)) .door {
   --in-d: 0s;
 }
-.hero__body:not(:has(> .pstrip)) > .sc {
+.hero__body:not(:has(> .pstrip)) .sc {
   --in-d: 0.15s;
 }
-.hero__body:not(:has(> .pstrip)) > .ddc--zone {
+.hero__body:not(:has(> .pstrip)) .ddc--zone {
   --in-d: 0.3s;
 }
+.hero__body:not(:has(> .pstrip)) > .sc--tools {
+  --in-d: 0.45s;
+}
 @media (min-width: 760px) {
-  .hero__body > :is(.pstrip, .door) {
+  .hero__body :is(.pstrip, .door) {
     --in-y: -16px;
   }
 }
-/* two columns from 1000 px: the apps card, Shortcut and Đu đỉnh on the
-   right come from the left (the apps card from below the centre, the
-   others from above), the strip under Today comes from the right and
-   above; the rows: the apps card, Shortcut, Đu đỉnh, the strip */
+/* two columns from 1000 px: the apps card and Shortcut on the right come
+   from the left, the strip and the tools on the left come from the right;
+   the rows: the apps card, Shortcut, the strip and Đu đỉnh, the tools */
 @media (min-width: 1000px) {
-  .hero__body > .door {
+  .hero__body .door {
     --in-d: 0s;
-    --in-x: -13.8px;
-    --in-y: 8.2px;
+    --in-x: -13.5px;
+    --in-y: 8.6px;
   }
-  .hero__body > .sc {
+  .hero__body .sc {
     --in-d: 0.15s;
-    --in-x: -15px;
-    --in-y: -5.4px;
-  }
-  .hero__body > .ddc--zone {
-    --in-d: 0.3s;
-    --in-x: -7.1px;
-    --in-y: -14.3px;
+    --in-x: -15.6px;
+    --in-y: -3.7px;
   }
   .hero__body > .pstrip {
-    --in-d: 0.45s;
-    --in-x: 11.9px;
-    --in-y: -10.7px;
-  }
-  .hero__body:not(:has(> .ddc--zone)) > .pstrip {
     --in-d: 0.3s;
+    --in-x: 13.4px;
+    --in-y: -8.8px;
+  }
+  .hero__body .ddc--zone {
+    --in-d: 0.45s;
+    --in-x: -11.8px;
+    --in-y: -10.8px;
+  }
+  .hero__body > .sc--tools {
+    --in-d: 0.6s;
+    --in-x: 12.3px;
+    --in-y: -10.2px;
   }
 }
 /* a tooltip on hover fades in after a moment; on focus or long press at

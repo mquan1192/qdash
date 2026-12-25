@@ -14,6 +14,7 @@
 export const features = [
   { id: "theme", when: "boot", load: () => import("./features/theme.js") },
   { id: "effects", when: "boot", load: () => import("./features/effects.js") },
+  { id: "big", when: "boot", load: () => import("./features/big.js") },
   { id: "lang", when: "boot", load: () => import("./features/lang.js") },
   { id: "clock", when: "boot", load: () => import("./features/clock.js") },
   { id: "status", when: "boot", load: () => import("./features/status.js") },

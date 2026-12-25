@@ -26,6 +26,7 @@ controls = Điều khiển
     .aria-label = Mở bảng điều khiển
 effects = Hiệu ứng
 effects-note = Tắt để dừng mọi chuyển động trang trí.
+big-text = Chữ to
 
 # Search (A3, A8, A12): Google only (owner, 18/12/2026).
 search = Tìm kiếm

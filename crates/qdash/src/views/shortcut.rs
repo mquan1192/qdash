@@ -36,7 +36,12 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Shortcut {
         .iter()
         .filter(|b| matches!(b.section, Section::Door | Section::Markets) && !b.links.is_empty())
         .map(|cat| TileGroup {
-            kind: "links",
+            // brokers show the logo only from 1000 px (css/desk.css)
+            kind: if cat.section == Section::Markets {
+                "brokers"
+            } else {
+                "links"
+            },
             anchor: Some(format!("sc-{}", cat.id.get_ref())),
             title: cat.title.get_ref().get(lang).to_owned(),
             tiles: cat

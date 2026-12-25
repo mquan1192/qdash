@@ -275,14 +275,14 @@ for (const p of PAGES) {
     // The Shortcut zone (layout v3, owner 18/12/2026; it replaced the
     // bookmark card and its chip toolbar): every logo link is one Tab stop
     // in reading order, and focus shows its name in a tooltip.
-    const icons = page.locator("#shortcuts .sc__a");
+    const icons = page.locator("#tools .sc__a");
     {
       await icons.first().scrollIntoViewIfNeeded();
       await icons.first().focus();
-      await expect(page.locator("#shortcuts .sc__i").first().locator(".tip")).toBeVisible();
+      await expect(page.locator("#tools .sc__i").first().locator(".tip")).toBeVisible();
       await page.keyboard.press("Tab");
       expect(await icons.nth(1).evaluate((el) => el === document.activeElement), "Tab moves to the next shortcut").toBe(true);
-      await expect(page.locator("#shortcuts .sc__i").nth(1).locator(".tip")).toBeVisible();
+      await expect(page.locator("#tools .sc__i").nth(1).locator(".tip")).toBeVisible();
       await page.keyboard.press("Shift+Tab");
     }
 

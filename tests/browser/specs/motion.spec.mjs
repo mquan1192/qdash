@@ -871,7 +871,7 @@ test.describe("pager (one notch, one page)", () => {
 test.describe("overview entrance", () => {
   // The entrance's own blocks (css/motion.css); a wordmark's fade when its
   // sprite arrives (css/door.css) is not the entrance.
-  const ENTRANCE = ".hero__body > *";
+  const ENTRANCE = ".hero__body > :not(.hcol), .hcol > *";
   /** Records every animation of the first second: its name, target, end and whether it fades. */
   const recordEntrance = (page) =>
     page.addInitScript(() => {

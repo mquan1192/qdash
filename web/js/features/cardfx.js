@@ -45,7 +45,7 @@ const NEAR_PX = 16;
 // cards whose tops are this close share a row
 const ROW_PX = 24;
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-const CARDS = "main > .pg :is(.hero__body > :not(.today-wrap), .pg__grid > *)";
+const CARDS = "main > .pg :is(.hero__body > :not(.today-wrap, .hcol), .hcol > *, .pg__grid > *)";
 // long enough for a fling's momentum and the snap that follows it
 const INPUT_MS = 2000;
 // what scrolls a page freely: a wheel, a finger, a scroll key
