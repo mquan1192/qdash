@@ -1,6 +1,6 @@
 # qdash status
-Updated: 2026-12-23, project thread
-Phase: v1.4.1 is tagged and installed on the host, straight over 1.3.0 (23/12). 1.4.2 (less Noel snow, owner 23/12) is in PR. Next: v1.4.2 is tagged and the QHome-Network project installs it (binary only, no config change) while the Noel snow still falls (to 25/12).
+Updated: 2026-12-25, project thread
+Phase: v1.5.0 runs on the host since 24/12 00:46 VN (QHome-ALLinONE's report). 1.5.1 (a page on Auto no longer opens dark by day beside Dark Reader, owner 25/12) is in PR. Next: v1.5.1 is tagged and the QHome-Network project installs it (binary only, no config change).
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the older list is in this file's history (before 1.4.1). Still open, none blocks work:
@@ -193,6 +193,7 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-128 | 1.4.1, owner's words of 23/12 08:41 to 09:07 VN (04 § release 1.4.1, points 7 to 9): forced dark mode gets the page's own dark theme; the Windy map and the world prices load ahead; a softer, fresher light theme | T2 | project thread | boot.js, theme.js, main.js, embed.js, tokens, scene, specs | in PR #15, pictures approved 09:07 VN. Dark Reader checked with its npm library (4.9.135) in the default dynamic mode only; the frames with stand-ins, not with Windy and TradingView |
 | T-129 | 1.4.2: the Noel snow falls less and weighs less (04 § owner changes 23/12 21:45) | T2 | project thread, Sonnet 5.6 | occasion.js, occasion.spec, 06, 04 | PR #16. Headless Chromium without a GPU, share of one core: 1920 px 55 → 49 %, 1440 px at DPR 2 75 → 39 %, phone 29 → 17 %; a real GPU NOT MEASURED |
 | T-130 | Owner 23/12 23:20 VN: QKit in Công cụ as a long card (square icon and name); new `wide` key on a bookmark link. Hover text comes from the AI-skills project (not received yet: the tooltip is the name) | T2 | project thread, Sonnet 5.6 | model.rs, bookmarks.rs, icons.rs, shortcut.html, door.css, sample config | 1.5.0 in PR #19, with the QStock (#20) and QMystic (#18) texts; owner 23:39 VN: merge all at once. Host config needs the new binary first: 1.4.x rejects `wide` |
+| T-131 | 1.5.1, owner 25/12 09:32 and 09:56 VN: by day a new tab on Auto opened dark, a reload turned it light (04 § release 1.5.1) | T2 | project thread | boot.js, theme.js, release-1-4-1.spec | Reproduced with a stand-in extension in Chromium 159 (its placeholder at document_start), red test first. Dark Reader itself NOT RUN: checked in the owner's browser after the install |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

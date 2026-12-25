@@ -25,7 +25,9 @@ function sinceMod(now, t) {
  * Same rule as boot.js and the server's Moment. A browser that forces web
  * pages dark (Chrome's "Auto Dark Mode for Web Contents", Android's dark theme
  * for sites) paints a light canvas dark; boot.js saw that and wrote
- * data-force-dark, and Auto answers with the page's own dark theme.
+ * data-force-dark, and Auto answers with the page's own dark theme. boot.js
+ * asks with !important: Dark Reader's placeholder in a new tab (a dark
+ * background, !important, gone a moment later) is not the browser's force.
  */
 export function autoTheme(now = Date.now() / 1000) {
   if ("forceDark" in root.dataset) return "dark";

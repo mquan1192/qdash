@@ -228,6 +228,43 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
   }
 });
 
+test("an extension's dark placeholder at the start of the page is not a forced dark mode", async ({ playwright }) => {
+  // Dark Reader, on a dark system, paints a dark placeholder before it knows
+  // whether the site is its business, and takes it away a moment later. It did
+  // so in every new tab but not on a reload, so by day a page on Auto opened
+  // dark and turned light on F5 (owner, 25/12/2026). An adopted sheet stands in
+  // for its <style>: the same cascade, there before the bootstrap runs.
+  const browser = await playwright.chromium.launch();
+  const PLACEHOLDER = "html, body, body :not(iframe) { background-color: #181a1b !important; color: #e8e6e3 !important }";
+  try {
+    for (const css of [PLACEHOLDER, `${PLACEHOLDER} html { color-scheme: dark !important }`]) {
+      const cx = await browser.newContext({ colorScheme: "dark", reducedMotion: "reduce" });
+      await cx.addInitScript((text) => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text);
+        document.adoptedStyleSheets = [sheet];
+        window.addEventListener("DOMContentLoaded", () => {
+          window.placeholder = getComputedStyle(document.documentElement).backgroundColor;
+          document.adoptedStyleSheets = [];
+        });
+      }, css);
+      const page = await cx.newPage();
+      await page.route((u) => u.origin !== new URL(q.base).origin, (r) => r.abort());
+      await page.clock.setFixedTime(new Date(NOW));
+      await page.goto(q.base, { waitUntil: "load" });
+      await settle(page);
+      const seen = await page.evaluate(() => {
+        const root = document.documentElement;
+        return { placeholder: window.placeholder, theme: root.dataset.theme, forced: "forceDark" in root.dataset, style: root.hasAttribute("style") };
+      });
+      expect(seen).toEqual({ placeholder: "rgb(24, 26, 27)", theme: "light", forced: false, style: false });
+      await cx.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("the map and the world prices load ahead of the reader", async ({ browser }) => {
   // the frame's page tells its own size: 0 × 0 would mean it loaded in a page the browser skips
   const body = "<script>parent.postMessage(`${location.host} ${innerWidth} ${innerHeight}`, '*')</script>";
