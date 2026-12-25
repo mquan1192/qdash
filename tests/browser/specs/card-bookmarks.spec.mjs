@@ -203,7 +203,7 @@ test.describe("with script", () => {
 
         // every Shortcut logo stands on the apps' plate in both themes
         // (owner, 21/12/2026; shortcut-plate.spec.mjs measures the marks)
-        const plates = await page.locator("#tools .sc__a, #shortcuts .tile__icon, .door .tile__icon").evaluateAll((els) => [
+        const plates = await page.locator("#tools .sc__a:not(.sc__a--wide), #shortcuts .tile__icon, .door .tile__icon").evaluateAll((els) => [
           ...new Set(els.map((a) => getComputedStyle(a).backgroundImage)),
         ]);
         expect(plates, "one plate for the apps and Shortcut").toHaveLength(1);

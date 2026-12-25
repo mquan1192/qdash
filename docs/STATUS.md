@@ -1,6 +1,6 @@
 # qdash status
 Updated: 2026-12-25, project thread
-Phase: v1.5.0 runs on the host since 24/12 00:46 VN (QHome-ALLinONE's report). 1.5.1 is tagged, not seen installed on 25/12 10:44 VN. 1.5.2 (every logo opens a new tab, owner 25/12) is in PR and carries 1.5.1. Next: v1.5.2 is tagged and the QHome-Network project installs it (binary only, no config change).
+Phase: 1.5.2 runs on the host since 25/12 22:36 VN (QHome-Network's report). 1.6.0 (owner 25/12: overview for a family member who sees poorly, 04 § release 1.6.0) is in PR #25. Next: merge, hand the deploy file to QHome-Network (tag v1.6.0, binary and two host config lines: drop Copilot and Perplexity, title "Chứng khoán").
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the older list is in this file's history (before 1.4.1). Still open, none blocks work:
@@ -195,6 +195,7 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-130 | Owner 23/12 23:20 VN: QKit in Công cụ as a long card (square icon and name); new `wide` key on a bookmark link. Hover text comes from the AI-skills project (not received yet: the tooltip is the name) | T2 | project thread, Sonnet 5.6 | model.rs, bookmarks.rs, icons.rs, shortcut.html, door.css, sample config | 1.5.0 in PR #19, with the QStock (#20) and QMystic (#18) texts; owner 23:39 VN: merge all at once. Host config needs the new binary first: 1.4.x rejects `wide` |
 | T-131 | 1.5.1, owner 25/12 09:32, 09:56 and 10:20 VN: by day a new tab on Auto opened dark, a reload turned it light; Auto now follows the sun alone, whatever the browser or an extension forces (04 § release 1.5.1) | T2 | project thread | boot.js, theme.js, release-1-4-1.spec | PR #21. Forced dark measured on the picture: Chromium 159 light with a light and a dark system; 153 light with a dark system only (it ignores `only` with a light one); the Windy and TradingView frames turn dark. Dark Reader by a stand-in, the extension itself NOT RUN |
 | T-132 | 1.5.2, owner 25/12 19:35 VN: a press on any logo opens a new tab (04 § release 1.5.2) | T3 | project thread, Sonnet 5.6 | app-card.html, shortcut.html, bookmarks.rs | in PR |
+| T-133 | 1.6.0, owner 25/12 22:40 to 23:33 VN: group cards, "Chữ to", short desktop window (04 § release 1.6.0). Reviewed with a fresh context (Opus, 2 blocking and 6 minor findings, all fixed) | T2 | project thread, Sonnet 5.6 | desk.css, pages.css, motion.css, templates, big.js, specs | PR #25 |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

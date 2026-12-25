@@ -55,10 +55,10 @@
   --in-d: 0.3s;
 }
 .hero__body .ddc--zone {
-  --in-d: 0.45s;
+  --in-d: 0.6s;
 }
 .hero__body > .sc--tools {
-  --in-d: 0.6s;
+  --in-d: 0.45s;
 }
 .hero__body:not(:has(> .pstrip)) .door {
   --in-d: 0s;
@@ -67,10 +67,10 @@
   --in-d: 0.15s;
 }
 .hero__body:not(:has(> .pstrip)) .ddc--zone {
-  --in-d: 0.3s;
+  --in-d: 0.45s;
 }
 .hero__body:not(:has(> .pstrip)) > .sc--tools {
-  --in-d: 0.45s;
+  --in-d: 0.3s;
 }
 @media (min-width: 760px) {
   .hero__body :is(.pstrip, .door) {

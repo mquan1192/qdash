@@ -179,11 +179,11 @@ async fn page(app: &axum::Router, path: &str) -> String {
     String::from_utf8(body.to_vec()).unwrap()
 }
 
-/// The Shortcut zone (`<section id="shortcuts">`) of a page.
+/// The tools card (`<section id="tools">`, components/tools.html) of a page.
 fn section(body: &str) -> &str {
     let start = body
-        .find("<section class=\"sc\" id=\"shortcuts\"")
-        .expect("Shortcut zone");
+        .find("<section class=\"sc sc--tools\" id=\"tools\"")
+        .expect("tools card");
     let end = body[start..].find("</section>").expect("section end") + start;
     &body[start..end]
 }

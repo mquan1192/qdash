@@ -116,7 +116,7 @@ function build(words, cal) {
   for (const a of all('.jump a[href*="#"]')) add(2, a.textContent, "", () => a.click(), one("svg", a));
   for (const box of all("#apps, #shortcuts, #tools")) {
     const h = document.getElementById(box.getAttribute("aria-labelledby"));
-    add(2, h?.textContent, "", () => box.scrollIntoView({ behavior: allows("decorative") ? "smooth" : "instant" }), "grid");
+    add(2, h?.textContent || box.getAttribute("aria-label"), "", () => box.scrollIntoView({ behavior: allows("decorative") ? "smooth" : "instant" }), "grid");
   }
   if (cal) {
     for (const li of all(".count__l li")) {

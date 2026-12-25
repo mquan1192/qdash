@@ -55,7 +55,8 @@
     background: #fff;
   }
   /* the entrance and the page change leave every card whole on paper */
-  .hero__body > * {
+  .hero__body > *,
+  .hcol > * {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -96,6 +97,7 @@
     height: auto;
   }
   .hero__body > *,
+  .hcol > *,
   .pg__grid > * {
     margin-bottom: 12px;
   }

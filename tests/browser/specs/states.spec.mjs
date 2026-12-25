@@ -277,7 +277,7 @@ for (const p of PAGES) {
       expect(await page.locator("li.tile--app a.tile__link").count()).toBe(10);
       expect(await page.locator("#sc-ai a.tile__link").count()).toBe(5);
       expect(await page.locator("#sc-brokers a.tile__link").count()).toBe(3);
-      expect(await page.locator("#shortcuts a.sc__a").count()).toBeGreaterThanOrEqual(8);
+      expect(await page.locator("#tools a.sc__a").count()).toBeGreaterThanOrEqual(8);
       expect(await page.locator("#overview .ddc--zone").count()).toBe(1);
       expect(await page.locator(".jump a").count()).toBe(4);
       await expect(page.locator('[data-qd="clock"] time')).toBeVisible();

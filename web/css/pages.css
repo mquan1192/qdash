@@ -211,7 +211,7 @@ main > .pg:not(.pg--home):last-child {
 /* on a phone the Đu đỉnh card is below the first screen: it is laid out
    when it comes near (the first paint is CPU-bound there, RQ-07) */
 @media (max-width: 759.98px) {
-  .hero__body > .ddc--zone {
+  .hero__body .ddc--zone {
     content-visibility: auto;
     contain-intrinsic-size: auto 132px;
   }
@@ -243,6 +243,10 @@ main > .pg:not(.pg--home):last-child {
 @media (max-width: 999.98px) {
   .hcol {
     display: contents;
+  }
+  /* the tools come before Đu đỉnh, as when they were part of Shortcut */
+  .hero__body .ddc--zone {
+    order: 1;
   }
 }
 @media (min-width: 1000px) {

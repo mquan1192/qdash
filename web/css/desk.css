@@ -50,7 +50,8 @@
     border-radius: var(--r-card);
     box-shadow: var(--card-rim), var(--card-shadow);
   }
-  :is(.hcol .lz, .sc--tools) .lz__h {
+  .hcol .lz .lz__h,
+  .sc--tools .lz__h {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -64,6 +65,10 @@
     flex: 1 0 auto;
     align-content: center;
     padding: 2px 4px;
+  }
+  /* the first title stays centred beside the "i" */
+  .hcol .door .lz:first-child .lz__h {
+    padding-inline: 44px;
   }
   .hcol .about--corner {
     top: -6px;
@@ -93,16 +98,25 @@
   }
   /* AI and the brokers spread over the width of their card */
   .hcol .sc__named .lz__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 4px 2px;
   }
+  /* an equal share each, never narrower than the name */
   .hcol .sc__named .tile {
+    flex: 1 1 0;
     width: auto;
+    min-width: max-content;
   }
   .hcol .lz--brokers .lz__grid {
+    display: grid;
     grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
     gap: 6px;
     padding-inline: 6px;
+  }
+  .hcol .lz--brokers .tile {
+    min-width: 0;
   }
   .hcol .lz--brokers .tile__link {
     justify-content: center;
@@ -177,7 +191,7 @@
   }
   /* the price strip: larger symbols and arrows, same bar */
   .hero__body > .pstrip {
-    height: 56px;
+    height: 52px;
   }
   .hero__body .pstrip__sym {
     width: 40px;
@@ -197,14 +211,14 @@
     border: 2px solid var(--accent);
   }
   .chip--big[aria-checked="true"] {
-    background: var(--accent);
+    background: var(--accent-ink);
     color: var(--surface);
   }
   .chip--big[aria-checked="true"] > .sw {
     background: var(--surface);
   }
   .chip--big[aria-checked="true"] > .sw::after {
-    background: var(--accent);
+    background: var(--accent-ink);
     transform: translateX(16px);
   }
   :root[data-big="on"] :is(.hdr, .today-wrap, .pstrip, .hcol, .sc--tools, .ddc--zone) {
@@ -246,7 +260,30 @@
     font-size: 1.375rem;
   }
 }
-/* the switch takes its room in a narrow window: the mark stands alone */
+/* the switch takes its room in the header: under 1440 px the status chip
+   is short and the key hint goes, under 1240 px the search label too, and
+   under 1100 px the brand is its mark alone (data-big: script runs) */
+@media (min-width: 1000px) and (max-width: 1439.98px) {
+  :root[data-big] .hdr .chip__long,
+  :root[data-big] .hdr .chip--search kbd {
+    display: none;
+  }
+  :root[data-big] .hdr .chip__short {
+    display: inline;
+  }
+  :root[data-big] .jump a {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1239.98px) {
+  :root[data-big] .hdr .chip--search {
+    width: 44px;
+    padding: 0;
+  }
+  :root[data-big] .hdr .chip--search .chip__t {
+    display: none;
+  }
+}
 @media (min-width: 1000px) and (max-width: 1099.98px) {
   :root[data-big] .brand span {
     position: absolute;
@@ -255,18 +292,15 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  :root[data-big] .jump a {
-    padding-inline: 8px;
-  }
 }
-/* the header's room from 1000 to 1359 px with bigger text */
-@media (min-width: 1000px) and (max-width: 1359.98px) {
-  :root[data-big="on"] .hdr .chip__long,
-  :root[data-big="on"] .hdr kbd {
-    display: none;
+/* tools keep a finger's size on a touch screen */
+@media (min-width: 1000px) and (pointer: coarse) {
+  .sc--tools .sc__a:not(.sc__a--wide) {
+    width: 44px;
+    height: 44px;
   }
-  :root[data-big="on"] .hdr .chip__short {
-    display: inline;
+  .sc--tools .sc__a--wide {
+    height: 44px;
   }
 }
 @media (min-width: 1000px) and (min-height: 900px) {
@@ -277,7 +311,7 @@
   .hcol .lz {
     min-height: 150px;
   }
-  .hcol .lz__h {
+  .hcol .lz .lz__h {
     min-height: 32px;
   }
   .hcol .about--corner {
@@ -317,7 +351,7 @@
   :root[data-big="on"] .hdr :is(a, button) {
     font-size: 1rem;
   }
-  .hcol .lz__h {
+  .hcol .lz .lz__h {
     min-height: 20px;
     line-height: 1.15;
   }
@@ -352,7 +386,16 @@
     line-clamp: 1;
   }
 }
-/* the group cards fall back as the other cards do (css/glass.css) */
+/* the group cards fall back as the other cards do (css/glass.css,
+   css/print.css) */
+@media print and (min-width: 1000px) {
+  .hcol .lz {
+    background: #fff;
+    border-color: #ccc;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}
 @media (min-width: 1000px) and (prefers-reduced-transparency: reduce) {
   .hcol .lz {
     background: var(--surface);
@@ -366,6 +409,18 @@
   }
 }
 @media (forced-colors: active) {
+  .chip--big > .sw {
+    border: 1px solid ButtonText;
+  }
+  .chip--big > .sw::after {
+    background: ButtonText;
+  }
+  .chip--big[aria-checked="true"] > .sw {
+    background: Highlight;
+  }
+  .chip--big[aria-checked="true"] > .sw::after {
+    background: HighlightText;
+  }
   .hcol .lz {
     background: Canvas;
     border-color: CanvasText;

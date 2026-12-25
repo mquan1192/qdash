@@ -530,7 +530,7 @@ test.describe("one tooltip on Tab", () => {
             return !e.hidden && cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.height > 0;
           }).map((e) => e.className),
         );
-      for (const sel of ["#apps .tile .tile__link", "#tools .sc__named .tile .tile__link"]) {
+      for (const sel of ["#apps .tile .tile__link", "#shortcuts .sc__named .tile .tile__link"]) {
         const link = page.locator(sel).first();
         await page.locator("body").focus();
         await link.focus();
