@@ -239,3 +239,32 @@ async fn the_fixture_alone_has_one_logo_row() {
     assert_eq!(s.matches("class=\"sc__a press\"").count(), 1);
     assert_eq!(s.matches("class=\"sc__icons\"").count(), 1);
 }
+
+// Owner, 25/12/2026: a press on any app or shortcut logo opens a new tab.
+#[tokio::test]
+async fn every_app_and_shortcut_link_opens_in_a_new_tab() {
+    let app = app(config());
+    for path in ["/", "/en/"] {
+        let body = page(&app, path).await;
+        let mut seen = 0;
+        for tag in body.split("<a ").skip(1) {
+            let tag = &tag[..tag.find('>').expect("a closed tag")];
+            if tag.contains("class=\"tile__link press\"") || tag.contains("class=\"sc__a") {
+                assert!(
+                    tag.contains("target=\"_blank\" rel=\"noopener\""),
+                    "{path}: {tag}"
+                );
+                seen += 1;
+            }
+        }
+        assert!(seen > 61, "{path}: only {seen} links checked");
+        // the "open" link of an app's about box
+        for about in body.split("<div class=\"pop\" id=\"about-").skip(1) {
+            let about = &about[..about.find("</div>").expect("a closed box")];
+            if let Some(at) = about.find("<a class=\"lnk\" href=") {
+                let tag = &about[at..at + about[at..].find('>').expect("a closed tag")];
+                assert!(tag.contains("target=\"_blank\""), "{path}: {tag}");
+            }
+        }
+    }
+}

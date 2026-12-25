@@ -232,3 +232,7 @@ The owner chose to repair every finding of the audit of 23/12. What shows:
 ## Owner changes, 23/12/2026 21:45 VN (release 1.4.2, at once: 21:56 VN)
 
 1. The Noel snow falls less and weighs less on the machine (owner: it falls too much and might cost performance): 8 to 14 flakes (were 12 to 28), a little slower, 20 frames per second (was 30), one canvas pixel per CSS pixel (was up to two). The rest of point 3 of 22/12 14:57 stays.
+
+## Owner change, 25/12/2026 19:35 VN (release 1.5.2)
+
+1. A press on any logo (apps, AI, brokers, "Lối tắt" and "Công cụ" links, and the "open" link of an app's about box) opens the site in a new tab, so the dashboard stays where it is. The brand mark, the section bar and the price strip move within the page and stay in the same tab.

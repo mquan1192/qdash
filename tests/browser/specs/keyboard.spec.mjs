@@ -201,13 +201,23 @@ for (const p of PAGES) {
       await page.keyboard.press("Enter");
       await page.waitForURL((u) => u.pathname === otherPath);
 
-      // 8. An app link starts its navigation (aborted: it leaves the test server).
+      // 8. An app link opens in a new tab and this one stays (owner,
+      //    25/12/2026). The new tab leaves the test server: answered by a stub.
       await settle(page);
       const app = page.locator(".tile__link").first();
       const href = await app.getAttribute("href");
+      await page.context().route(
+        (u) => u.href.startsWith(href),
+        (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>stub</title>" }),
+      );
+      const stayed = page.url();
       await app.focus();
-      await page.keyboard.press("Enter");
-      await expect.poll(() => outside.some((u) => u.startsWith(href))).toBe(true);
+      const [tab] = await Promise.all([page.waitForEvent("popup"), page.keyboard.press("Enter")]);
+      await tab.waitForURL((u) => u.href.startsWith(href));
+      expect(page.url(), "the dashboard stays").toBe(stayed);
+      expect(await tab.evaluate(() => window.opener), "the new tab cannot reach back").toBeNull();
+      await tab.close();
+      expect(outside.filter((u) => u.startsWith(href)), "nothing asked from this tab").toEqual([]);
     });
   }
 }

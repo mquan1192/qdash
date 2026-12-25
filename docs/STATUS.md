@@ -1,6 +1,6 @@
 # qdash status
 Updated: 2026-12-25, project thread
-Phase: v1.5.0 runs on the host since 24/12 00:46 VN (QHome-ALLinONE's report). 1.5.1 (a page on Auto no longer opens dark by day beside Dark Reader, owner 25/12) is in PR. Next: v1.5.1 is tagged and the QHome-Network project installs it (binary only, no config change).
+Phase: v1.5.0 runs on the host since 24/12 00:46 VN (QHome-ALLinONE's report). 1.5.1 is tagged, not seen installed on 25/12 10:44 VN. 1.5.2 (every logo opens a new tab, owner 25/12) is in PR and carries 1.5.1. Next: v1.5.2 is tagged and the QHome-Network project installs it (binary only, no config change).
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the older list is in this file's history (before 1.4.1). Still open, none blocks work:
@@ -194,6 +194,7 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-129 | 1.4.2: the Noel snow falls less and weighs less (04 § owner changes 23/12 21:45) | T2 | project thread, Sonnet 5.6 | occasion.js, occasion.spec, 06, 04 | PR #16. Headless Chromium without a GPU, share of one core: 1920 px 55 → 49 %, 1440 px at DPR 2 75 → 39 %, phone 29 → 17 %; a real GPU NOT MEASURED |
 | T-130 | Owner 23/12 23:20 VN: QKit in Công cụ as a long card (square icon and name); new `wide` key on a bookmark link. Hover text comes from the AI-skills project (not received yet: the tooltip is the name) | T2 | project thread, Sonnet 5.6 | model.rs, bookmarks.rs, icons.rs, shortcut.html, door.css, sample config | 1.5.0 in PR #19, with the QStock (#20) and QMystic (#18) texts; owner 23:39 VN: merge all at once. Host config needs the new binary first: 1.4.x rejects `wide` |
 | T-131 | 1.5.1, owner 25/12 09:32, 09:56 and 10:20 VN: by day a new tab on Auto opened dark, a reload turned it light; Auto now follows the sun alone, whatever the browser or an extension forces (04 § release 1.5.1) | T2 | project thread | boot.js, theme.js, release-1-4-1.spec | PR #21. Forced dark measured on the picture: Chromium 159 light with a light and a dark system; 153 light with a dark system only (it ignores `only` with a light one); the Windy and TradingView frames turn dark. Dark Reader by a stand-in, the extension itself NOT RUN |
+| T-132 | 1.5.2, owner 25/12 19:35 VN: a press on any logo opens a new tab (04 § release 1.5.2) | T3 | project thread, Sonnet 5.6 | app-card.html, shortcut.html, bookmarks.rs | in PR |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 
