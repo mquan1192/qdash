@@ -1,0 +1,32 @@
+/* A short desktop window: a 1920 × 1080 screen at 150 % display scale or
+   browser zoom leaves about 1280 × 560 to 620 CSS px, where the overview
+   needs 850 px and is cut (owner, 25/12/2026: a family member's screen).
+   Only there, the page contents are drawn smaller and the air above and
+   below them shrinks; the header keeps its size. Media queries read the
+   unzoomed window, so windows from 700 px high, touch screens and phones
+   are not touched. Two steps: a maximised window with the browser's bars
+   (to 699 px high), and one with a bookmarks bar too (to 579). The pages
+   below the overview are taller, so they step down a little further. */
+@media (min-width: 1000px) and (max-height: 699px) and (hover: hover) and (pointer: fine) {
+  :root {
+    --foot-band: 8px;
+  }
+  .pg.hero {
+    padding-top: calc(var(--hdr-h) + 14px);
+    padding-bottom: 8px;
+  }
+  .hero__body {
+    zoom: 0.8;
+  }
+  .pg:not(.pg--home) > .group {
+    zoom: 0.75;
+  }
+}
+@media (min-width: 1000px) and (max-height: 579px) and (hover: hover) and (pointer: fine) {
+  .hero__body {
+    zoom: 0.74;
+  }
+  .pg:not(.pg--home) > .group {
+    zoom: 0.7;
+  }
+}

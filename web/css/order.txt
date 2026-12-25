@@ -32,4 +32,5 @@ footer.css
 not-found.css
 motion.css
 fx.css
+short.css
 print.css
