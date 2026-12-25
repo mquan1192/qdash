@@ -163,7 +163,7 @@ test("high contrast mode keeps the price arrows and the rain columns", async ({ 
   await page.context().close();
 });
 
-test("a browser that forces dark gets the page's own dark theme, never an inverted page", async ({ playwright }) => {
+test("a browser that forces dark changes nothing: Auto follows the sun, the picture stays", async ({ playwright }) => {
   const forced = await playwright.chromium.launch({ args: ["--blink-settings=forceDarkModeEnabled=true"] });
   const plain = await playwright.chromium.launch();
   const blank = await plain.newPage();
@@ -197,7 +197,6 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
     await settle(page);
     const seen = {
       theme: await page.evaluate(() => document.documentElement.dataset.theme),
-      style: await page.evaluate(() => document.documentElement.hasAttribute("style")),
       // the first screen only: below it the embeds may load at any moment
       shot: await page.screenshot({ animations: "disabled" }),
     };
@@ -206,19 +205,17 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
   };
   try {
     for (const scheme of ["light", "dark"]) {
-      const auto = await look(forced, null, scheme);
-      expect(auto.theme, `Auto by day, the browser forces dark (${scheme})`).toBe("dark");
-      expect(auto.style).toBe(false);
+      expect((await look(forced, null, scheme)).theme, `Auto by day, the browser forces dark (${scheme})`).toBe("light");
       // Chrome 153 heeds "only" when the reader's preference is dark, as it is
       // when a system's dark mode forces it; with a light preference it
       // darkens every page, whatever the page says (159 heeds it there too).
       if (scheme === "light") continue;
-      for (const theme of ["light", "dark"]) {
+      for (const theme of [null, "light", "dark"]) {
         const [a, b] = [await look(forced, theme, scheme), await look(plain, theme, scheme)];
-        expect(a.theme).toBe(theme);
+        expect(a.theme).toBe(theme ?? "light");
         const n = await differ(a.shot, b.shot);
         // the clock moves on (under 300 pixels); an inverted page is over a million
-        expect(n, `${theme}, ${scheme}: the picture is the one without the force`).toBeLessThan(2000);
+        expect(n, `${theme ?? "auto"}, ${scheme}: the picture is the one without the force`).toBeLessThan(2000);
       }
     }
     expect((await look(plain, null, "dark")).theme, "Auto by day follows the sun").toBe("light");
@@ -228,7 +225,7 @@ test("a browser that forces dark gets the page's own dark theme, never an invert
   }
 });
 
-test("an extension's dark placeholder at the start of the page is not a forced dark mode", async ({ playwright }) => {
+test("an extension's dark placeholder at the start of the page leaves Auto alone", async ({ playwright }) => {
   // Dark Reader, on a dark system, paints a dark placeholder before it knows
   // whether the site is its business, and takes it away a moment later. It did
   // so in every new tab but not on a reload, so by day a page on Auto opened
@@ -255,9 +252,9 @@ test("an extension's dark placeholder at the start of the page is not a forced d
       await settle(page);
       const seen = await page.evaluate(() => {
         const root = document.documentElement;
-        return { placeholder: window.placeholder, theme: root.dataset.theme, forced: "forceDark" in root.dataset, style: root.hasAttribute("style") };
+        return { placeholder: window.placeholder, theme: root.dataset.theme };
       });
-      expect(seen).toEqual({ placeholder: "rgb(24, 26, 27)", theme: "light", forced: false, style: false });
+      expect(seen).toEqual({ placeholder: "rgb(24, 26, 27)", theme: "light" });
       await cx.close();
     }
   } finally {

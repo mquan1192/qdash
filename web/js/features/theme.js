@@ -22,15 +22,11 @@ function sinceMod(now, t) {
 }
 
 /**
- * Same rule as boot.js and the server's Moment. A browser that forces web
- * pages dark (Chrome's "Auto Dark Mode for Web Contents", Android's dark theme
- * for sites) paints a light canvas dark; boot.js saw that and wrote
- * data-force-dark, and Auto answers with the page's own dark theme. boot.js
- * asks with !important: Dark Reader's placeholder in a new tab (a dark
- * background, !important, gone a moment later) is not the browser's force.
+ * Same rule as boot.js and the server's Moment: the sun alone (owner,
+ * 25/12/2026). A browser or an extension that wants pages dark does not count;
+ * `color-scheme: only light` (css/tokens.css) and darkreader-lock turn both off.
  */
 export function autoTheme(now = Date.now() / 1000) {
-  if ("forceDark" in root.dataset) return "dark";
   const t = sun();
   if (!t) return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   return sinceMod(now, t.r) < t.s - t.r ? "light" : "dark";

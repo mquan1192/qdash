@@ -218,9 +218,10 @@ The owner chose to repair every finding of the audit of 23/12. What shows:
 8. The Windy map and the world prices load ahead (owner, 23/12 08:51 VN: they took seconds to show once reached): on a computer once the page rests, one after the other; on a phone at the first scroll; with the browser's data saver on, near the viewport only, as before.
 9. Light theme, softer but not dull (owner, 23/12 08:51 and 08:57 VN; direction approved 08:58): the sky and the canvas are darker and more saturated (OKLCH lightness 0.89 to 0.79, chroma 0.04 to 0.07), never greyer; the cards stay a clear step lighter than the sky (72 % fill); inks, accent and state colours deeper. The tints of dawn, golden hour and dusk follow. The dark theme is unchanged. The contrast receipts in docs/design are of the earlier values; `tests/browser/specs/contrast.spec.mjs` measures the present ones.
 
-## Owner changes, 25/12/2026 09:32 VN and 09:56 VN (release 1.5.1)
+## Owner changes, 25/12/2026 09:32, 09:56 and 10:20 VN (release 1.5.1)
 
-1. A page on Auto opened dark by day in every new tab and turned light on a reload (repairs point 7 of 23/12, 1.4.1). Cause: the bootstrap's question "does the browser force dark?" read Dark Reader's own dark placeholder, which that extension paints at the start of a page on a dark system and takes away. The question is now asked with `!important`, so only the browser's real force answers it. The rest of point 7 stays.
+1. Auto follows the sun and nothing else, also when the browser (Chrome's Auto Dark Mode) or an extension wants pages dark (owner: "auto của mình là bố"). This replaces point 7 of 23/12 where it gave Auto the dark theme by day. The question "does the browser force dark?" of 1.4.1 is gone from the bootstrap: in a new tab it had also read Dark Reader's own dark placeholder as a force, so the page opened dark by day and turned light on a reload.
+2. What a page can do against the force stays: `color-scheme: only light` / `only dark` and `darkreader-lock`. What it cannot do: a Chrome that ignores "only" (seen in 153 with a light system, not in 159), the inside of other sites' frames (Windy, TradingView), and extensions that ignore the lock.
 
 ## Owner changes, 23/12/2026 23:20 VN and 23:39 VN (release 1.5.0)
 
