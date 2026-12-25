@@ -178,10 +178,11 @@ for (const theme of ["light", "dark"]) {
 
 test("an actor whose track lies behind the cards is skipped", async ({ page }, testInfo) => {
   // 1440: the plane's corner right of the Đu đỉnh card lies behind the rain
-  // card on the calendar page; 390: the boat's river lies behind the cards
-  // of the overview
+  // card on the calendar page; 390: the plane's corner lies behind the cards
+  // of the overview (the boat's river runs through a gap between two cards
+  // since 1.6.0, where it may sail)
   const phone = testInfo.project.name === "390";
-  const actor = phone ? "boat" : "plane";
+  const actor = "plane";
   await guard(page);
   await withLife(page, `${actor}@1.5`);
   await open(page, phone ? "/" : "/#calendar", { theme: "light" });
