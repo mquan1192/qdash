@@ -117,7 +117,7 @@ for (const theme of ["light", "dark"]) {
       // the cards may make their entrance; nothing in the sky moves but the
       // page's tint (a transition) and the light behind the header's glass
       // (owner, 28/12/2026), both over in a second
-      const inSky = await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.target?.closest(".scene") && !x.effect.target.matches(".scene__tone, .scene__streak")).length);
+      const inSky = await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.target?.closest(".scene") && !x.effect.target.matches(".scene__tone")).length);
       expect(inSky, `animations in the sky on ${id}`).toBe(0);
       expect(await sky(page), `the sky on ${id}`).toEqual(still);
     }

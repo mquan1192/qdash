@@ -81,6 +81,7 @@
      of a screen (28/12/2026) */
   @media (max-width: 759.98px) {
     :root :is(.card, .door, .sc, .pstrip, .today) {
+      position: relative;
       isolation: isolate;
       background: var(--card-fill);
       box-shadow: var(--card-shadow);
@@ -166,6 +167,11 @@
       box-shadow: inset 0 0 0 1px var(--drop-2), inset 1.5px 1.5px 1.5px -0.5px var(--drop-1), inset -1.5px -1.5px 1.5px -0.5px var(--drop-1), inset 9px 0 12px -10px var(--e1), inset -9px 0 12px -10px var(--e3), 0 8px 18px -8px var(--drop-s), 0 1px 3px -1px var(--drop-s);
       -webkit-backdrop-filter: saturate(1.35);
       backdrop-filter: var(--lens-bend, saturate(1.35));
+    }
+    /* the marked page: a deeper drop, so that it stands out (owner,
+       28/12/2026) */
+    :root:not([data-big="on"], [data-glass="plain"]) .jump > a[aria-current="true"]::before {
+      --drop-2: var(--drop-ring);
     }
     /* the phone's header on its way back (header.css) */
     :root:not([data-big="on"], [data-glass="plain"]) .hdr::before {

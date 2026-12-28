@@ -217,12 +217,11 @@ kbd[data-k]::after {
   opacity: 0;
   transition: opacity 0.16s;
 }
-/* the marked page: a drop of glass with the aurora's colour that lies on
-   the names; it slides to the next one (features/jump.js) and the names it
+/* the marked page: a drop of glass with the aurora's colour, under its name;
+   it slides over the names to the next one (features/jump.js) and those it
    passes bend (features/glass.js) */
 .jump > a[aria-current="true"]::before {
-  --drop: color-mix(in oklab, var(--e1) 26%, transparent);
-  z-index: 1;
+  --drop: var(--drop-here);
   transform-origin: 0 50%;
   opacity: 1;
   transition: none;

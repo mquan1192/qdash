@@ -120,23 +120,6 @@
 [data-page="news"] .scene__tone--news {
   opacity: 1;
 }
-/* the light that passes behind the header's glass as a page turns (owner,
-   28/12/2026; features/glass.js); nothing at rest */
-.scene__streak {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 46%;
-  height: 132px;
-  opacity: 0;
-  background: radial-gradient(50% 50% at 50% 34%, var(--streak), transparent 74%);
-}
-:root {
-  --streak: rgb(255 255 255 / 0.85);
-}
-:root:is([data-theme="dark"], [data-sky="night"]) {
-  --streak: oklch(0.72 0.13 190 / 0.55);
-}
 /* one art unit in px: the slice scale of the 2160 × 360 drawing; and the
    sky frame's anchor: by default (872, 96) of a frame at --sky-top moved
    --sky-dx art units sideways */

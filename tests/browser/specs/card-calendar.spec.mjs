@@ -270,8 +270,8 @@ test("five or four weeks: the sixth row goes, the box stays, no shift after the 
     expect(boxDiff(await box(grid(page)), gridRef), `${what}: grid`).toBe("");
   };
   expect(await weeks()).toBe(5);
-  // January 2027 (six weeks), read slowly: the rows change with the click,
-  // the late answer only writes text
+  // January 2027 (six weeks), read slowly: the rows change a frame after the
+  // click and before the answer, which is held back here and only writes text
   let release;
   const held = new Promise((r) => (release = r));
   await page.route("**/api/calendar/2027-01", async (route) => {
@@ -279,7 +279,7 @@ test("five or four weeks: the sixth row goes, the box stays, no shift after the 
     await route.continue();
   });
   await page.locator('[data-cal-go="1"]').click();
-  expect(await weeks(), "six rows at once").toBe(6);
+  await expect.poll(weeks, { message: "six rows before the answer", timeout: 500 }).toBe(6);
   await page.waitForTimeout(700);
   const answer = await page.evaluate(() => performance.now());
   release();

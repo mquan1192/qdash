@@ -83,12 +83,15 @@
      a blurred inner shadow: those made a page turn stall for 300 ms and a
      theme switch cost ten times the raster (28/12/2026). --pane-pop is the fill of what floats
      over the page where the browser blurs what lies behind (glass.css);
-     --drop-*: the rim, the gloss and the shadow of a drop of glass */
+     --drop-*: the rim, the gloss and the shadow of a drop of glass; -here and
+     -ring: the deeper fill and edge of the one on the marked page */
   --pane-pop: rgb(211 232 233 / 0.66);
   --drop-1: rgb(255 255 255 / 0.95);
   --drop-2: rgb(255 255 255 / 0.45);
   --drop-3: rgb(255 255 255 / 0.2);
   --drop-s: rgb(0 50 70 / 0.4);
+  --drop-here: oklch(0.7 0.12 188 / 0.42);
+  --drop-ring: rgb(0 104 102 / 0.5);
   --card-fill: rgb(211 232 233 / 0.7);
   --edge-t: linear-gradient(90deg, var(--rim-1), var(--e1) 22%, var(--e2) 64%, var(--rim-2)) 0 0 / 100% 1px no-repeat border-box;
   --edge-b: linear-gradient(90deg, var(--e2), var(--rim-2) 34%, var(--e3) 66%, var(--e4)) 0 100% / 100% 1px no-repeat border-box;
@@ -207,6 +210,8 @@
   --drop-2: rgb(255 255 255 / 0.22);
   --drop-3: rgb(255 255 255 / 0.1);
   --drop-s: rgb(0 0 0 / 0.65);
+  --drop-here: oklch(0.72 0.12 186 / 0.32);
+  --drop-ring: rgb(140 235 224 / 0.55);
   --card-fill: rgb(28 61 70 / 0.44);
   --card-edge: transparent;
   --tipx-bg: #1c2c2d;

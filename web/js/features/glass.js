@@ -14,17 +14,13 @@
 //    follows the pointer (owner, 20/12/2026).
 // 3. A popover grows out of the button that opened it (its
 //    transform-origin; the animation is css/motion.css).
-// 4. As a page turns, a light passes behind the header's glass, the way the
-//    pages go (not on a phone: its header has gone). The cards themselves only
-//    move 8 px (features/cardfx.js).
-// 5. A machine that cannot keep up: while a page turns (<html
+// 4. A machine that cannot keep up: while a page turns (<html
 //    data-turning>) the frames are timed; when one in ten takes longer than
 //    SLOW_MS twice in a row, <html data-glass="plain"> (painted glass; only
 //    the header keeps a plain blur) until the page is opened again.
 //
 // "Chữ to", "plain", reduced transparency, more contrast and forced colours
-// have none of 1 and 2; motion that is not "full" has no 4, and its lens
-// does not slide.
+// have none of 1 and 2; the lens slides only when motion is "full".
 
 import { all, one, root } from "../core/dom.js";
 import { allows } from "../core/motion.js";
@@ -197,23 +193,6 @@ function lens() {
   mark();
 }
 
-function streak() {
-  const light = one(".scene__streak");
-  if (!light) return;
-  const pages = all("main > .pg").map((p) => p.id);
-  let page = pages.indexOf(root.dataset.page);
-  new MutationObserver(() => {
-    const from = page;
-    page = pages.indexOf(root.dataset.page);
-    // the first mark of the page is not a turn
-    const dir = from < 0 ? 0 : page - from;
-    if (!dir || !real() || !allows("decorative") || innerWidth < 760) return;
-    const x = [-60, 160].map((n) => `translateX(${n}%)`);
-    if (dir < 0) x.reverse();
-    light.animate({ transform: x, opacity: [0, 1, 1, 0] }, { duration: 760, easing: GLIDE });
-  }).observe(root, { attributeFilter: ["data-page"] });
-}
-
 function pace() {
   let slow = 0;
   let frames = null;
@@ -240,6 +219,5 @@ function pace() {
 export function init() {
   panes();
   lens();
-  streak();
   pace();
 }
