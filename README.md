@@ -52,9 +52,9 @@ flowchart LR
 
 ## 🚦 Trạng thái
 
-| Mục | Hiện tại (ngày 23/12/2026) |
+| Mục | Hiện tại (ngày 28/12/2026) |
 |---|---|
-| Giai đoạn | Đang chạy trên máy chủ nhà, tiếp tục chỉnh theo góp ý |
+| Giai đoạn | Đang chạy bản [`v1.6.0`](https://github.com/mquan1192/qdash/releases/tag/v1.6.0) ở [qhome.cloud](https://qhome.cloud/) (cài 26/12/2026), tiếp tục chỉnh theo góp ý |
 | Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |
 | Chưa có | Số đo tốc độ trên điện thoại thật |
 
