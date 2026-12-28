@@ -51,9 +51,9 @@ flowchart LR
 
 ## 🚦 Status
 
-| | As of 23/12/2026 |
+| | As of 28/12/2026 |
 |---|---|
-| Stage | Running on the home server, still being refined |
+| Stage | [`v1.6.0`](https://github.com/mquan1192/qdash/releases/tag/v1.6.0) is running at [qhome.cloud](https://qhome.cloud/) (installed 26/12/2026), still being refined |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | Missing | Speed measurements on a real phone |
 
