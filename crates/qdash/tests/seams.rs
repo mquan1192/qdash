@@ -73,12 +73,12 @@ fn at(body: &str, needle: &str) -> usize {
 
 #[tokio::test]
 async fn hero_ends_with_the_sky_and_its_slots() {
-    let app = app("", Hooks::default());
+    let app = app("[mascot]\nshow = true\n", Hooks::default());
     for path in ["/", "/en/"] {
         let (status, _, body) = get(&app, path).await;
         assert_eq!(status, StatusCode::OK);
         let hero = at(&body, "<section class=\"pg pg--home hero\"");
-        let today = at(&body, "<section class=\"today\"");
+        let today = at(&body, "<section class=\"today");
         let scene = at(
             &body,
             "<div class=\"scene\" data-qd=\"scene\" aria-hidden=\"true\">",
@@ -154,30 +154,22 @@ async fn html_attributes_follow_the_r2_keys() {
         assert!(tag.contains(attr), "{attr}: {tag}");
     }
     // Printed only when the operator turns them off; never on an ordinary day.
-    for attr in [
-        "data-mascot-default",
-        "data-hints",
-        "data-occasion",
-        "data-fx",
-        "data-test-life",
-    ] {
+    for attr in ["data-hints", "data-occasion", "data-fx", "data-test-life"] {
         assert!(!tag.contains(attr), "{attr}: {tag}");
     }
 
     let off = "[scene]\nlife = false\n[mascot]\nshow = false\nhints = false\n[idle]\nafter_min = 0\n[pwa]\nenabled = false\n";
     let (_, _, body) = get(&app(off, Hooks::default()), "/en/").await;
     let tag = html_tag(&body);
-    for attr in [
-        " data-idle-min=\"0\"",
-        " data-mascot-default=\"off\"",
-        " data-hints=\"off\"",
-    ] {
+    for attr in [" data-idle-min=\"0\"", " data-hints=\"off\""] {
         assert!(tag.contains(attr), "{attr}: {tag}");
     }
     assert!(
         !tag.contains("data-life") && !tag.contains("data-pwa"),
         "{tag}"
     );
+    // no drawing, no tooltip and no switch either
+    assert!(!body.contains("data-qd=\"mascot\"") && !body.contains("mhint"));
 
     let gap = "[scene]\nlife_gap_s = [30, 45]\n";
     let (_, _, body) = get(&app(gap, Hooks::default()), "/").await;

@@ -15,10 +15,33 @@ use qdash_data::health::{CheckerView, StatusView, SummaryView};
 
 const EXAMPLE: &str = include_str!("../../../config/example/qdash.toml");
 
+/// The example with the mascot, which it ships without (owner, 28/12/2026).
 fn config() -> Config {
+    let mut config = shipped();
+    config.mascot.show = true;
+    config
+}
+
+fn shipped() -> Config {
     qdash_config::load_str(EXAMPLE, "config/example/qdash.toml")
         .expect("example config loads")
         .config
+}
+
+/// The example prints no mascot, on an occasion day neither; the day's
+/// decoration stays.
+#[test]
+fn shipped_page_has_no_mascot() {
+    for at in ["2026-12-17T03:00:00Z", "2027-02-06T03:00:00Z"] {
+        let html = page_with(&shipped(), at, Lang::Vi);
+        assert!(
+            !html.contains("data-qd=\"mascot\"") && !html.contains("mhint"),
+            "{at}"
+        );
+        assert!(html.contains("today--solo"), "{at}");
+    }
+    let tet = page_with(&shipped(), "2027-02-06T03:00:00Z", Lang::Vi);
+    assert!(tet.contains("data-occasion="));
 }
 
 fn status() -> StatusView {

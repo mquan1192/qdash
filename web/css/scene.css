@@ -248,7 +248,7 @@
   .pg--home > .scene > * {
     --clock-fs: 72px;
     --col-gap: max(20px, var(--cg) * 1.25);
-    --wrap-w: min(1840px, 100cqw - 2 * clamp(32px, 2.6vw, 72px));
+    --wrap-w: min(var(--page-w), 100cqw - 2 * clamp(32px, 2.6vw, 72px));
     --col-l: calc((100cqw - var(--wrap-w)) / 2);
     --col-r: calc(var(--col-l) + (var(--wrap-w) - var(--col-gap)) * 0.45);
     --disc-x: max(var(--col-r) - 200px, var(--col-l) + 3.6 * var(--clock-fs) + 64px);
@@ -274,12 +274,11 @@
     --hero-pt: 28px;
   }
 }
-/* three columns (css/desk.css, drawn at 115 %): Today is the first */
+/* the overview drawn larger (css/desk.css) */
 @media (min-width: 2200px) {
   .pg--home > .scene > * {
-    --clock-fs: 120px;
-    --wrap-w: min(2852px, 100cqw - 147px);
-    --col-r: calc(var(--col-l) + (var(--wrap-w) - var(--col-gap) * 2.3) / 3);
+    --clock-fs: 101px;
+    --col-gap: calc(1.2 * max(20px, var(--cg) * 1.25));
   }
 }
 @media (max-width: 759.98px) {

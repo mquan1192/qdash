@@ -38,9 +38,11 @@ fn config(two: bool) -> Config {
     } else {
         FIXTURE.to_owned()
     };
-    qdash_config::load_str(&source, "tests/fixtures/qdash.toml")
+    let mut config = qdash_config::load_str(&source, "tests/fixtures/qdash.toml")
         .expect("fixture loads")
-        .config
+        .config;
+    config.mascot.show = true; // off by default since 1.8.0
+    config
 }
 
 async fn get(cfg: Config, path: &str) -> (String, String) {

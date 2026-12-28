@@ -548,7 +548,7 @@ test.describe("mascot", () => {
   });
 
   test("hints = false: nothing opens by itself; a tap still does", async ({ page }) => {
-    const q = await server("nohints", () => startQdash({ seed: "fresh", now: NOW, config: "[mascot]\nhints = false" }));
+    const q = await server("nohints", () => startQdash({ seed: "fresh", now: NOW, edit: (t) => t.replace("[mascot]\n", "[mascot]\nhints = false\n") }));
     await openDay(page, q);
     await expect(page.locator("html")).toHaveAttribute("data-hints", "off");
     await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));

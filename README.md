@@ -26,8 +26,8 @@ Tiếng Việt · [English](README.en.md)
 | 📅 **Lịch Việt** | Âm lịch, can chi, tiết khí, ngày lễ, giờ hoàng đạo. |
 | 📈 **Liếc một cái là biết** | Thời tiết, tỷ giá, giá vàng, giá xăng, tin trong nước và thế giới. |
 | 🫧 **Kính lỏng** | Thanh trên, bảng nổi và thấu kính trên ứng dụng là kính thật, mép bẻ cong hình trên Chrome và Edge; máy yếu tự về kính đơn giản. |
-| 🔠 **Dễ nhìn** | Trên máy tính mỗi nhóm một thẻ, biểu tượng lớn; nút "Chữ to" nhớ theo từng máy. |
-| 🐐 **Có hồn** | Linh vật theo năm, trang trí theo dịp lễ, cảnh ngày và đêm. |
+| 🔠 **Dễ nhìn** | Trên máy tính mỗi nhóm một thẻ, các thẻ gom vào giữa và chừa chỗ cho cảnh nền; nút "Chữ to" phóng to chữ, biểu tượng và nhớ theo từng máy. |
+| 🐐 **Có hồn** | Trang trí theo dịp lễ, cảnh ngày và đêm. Linh vật theo năm tạm tắt, để dành cho người đăng nhập sau này. |
 
 ## 🧠 Kỹ thuật nổi bật
 
@@ -54,7 +54,7 @@ flowchart LR
 
 | Mục | Hiện tại (ngày 28/12/2026) |
 |---|---|
-| Giai đoạn | Đang chạy bản [`v1.6.0`](https://github.com/mquan1192/qdash/releases/tag/v1.6.0) ở [qhome.cloud](https://qhome.cloud/) (cài 26/12/2026), tiếp tục chỉnh theo góp ý |
+| Giai đoạn | Đang chạy bản [`v1.7.0`](https://github.com/mquan1192/qdash/releases/tag/v1.7.0) ở [qhome.cloud](https://qhome.cloud/) (cài 28/12/2026), tiếp tục chỉnh theo góp ý |
 | Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |
 | Chưa có | Số đo tốc độ trên điện thoại thật |
 

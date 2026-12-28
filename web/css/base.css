@@ -54,6 +54,13 @@ svg {
 img {
   contain: paint;
 }
+/* a theme hands down a new text colour and scheme, which a picture without
+   words never shows; fixed, a theme change does not draw it again (they were
+   most of that frame's paint time, 28/12/2026) */
+img[alt=""] {
+  color: #000;
+  color-scheme: only light;
+}
 .glyphs {
   position: absolute;
   width: 0;
@@ -78,8 +85,8 @@ img {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* the page width: the margin grows with the window, up to 1840 px of cards;
-   from 2200 px the overview has three columns (css/desk.css) */
+/* the page width (tokens.css --page-w), with a margin that grows with the
+   window */
 .wrap {
   width: min(1600px, 100% - 24px);
   margin-inline: auto;
@@ -91,12 +98,7 @@ img {
 }
 @media (min-width: 1000px) {
   .wrap {
-    width: min(1840px, 100% - 2 * clamp(32px, 2.6vw, 72px));
-  }
-}
-@media (min-width: 2200px) {
-  .wrap {
-    width: min(2480px, 100% - 128px);
+    width: min(var(--page-w), 100% - 2 * clamp(32px, 2.6vw, 72px));
   }
 }
 :focus-visible {

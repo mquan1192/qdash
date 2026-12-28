@@ -15,14 +15,14 @@
     shows. Owner changes of 20/12/2026: a clear glass card again, the
     same family as the other cards, with no heading and no greeting line
     (the region keeps its name); the mascot stands in its top right corner
-    and a tap opens its tooltip (components/mascot.html); the about button
+    and a tap opens its tooltip (components/mascot.html; only with [mascot] show = true); the about button
     sits beside the clock; the moon of the day sits beside the date, its
     tooltip on hover and focus (components/today-moon.html). No sun or moon
     on the sky. -#}
 <div class="today-wrap">
-<section class="today" data-qd="today" aria-label="{{ i18n.t(lang, "today-label") }}">
+<section class="today{% if !page.mascot_show %} today--solo{% endif %}" data-qd="today" aria-label="{{ i18n.t(lang, "today-label") }}">
 {% include "components/today-glyphs.html" %}
-{%- include "components/mascot.html" %}
+{%- if page.mascot_show %}{% include "components/mascot.html" %}{% endif %}
 <div class="today__top">
 <div class="today__time">
 <div class="today__clock"><p class="clock tnum" data-qd="clock" data-offset="{{ today.offset_s }}"><time datetime="{{ today.iso }}"><span data-qd-part="hm">{{ today.hm }}</span><span class="clock__s" data-qd-part="s">{{ today.s }}</span></time></p>

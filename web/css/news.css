@@ -26,7 +26,7 @@
    without its rows (--news-base: head, "Xem thêm" row, foot, padding).
    Stacked (a phone, a tablet), the two cards share it: one to five rows
    each (two on a 390 × 844 phone, one on 360 × 780). Side by side (from 900 px), three to fifteen rows: up to five
-   take what there is, the rows past five keep 100 px of free sky for the
+   take what there is, the rows past five keep 160 px of free sky for the
    scene's life (the plane, the star and the fish fly there; R2-25f m9). */
 @property --news-fit {
   syntax: "<length>";
@@ -57,7 +57,7 @@
       calc(var(--nrow) * 3),
       max(
         min(calc(var(--nrow) * 5), round(down, var(--news-room) - var(--news-base), var(--nrow))),
-        round(down, var(--news-room) - var(--news-base) - 100px, var(--nrow))
+        round(down, var(--news-room) - var(--news-base) - 160px, var(--nrow))
       ),
       calc(var(--nrow) * 15)
     );

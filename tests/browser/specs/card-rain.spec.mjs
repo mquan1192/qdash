@@ -214,7 +214,8 @@ test.describe("layout", () => {
       // (231 px with them at 1440 × 900)
       const e = await embed(page).boundingBox();
       expect(e.height).toBeGreaterThanOrEqual(mapMin(page));
-      expect(e.height, "the map has the bars' height").toBeGreaterThanOrEqual(340);
+      // 340 until 1.8.0, which gathers the page (owner, 28/12/2026 23:17)
+      expect(e.height, "the map has the bars' height").toBeGreaterThanOrEqual(320);
     } else {
       expect(rain.y).toBeGreaterThanOrEqual(cal.y + cal.height);
       expect(rain.width).toBeCloseTo(cal.width, 0);

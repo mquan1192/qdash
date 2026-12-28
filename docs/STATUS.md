@@ -1,6 +1,6 @@
 # qdash status
 Updated: 2026-12-28, project thread
-Phase: 1.6.0 runs on the host (`/version`, 28/12). 1.7.0 (owner 28/12: room, colour, motion and glass, 04 § release 1.7.0) is in review. Next: the owner merges, then the deploy file goes to QHome-Network.
+Phase: 1.7.0 runs on the host (`/version`, 28/12). 1.8.0 (owner 28/12 23:17 VN: pages gathered in the middle, smaller logos, mascot off, 04 § release 1.8.0) is in review. Next: the owner looks at the pictures and merges, then the deploy file goes to QHome-Network (`[mascot] show = false` on the host).
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the older list is in this file's history (before 1.4.1). Still open, none blocks work:
@@ -196,7 +196,8 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-131 | 1.5.1, owner 25/12 09:32, 09:56 and 10:20 VN: by day a new tab on Auto opened dark, a reload turned it light; Auto now follows the sun alone, whatever the browser or an extension forces (04 § release 1.5.1) | T2 | project thread | boot.js, theme.js, release-1-4-1.spec | PR #21. Forced dark measured on the picture: Chromium 159 light with a light and a dark system; 153 light with a dark system only (it ignores `only` with a light one); the Windy and TradingView frames turn dark. Dark Reader by a stand-in, the extension itself NOT RUN |
 | T-132 | 1.5.2, owner 25/12 19:35 VN: a press on any logo opens a new tab (04 § release 1.5.2) | T3 | project thread, Sonnet 5.6 | app-card.html, shortcut.html, bookmarks.rs | in PR |
 | T-133 | 1.6.0, owner 25/12 22:40 to 23:33 VN: group cards, "Chữ to", short desktop window (04 § release 1.6.0). Reviewed with a fresh context (Opus, 2 blocking and 6 minor findings, all fixed) | T2 | project thread, Sonnet 5.6 | desk.css, pages.css, motion.css, templates, big.js, specs | PR #25 |
-| T-134 | 1.7.0, owner 28/12 09:52 to 14:21 VN: wide layout, "Sương mai cực quang", motion along the scroll, "Kính nổi", the new subdomains law, mystic, stock and health (04 § release 1.7.0). Asset names carry 8 hex digits of the hash (16 before): the names are in every import and kept the JS total over its 50 KB tripwire | T2 | project thread | glass.js, cardfx.js, jump.js, tokens.css, glass.css, desk.css, motion.css, header.css, scene.css, assets.rs, specs | in PR |
+| T-134 | 1.7.0, owner 28/12 09:52 to 14:21 VN: wide layout, "Sương mai cực quang", motion along the scroll, "Kính nổi", the new subdomains law, mystic, stock and health (04 § release 1.7.0). Asset names carry 8 hex digits of the hash (16 before): the names are in every import and kept the JS total over its 50 KB tripwire | T2 | project thread | glass.js, cardfx.js, jump.js, tokens.css, glass.css, desk.css, motion.css, header.css, scene.css, assets.rs, specs | PR #27, installed 28/12 21:09 VN |
+| T-135 | 1.8.0, owner 28/12 23:17 VN: every page gathered in the middle across and down, logos 52 px, mascot off until there is a sign-in (04 § release 1.8.0) | T2 | project thread | tokens.css, base.css, desk.css, pages.css, scene.css, today.css, templates, model.rs, specs | in PR |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

@@ -257,7 +257,7 @@ fn example_loads_without_any_warning() {
     assert_eq!(landmarks, Landmark::ALL);
     assert!(cfg.scene.life && cfg.scene.rain);
     assert_eq!(*cfg.scene.life_gap_s.get_ref(), [60, 180]);
-    assert!(cfg.mascot.show && cfg.mascot.hints && cfg.pwa.enabled);
+    assert!(!cfg.mascot.show && cfg.mascot.hints && cfg.pwa.enabled);
     assert_eq!(*cfg.idle.after_min.get_ref(), 5);
 
     // Derived values (CSP inputs, ARCHITECTURE-D0 § 8).
@@ -324,7 +324,7 @@ fn files_without_the_r2_keys_get_the_defaults() {
         );
         assert!(cfg.scene.life && cfg.scene.rain, "{}", path.display());
         assert_eq!(*cfg.scene.life_gap_s.get_ref(), [60, 180]);
-        assert!(cfg.mascot.show && cfg.mascot.hints);
+        assert!(!cfg.mascot.show && cfg.mascot.hints);
         assert_eq!(*cfg.idle.after_min.get_ref(), 5);
         assert!(cfg.pwa.enabled);
         assert!(
@@ -1036,14 +1036,14 @@ fn scene_rain_is_a_switch() {
 
 #[test]
 fn mascot_show_and_hints_are_switches() {
-    let cfg = load_str(&format!("{HEAD}[mascot]\nshow = false\n"), "t.toml")
+    let cfg = load_str(&format!("{HEAD}[mascot]\nshow = true\n"), "t.toml")
         .unwrap()
         .config;
-    assert!(!cfg.mascot.show && cfg.mascot.hints);
+    assert!(cfg.mascot.show && cfg.mascot.hints);
     let cfg = load_str(&format!("{HEAD}[mascot]\nhints = false\n"), "t.toml")
         .unwrap()
         .config;
-    assert!(cfg.mascot.show && !cfg.mascot.hints);
+    assert!(!cfg.mascot.show && !cfg.mascot.hints);
     for bad in ["show = \"off\"", "hints = 0"] {
         let p = one_error(&format!("[mascot]\n{bad}\n"));
         assert!(p.message().contains("expected a boolean"), "{bad}: {p}");

@@ -428,8 +428,9 @@ test.describe("day row", () => {
           return [png.rgb[i], png.rgb[i + 1], png.rgb[i + 2]];
         };
         const midY = (m.box.top + m.box.bottom) / 2;
-        const edge = px(Math.floor(m.box.right) - 1, midY);
-        const outside = px(Math.floor(m.box.right) + 3, midY);
+        // the border is drawn on whole pixels: the box's edge, rounded
+        const edge = px(Math.round(m.box.right) - 1, midY);
+        const outside = px(Math.round(m.box.right) + 3, midY);
         const inside = px((m.box.left + m.box.right) / 2, m.box.bottom - 4);
         expect(ratio(edge, outside), `${q} edge against the card`).toBeGreaterThanOrEqual(3);
         for (const ink of m.inks) expect(ratio(ink, inside), `${q} text in the box`).toBeGreaterThanOrEqual(4.5);

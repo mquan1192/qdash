@@ -18,7 +18,9 @@
 <p class="sheet__note" aria-hidden="true">{{ opt.label }}{{ i18n.t(lang, "theme-auto-join") }} {{ note }}</p>
 {%- endif %}{% endfor %}
 <button class="row" type="button" aria-pressed="true" data-qd="effects"><svg class="ico" aria-hidden="true"><use href="#g-spark"/></svg><span class="row__t">{{ i18n.t(lang, "effects") }}<small>{{ i18n.t(lang, "effects-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
+{%- if page.mascot_show %}
 <button class="row" type="button" aria-pressed="true" data-qd="mascot"><svg class="ico" aria-hidden="true"><use href="#g-paw"/></svg><span class="row__t">{{ i18n.t(lang, "mascot") }}<small>{{ i18n.t(lang, "mascot-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
+{%- endif %}
 <div class="sheet__acts">
 {%- if page.chrome.search.is_some() %}
 <button class="row row--act" type="button" popovertarget="qd-search" data-act="search" aria-keyshortcuts="Control+K Meta+K"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span class="row__t">{{ i18n.t(lang, "search") }}</span><kbd aria-hidden="true" data-k="Ctrl K"></kbd></button>

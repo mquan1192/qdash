@@ -243,6 +243,23 @@
     --foot-h: calc(88px + var(--safe-b));
   }
 }
+/* the compact pages (owner, 28/12/2026 23:17 VN): the cards stand in the
+   middle of a wide window and leave the scene free under them. --page-w is
+   the width of every page and of the header, --body-h the height of the
+   cards on a pager screen, --z the scale of the overview on a very wide one */
+@media (min-width: 1000px) {
+  :root {
+    --page-w: clamp(1360px, 78vw, 2400px);
+    --body-h: clamp(675px, 72svh, 780px);
+    --z: 1;
+  }
+}
+@media (min-width: 2200px) {
+  :root {
+    --body-h: clamp(675px, 72svh, 930px);
+    --z: 1.2;
+  }
+}
 @media (max-width: 759.98px) {
   :root {
     --bar-h: 70px;
