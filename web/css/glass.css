@@ -75,6 +75,37 @@
   :root[data-theme="dark"]:is([data-big="on"], [data-glass="plain"]) {
     --card-fill: rgb(24 50 58 / 0.66);
   }
+  /* a phone: the same light in two square boxes inside the rounded corners,
+     one across and one down. A gradient or an inset shadow on the card itself
+     is clipped to its corners, and that clip was a quarter of the raster work
+     of a screen (28/12/2026) */
+  @media (max-width: 759.98px) {
+    :root :is(.card, .door, .sc, .pstrip, .today) {
+      isolation: isolate;
+      background: var(--card-fill);
+      box-shadow: var(--card-shadow);
+      &::before,
+      &:not(.ddc--zone)::after {
+        content: "";
+        position: absolute;
+        inset: -1px var(--r-card);
+        z-index: -1;
+        background:
+          linear-gradient(90deg, transparent, var(--rim-1) 12%, var(--e1) 30%, var(--e2) 70%, transparent) 0 0 / 100% 1px no-repeat,
+          linear-gradient(90deg, transparent, var(--e2) 20%, var(--e3) 70%, transparent) 0 100% / 100% 1px no-repeat,
+          radial-gradient(54% 100% at 44% 0, color-mix(in srgb, var(--rim-1) 65%, transparent), transparent) 0 0 / 100% 40px no-repeat;
+        pointer-events: none;
+      }
+      &:not(.ddc--zone)::after {
+        inset: var(--r-card) -1px;
+        background:
+          linear-gradient(transparent, var(--e1) 14%, var(--e2) 86%, transparent) 0 0 / 1px 100% no-repeat,
+          linear-gradient(transparent, var(--e3) 14%, var(--e4) 86%, transparent) 100% 0 / 1px 100% no-repeat,
+          radial-gradient(100% 50% at 0 50%, var(--rim-c1), transparent) 0 0 / 19px 100% no-repeat,
+          radial-gradient(100% 50% at 100% 50%, var(--rim-c2), transparent) 100% 0 / 19px 100% no-repeat;
+      }
+    }
+  }
   /* the thin iridescent edge at full strength: a ring cut out of one
      gradient, on the card under the mouse. At rest a card and the header's
      capsules draw it in strips (--card-sheen, --edge-t and --edge-b): the
@@ -220,6 +251,7 @@
   }
   .lg > .lg__lens,
   :is(.card, .door, .sc, .pstrip, .today):not(.ddc--zone)::before,
+  :root :is(.card, .door, .sc, .pstrip, .today):not(.ddc--zone)::after,
   .cap > .lg__lens::before {
     display: none;
   }

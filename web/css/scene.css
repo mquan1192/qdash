@@ -131,12 +131,6 @@
   opacity: 0;
   background: radial-gradient(50% 50% at 50% 34%, var(--streak), transparent 74%);
 }
-/* a phone's header scrolls away: the light has no glass to pass behind */
-@media (max-width: 759.98px) {
-  .scene__streak {
-    display: none;
-  }
-}
 :root {
   --streak: rgb(255 255 255 / 0.85);
 }

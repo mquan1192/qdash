@@ -15,7 +15,7 @@
 // 3. A popover grows out of the button that opened it (its
 //    transform-origin; the animation is css/motion.css).
 // 4. As a page turns, a light passes behind the header's glass, the way the
-//    pages go (not on a phone, css/scene.css). The cards themselves only
+//    pages go (not on a phone: its header has gone). The cards themselves only
 //    move 8 px (features/cardfx.js).
 // 5. A machine that cannot keep up: while a page turns (<html
 //    data-turning>) the frames are timed; when one in ten takes longer than
@@ -140,6 +140,7 @@ function lens() {
   let timer = 0;
   // it fades in and out in css/glass.css
   const leave = (ms) => {
+    if (!on) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       on = at = null;
@@ -171,21 +172,21 @@ function lens() {
       const [l, t] = [Math.min(at[0], x), Math.min(at[1], y)];
       const wide = Math.max(at[0] + at[2], x + w) - l;
       const tall = Math.max(at[1] + at[3], y + h) - t;
-      const mid = [l + wide * 0.12, t + tall * 0.07, wide * 0.76, tall * 0.86];
-      last = el.animate([place(at), { ...place(mid), offset: 0.42 }, place(to)], { duration: 190, easing: GLIDE });
+      const mid = [l + wide * 0.1, t + tall * 0.1, wide * 0.8, tall * 0.8];
+      last = el.animate([place(at), { ...place(mid), offset: 0.4 }, place(to)], { duration: 190, easing: GLIDE });
     }
     at = to;
   };
   const over = (e) => {
     const a = e.target.closest?.(APPS);
     if (a && (e.type === "focusin" ? a.matches(":focus-visible") : e.pointerType === "mouse")) cover(a);
-    else if (on) leave(70);
+    else leave(70);
   };
   document.addEventListener("pointerover", over);
   document.addEventListener("focusin", over);
-  root.addEventListener("pointerleave", () => on && leave(70));
+  root.addEventListener("pointerleave", () => leave(70));
   // the page moves under it: it lets go at once
-  for (const type of ["scroll", "resize", "beforetoggle"]) window.addEventListener(type, () => on && leave(0), { capture: true, passive: true });
+  for (const type of ["scroll", "resize", "beforetoggle"]) window.addEventListener(type, () => leave(0), { capture: true, passive: true });
   // css/door.css: no plate of its own under the lens
   const mark = () => {
     root.toggleAttribute("data-loupe", real());
@@ -202,13 +203,14 @@ function streak() {
   const pages = all("main > .pg").map((p) => p.id);
   let page = pages.indexOf(root.dataset.page);
   new MutationObserver(() => {
-    const now = pages.indexOf(root.dataset.page);
+    const from = page;
+    page = pages.indexOf(root.dataset.page);
     // the first mark of the page is not a turn
-    const dir = page < 0 ? 0 : Math.sign(now - page);
-    page = now;
-    if (!dir || !real() || !allows("decorative")) return;
-    const [from, to] = dir > 0 ? [-60, 160] : [160, -60];
-    light.animate({ transform: [`translateX(${from}%)`, `translateX(${to}%)`], opacity: [0, 1, 1, 0] }, { duration: 760, easing: GLIDE });
+    const dir = from < 0 ? 0 : page - from;
+    if (!dir || !real() || !allows("decorative") || innerWidth < 760) return;
+    const x = [-60, 160].map((n) => `translateX(${n}%)`);
+    if (dir < 0) x.reverse();
+    light.animate({ transform: x, opacity: [0, 1, 1, 0] }, { duration: 760, easing: GLIDE });
   }).observe(root, { attributeFilter: ["data-page"] });
 }
 
@@ -230,7 +232,7 @@ function pace() {
     const d = (frames || []).map((t, i, a) => t - a[i - 1]).slice(1).sort((a, b) => a - b);
     frames = null;
     if (!d[0] || document.hidden) return;
-    slow = d[Math.floor(d.length * 0.9)] > SLOW_MS ? slow + 1 : 0;
+    slow = d.at(d.length * 0.9) > SLOW_MS ? slow + 1 : 0;
     if (slow > 1) root.dataset.glass = "plain";
   }).observe(root, { attributeFilter: ["data-turning"] });
 }

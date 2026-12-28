@@ -47,6 +47,13 @@ img,
 svg {
   display: block;
 }
+/* most pictures are views into one SVG sprite. When the page below them moves
+   (the Today details, a group) the browser drew every one of them again:
+   three quarters of that frame's main thread time (28/12/2026). Contained,
+   each keeps its drawing; it never drew outside its box anyway */
+img {
+  contain: paint;
+}
 .glyphs {
   position: absolute;
   width: 0;
