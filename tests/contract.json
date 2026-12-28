@@ -772,7 +772,7 @@
     {
      "sel": ".cal__foot a",
      "attr": "href",
-     "eq": "https://qmystic.qhome.cloud/"
+     "eq": "https://mystic.qhome.cloud/"
     },
     {
      "sel": ".cal__foot a",
@@ -1901,7 +1901,7 @@
     {
      "sel": "li.tile[data-svc=\"astrology\"] a.tile__link",
      "attr": "href",
-     "eq": "https://qmystic.qhome.cloud/"
+     "eq": "https://mystic.qhome.cloud/"
     },
     {
      "sel": "li.tile[data-svc=\"astrology\"] .tile__icon img",
@@ -1927,7 +1927,7 @@
     {
      "sel": "#about-astrology p:not(.pop__sub):not(.pop__st) a.lnk",
      "attr": "href",
-     "eq": "https://qmystic.qhome.cloud/"
+     "eq": "https://mystic.qhome.cloud/"
     },
     {
      "custom": "tile",
@@ -1952,7 +1952,7 @@
     {
      "sel": "li.tile[data-svc=\"stocks\"] a.tile__link",
      "attr": "href",
-     "eq": "https://qstock.qhome.cloud/"
+     "eq": "https://stock.qhome.cloud/"
     },
     {
      "sel": "li.tile[data-svc=\"stocks\"] .tile__icon img",
@@ -1978,7 +1978,7 @@
     {
      "sel": "#about-stocks p:not(.pop__sub):not(.pop__st) a.lnk",
      "attr": "href",
-     "eq": "https://qstock.qhome.cloud/"
+     "eq": "https://stock.qhome.cloud/"
     },
     {
      "custom": "tile",
@@ -2003,7 +2003,7 @@
     {
      "sel": "li.tile[data-svc=\"law\"] a.tile__link",
      "attr": "href",
-     "eq": "https://qlaw.qhome.cloud/"
+     "eq": "https://law.qhome.cloud/"
     },
     {
      "sel": "li.tile[data-svc=\"law\"] .tile__icon img",
@@ -2029,7 +2029,7 @@
     {
      "sel": "#about-law p:not(.pop__sub):not(.pop__st) a.lnk",
      "attr": "href",
-     "eq": "https://qlaw.qhome.cloud/"
+     "eq": "https://law.qhome.cloud/"
     },
     {
      "custom": "tile",
@@ -2054,7 +2054,7 @@
     {
      "sel": "li.tile[data-svc=\"health\"] a.tile__link",
      "attr": "href",
-     "eq": "https://qhealth.qhome.cloud/"
+     "eq": "https://health.qhome.cloud/"
     },
     {
      "sel": "li.tile[data-svc=\"health\"] .tile__icon img",
@@ -2080,7 +2080,7 @@
     {
      "sel": "#about-health p:not(.pop__sub):not(.pop__st) a.lnk",
      "attr": "href",
-     "eq": "https://qhealth.qhome.cloud/"
+     "eq": "https://health.qhome.cloud/"
     },
     {
      "custom": "tile",
@@ -2202,7 +2202,7 @@
   },
   {
    "id": "E",
-   "title": "Decorative layers: sky and glass at rest, effects on, nothing animating, at most 3 glass surfaces",
+   "title": "Decorative layers: sky and glass at rest, effects on, nothing animating, at most 5 glass surfaces",
    "ships": "R0, R1-02",
    "by": "B",
    "also": "motion.spec and glass.spec at every scroll position",
@@ -2324,13 +2324,13 @@
   },
   {
    "id": "E4",
-   "title": "Glass: frosted header or bar, clear cards, a flat palette, at most three glass surfaces at every page and with the palette open",
+   "title": "Glass: frosted header capsules or bar, painted see-through cards, a solid palette with a painted rim, at most five glass surfaces at every page and with the palette open",
    "ships": "R2-00, R2-13, R2-G2",
    "by": "B",
    "also": "glass.spec at every scroll position, contrast.spec",
    "checks": [
     {
-     "sel": ".hdr > .lg__lens, .jump > .lg__lens",
+     "sel": ".cap > .lg__lens, .jump > .lg__lens",
      "min": 1
     },
     {
@@ -2341,7 +2341,7 @@
      "custom": "glass"
     }
    ],
-   "note": "owner 21/12 23:52: the card fill is clearer, light 50 % in a more saturated mint, dark 45 % in a deeper green; the glass check accepts 0.5 and up"
+   "note": "owner 28/12/2026 (Kính nổi): real glass on the header capsules, the drop, the lens over an app and what floats; the cards are painted, light 70 %, dark 44 %"
   },
   {
    "id": "E5",

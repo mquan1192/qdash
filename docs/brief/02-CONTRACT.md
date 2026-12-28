@@ -60,10 +60,10 @@ Each card: icon, name, one-line description, link, live status (up / slow / down
 | C4 | Nhạc | Navidrome: thư viện nhạc | `https://nhac.qhome.cloud/` | the link |
 | C5 | Phim | Jellyfin: phim tại nhà | `https://media.qhome.cloud/` | the link |
 | C6 | Kế hoạch | QTask: sự kiện & công việc | `https://wd.qhome.cloud/` | the link |
-| C7 | Tử Vi | QMystic: lá số, chọn ngày | `https://qmystic.qhome.cloud/` (since 1.3.0) | `/healthz` |
-| C8 | Chứng Khoán | QStock: dự báo giá đóng cửa | `https://qstock.qhome.cloud/` | `/healthz` |
-| C9 | Luật Việt | QLaw: tra cứu luật Việt Nam | `https://qlaw.qhome.cloud/` (since 1.3.0) | `/healthz` |
-| C10 | Sức Khỏe (new in 1.3.0) | QHealth: thông tin sức khỏe | `https://qhealth.qhome.cloud/` | `/healthz` |
+| C7 | Tử Vi | QMystic: lá số, chọn ngày | `https://mystic.qhome.cloud/` (since 1.3.0) | `/healthz` |
+| C8 | Chứng Khoán | QStock: dự báo giá đóng cửa | `https://stock.qhome.cloud/` | `/healthz` |
+| C9 | Luật Việt | QLaw: tra cứu luật Việt Nam | `https://law.qhome.cloud/` (since 1.3.0) | `/healthz` |
+| C10 | Sức Khỏe (new in 1.3.0) | QHealth: thông tin sức khỏe | `https://health.qhome.cloud/` | `/healthz` |
 
 Every app card also has the "about" popover (A16) with a short description list (for example QMystic: chart, choosing days, divination, feng shui, prayers, dictionary). The status dot must never collide with the subtitle (03 § Lesson 6).
 
@@ -88,11 +88,11 @@ On the live page: a sky / celestial layer by real time (sun rays, moon), seasona
 
 | ID | Item | Today |
 |---|---|---|
-| E | At rest the sky and the glass are drawn, effects are on, nothing animates, at most three glass surfaces are in view | sky layer, dock glass |
+| E | At rest the sky and the glass are drawn, effects are on, nothing animates, at most five glass surfaces are in view (three until 1.6.0) | sky layer, dock glass |
 | E1 | Sky by the real time: dawn, day, golden hour, dusk and night draw the day or the night scene; Auto follows the sun (A4). Owner change 20/12/2026: no sun or moon on the sky (the moon of the day is on the Today card, B2), and a smaller scene, low at the foot of the page | celestial layer |
 | E2 | Seasonal touches: an ordinary day has none; Tết, Trung thu and Noel bring a decoration, the mascot's outfit, a greeting and one effect (since 22/12/2026 the Noel snow falls on, light, while the page is in use; the other days dress the same way: [04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner changes, 22/12/2026 14:57); the rain look has the straw hat and no effect | seasonal touches |
 | E3 | Shooting star: in the night sky only, once, 0.9 s, leaving no node and no animation; not by day, not with effects off | shooting star |
-| E4 | Glass: a frosted header or phone bar, clear cards, a flat search palette; at most three glass surfaces on every page and with the palette open (owner choice 19/12/2026: clear glass cards without blur) | liquid-glass dock and phone bar |
+| E4 | Glass: frosted header capsules or phone bar, painted see-through cards, a solid search palette with a painted rim; at most five glass surfaces on every page and with the palette open (owner choice 28/12/2026, "Kính nổi"; before: 19/12/2026) | liquid-glass dock and phone bar |
 | E5 | The layers stop under effects off and reduced motion: no animation, no actor, no effect; the still decoration stays | stop under reduced motion, effects off, idle |
 
 The text marquee for long headlines has no row in `tests/contract.json` yet: long headlines end with an ellipsis and keep the full title in `title` (R1-PLAN, D1, D2).

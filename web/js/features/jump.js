@@ -29,14 +29,15 @@
 // once: under data-motion="full" through features/cardfx.js (the cards
 // fade out, then in); a gesture or key that comes while the old page fades
 // out goes on from the page it will land on, so nothing is lost and
-// nothing turns twice. This module is
+// nothing turns twice; past the first or the last page the cards only give
+// a little (bump). This module is
 // idle-loaded; at 1440 × 900 it runs within about 50 ms of load, before a
 // hand can turn the wheel (a notch earlier would fall to the CSS snap).
 // Nothing is measured until a wheel event or a key.
 
-import { overlayOpen } from "../core/dom.js";
+import { overlayOpen, root } from "../core/dom.js";
 import { allows } from "../core/motion.js";
-import { change } from "./cardfx.js";
+import { bump, change } from "./cardfx.js";
 
 const SNAP = "(min-width: 1360px) and (min-height: 820px)";
 const QUIET_MS = 240;
@@ -48,11 +49,11 @@ const STEPS = { PageDown: 1, PageUp: -1, ArrowDown: 1, ArrowUp: -1, Home: -9, En
 let aim = null;
 
 /** Turns the page through the card effects; every landing clears `aim`. */
-function move(land) {
+function move(land, dir) {
   change(() => {
     aim = null;
     land();
-  });
+  }, dir);
 }
 
 /** Can a box between the target and the page still scroll that way? */
@@ -101,10 +102,10 @@ function pager() {
     const y = aim ?? Math.round(window.scrollY);
     const list = stops(pages);
     const to = dir > 1 ? list.at(-1) : dir < -1 ? list[0] : dir > 0 ? list.find((s) => s.y > y + 1) : list.reverse().find((s) => s.y < y - 1);
-    if (!to || to.y === y) return;
+    if (!to || to.y === y) return bump(Math.sign(dir));
     aim = to.y;
     // a page top through its element: the browser's snap rule places it
-    move(() => (to.el ? to.el.scrollIntoView({ behavior: "instant", block: "start" }) : window.scrollTo({ top: to.y, behavior: "instant" })));
+    move(() => (to.el ? to.el.scrollIntoView({ behavior: "instant", block: "start" }) : window.scrollTo({ top: to.y, behavior: "instant" })), Math.sign(dir));
   };
   const onWheel = (e) => {
     const dy = e.deltaY;
@@ -159,6 +160,22 @@ function bar(nodes) {
   let current; // undefined until the first mark
   const mark = (a) => {
     if (a === current) return;
+    // the drop of glass over the marked page is drawn out to the new one,
+    // then round again (features/glass.js bends the names it passes); it
+    // lies on the names only while it moves
+    if (current && allows("decorative") && root.dataset.big !== "on") {
+      const [p, q] = [current, a].map((el) => el.getBoundingClientRect());
+      const left = Math.min(p.left, q.left);
+      const span = Math.max(p.right, q.right) - left;
+      const at = (x, w, k) => `translateX(${Math.round(x - q.left)}px) scale(${w / q.width}, ${k})`;
+      const frames = [
+        { transform: at(p.left, p.width, 1), zIndex: 1 },
+        { transform: at(q.left > p.left ? left + span * 0.14 : left, span * 0.86, 0.8), offset: 0.4 },
+        { transform: at(q.left - 2, q.width + 4, 1.05), offset: 0.78 },
+        { transform: "none", zIndex: 1 },
+      ];
+      a.animate(frames, { id: "drop", duration: 420, easing: "cubic-bezier(0.4, 0.1, 0.25, 1)", pseudoElement: "::before" });
+    }
     current = a;
     for (const it of items) {
       if (it.a === a) it.a.setAttribute("aria-current", "true");
@@ -192,13 +209,14 @@ function bar(nodes) {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (!allows("decorative")) return;
       event.preventDefault();
+      const dir = Math.sign(it.el.getBoundingClientRect().top) || 1;
       mark(it.a);
       // the fragment navigation moves the focus start as the browser's own
       // jump does; the scroll after it makes sure the landing is instant
       move(() => {
         location.hash = it.a.hash;
         it.el.scrollIntoView({ behavior: "instant", block: "start" });
-      });
+      }, dir);
     });
   }
   update();

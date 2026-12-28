@@ -236,10 +236,12 @@ const meets = (a, b) => a && b && a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.
  * Today card's clock. Returns what is wrong ([] when right).
  */
 async function tipPlace(page, tile) {
-  return tile.evaluate((li) => {
+  return tile.evaluate(async (li) => {
     const bad = [];
     const t = li.getBoundingClientRect();
     const box = document.querySelector(".tipx");
+    // it grows to its size first
+    await Promise.allSettled(box.getAnimations({ subtree: true }).map((x) => x.finished));
     const b = box.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     const vh = document.documentElement.clientHeight;
@@ -446,10 +448,12 @@ test.describe("tiles", () => {
         else await expect(shown.locator(".tipx__st")).toBeHidden();
         const look = await shown.evaluate((el) => {
           const cs = getComputedStyle(el);
-          return { mw: parseFloat(cs.maxWidth) / parseFloat(getComputedStyle(document.documentElement).fontSize), bg: cs.backgroundColor };
+          return { mw: parseFloat(cs.maxWidth) / parseFloat(getComputedStyle(document.documentElement).fontSize), bg: cs.backgroundColor, blur: cs.backdropFilter };
         });
         if (!touch) expect(look.mw, "about 24 rem wide at most").toBeCloseTo(24, 0);
-        expect(look.bg, "an opaque fill (R2-1 m2)").toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+        // glass since 28/12/2026 (an opaque fill before, R2-1 m2): the page behind it is blurred
+        expect(Number(look.bg.match(/[\d.]+(?=\)$)/)[0]), `a dense fill: ${look.bg}`).toBeGreaterThanOrEqual(0.6);
+        expect(look.blur).toContain("blur(");
         expect(await tipPlace(page, tile)).toEqual([]);
         // inside the window
         const tb = await shown.boundingBox();

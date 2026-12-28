@@ -215,11 +215,11 @@ fn c7_and_c9_are_checked_at_their_health_urls() {
     };
     assert_eq!(
         check("astrology").as_deref(),
-        Some("https://qmystic.qhome.cloud/healthz")
+        Some("https://mystic.qhome.cloud/healthz")
     );
     assert_eq!(
         check("law").as_deref(),
-        Some("https://qlaw.qhome.cloud/healthz")
+        Some("https://law.qhome.cloud/healthz")
     );
 }
 

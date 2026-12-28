@@ -15,7 +15,7 @@ const LIST: &str = r#"{
   "_note": "generated; do not edit",
   "sites": [
     { "access": false, "description": "Tra cứu văn bản pháp luật Việt Nam", "icon": "scale",
-      "id": "qlaw", "name": "QLaw", "url": "https://qlaw.qhome.cloud/" },
+      "id": "qlaw", "name": "QLaw", "url": "https://law.qhome.cloud/" },
     { "access": false, "description": "Tử vi, lịch, chọn ngày", "icon": "yin-yang",
       "id": "khk", "name": "Khảo Huyền Kinh", "url": "https://khk.qhome.cloud/" },
     { "access": false, "description": "Báo cáo chứng khoán hằng ngày", "icon": "chart",
@@ -23,7 +23,7 @@ const LIST: &str = r#"{
     { "access": true, "description": "Sổ tay gia đình", "icon": "book",
       "id": "family", "name": "QFamily", "url": "https://family.qhome.cloud/" },
     { "access": false, "description": "Sức khỏe", "icon": "heart",
-      "id": "health", "name": "QHealth", "url": "https://qhealth.qhome.cloud/" }
+      "id": "health", "name": "QHealth", "url": "https://health.qhome.cloud/" }
   ],
   "version": 1
 }"#;
@@ -195,11 +195,11 @@ fn link_precedence_is_variable_then_list_then_href() {
     // list
     assert_eq!(
         app(&r.config, "law").href.get_ref(),
-        "https://qlaw.qhome.cloud/"
+        "https://law.qhome.cloud/"
     );
     assert_eq!(
         check_url(&r.config, "law").as_deref(),
-        Some("https://qlaw.qhome.cloud/healthz")
+        Some("https://law.qhome.cloud/healthz")
     );
     // a bad variable falls back to the list, with a warning that names the
     // variable only
@@ -224,7 +224,7 @@ fn link_precedence_is_variable_then_list_then_href() {
     );
     assert_eq!(
         app(&alone.config, "law").href.get_ref(),
-        "https://qlaw.qhome.cloud/"
+        "https://law.qhome.cloud/"
     );
 }
 
@@ -235,11 +235,11 @@ fn a_named_site_missing_from_the_list_keeps_its_link_with_a_warning() {
     let r = sites::resolve(&config, Some(&only_qlaw), &Env::default());
     assert_eq!(
         app(&r.config, "astrology").href.get_ref(),
-        "https://qmystic.qhome.cloud/"
+        "https://mystic.qhome.cloud/"
     );
     assert_eq!(
         check_url(&r.config, "astrology").as_deref(),
-        Some("https://qmystic.qhome.cloud/healthz")
+        Some("https://mystic.qhome.cloud/healthz")
     );
     assert_eq!(r.warnings.len(), 3, "{:?}", r.warnings); // khk, qstock and health
     assert!(r.warnings[0].contains("`astrology` names site `khk`"));

@@ -401,6 +401,10 @@ function scheduler(life) {
 }
 
 export function init({ nodes }) {
+  // the other theme's drawing (features/theme.js) joins the sky now, so the
+  // first switch has only to paint it
+  const alt = document.getElementById("qd-scene-alt");
+  alt?.replaceWith(alt.content);
   const scene = nodes[0];
   const stopPages = pages();
   const life = scene && scene.querySelector(".scene__life");

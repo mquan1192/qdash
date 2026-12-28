@@ -251,8 +251,14 @@ function setup(card) {
     const btn = event.target.closest("[data-cal-go]");
     if (btn && card.contains(btn)) {
       const step = Number(btn.dataset.calGo);
-      const month = step === 0 ? monthOf(today) : monthOf(addMonths(`${shown}-01`, step));
-      go(month, pick(month), false);
+      // the next frame answers the press; the month is drawn in the task after
+      // it (as in features/theme.js: INP on a phone)
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          const month = step === 0 ? monthOf(today) : monthOf(addMonths(`${shown}-01`, step));
+          go(month, pick(month), false);
+        }),
+      );
       return;
     }
     if (event.target.closest("[data-cal-retry]") && want) {

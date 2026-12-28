@@ -4,108 +4,93 @@
    "off". Every animation is finite and moves transform and opacity only;
    nothing runs after the entrance (getAnimations() is empty at rest). */
 .press {
-  transition: transform 0.32s var(--spring);
+  transition: transform 0.19s var(--ease-out);
 }
-[data-motion="full"] .press:active {
-  transform: scale(0.965);
+[data-motion="full"]:not([data-big="on"]) .press:active {
+  transform: scale(0.96);
   transition-duration: 0.09s;
-  transition-timing-function: var(--ease-out);
 }
-[data-motion="full"] .pop:popover-open {
-  animation: qd-pop 0.16s var(--ease-out);
+/* a popover grows out of its button like a drop of water (owner,
+   28/12/2026; features/glass.js sets the origin), its content a moment
+   later; the one place where a corner radius moves too, for 0.34 s on one
+   pane of the top layer. With "Chữ to" it only fades */
+[data-motion="full"]:not([data-big="on"]) .pop:popover-open {
+  animation: qd-drop 0.34s var(--glide);
+  & > * {
+    animation: qd-fade 0.17s linear 0.12s backwards;
+  }
 }
-[data-motion="reduced"] .pop:popover-open {
+[data-motion="reduced"] .pop:popover-open,
+[data-motion="full"][data-big="on"] .pop:popover-open {
   animation: qd-fade 0.16s linear;
 }
 /* the overview's entrance, on every page open: boot.js sets
    data-entrance="" on each load, features/cardfx.js sets "done" when the
    last of these has ended (at once without them), so a later change of
    motion (waking from idle, effects back on) never plays it again within
-   the page view. Owner, 21/12/2026 23:52 VN: the same as a page change
-   (features/cardfx.js): the cards fade in and move from the centre of the
-   screen out to their place, row by row (top to bottom, left to right),
-   150 ms apart, 0.6 s each, from 30 % opacity, 98 % of their size and
-   16 px nearer the centre; all has ended by 1.2 s. The Today card (the
-   clock, the LCP element) never moves and never fades: it is painted in
-   the first frame. Transform and opacity only, fill "backwards" only,
-   nothing left on an element after its end. Only under "full": nothing
-   under reduced motion, "off", without script or in print. The sky stays
-   still (owner 19/12/2026). */
+   the page view. Owner, 28/12/2026: the same as a page change
+   (features/cardfx.js): the cards fade in almost together and rise 6 px,
+   the icons bounce with them; all has ended by 0.9 s. With "Chữ to" the
+   cards only fade. The Today card (the clock, the LCP element) never moves
+   and never fades: it is painted in the first frame. Transform and opacity
+   only, fill "backwards" only, nothing left on an element after its end.
+   Only under "full": nothing under reduced motion, "off", without script
+   or in print. The sky stays still (owner 19/12/2026). */
 [data-motion="full"][data-entrance=""] .hero__body > :not(.today-wrap, .hcol),
 [data-motion="full"][data-entrance=""] .hcol > * {
-  animation: qd-card-in 0.6s var(--ease-out) var(--in-d, 0s) backwards;
+  animation: qd-card-in 0.475s var(--ease-out) var(--in-d, 0s) backwards;
 }
-/* where each card starts and when, per layout: CSS cannot measure, so the
-   vectors (16 px towards the centre of the screen) are those of the cards
-   at the top of the page, measured from 360 × 780 to 2560 × 1440
-   (motion.spec.mjs checks them). A phone's column (Today, the price strip,
-   the apps card, Shortcut, Đu đỉnh): the strip and the apps card sit above
-   the centre and come up, Shortcut and Đu đỉnh below it and come down. A
-   tablet's column (760 px): every card but Today is below the centre. */
-.hero__body :is(.pstrip, .door) {
-  --in-y: 16px;
+[data-motion="full"][data-entrance=""]:not([data-big="on"]) :is(.hcol .tile__icon, .sc--tools .sc__a) img {
+  animation: qd-icon-in 0.51s var(--spring) calc(var(--in-d, 0s) + 0.1s) backwards;
 }
-.hero__body :is(.sc, .ddc--zone) {
-  --in-y: -16px;
+[data-big="on"] {
+  --in-y: 0px;
 }
-.hero__body .door {
-  --in-d: 0.15s;
+.hero__body > .pstrip {
+  --in-d: 0.045s;
 }
 .hero__body .sc {
-  --in-d: 0.3s;
+  --in-d: 0.09s;
 }
 .hero__body .ddc--zone {
-  --in-d: 0.6s;
+  --in-d: 0.135s;
 }
 .hero__body > .sc--tools {
-  --in-d: 0.45s;
+  --in-d: 0.18s;
 }
-.hero__body:not(:has(> .pstrip)) .door {
-  --in-d: 0s;
-}
-.hero__body:not(:has(> .pstrip)) .sc {
-  --in-d: 0.15s;
-}
-.hero__body:not(:has(> .pstrip)) .ddc--zone {
-  --in-d: 0.45s;
-}
-.hero__body:not(:has(> .pstrip)) > .sc--tools {
-  --in-d: 0.3s;
-}
-@media (min-width: 760px) {
-  .hero__body :is(.pstrip, .door) {
-    --in-y: -16px;
+/* what is under the mouse or the finger answers within 0.2 s: a logo lifts
+   2 px, a button 1 px (owner, 28/12/2026); with "Chữ to" only the light
+   changes */
+[data-motion="full"]:not([data-big="on"]) {
+  & .chip,
+  & :is(.tile__icon, .sc__a) img,
+  & .ddc--zone .ddc__play {
+    transition: transform 0.19s var(--ease-out);
+  }
+  & .chip:active {
+    transform: scale(0.97);
+  }
+  & .tile__link:focus-visible .tile__icon img {
+    transform: translateY(-2px) scale(1.03);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .chip:hover:not(:active) {
+      transform: translateY(-1px);
+    }
+    & .tile__link:hover .tile__icon img {
+      transform: translateY(-2px) scale(1.03);
+    }
+    & .sc__a:hover img {
+      transform: translateY(-1px) scale(1.05);
+    }
+    & .ddc--zone:hover .ddc__play {
+      transform: scale(1.03);
+    }
   }
 }
-/* two columns from 1000 px: the apps card and Shortcut on the right come
-   from the left, the strip and the tools on the left come from the right;
-   the rows: the apps card, Shortcut, the strip and Đu đỉnh, the tools */
-@media (min-width: 1000px) {
-  .hero__body .door {
-    --in-d: 0s;
-    --in-x: -13.5px;
-    --in-y: 8.6px;
-  }
-  .hero__body .sc {
-    --in-d: 0.15s;
-    --in-x: -15.6px;
-    --in-y: -3.7px;
-  }
-  .hero__body > .pstrip {
-    --in-d: 0.3s;
-    --in-x: 13.4px;
-    --in-y: -8.8px;
-  }
-  .hero__body .ddc--zone {
-    --in-d: 0.45s;
-    --in-x: -11.8px;
-    --in-y: -10.8px;
-  }
-  .hero__body > .sc--tools {
-    --in-d: 0.6s;
-    --in-x: 12.3px;
-    --in-y: -10.2px;
-  }
+/* the light edge of a pane under the mouse (glass.css, desk.css) */
+[data-motion="full"] :is(.card, .door, .sc, .pstrip, .today, .lz)::before {
+  transition: opacity 0.19s;
 }
 /* a tooltip on hover fades in after a moment; on focus or long press at
    once */
@@ -122,17 +107,20 @@
 [data-motion="off"] *,
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {
-  transition-duration: 0s !important;
+  transition: none !important; /* a duration of 0 would let one that runs go on */
   animation: none !important;
 }
-[data-motion="reduced"] .press:active,
-[data-motion="reduced"] .tile:hover .tile__icon {
-  transform: none;
-}
-@keyframes qd-pop {
+@keyframes qd-drop {
   from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
+    opacity: 0.35;
+    transform: scale(0.1, 0.14);
+    border-radius: 120px;
+  }
+  30% {
+    opacity: 1;
+  }
+  72% {
+    transform: scale(1.012, 1.02);
   }
 }
 @keyframes qd-fade {
@@ -150,6 +138,11 @@
 @keyframes qd-card-in {
   from {
     opacity: 0.3;
-    transform: translate(var(--in-x, 0px), var(--in-y, 0px)) scale(0.98);
+    transform: translateY(var(--in-y, 6px));
+  }
+}
+@keyframes qd-icon-in {
+  from {
+    transform: translateY(6px) scale(0.92);
   }
 }

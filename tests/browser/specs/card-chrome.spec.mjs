@@ -18,7 +18,7 @@ import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 
 import { BUDGETS, NOW, PAGES } from "../lib/fixture.mjs";
-import { baseUrl, guard, island, nextFrames, open, settle, shot } from "../lib/page.mjs";
+import { baseUrl, guard, island, nextFrames, open, paneOpen, settle, shot } from "../lib/page.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
@@ -100,6 +100,7 @@ async function slowestEvent(page, what = "duration") {
 }
 
 async function axe(page, label) {
+  await paneOpen(page);
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
   const bad = await page.evaluate(async () => {
     const r = await window.axe.run(document, {
@@ -458,6 +459,7 @@ for (const p of PAGES) {
       const close = page.locator("#qd-search .srch__x");
       await expect(close).toBeVisible();
       await expect(close).toHaveAccessibleName(p.lang === "en" ? "Close" : "Đóng");
+      await settle(page); // the pane has grown to its size
       const xBox = await close.boundingBox();
       expect(xBox.width >= 44 && xBox.height >= 44, `close button ${xBox.width} x ${xBox.height}`).toBe(true);
       await close.click();

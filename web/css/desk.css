@@ -3,13 +3,18 @@
    tinted title band, the logos stand without a plate, the brokers are
    buttons with the logo only, and the content sits in the middle of its
    card. Under 1000 px the cards are as before. After them: the "Chữ to"
-   switch and its sizes, and the short window (1080p at 150 %). */
+   switch and its sizes, the room that grows with the window and the three
+   columns from 2200 px (owner, 28/12/2026), and the short window (1080p at
+   150 %). */
 .chip--big {
   display: none;
 }
 @media (min-width: 1000px) {
+  /* the gap between cards and the logos grow with the window: 10 px at
+     1280, 14 at 1440, 24 at 1920, at most 32 */
   :root {
-    --cg: 10px;
+    --cg: clamp(10px, 10px + (100vw - 1280px) * 0.0225, 32px);
+    --logo: clamp(60px, 60px + (100vw - 1440px) * 0.025, 80px);
   }
   .hcol > :is(.door, .sc) {
     display: flex;
@@ -19,6 +24,9 @@
     background: none;
     border: 0;
     box-shadow: none;
+  }
+  .hcol > :is(.door, .sc)::before {
+    display: none;
   }
   /* AI and the brokers take the column's spare height */
   .hcol > .sc {
@@ -42,6 +50,7 @@
     grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
   }
   .hcol .lz {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -59,12 +68,47 @@
     margin: 0;
     padding: 1px 8px;
     border-radius: calc(var(--r-card) - 1px) calc(var(--r-card) - 1px) 0 0;
-    background: color-mix(in oklab, var(--accent) 22%, transparent);
+    /* a soft light at the foot of the title over one bright line, in the
+       hue of the group (owner, 28/12/2026) */
+    background:
+      linear-gradient(90deg, transparent, oklch(var(--band-l) 0.13 var(--hue)) 22%, oklch(var(--band-l) 0.13 calc(var(--hue) + 46)) 78%, transparent) 0 100% / 100% 2px no-repeat,
+      radial-gradient(62% 130% at 50% 100%, oklch(var(--band-l) 0.1 var(--hue) / var(--band-a)), transparent 78%);
+  }
+  .lz {
+    --hue: 232;
+  }
+  .lz--own {
+    --hue: 184;
+  }
+  .sc .lz {
+    --hue: 294;
+  }
+  .sc .lz--brokers {
+    --hue: 64;
+  }
+  .sc--tools {
+    --hue: 208;
   }
   .hcol .lz__grid {
     flex: 1 0 auto;
     align-content: center;
-    padding: 2px 4px;
+    gap: calc(var(--cg) * 0.5) 4px;
+    padding: calc(var(--cg) * 0.35) 10px;
+  }
+  /* the apps share the row: five to eight side by side, more of them in
+     even rows (9 and 10 as five, 11 and 12 as six), so a new app in the
+     config keeps the card tidy */
+  .hcol .door .lz__grid {
+    grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+  }
+  .door .lz__grid:is(:has(> :nth-child(6):last-child), :has(> :nth-child(11))) {
+    --cols: 6;
+  }
+  .door .lz__grid:is(:has(> :nth-child(7):last-child), :has(> :nth-child(13))) {
+    --cols: 7;
+  }
+  .door .lz__grid:is(:has(> :nth-child(8):last-child), :has(> :nth-child(15))) {
+    --cols: 8;
   }
   /* the first title stays centred beside the "i" */
   .hcol .door .lz:first-child .lz__h {
@@ -77,8 +121,8 @@
     max-width: none;
   }
   .hcol :is(.door, .sc) {
-    --tile-icon: 52px;
-    --tile-img: 50px;
+    --tile-icon: var(--logo);
+    --tile-img: calc(var(--logo) - 2px);
   }
   .hcol .tile__icon > .wordmark {
     width: var(--tile-img);
@@ -94,6 +138,7 @@
   }
   .hcol .lz__grid .tile__name {
     min-height: 0;
+    font-size: clamp(14px, 14px + (100vw - 1440px) * 0.004, 17px);
     font-weight: 650;
   }
   /* AI and the brokers spread over the width of their card */
@@ -304,10 +349,6 @@
   }
 }
 @media (min-width: 1000px) and (min-height: 900px) {
-  .hcol :is(.door, .sc) {
-    --tile-icon: 60px;
-    --tile-img: 58px;
-  }
   .hcol .lz {
     min-height: 150px;
   }
@@ -318,6 +359,135 @@
     top: -2px;
   }
 }
+/* more than eight apps in a group on a window under 1000 px high: smaller
+   logos and gaps, so the overview still fits one screen */
+@media (min-width: 1000px) and (max-height: 999px) {
+  .hero__body:has(.door .lz__grid > :nth-child(9)) {
+    --cg: 10px;
+    --logo: 46px;
+  }
+  .hero__body:has(.door .lz__grid > :nth-child(9)) .lz {
+    min-height: 0;
+  }
+  .hero__body:has(.door .lz__grid > :nth-child(9)) .lz__grid {
+    row-gap: 0;
+    padding-block: 2px;
+  }
+}
+/* narrower than 1200 px: six side by side at most */
+@media (min-width: 1000px) and (max-width: 1199.98px) {
+  .hcol .door .lz__grid {
+    grid-template-columns: repeat(min(var(--cols, 5), 6), minmax(0, 1fr));
+  }
+}
+/* a tall screen: the group cards share the height the page gives them */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .hcol .door {
+    flex: 1.5 1 auto;
+  }
+  .hcol .door__groups {
+    flex: 1;
+  }
+  .hcol .door .lz,
+  .hcol > .sc {
+    flex: 1 1 auto;
+  }
+}
+/* a large screen: the Today card's side, the strip and Đu đỉnh grow too */
+@media (min-width: 1880px) and (min-height: 900px) {
+  .hero__body > .pstrip {
+    height: 64px;
+  }
+  .hero__body .pstrip__v {
+    font-size: 18px;
+  }
+  .hero__body .today {
+    padding: 20px 24px 22px 28px;
+  }
+  .sc--tools .sc__list {
+    padding: 8px 18px;
+  }
+  .hero__body .ddc--zone {
+    padding: 14px 18px 14px 14px;
+  }
+  .hero__body .ddc--zone .ddc__body {
+    grid-template-columns: 132px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .hero__body .ddc--zone .ddc__play {
+    width: 132px;
+  }
+}
+/* from 2200 px three columns, drawn at 115 %: Today, the strip and the
+   tools; the apps; AI, the brokers and Đu đỉnh */
+@media (min-width: 2200px) {
+  :root {
+    --logo: 80px;
+  }
+  .hdr .wrap {
+    width: min(2852px, 100% - 147px);
+  }
+  .hero__body {
+    grid-template-columns: minmax(0, 10fr) minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas:
+      "today apps side"
+      "strip apps side"
+      "tools apps dd";
+    max-height: 860px;
+    zoom: 1.15;
+  }
+  .hero__body > .hcol {
+    display: contents;
+  }
+  .hcol > .door {
+    grid-area: apps;
+  }
+  .hcol > .sc {
+    grid-area: side;
+  }
+  .hcol > .ddc--zone {
+    grid-area: dd;
+    align-content: center;
+  }
+  /* five apps side by side in the narrower column */
+  .hcol .door .lz__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .hcol .sc__named:has(> .lz + .lz) {
+    grid-template-rows: 1.25fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hcol .lz__grid .tile__name {
+    font-size: 18px;
+  }
+  .hcol .lz--brokers .tile__link {
+    min-height: 96px;
+  }
+  .hcol .lz--brokers .tile__icon {
+    height: 72px;
+  }
+  .hcol .lz--brokers .tile__icon > .wordmark {
+    width: 118px;
+    height: 118px;
+  }
+  .sc--tools .sc__a:not(.sc__a--wide) img {
+    width: 38px;
+    height: 38px;
+  }
+  .hero__body .today {
+    --fs-xs: 13px;
+    --fs-s: 15px;
+    --fs-m: 16px;
+    font-size: 16px;
+  }
+  .hero__body .today .clock {
+    font-size: 104px;
+  }
+  .hero__body .hours__c {
+    height: 130px;
+  }
+}
 /* A short window: 1920 × 1080 at 150 % leaves about 1280 × 560 to 620 CSS
    px. The overview keeps its sizes and drops air, the rain columns and the
    holiday countdown (both are on the Lịch & Thời tiết page). Touch screens
@@ -326,6 +496,7 @@
   :root {
     --foot-band: 8px;
     --cg: 6px;
+    --logo: 52px;
   }
   .pg.hero {
     padding-top: calc(var(--hdr-h) + 9px);
@@ -359,7 +530,8 @@
     line-height: 1.2;
   }
   .hcol .lz__grid {
-    padding-block: 1px;
+    row-gap: 2px;
+    padding: 1px 4px;
   }
   .hcol .tile__link {
     padding-block: 1px;
@@ -424,5 +596,15 @@
   .hcol .lz {
     background: Canvas;
     border-color: CanvasText;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .hcol .lz {
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .hcol .lz::before {
+    display: none;
   }
 }

@@ -796,7 +796,8 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
           expect(Math.abs(l.prices.x - l.dd.x), `${at}: left column`).toBeLessThanOrEqual(1);
           expect(Math.abs(l.prices.w - l.dd.w), `${at}: left column width`).toBeLessThanOrEqual(1);
           expect(l.prices.y, `${at}: prices under Đu đỉnh`).toBeGreaterThanOrEqual(l.dd.bottom + 8);
-          expect(l.prices.y - l.dd.bottom, `${at}: gap`).toBeLessThanOrEqual(24);
+          // the gap grows with the window (owner, 28/12/2026)
+          expect(l.prices.y - l.dd.bottom, `${at}: gap`).toBeLessThanOrEqual(32);
           expect(l.ticker.x, `${at}: ticker right of both`).toBeGreaterThanOrEqual(l.dd.right + 12);
           expect(Math.abs(l.ticker.y - l.dd.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
           if (width >= 1024) {

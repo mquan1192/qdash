@@ -47,7 +47,8 @@ fn every_embedded_file_matches_its_name_and_its_copies() {
         assert_eq!(hex16(file.raw), file.hash, "{}", file.logical);
         if let Some(path) = file.url.strip_prefix("/assets/") {
             assert!(
-                path.contains(&format!(".{}", file.hash)),
+                // the name carries the first half of the hash (xtask assets)
+                path.contains(&format!(".{}.", &file.hash[..8])),
                 "{} is served without its hash: {}",
                 file.logical,
                 file.url

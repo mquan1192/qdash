@@ -7,39 +7,39 @@
 
 /* time-slot tints; :root is the day */
 :root {
-  --scene-mark: #78b99e;
-  --scene-hi: #cce5d9;
-  --scene-river: #bddfd2;
-  --scene-ripple: #dff0e8;
-  --scene-boat: #5aa387;
+  --scene-mark: #699fbb;
+  --scene-hi: #e9dab6;
+  --scene-river: #a6d0d5;
+  --scene-ripple: #cde3e4;
+  --scene-boat: #43909a;
 }
 :root[data-theme="light"][data-sky="dawn"] {
-  --scene-mark: #7bb8a5;
-  --scene-hi: #eae3ce;
-  --scene-river: #c5dfd6;
-  --scene-ripple: #ebe6d9;
+  --scene-mark: #70a4b8;
+  --scene-hi: #ecd2bd;
+  --scene-river: #b2ced2;
+  --scene-ripple: #e6d6ca;
 }
 :root[data-theme="light"][data-sky="golden"] {
-  --scene-mark: #7db594;
-  --scene-hi: #efe4c0;
-  --scene-river: #ced9b9;
-  --scene-ripple: #eee6cb;
-  --scene-boat: #629e80;
+  --scene-mark: #77a99d;
+  --scene-hi: #efd7a9;
+  --scene-river: #bfcfb8;
+  --scene-ripple: #e6dbc1;
+  --scene-boat: #508e7e;
 }
 :root[data-theme="light"][data-sky="dusk"] {
-  --scene-mark: #6fa496;
-  --scene-hi: #f0d9b4;
-  --scene-river: #b9d0c9;
-  --scene-ripple: #dfdad5;
-  --scene-boat: #558f7e;
+  --scene-mark: #738fb7;
+  --scene-hi: #f0caa5;
+  --scene-river: #acb6d1;
+  --scene-ripple: #dacbd7;
+  --scene-boat: #52799d;
 }
-/* the light theme chosen at night: dark teal shapes, warm lit details */
+/* the light theme chosen at night: dark blue shapes, warm lit details */
 :root[data-theme="light"][data-sky="night"] {
-  --scene-mark: #263c3c;
+  --scene-mark: #243a47;
   --scene-hi: #f2d9a0;
-  --scene-river: #3b5854;
-  --scene-ripple: #57746d;
-  --scene-boat: #2a4542;
+  --scene-river: #395764;
+  --scene-ripple: #56747f;
+  --scene-boat: #28434f;
   --scene-hat: #c9b78e;
 }
 

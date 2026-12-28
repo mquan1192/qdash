@@ -9,7 +9,7 @@ import { all, root } from "../core/dom.js";
 import { get, remove, set } from "../core/store.js";
 
 const DAY = 86400;
-const COLORS = { light: "#d0e5dc", dark: "#070a09" };
+const COLORS = { light: "#b5d6da", dark: "#060c10" };
 
 function sun() {
   const r = Number(root.dataset.sunrise);
@@ -72,7 +72,17 @@ function paint(theme) {
     // rastered for 0.2 s after the switch. data-theme-switch holds that
     // transition off for the frame that draws the new theme.
     root.dataset.themeSwitch = "";
-    requestAnimationFrame(() => setTimeout(() => delete root.dataset.themeSwitch));
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        delete root.dataset.themeSwitch;
+        // The sun rolls out of its button and the moon in, or back (owner,
+        // 28/12/2026), after that frame, the page's dearest; css/header.css
+        // keeps the mark out of it.
+        if (root.dataset.motion !== "full" || root.dataset.big === "on") return;
+        const side = theme === "dark" ? "" : "-";
+        for (const ico of all(".chip--theme .ico")) ico.animate({ opacity: [0, 1], transform: [`translateX(${side}14px) rotate(${side}160deg)`, "none"] }, { duration: 420, easing: "ease-out" });
+      }),
+    );
   }
   root.dataset.theme = theme;
   root.dataset.themePref = preference();

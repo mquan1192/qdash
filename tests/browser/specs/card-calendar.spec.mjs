@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 
 import { PAGES, THEMES } from "../lib/fixture.mjs";
-import { island, nextFrames, open, settle, shot } from "../lib/page.mjs";
+import { island, nextFrames, open, paneOpen, settle, shot } from "../lib/page.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
 
@@ -68,6 +68,7 @@ async function ready(page) {
 }
 
 async function axe(page, scope) {
+  await paneOpen(page);
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
   return page.evaluate(async (scope) => {
     const r = await window.axe.run(document.querySelector(scope), {
@@ -269,8 +270,8 @@ test("five or four weeks: the sixth row goes, the box stays, no shift after the 
     expect(boxDiff(await box(grid(page)), gridRef), `${what}: grid`).toBe("");
   };
   expect(await weeks()).toBe(5);
-  // January 2027 (six weeks), read slowly: the rows change with the click,
-  // the late answer only writes text
+  // January 2027 (six weeks), read slowly: the rows change a frame after the
+  // click and before the answer, which is held back here and only writes text
   let release;
   const held = new Promise((r) => (release = r));
   await page.route("**/api/calendar/2027-01", async (route) => {
@@ -278,7 +279,7 @@ test("five or four weeks: the sixth row goes, the box stays, no shift after the 
     await route.continue();
   });
   await page.locator('[data-cal-go="1"]').click();
-  expect(await weeks(), "six rows at once").toBe(6);
+  await expect.poll(weeks, { message: "six rows before the answer", timeout: 500 }).toBe(6);
   await page.waitForTimeout(700);
   const answer = await page.evaluate(() => performance.now());
   release();

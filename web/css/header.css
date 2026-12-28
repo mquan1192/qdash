@@ -1,5 +1,7 @@
-/* Header: over the sky on a phone (no glass), a sticky glass bar from 760 px
-   (its lens in glass.css).
+/* Header: over the sky on a phone (no glass), from 760 px two glass
+   capsules that stay at the top (their lens in glass.css): the brand and
+   the pages, then the controls; between them the page shows (owner,
+   28/12/2026).
    The section links are the phone's bottom glass bar, with "Mở tìm kiếm" as
    its last button; from 760 px search is a header chip (Ctrl K). */
 .hdr {
@@ -7,7 +9,10 @@
   z-index: 40;
   height: 60px;
 }
-.hdr > .lg__lens {
+.cap {
+  display: contents;
+}
+.cap > .lg__lens {
   display: none;
 }
 .hdr__in {
@@ -110,6 +115,50 @@ kbd[data-k]::after {
   display: none;
 }
 
+/* the frame that draws a new theme: the mark rolls in after it (features/
+   theme.js) */
+[data-theme-switch][data-motion="full"]:not([data-big="on"]) .chip--theme .ico {
+  opacity: 0;
+}
+
+/* a phone: the header scrolls away with the page and slides back over it as
+   soon as the page goes up (<html data-bar>, features/cardfx.js; owner,
+   28/12/2026). Its parts move, never the header itself: a transform or a
+   backdrop-filter there would take the fixed section bar with it. The
+   keyboard still reaches them, and brings them back. */
+@media (max-width: 759.98px) {
+  [data-bar] .hdr {
+    position: sticky;
+    top: 0;
+  }
+  [data-bar] .hdr::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--glass-solid);
+    box-shadow: inset 0 -1px 0 var(--rim-2), 0 10px 22px -16px rgb(0 0 0 / 0.5);
+  }
+  [data-bar="off"] .hdr:not(:has(.brand:focus-visible, .hdr__end :focus-visible)) {
+    pointer-events: none;
+    & .jump {
+      pointer-events: auto;
+    }
+    & .brand,
+    & .hdr__end,
+    &::before {
+      transform: translateY(-110%);
+    }
+  }
+  [data-motion="full"][data-bar]:not([data-big="on"]) .hdr {
+    & .brand,
+    & .hdr__end,
+    &::before {
+      transition: transform 0.27s var(--ease-out);
+    }
+  }
+}
+
 /* phone section bar (glass) */
 .jump {
   position: fixed;
@@ -154,8 +203,8 @@ kbd[data-k]::after {
 .jump a[aria-current="true"] {
   /* colour and fill only: a bolder weight changes the item's width, and the
      items are sized by their text, so the others would move (CLS) */
-  background: var(--glass-press);
   color: var(--glass-accent);
+  z-index: 1;
 }
 .jump > a::before,
 .jump__search::before {
@@ -168,6 +217,18 @@ kbd[data-k]::after {
   opacity: 0;
   transition: opacity 0.16s;
 }
+/* the marked page: a drop of glass with the aurora's colour, under its name;
+   it slides over the names to the next one (features/jump.js) and those it
+   passes bend (features/glass.js) */
+.jump > a[aria-current="true"]::before {
+  --drop: var(--drop-here);
+  transform-origin: 0 50%;
+  opacity: 1;
+  transition: none;
+  pointer-events: none;
+  background: var(--drop);
+  box-shadow: inset 0 2px 2px -1px var(--rim-1), inset 0 -6px 10px -7px var(--rim-1), inset 0 0 0 1px var(--rim-2), 0 6px 12px -8px var(--rim-3);
+}
 /* a bottom sheet (about box, controls) covers the bar's place: the bar steps
    aside while one is open (features/jump.js marks it); the search dialog
    opens at the top and keeps it. Not body:has(): with it every node added
@@ -178,7 +239,7 @@ kbd[data-k]::after {
   }
 }
 @media (hover: hover) {
-  .jump > a:hover::before,
+  .jump > a:not([aria-current="true"]):hover::before,
   .jump__search:hover::before {
     opacity: 1;
   }
@@ -190,10 +251,31 @@ kbd[data-k]::after {
     top: 0;
     height: var(--hdr-h);
     color: var(--glass-text);
+    /* the page between the capsules takes the pointer */
+    pointer-events: none;
   }
-  /* the bar's lens: painted by glass.css (frosted, solid in the fallbacks) */
-  .hdr > .lg__lens {
+  .hdr__in {
+    justify-content: space-between;
+  }
+  .cap {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 6px;
+    border-radius: 999px;
+    box-shadow: var(--glass-shadow);
+    pointer-events: auto;
+  }
+  .cap--start {
+    padding-left: 12px;
+  }
+  .cap > .lg__lens {
     display: block;
+  }
+  .hdr__end {
+    gap: 6px;
   }
   .brand {
     color: var(--glass-text);
@@ -233,8 +315,8 @@ kbd[data-k]::after {
   }
   .chip {
     min-height: 40px;
-    box-shadow: 0 0 0 1px var(--chip-line);
-    background: var(--glass-press);
+    background: linear-gradient(180deg, var(--gloss), transparent 60%), color-mix(in oklab, var(--accent) 9%, transparent);
+    box-shadow: inset 0 1px 0 var(--rim-1), inset 0 0 0 1px var(--rim-2);
     color: var(--glass-text);
   }
   .chip--icon {

@@ -1,17 +1,22 @@
-/* Glass (liquid-glass path A, RQ-05: frosted with a rim light, no
-   refraction). A surface is solid first and becomes a blurred lens where
-   backdrop-filter exists; it is solid again under reduced transparency,
-   more contrast and forced colours. At most three glass surfaces per view:
-   the header from 760 px (the phone section bar below it); the 404 card
-   on its own page. The search palette keeps the rim light on
-   a solid tint, without a lens (R2-G2: typing INP), and the cards are
-   clear glass without a lens (below); neither counts. The lens is a child
-   of its own (.lg__lens); the sheen and the rim are static paint. Any
-   frame that changes a pixel over a lens filters the whole lens again
-   (measured in R2-13), so nothing over glass moves for long; the blur
-   radius does not change that cost. Every glass rule sits before the
-   fallback blocks and is never more specific than they are (RQ-05
-   finding 7). */
+/* Liquid glass (owner, 28/12/2026, "Kính nổi"): glass shows itself only
+   where something lies or moves behind it, so the real glass is on what is
+   small, moves or floats over the page, and the big cards, which rest on a
+   smooth sky, are painted.
+   Real glass: the two header capsules from 760 px (a phone has its section
+   bar), the drop that marks the page in the jump bar, the lens over an app
+   (.loupe), and the popovers and the tooltips (not the search palette).
+   Painted: every card. A see-through fill (--card-fill), highlights in
+   strips along the edges and a thick two-line rim that catches the
+   aurora's colours.
+   In Chromium the edges of the real glass bend the picture too:
+   features/glass.js gives a pane a displacement filter of its own size
+   (--lens-bend). With "Chữ to" on (<html data-big="on">) and on a machine
+   that cannot keep up (<html data-glass="plain">, features/glass.js) all
+   but the header (a plain blur) is painted, with a more opaque fill. Solid under reduced transparency,
+   more contrast and forced colours.
+   A frame that changes a pixel behind a pane filters the whole pane again,
+   so the scene stands still. The rules of a pane sit before the fallback
+   blocks and are never more specific than they are (RQ-05 finding 7). */
 .lg {
   position: relative;
   isolation: isolate;
@@ -27,47 +32,170 @@
   border-radius: inherit;
   pointer-events: none;
 }
-/* the header's bar (header.css shows it from 760 px): solid until the lens */
-.hdr > .lg__lens {
+/* what bends the panes' edges (features/glass.js): drawn nowhere itself */
+.lens-map {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+/* the lens over an app: features/glass.js places it */
+.loupe {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  transition: opacity 0.15s, scale 0.15s, display 0.15s allow-discrete;
+  @starting-style {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.loupe[hidden] {
+  display: none;
+  opacity: 0;
+  scale: 0.86;
+}
+/* the header's two capsules (header.css shows them from 760 px) */
+.cap > .lg__lens {
   background: var(--glass-solid);
-  box-shadow: var(--glass-edge);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* the cards: painted glass. Their own files keep the opaque --surface: it
+   is their look in print and under the fallbacks below */
+@media screen {
+  :root :is(.card, .door, .sc, .pstrip, .today) {
+    background: var(--card-sheen), var(--card-fill);
+    border-color: var(--card-edge);
+  }
+  :root[data-theme="light"]:is([data-big="on"], [data-glass="plain"]) {
+    --card-fill: rgb(216 235 235 / 0.82);
+  }
+  :root[data-theme="light"][data-sky="night"]:is([data-big="on"], [data-glass="plain"]) {
+    --card-fill: rgb(200 224 228 / 0.92);
+  }
+  :root[data-theme="dark"]:is([data-big="on"], [data-glass="plain"]) {
+    --card-fill: rgb(24 50 58 / 0.66);
+  }
+  /* a phone: the same light in two square boxes inside the rounded corners,
+     one across and one down. A gradient or an inset shadow on the card itself
+     is clipped to its corners, and that clip was a quarter of the raster work
+     of a screen (28/12/2026) */
+  @media (max-width: 759.98px) {
+    :root :is(.card, .door, .sc, .pstrip, .today) {
+      position: relative;
+      isolation: isolate;
+      background: var(--card-fill);
+      box-shadow: var(--card-shadow);
+      &::before,
+      &:not(.ddc--zone)::after {
+        content: "";
+        position: absolute;
+        inset: -1px var(--r-card);
+        z-index: -1;
+        background:
+          linear-gradient(90deg, transparent, var(--rim-1) 12%, var(--e1) 30%, var(--e2) 70%, transparent) 0 0 / 100% 1px no-repeat,
+          linear-gradient(90deg, transparent, var(--e2) 20%, var(--e3) 70%, transparent) 0 100% / 100% 1px no-repeat,
+          radial-gradient(54% 100% at 44% 0, color-mix(in srgb, var(--rim-1) 65%, transparent), transparent) 0 0 / 100% 40px no-repeat;
+        pointer-events: none;
+      }
+      &:not(.ddc--zone)::after {
+        inset: var(--r-card) -1px;
+        background:
+          linear-gradient(transparent, var(--e1) 14%, var(--e2) 86%, transparent) 0 0 / 1px 100% no-repeat,
+          linear-gradient(transparent, var(--e3) 14%, var(--e4) 86%, transparent) 100% 0 / 1px 100% no-repeat,
+          radial-gradient(100% 50% at 0 50%, var(--rim-c1), transparent) 0 0 / 19px 100% no-repeat,
+          radial-gradient(100% 50% at 100% 50%, var(--rim-c2), transparent) 100% 0 / 19px 100% no-repeat;
+      }
+    }
+  }
+  /* the thin iridescent edge at full strength: a ring cut out of one
+     gradient, on the card under the mouse. At rest a card and the header's
+     capsules draw it in strips (--card-sheen, --edge-t and --edge-b): the
+     mask costs a layer of the card's size */
+  @media (hover: hover) {
+    :is(.card, .door, .sc, .pstrip, .today, .hcol .lz):not(.ddc--zone):hover::before,
+    .cap:hover > .lg__lens::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      z-index: 1;
+      padding: 1.5px;
+      border-radius: inherit;
+      background: linear-gradient(118deg, var(--rim-1), var(--e1) 14%, var(--e2) 34%, var(--rim-2) 52%, var(--e3) 74%, var(--e4) 90%, var(--rim-1));
+      -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      pointer-events: none;
+    }
+  }
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lg:has(> .lg__lens) {
     background: transparent;
     border-color: transparent;
   }
-  .lg > .lg__lens,
-  .hdr > .lg__lens {
-    background: var(--glass-sheen), var(--glass-tint);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-  }
-  .lg > .lg__lens {
+  :is(.lg, .cap) > .lg__lens {
+    background: var(--edge-t), var(--edge-b), var(--glass-sheen), var(--glass-tint);
     box-shadow: var(--glass-rim);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--lens-bend, var(--glass-blur));
   }
-  /* the palette grows and shrinks with its results, and a backdrop filter
-     is computed again on each of those frames: typing INP reached 104 ms
-     in CI against 100 (R2-G2). It keeps the rim light on a solid flat
-     tint (a gradient would raster again at every letter, R2-13) and is
-     no longer a lens. */
-  .srch > .lg__lens {
-    background: var(--glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* text sits on the phone's section bar: a denser pane */
+  .jump > .lg__lens {
+    background: linear-gradient(180deg, var(--gloss), transparent 50%), var(--pane-pop);
   }
-}
-/* Clear glass on the cards (owner 19/12/2026, R2-G2; the Today card again
-   since 20/12/2026): each card is a
-   see-through pane with a sheen and a rim light, so the still scene shows
-   through it. No backdrop-filter: the pages scroll over the fixed scene and
-   a blurred card filters again on every scroll frame, and the glass budget
-   stays three (measured in R2-G2). The cards' own files keep the opaque
-   --surface; that is their look in print and under the fallbacks below. */
-@media screen {
-  :root :is(.card, .door, .sc, .pstrip, .today) {
-    background: var(--card-sheen), var(--card-fill);
-    border-color: var(--card-edge);
+  @media screen {
+    :root:not([data-big="on"], [data-glass="plain"]) {
+      --lens-pop: blur(9px) saturate(1.7);
+      --card-rim: inset 0 0 0 1px var(--rim-2), inset 0 1px 0 var(--rim-1);
+      --card-shadow: 0 1px 2px var(--rim-3), 0 8px 12px -8px var(--rim-3);
+    }
+    /* what floats over the page */
+    :root:not([data-big="on"], [data-glass="plain"]) :is(.pop, .tipx) {
+      border-color: transparent;
+      background:
+        linear-gradient(90deg, var(--rim-c1), transparent) 0 0 / 20px 100% no-repeat,
+        linear-gradient(-90deg, var(--rim-c2), transparent) 100% 0 / 20px 100% no-repeat,
+        linear-gradient(180deg, var(--gloss), transparent 64px),
+        var(--pane-pop);
+      box-shadow: inset 0 0 0 1px var(--rim-2), inset 0 1px 0 var(--rim-1), 0 12px 16px -10px rgb(0 20 30 / 0.5);
+      -webkit-backdrop-filter: var(--lens-pop);
+      backdrop-filter: var(--lens-bend, var(--lens-pop));
+    }
+    /* the drops: clear, a bright rim, the aurora's colours at the sides */
+    :root:not([data-big="on"], [data-glass="plain"]) .loupe,
+    :root:not([data-big="on"], [data-glass="plain"]) .jump > a[aria-current="true"]::before {
+      background: radial-gradient(90% 70% at 26% 0, var(--drop-3), transparent 70%), var(--drop, linear-gradient(180deg, transparent 62%, var(--drop-3)));
+      box-shadow: inset 0 0 0 1px var(--drop-2), inset 1.5px 1.5px 1.5px -0.5px var(--drop-1), inset -1.5px -1.5px 1.5px -0.5px var(--drop-1), inset 9px 0 12px -10px var(--e1), inset -9px 0 12px -10px var(--e3), 0 8px 18px -8px var(--drop-s), 0 1px 3px -1px var(--drop-s);
+      -webkit-backdrop-filter: saturate(1.35);
+      backdrop-filter: var(--lens-bend, saturate(1.35));
+    }
+    /* the marked page: a deeper drop, so that it stands out (owner,
+       28/12/2026) */
+    :root:not([data-big="on"], [data-glass="plain"]) .jump > a[aria-current="true"]::before {
+      --drop-2: var(--drop-ring);
+    }
+    /* the phone's header on its way back (header.css) */
+    :root:not([data-big="on"], [data-glass="plain"]) .hdr::before {
+      background: linear-gradient(180deg, var(--gloss), transparent), var(--pane-pop);
+      -webkit-backdrop-filter: var(--lens-pop);
+      backdrop-filter: var(--lens-pop);
+    }
+    /* the search palette is the .pop itself: one pane, not two. Its fill is
+       solid, with the painted rim and light of the others: what is behind the
+       field would be blurred again at each key, and a key must show in 100 ms */
+    :root:not([data-big="on"], [data-glass="plain"]) .pop.srch {
+      background-color: var(--glass-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    :root .srch > .lg__lens {
+      background: none;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    :root:is([data-big="on"], [data-glass="plain"]) .srch {
+      background: var(--glass-solid);
+    }
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -80,14 +208,6 @@
     background: var(--surface);
     border-color: var(--line);
   }
-  .lg > .lg__lens {
-    display: none;
-  }
-  .hdr > .lg__lens {
-    background: var(--glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 @media (prefers-contrast: more) {
   .lg,
@@ -98,15 +218,6 @@
   :root :is(.card, .door, .sc, .pstrip, .today) {
     background: var(--surface);
     border-color: var(--line-2);
-  }
-  .lg > .lg__lens {
-    display: none;
-  }
-  .hdr > .lg__lens {
-    background: var(--glass-solid);
-    box-shadow: 0 2px 0 currentColor;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 @media (forced-colors: active) {
@@ -120,13 +231,52 @@
     background: Canvas;
     border-color: CanvasText;
   }
-  .lg > .lg__lens {
+}
+/* the same in the three: no lens, no painted light, solid surfaces */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root :is(.card, .door, .sc, .pstrip, .today) {
+    box-shadow: none;
+  }
+  .loupe {
     display: none;
   }
-  .hdr > .lg__lens {
-    background: Canvas;
-    border-bottom: 1px solid CanvasText;
+  :root:root:root .jump > a[aria-current="true"]::before {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  :root:root:root :is(.pop, .tipx) {
+    background: var(--surface);
+    border-color: var(--line-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root:root:root .hdr::before {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .lg > .lg__lens,
+  :is(.card, .door, .sc, .pstrip, .today):not(.ddc--zone)::before,
+  :root :is(.card, .door, .sc, .pstrip, .today):not(.ddc--zone)::after,
+  .cap > .lg__lens::before {
+    display: none;
+  }
+  .cap > .lg__lens {
+    background: var(--glass-solid);
+    box-shadow: inset 0 0 0 1px currentColor;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  :root:root:root :is(.pop, .tipx) {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+  .cap {
+    border: 1px solid CanvasText;
+  }
+  .cap > .lg__lens {
+    background: Canvas;
   }
 }

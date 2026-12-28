@@ -13,7 +13,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGES } from "../lib/fixture.mjs";
-import { nextFrames, open, popoverIds, settle } from "../lib/page.mjs";
+import { nextFrames, open, paneOpen, popoverIds, settle } from "../lib/page.mjs";
 import { startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 
@@ -133,6 +133,8 @@ for (const p of PAGES) {
     for (const id of await popoverIds(page)) {
       await page.evaluate((id) => document.getElementById(id).showPopover(), id);
       await nextFrames(page);
+      // the pane has grown to its size (css/motion.css)
+      await paneOpen(page);
       const second = await page.evaluate(measure, { root: id, min: MIN, selector: SELECTOR });
       scanned += second.scanned;
       second.seen.forEach((c) => seen.add(c));

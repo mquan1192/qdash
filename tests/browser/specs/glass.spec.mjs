@@ -1,27 +1,26 @@
 // Glass per view (06-BUDGETS, RQ-07 D2): elements and their ::before,
 // ::after and ::backdrop whose computed backdrop-filter is not none, that are
-// rendered and intersect the viewport, at most 3, at the top, middle and
-// bottom of the page and with every popover (the theme menu, the controls
-// sheet, each about box) open. R1-18 adds every screen of the page from top
-// to bottom, the same page with seeded data (more cards, more rounds of
-// scrolling), the search dialog, the controls sheet, the donate box and an
-// about box open at the middle and bottom positions, and the 404 page.
-// R2-13 adds: the palette is frosted with a flat tint (no gradient to
-// raster again as it resizes) and the glass stays at three; every fallback
-// of RQ-05 Decision 4 (no backdrop-filter, reduced transparency, more
-// contrast, forced colours) draws no lens, keeps each glass surface opaque
-// and is screenshotted (shots/glass-fallback-*); a keyboard focus ring on
-// each glass surface is drawn and not clipped (shots/glass-focus-*).
-// R2-G2 makes the palette solid (a backdrop filter on it made typing INP
-// 104 ms in CI): it keeps the rim light and a flat opaque tint, no filter.
-// R2-G2 adds the cards' clear glass: every card in view on every page is
-// see-through (a fill with alpha below 1) and never blurred, so the glass
-// count stays three; under reduced transparency, more contrast and forced
-// colours, and in print, every card is opaque again; without
-// backdrop-filter the cards keep their clear look (they never needed it).
-// R2-19 walks the states R2 added (lib/r2-states.mjs): in each, at most three
-// glass surfaces, the cards in view clear and never blurred, and the palette
-// without a filter.
+// rendered and intersect the viewport, at most glass_per_view (5; owner,
+// 28/12/2026, "Kính nổi": two capsules, the drop of the jump bar, the lens
+// over an app and what floats over the page; it was 3),
+// at the top, middle and bottom of the page and with every popover (the
+// theme menu, the controls sheet, each about box) open. R1-18 adds every
+// screen of the page from top to bottom, the same page with seeded data, the
+// search dialog, the controls sheet, the donate box and an about box open at
+// the middle and bottom positions, and the 404 page.
+// R2-13 adds: every fallback of RQ-05 Decision 4 (no backdrop-filter,
+// reduced transparency, more contrast, forced colours) draws no lens, keeps
+// each glass surface opaque and is screenshotted (shots/glass-fallback-*); a
+// keyboard focus ring on each glass surface is drawn and not clipped
+// (shots/glass-focus-*).
+// 28/12/2026: the cards are painted, see-through and never blurred; the
+// capsules and what floats (the popovers, the tooltips; not the palette) blur
+// what lies behind them; with "Chữ to", and on a machine that cannot keep up
+// (<html data-glass="plain">), nothing is blurred; Chromium bends the edges
+// of the real glass (--lens-bend, features/glass.js); a lens sits on the app
+// under the mouse or the focus and slides to the next; a popover grows out
+// of its button; two slow page turns in a row take the glass away.
+// R2-19 walks the states R2 added (lib/r2-states.mjs).
 
 import { expect, test } from "@playwright/test";
 
@@ -137,14 +136,15 @@ function surfaces() {
     return m.length > 3 ? m[3] : m.length === 3 ? 1 : 0;
   };
   const out = [];
-  for (const sel of [innerWidth >= 760 ? ".hdr" : ".jump", "#qd-search"]) {
+  for (const sel of innerWidth >= 760 ? [".cap--start", ".cap--end", "#qd-search"] : [".jump", "#qd-search"]) {
     const el = document.querySelector(sel);
     if (!el || !el.checkVisibility()) continue;
     const lens = el.querySelector(":scope > .lg__lens");
     const shown = lens && getComputedStyle(lens).display !== "none";
     const own = getComputedStyle(el).backgroundColor;
     const under = shown ? getComputedStyle(lens).backgroundColor : "none";
-    const blur = shown ? getComputedStyle(lens).backdropFilter : "none";
+    // the palette is a pane itself, its lens only the fallback's solid
+    const blur = sel === "#qd-search" ? getComputedStyle(el).backdropFilter : shown ? getComputedStyle(lens).backdropFilter : "none";
     out.push({ sel, blur, opaque: alpha(own) === 1 || (shown && alpha(under) === 1), paint: `${own} / lens ${under}` });
   }
   return out;
@@ -206,27 +206,19 @@ async function withoutBackdropFilter(page) {
 
 test.describe("R2-13 glass", () => {
   for (const theme of THEMES) {
-    test(`the palette is solid with a flat tint, no filter, at most three surfaces, ${theme}`, async ({ page }) => {
+    test(`the capsules blur what lies behind, the palette is solid, ${theme}`, async ({ page }) => {
       await guard(page);
       await open(page, "/", { theme });
       await settle(page);
-      const before = await page.evaluate(surfaces);
-      for (const s of before) expect(s.blur, `${s.sel} is frosted`).not.toBe("none");
+      for (const s of await page.evaluate(surfaces)) expect(s.blur, `${s.sel} is frosted`).toContain("blur(");
       expect(await openPopover(page, "qd-search")).toBe(true);
       await page.keyboard.type("t");
       await nextFrames(page, 3);
       const found = await page.evaluate(glassInView);
       expect(found.length, `glass with the palette open: ${found.join(", ")}`).toBeLessThanOrEqual(BUDGETS.glass_per_view);
-      expect(found.filter((f) => f.includes("qd-search")), "the palette draws no backdrop filter").toEqual([]);
-      const lens = await page.evaluate(() => {
-        const cs = getComputedStyle(document.querySelector("#qd-search > .lg__lens"));
-        return { blur: cs.backdropFilter, image: cs.backgroundImage, color: cs.backgroundColor, rim: cs.boxShadow };
-      });
-      expect(lens.blur, "no backdrop filter behind the field (typing INP)").toBe("none");
-      expect(lens.color, "an opaque tint").toMatch(/^rgb\(/);
-      expect(lens.rim, "the rim light").not.toBe("none");
-      // it resizes with its results: a gradient would raster again per letter
-      expect(lens.image, "the palette lens has no gradient").toBe("none");
+      expect(found.filter((f) => f.includes("qd-search")), "nothing is blurred behind the field (typing INP)").toEqual([]);
+      const palette = (await page.evaluate(surfaces)).find((s) => s.sel === "#qd-search");
+      expect(palette.opaque, `the palette is solid: ${palette.paint}`).toBe(true);
     });
 
     test(`a focus ring on each glass surface is drawn and not clipped, ${theme}`, async ({ page }) => {
@@ -235,7 +227,7 @@ test.describe("R2-13 glass", () => {
       await settle(page);
       const wide = page.viewportSize().width >= 760;
       const targets = [
-        [wide ? ".hdr" : ".jump", wide ? ".hdr .chip--search" : ".jump a"],
+        [wide ? ".cap--end" : ".jump", wide ? ".hdr .chip--search" : ".jump a"],
         [".today", ".today .about"],
       ];
       for (const [surface, control] of targets) {
@@ -298,12 +290,134 @@ test.describe("R2-13 glass", () => {
       expect(cards.length, "cards found on the four pages").toBeGreaterThanOrEqual(6);
       for (const c of cards) {
         expect(c.alpha, `${c.sel} see-through: ${c.bg}`).toBeLessThan(1);
-        // the owner's fill: light 0.6 (owner 22/12), dark 0.45 (owner 21/12 23:52; dark 0.55 since 20/12/2026 21:23 VN before)
-        expect(c.alpha, `${c.sel} still carries its text (the contrast receipts hold the text): ${c.bg}`).toBeGreaterThanOrEqual(0.45);
-        expect(c.blur, `${c.sel} not blurred`).toBe("none");
+        expect(c.alpha, `${c.sel} still carries its text (contrast.spec.mjs holds the text): ${c.bg}`).toBeGreaterThanOrEqual(theme === "light" ? 0.6 : 0.44);
+        expect(c.blur, `${c.sel} is painted, not blurred`).toBe("none");
+      }
+      for (const [key, value] of [
+        ["big", "on"],
+        ["glass", "plain"],
+      ]) {
+        await page.evaluate(([key, value]) => (document.documentElement.dataset[key] = value), [key, value]);
+        for (const c of await everyCard(page)) expect(c.alpha, `data-${key}="${value}": ${c.sel} is denser`).toBeGreaterThanOrEqual(0.6);
+        await page.evaluate((key) => delete document.documentElement.dataset[key], key);
       }
     });
   }
+
+  /** glass.js has run (it loads late). */
+  const ready = (page) => page.waitForFunction(() => /\bglass\b/.test(document.documentElement.dataset.qdReady || ""), null, { timeout: 15_000 });
+  /** Runs in the page: how far the map of `el`'s bent edge is from its size; null when not bent. */
+  const mapOf = (el) => {
+    const id = /url\("#(\w+)"\)/.exec(getComputedStyle(el).backdropFilter)?.[1];
+    const f = id && document.getElementById(id);
+    return f ? [Number(f.getAttribute("width")) - el.offsetWidth, Number(f.getAttribute("height")) - el.offsetHeight] : null;
+  };
+
+  test("Chromium bends the edges of the capsules and of what floats, with a map of the pane's own size; no blur and no bend with \"Chữ to\" or plain glass", async ({ page }) => {
+    await guard(page);
+    await open(page, "/", { theme: "light" });
+    await ready(page);
+    const wide = page.viewportSize().width >= 760;
+    const caps = () => page.locator(".cap > .lg__lens").evaluateAll((all, fn) => all.filter((el) => el.offsetWidth).map(new Function(`return ${fn}`)()), mapOf.toString());
+    if (wide) await expect.poll(caps).toEqual([[0, 0], [0, 0]]);
+    expect(await openPopover(page, "qd-controls")).toBe(true);
+    const pane = page.locator("#qd-controls");
+    await expect.poll(() => pane.evaluate(mapOf), "the control panel").toEqual([0, 0]);
+    for (const [key, value] of [
+      ["big", "on"],
+      ["glass", "plain"],
+    ]) {
+      await page.evaluate(([key, value]) => (document.documentElement.dataset[key] = value), [key, value]);
+      await expect.poll(() => pane.evaluate((el) => getComputedStyle(el).backdropFilter), `data-${key}="${value}"`).toBe("none");
+      if (wide) expect((await caps()).filter(Boolean), `data-${key}="${value}"`).toEqual([]);
+      await page.evaluate((key) => delete document.documentElement.dataset[key], key);
+      await expect.poll(() => pane.evaluate(mapOf)).toEqual([0, 0]);
+    }
+  });
+
+  test("the lens sits on the app under the mouse, slides to the next, goes with the mouse; the focus has it too; none with \"Chữ to\"", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a mouse");
+    await guard(page);
+    await open(page, "/", { theme: "light" });
+    await settle(page);
+    await ready(page);
+    const lens = page.locator(".loupe");
+    /** How far the lens' centre is from the logo's, across. */
+    const off = (n) =>
+      page.evaluate((n) => {
+        const [a, b] = [document.querySelector(".loupe"), document.querySelectorAll("main .tile__link .tile__icon")[n]].map((el) => el.getBoundingClientRect());
+        return Math.round(Math.abs(a.left + a.width / 2 - b.left - b.width / 2));
+      }, n);
+    const apps = page.locator("main .tile__link");
+    await expect(lens).toBeHidden();
+    await apps.nth(0).hover();
+    await expect(lens).toBeVisible();
+    await expect.poll(() => off(0)).toBeLessThanOrEqual(2);
+    await expect.poll(() => lens.evaluate(mapOf)).toEqual([0, 0]);
+    await apps.nth(1).hover();
+    await expect.poll(() => off(1)).toBeLessThanOrEqual(2);
+    // the lens never takes a click, and it does not follow the pointer
+    const box = await apps.nth(1).boundingBox();
+    await page.mouse.move(box.x + 4, box.y + 4);
+    await nextFrames(page, 3);
+    expect(await off(1)).toBeLessThanOrEqual(2);
+    expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".tile__link")), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
+    await count(page, "the lens and the tooltip");
+    await page.mouse.move(2, 2);
+    await expect(lens).toBeHidden();
+    await apps.nth(0).focus();
+    await page.keyboard.press("Tab");
+    await expect(lens).toBeVisible();
+    await page.evaluate(() => (document.documentElement.dataset.big = "on"));
+    await expect(lens).toBeHidden();
+    await apps.nth(2).hover();
+    await nextFrames(page, 3);
+    await expect(lens).toBeHidden();
+  });
+
+  test("a popover grows out of the button that opened it", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "a phone has sheets");
+    await guard(page);
+    await open(page, "/", { theme: "light" });
+    await settle(page);
+    await ready(page);
+    const button = page.locator('.hdr [popovertarget="qd-controls"]').filter({ visible: true }).first();
+    const at = await button.boundingBox();
+    await button.click();
+    const pane = page.locator("#qd-controls");
+    await expect
+      .poll(() =>
+        pane.evaluate((el) => {
+          const [x, y] = el.style.transformOrigin.split(" ").map(parseFloat);
+          return [Math.round(el.offsetLeft + x), Math.round(el.offsetTop + y)];
+        }),
+      )
+      .toEqual([Math.round(at.x + at.width / 2), Math.round(at.y + at.height / 2)]);
+  });
+
+  test("a machine that cannot keep up: painted glass after two slow page turns in a row, not after one", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "the pager of a desktop");
+    await guard(page);
+    await open(page, "/", { theme: "light" });
+    await ready(page);
+    const turn = async (busy) => {
+      await page.evaluate(async (busy) => {
+        const root = document.documentElement;
+        root.dataset.turning = "";
+        for (let i = 0; i < 12; i++) {
+          await new Promise(requestAnimationFrame);
+          const t = performance.now();
+          while (busy && performance.now() - t < 50);
+        }
+        delete root.dataset.turning;
+        await new Promise((done) => setTimeout(done, 0));
+      }, busy);
+      return page.evaluate(() => document.documentElement.dataset.glass ?? "full");
+    };
+    expect(await turn(true), "one slow turn").toBe("full");
+    expect(await turn(true), "a second in a row").toBe("plain");
+    expect((await page.evaluate(glassInView)).filter((f) => !f.includes("cap") && !f.includes("lens")), "no drop is glass any more").toEqual([]);
+  });
 
   test("print: every card is opaque", async ({ page }) => {
     await guard(page);
@@ -379,7 +493,7 @@ test.describe("R2 states", () => {
       test(`glass state ${state.id} ${lang} ${theme}`, async ({ page }) => {
         await openState(page, servers, state, { lang, theme });
         const found = await count(page, `the state ${state.id}`);
-        // the cards of the screen: clear glass, never blurred
+        // the cards of the screen: painted, see-through, never blurred
         const cards = await page.evaluate(cardsInView, CARDS);
         for (const c of cards) {
           expect(c.alpha, `${c.sel} see-through: ${c.bg}`).toBeLessThan(1);
@@ -390,7 +504,7 @@ test.describe("R2 states", () => {
             const cs = getComputedStyle(document.getElementById("qd-search"));
             return { filter: cs.backdropFilter, bg: cs.backgroundColor };
           });
-          expect(dialog.filter, "the palette is solid: no backdrop filter").toBe("none");
+          expect(dialog.filter, "nothing is blurred behind the field").toBe("none");
           expect(found.length, "glass surfaces with the palette open").toBeLessThanOrEqual(BUDGETS.glass_per_view);
         }
       });

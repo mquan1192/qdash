@@ -22,7 +22,7 @@ const EXAMPLE: &str = include_str!("../../../config/example/qdash.toml");
 
 const LIST: &str = r#"{ "version": 1, "sites": [
   { "access": false, "description": "Tra cứu văn bản pháp luật Việt Nam", "icon": "scale",
-    "id": "qlaw", "name": "QLaw", "url": "https://qlaw.qhome.cloud/" },
+    "id": "qlaw", "name": "QLaw", "url": "https://law.qhome.cloud/" },
   { "access": false, "description": "Tử vi, lịch, chọn ngày", "icon": "yin-yang",
     "id": "khk", "name": "Khảo Huyền Kinh", "url": "https://khk.qhome.cloud/" },
   { "access": true, "description": "Sổ tay gia đình", "icon": "book",
@@ -176,7 +176,7 @@ async fn added_site_tile_in_both_languages_and_the_sign_in_line() {
     // named tiles keep their own words and take the list's link; no sign-in
     for page in [&vi, &en] {
         let law = tile(page, "law");
-        assert!(law.contains("href=\"https://qlaw.qhome.cloud/\""), "{law}");
+        assert!(law.contains("href=\"https://law.qhome.cloud/\""), "{law}");
         assert!(!law.contains("tip__a"), "{law}");
         let astro = tile(page, "astrology");
         assert!(
@@ -288,12 +288,12 @@ async fn a_broken_list_keeps_the_configured_tiles() {
         .iter()
         .find(|a| a.id.get_ref() == "law")
         .unwrap();
-    assert_eq!(law.href.get_ref(), "https://qlaw.qhome.cloud/");
+    assert_eq!(law.href.get_ref(), "https://law.qhome.cloud/");
     let (status, _) = get(&app, "/healthz").await;
     assert_eq!(status, StatusCode::OK);
     let (status, page) = get(&app, "/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(tile(&page, "law").contains("href=\"https://qlaw.qhome.cloud/\""));
+    assert!(tile(&page, "law").contains("href=\"https://law.qhome.cloud/\""));
     assert!(
         LOGS.lock()
             .unwrap()

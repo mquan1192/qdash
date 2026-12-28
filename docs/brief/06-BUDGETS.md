@@ -15,7 +15,7 @@ These are merge gates from R0 on. A PR that breaks one does not merge; raising a
 | Server response | p95 < 20 ms for `/` with warm cache | load test in CI |
 | Idle GPU | ≈ the same page with effects off (± 5 %) | `gpu-scenarios` (Chromium, see below) |
 | Infinite animations | 0 without user interaction | test: `document.getAnimations()` after 3 s idle |
-| Glass surfaces per view | ≤ 3 | test counts elements with `backdrop-filter` in the viewport |
+| Glass surfaces per view | ≤ 5 (≤ 3 until 1.6.0; owner, 28/12/2026, "Kính nổi": all of them small or floating) | test counts elements with `backdrop-filter` in the viewport |
 | Accessibility | axe: 0 serious/critical; keyboard path through every action | Playwright + axe |
 | Contrast | text ≥ 4.5:1, large text and UI ≥ 3:1, both themes | q-design:web contrast gate |
 
@@ -26,6 +26,7 @@ These are merge gates from R0 on. A PR that breaks one does not merge; raising a
   - Coordinator decision 20/12/2026 (R2-25b, T-096; owner may reverse): the theme and language change is instant, without a View Transition. On the first real-GPU run the cross-fade kept theme-to-pixels at 96–116 ms on desktop against the < 100 ms budget below, and an empty transition alone cost 100–146 ms of raster; without it the switch draws in 2–3 frames. Restoring the fade (for example on wide viewports only) is one function in `web/js/features/theme.js`.
 - Exception, owner 22/12/2026: from 12 to 25/12 the Noel snow (`effect_lasts`) draws one canvas at up to 20 frames per second (30 until 23/12/2026) while the page is in use, so "Idle GPU" and "0 frames at rest" do not hold on those days; they hold again once the page rests, and with effects off. `document.getAnimations()` stays empty.
 - No `will-change` left on permanently; no `backdrop-filter` over moving content.
+- Exception, owner 28/12/2026: the header, the drop in the jump bar and the lens over an app are glass while something moves behind them, for less than a second and on small panes; the big cards are never blurred.
 - `prefers-reduced-motion: reduce` → fades only; effects switch off → no decorative motion at all; idle mode → everything stops.
 
 ## GPU scenarios

@@ -16,7 +16,8 @@
 //!   `icons/logos.svg` from `icons/logos.txt` (the brokers' wordmarks,
 //!   asked for after load: R2-L4).
 //! - Every other file keeps its folder and gets `<stem>.<hash>.<ext>`, the
-//!   hash being the first 16 hex digits of the SHA-256 of its final bytes.
+//!   hash being the first 8 hex digits of the SHA-256 of its final bytes
+//!   (a name is in every module that imports it, and hex does not compress).
 //! - References are rewritten leaf-first, so a changed font changes the
 //!   stylesheet's name too: `url("…")` in CSS, `from "…"`, `import "…"` and
 //!   `import("…")` in JS. Only the one linted form is accepted (double
@@ -333,7 +334,7 @@ fn worker(
         for line in text.split_inclusive('\n') {
             let start = end;
             end += line.len();
-            if line.contains("when: \"boot\"") && !line.contains("stub: true") {
+            if line.contains("when:\"boot\"") && !line.contains("stub:true") {
                 roots.extend(
                     refs.iter()
                         .filter(|r| r.start >= start && r.end <= end)
@@ -576,7 +577,7 @@ fn finish(
     }
     bytes.extend_from_slice(&source.bytes[at..]);
 
-    let hash = hex(&Sha256::digest(&bytes[..]))[..16].to_owned();
+    let hash = hex(&Sha256::digest(&bytes[..]))[..8].to_owned();
     let (dir, file) = match name.rsplit_once('/') {
         Some((d, f)) => (format!("{d}/"), f),
         None => (String::new(), name),
@@ -945,7 +946,7 @@ mod tests {
         let Some(hash) = rest.strip_suffix(&format!(".{ext}")) else {
             return false;
         };
-        hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+        hash.len() == 8 && hash.bytes().all(|b| b.is_ascii_hexdigit())
     }
 
     #[test]
@@ -992,7 +993,7 @@ mod tests {
             "import \"./core/{}\"",
             base(&urls["js/core/dom.js"])
         )));
-        assert!(main.contains("const s = \"from \\\"x\\\"\";"));
+        assert!(main.contains("const s=\"from \\\"x\\\"\";"));
         let registry = t.read(&urls["js/registry.js"]);
         assert!(registry.contains(&format!(
             "import(\"./features/{}\")",
@@ -1008,7 +1009,7 @@ mod tests {
         for (logical, url) in &urls {
             if let Some(file) = url.strip_prefix("/assets/") {
                 let bytes = std::fs::read(t.out().join(file)).unwrap();
-                let hash = &hex(&Sha256::digest(&bytes))[..16];
+                let hash = &hex(&Sha256::digest(&bytes))[..8];
                 assert!(url.contains(&format!(".{hash}")), "{logical} {url}");
             }
         }
@@ -1229,9 +1230,7 @@ mod tests {
             "lazy, stub and non-font CSS pictures stay out"
         );
         let script = std::fs::read_to_string(t.out().join("sw.js")).unwrap();
-        assert!(script.starts_with(&format!(
-            "const VERSION = \"{version}\";\nconst PRECACHE = [\""
-        )));
+        assert!(script.starts_with(&format!("const VERSION=\"{version}\";\nconst PRECACHE=[\"")));
         assert!(!script.contains("__QD_"));
         assert!(t.out().join("sw.js.gz").is_file());
 
