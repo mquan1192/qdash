@@ -65,8 +65,8 @@ async function started(page) {
 /** The worker's version and precache list, read from /sw.js. */
 async function worker(request, base) {
   const text = await (await request.get(`${base}/sw.js`)).text();
-  const version = /const VERSION = "([^"]+)";/.exec(text)[1];
-  const precache = JSON.parse(/const PRECACHE = (\[[^\n]*\]);/.exec(text)[1]);
+  const version = /const VERSION ?= ?"([^"]+)";/.exec(text)[1];
+  const precache = JSON.parse(/const PRECACHE ?= ?(\[[^\n]*\]);/.exec(text)[1]);
   return { text, version, precache };
 }
 

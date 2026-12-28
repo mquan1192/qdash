@@ -160,11 +160,20 @@ function bar(nodes) {
   let current; // undefined until the first mark
   const mark = (a) => {
     if (a === current) return;
-    // the drop of glass under the marked page slides to the new one
+    // the drop of glass over the marked page is drawn out to the new one,
+    // then round again (features/glass.js bends the names it passes)
     if (current && allows("decorative") && root.dataset.big !== "on") {
       const [p, q] = [current, a].map((el) => el.getBoundingClientRect());
-      const frames = [{ transform: `translateX(${Math.round(p.left - q.left)}px) scaleX(${p.width / q.width})` }, { transform: "none" }];
-      a.animate(frames, { duration: 370, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", pseudoElement: "::before" });
+      const left = Math.min(p.left, q.left);
+      const span = Math.max(p.right, q.right) - left;
+      const at = (x, w, k) => `translateX(${Math.round(x - q.left)}px) scale(${w / q.width}, ${k})`;
+      const frames = [
+        { transform: at(p.left, p.width, 1) },
+        { transform: at(q.left > p.left ? left + span * 0.14 : left, span * 0.86, 0.8), offset: 0.4 },
+        { transform: at(q.left - 2, q.width + 4, 1.05), offset: 0.78 },
+        { transform: "none" },
+      ];
+      a.animate(frames, { id: "drop", duration: 420, easing: "cubic-bezier(0.4, 0.1, 0.25, 1)", pseudoElement: "::before" });
     }
     current = a;
     for (const it of items) {

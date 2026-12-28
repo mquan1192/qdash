@@ -16,7 +16,8 @@
 //!   `icons/logos.svg` from `icons/logos.txt` (the brokers' wordmarks,
 //!   asked for after load: R2-L4).
 //! - Every other file keeps its folder and gets `<stem>.<hash>.<ext>`, the
-//!   hash being the first 16 hex digits of the SHA-256 of its final bytes.
+//!   hash being the first 8 hex digits of the SHA-256 of its final bytes
+//!   (a name is in every module that imports it, and hex does not compress).
 //! - References are rewritten leaf-first, so a changed font changes the
 //!   stylesheet's name too: `url("…")` in CSS, `from "…"`, `import "…"` and
 //!   `import("…")` in JS. Only the one linted form is accepted (double
@@ -576,7 +577,7 @@ fn finish(
     }
     bytes.extend_from_slice(&source.bytes[at..]);
 
-    let hash = hex(&Sha256::digest(&bytes[..]))[..16].to_owned();
+    let hash = hex(&Sha256::digest(&bytes[..]))[..8].to_owned();
     let (dir, file) = match name.rsplit_once('/') {
         Some((d, f)) => (format!("{d}/"), f),
         None => (String::new(), name),
@@ -945,7 +946,7 @@ mod tests {
         let Some(hash) = rest.strip_suffix(&format!(".{ext}")) else {
             return false;
         };
-        hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+        hash.len() == 8 && hash.bytes().all(|b| b.is_ascii_hexdigit())
     }
 
     #[test]
@@ -1008,7 +1009,7 @@ mod tests {
         for (logical, url) in &urls {
             if let Some(file) = url.strip_prefix("/assets/") {
                 let bytes = std::fs::read(t.out().join(file)).unwrap();
-                let hash = &hex(&Sha256::digest(&bytes))[..16];
+                let hash = &hex(&Sha256::digest(&bytes))[..8];
                 assert!(url.contains(&format!(".{hash}")), "{logical} {url}");
             }
         }

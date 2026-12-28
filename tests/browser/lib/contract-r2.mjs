@@ -244,13 +244,13 @@ export function r2Checks(h) {
     },
 
     // ------------------------------------------------------------ E4 glass
-    /** Frosted header or bar, clear cards, a flat palette, at most three glass surfaces at every stop and with the palette open. */
+    /** Frosted header capsules or bar, painted see-through cards, a solid palette with a rim, the glass budget at every stop and with the palette open (owner, 28/12/2026). */
     async glass(ctx) {
       const out = [];
       const { page } = await ctx.isolated({ theme: "light" });
       await ready(page, "search");
       const bar = await page.evaluate(() => {
-        const el = document.querySelector(innerWidth >= 760 ? ".hdr" : ".jump");
+        const el = document.querySelector(innerWidth >= 760 ? ".cap--start" : ".jump");
         const lens = el.querySelector(":scope > .lg__lens");
         return { blur: getComputedStyle(lens).backdropFilter, rim: getComputedStyle(lens).boxShadow };
       });
@@ -263,7 +263,7 @@ export function r2Checks(h) {
         const found = await page.evaluate(cardsInView, ".card, .door, .sc, .hcol .lz, .pstrip");
         for (const c of found) {
           cards++;
-          if (!(c.alpha < 1 && c.alpha >= 0.5)) out.push(`${c.sel}: fill alpha ${c.alpha}, expected clear glass (0.5 up to 1; owner 21/12 23:52, was 0.6, before 21/12/2026 0.7)`);
+          if (!(c.alpha < 1 && c.alpha >= 0.6)) out.push(`${c.sel}: fill alpha ${c.alpha}, expected clear glass (0.6 up to 1 in the light theme; owner, 28/12/2026)`);
           if (c.blur !== "none") out.push(`${c.sel}: blurred (${c.blur})`);
         }
         const glass = await page.evaluate(glassInView);
@@ -271,17 +271,18 @@ export function r2Checks(h) {
       }
       if (cards < 6) out.push(`only ${cards} cards seen on the ${pages} pages`);
       await page.evaluate(() => window.scrollTo(0, 0));
-      // the palette: a flat tint with a rim, no filter, still at most three surfaces
+      // the palette: a solid tint with a rim, nothing blurred behind the field
       await openPalette(page);
       await typeInPalette(page, "t");
       const lens = await page.evaluate(() => {
-        const cs = getComputedStyle(document.querySelector("#qd-search > .lg__lens"));
-        return { blur: cs.backdropFilter, image: cs.backgroundImage, color: cs.backgroundColor, rim: cs.boxShadow };
+        const el = document.querySelector("#qd-search");
+        const cs = getComputedStyle(el);
+        return { blur: cs.backdropFilter, color: cs.backgroundColor, rim: cs.boxShadow, inner: getComputedStyle(el.querySelector(":scope > .lg__lens")).backdropFilter };
       });
       if (lens.blur !== "none") out.push(`the palette is blurred (${lens.blur})`);
       if (!/^rgb\(/.test(lens.color)) out.push(`the palette tint is not solid (${lens.color})`);
+      if (lens.inner !== "none") out.push(`the palette is two panes (${lens.inner})`);
       if (lens.rim === "none") out.push("the palette has no rim light");
-      if (lens.image !== "none") out.push("the palette lens has a gradient");
       const open = await page.evaluate(glassInView);
       if (open.length > BUDGETS.glass_per_view) out.push(`with the palette open: ${open.length} surfaces (${open.join(", ")})`);
       return out;

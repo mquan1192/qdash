@@ -115,10 +115,17 @@ kbd[data-k]::after {
   display: none;
 }
 
+/* the frame that draws a new theme: the mark rolls in after it (features/
+   theme.js) */
+[data-theme-switch][data-motion="full"]:not([data-big="on"]) .chip--theme .ico {
+  opacity: 0;
+}
+
 /* a phone: the header scrolls away with the page and slides back over it as
    soon as the page goes up (<html data-bar>, features/cardfx.js; owner,
    28/12/2026). Its parts move, never the header itself: a transform or a
-   backdrop-filter there would take the fixed section bar with it. */
+   backdrop-filter there would take the fixed section bar with it. The
+   keyboard still reaches them, and brings them back. */
 @media (max-width: 759.98px) {
   [data-bar] .hdr {
     position: sticky;
@@ -132,7 +139,7 @@ kbd[data-k]::after {
     background: var(--glass-solid);
     box-shadow: inset 0 -1px 0 var(--rim-2), 0 10px 22px -16px rgb(0 0 0 / 0.5);
   }
-  [data-bar="off"] .hdr:not(:focus-within) {
+  [data-bar="off"] .hdr:not(:has(.brand:focus-visible, .hdr__end :focus-visible)) {
     pointer-events: none;
     & .jump {
       pointer-events: auto;
@@ -141,14 +148,13 @@ kbd[data-k]::after {
     & .hdr__end,
     &::before {
       transform: translateY(-110%);
-      visibility: hidden;
     }
   }
   [data-motion="full"][data-bar]:not([data-big="on"]) .hdr {
     & .brand,
     & .hdr__end,
     &::before {
-      transition: transform 0.27s var(--ease-out), visibility 0.27s;
+      transition: transform 0.27s var(--ease-out);
     }
   }
 }
@@ -198,18 +204,7 @@ kbd[data-k]::after {
   /* colour and fill only: a bolder weight changes the item's width, and the
      items are sized by their text, so the others would move (CLS) */
   color: var(--glass-accent);
-  z-index: -1;
-}
-/* the marked page: a drop of glass with the aurora's colours; it slides to
-   the next one (features/jump.js), under the other names */
-.jump > a[aria-current="true"]::before {
-  transform-origin: 0 50%;
-  opacity: 0.5;
-  background: linear-gradient(100deg, var(--e1), var(--e2));
-  box-shadow: inset 0 2px 2px -1px var(--rim-1), inset 0 -6px 10px -7px var(--rim-1), inset 0 0 0 1px var(--rim-2), 0 6px 12px -8px var(--rim-3);
-}
-[data-theme="dark"] .jump > a[aria-current="true"]::before {
-  opacity: 0.34;
+  z-index: 1;
 }
 .jump > a::before,
 .jump__search::before {
@@ -221,6 +216,19 @@ kbd[data-k]::after {
   background: var(--glass-press);
   opacity: 0;
   transition: opacity 0.16s;
+}
+/* the marked page: a drop of glass with the aurora's colour that lies on
+   the names; it slides to the next one (features/jump.js) and the names it
+   passes bend (features/glass.js) */
+.jump > a[aria-current="true"]::before {
+  --drop: color-mix(in oklab, var(--e1) 26%, transparent);
+  z-index: 1;
+  transform-origin: 0 50%;
+  opacity: 1;
+  transition: none;
+  pointer-events: none;
+  background: var(--drop);
+  box-shadow: inset 0 2px 2px -1px var(--rim-1), inset 0 -6px 10px -7px var(--rim-1), inset 0 0 0 1px var(--rim-2), 0 6px 12px -8px var(--rim-3);
 }
 /* a bottom sheet (about box, controls) covers the bar's place: the bar steps
    aside while one is open (features/jump.js marks it); the search dialog
@@ -309,7 +317,7 @@ kbd[data-k]::after {
   .chip {
     min-height: 40px;
     background: linear-gradient(180deg, var(--gloss), transparent 60%), color-mix(in oklab, var(--accent) 9%, transparent);
-    box-shadow: inset 0 1px 1px var(--rim-1), inset 0 -1px 2px var(--rim-2), inset 0 0 0 1px var(--rim-2);
+    box-shadow: inset 0 1px 0 var(--rim-1), inset 0 0 0 1px var(--rim-2);
     color: var(--glass-text);
   }
   .chip--icon {

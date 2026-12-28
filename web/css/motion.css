@@ -10,10 +10,18 @@
   transform: scale(0.96);
   transition-duration: 0.09s;
 }
-[data-motion="full"] .pop:popover-open {
-  animation: qd-pop 0.16s var(--ease-out);
+/* a popover grows out of its button like a drop of water (owner,
+   28/12/2026; features/glass.js sets the origin), its content a moment
+   later; the one place where a corner radius moves too, for 0.34 s on one
+   pane of the top layer. With "Chữ to" it only fades */
+[data-motion="full"]:not([data-big="on"]) .pop:popover-open {
+  animation: qd-drop 0.34s var(--glide);
+  & > * {
+    animation: qd-fade 0.17s linear 0.12s backwards;
+  }
 }
-[data-motion="reduced"] .pop:popover-open {
+[data-motion="reduced"] .pop:popover-open,
+[data-motion="full"][data-big="on"] .pop:popover-open {
   animation: qd-fade 0.16s linear;
 }
 /* the overview's entrance, on every page open: boot.js sets
@@ -99,13 +107,20 @@
 [data-motion="off"] *,
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {
-  transition-duration: 0s !important;
+  transition: none !important; /* a duration of 0 would let one that runs go on */
   animation: none !important;
 }
-@keyframes qd-pop {
+@keyframes qd-drop {
   from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
+    opacity: 0.35;
+    transform: scale(0.1, 0.14);
+    border-radius: 120px;
+  }
+  30% {
+    opacity: 1;
+  }
+  72% {
+    transform: scale(1.012, 1.02);
   }
 }
 @keyframes qd-fade {

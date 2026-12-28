@@ -70,7 +70,7 @@ Other variables of the file (the AI service, other sites' own) are not read.
 ```json
 { "version": 1,
   "sites": [ { "id": "qlaw", "name": "QLaw", "description": "Tra cứu văn bản pháp luật Việt Nam",
-               "icon": "scale", "url": "https://qlaw.qhome.cloud/", "access": false } ] }
+               "icon": "scale", "url": "https://law.qhome.cloud/", "access": false } ] }
 ```
 
 - An app that names a site takes its link from `QHOME_URL_<ID>`, else the

@@ -44,7 +44,7 @@
   content: attr(data-b);
 }
 
-/* popovers open from their opener (motion.css: a 4 px rise and a fade
+/* popovers open from their opener (motion.css: like a drop of water
    under "full", a fade under "reduced", nothing under "off"): an about
    box or a menu under its button, the palette under the header, a phone's
    bottom sheet from the bottom edge; their backdrop fades with them */
@@ -61,9 +61,8 @@
   .pop:not(.menu, .srch) {
     transform-origin: bottom center;
   }
-  [data-motion="full"] .pop:not(.menu, .srch):popover-open {
-    animation-name: qd-sheet;
-    animation-duration: 0.2s;
+  [data-motion="full"]:not([data-big="on"]) .pop:not(.menu, .srch):popover-open {
+    animation: qd-sheet 0.2s var(--ease-out);
   }
 }
 @keyframes qd-sheet {

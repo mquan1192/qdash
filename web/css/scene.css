@@ -6,7 +6,7 @@
    the compositor slides the pages over it, so a scroll repaints and
    rasters nothing of the art, and the layer is one screen large (the
    hero's sky was as tall as the overview). The sky's colour is one
-   gradient on .scene (its ::before); the drawings hold the shapes. Two frames, both --art-h high: the ground (regions, night
+   gradient on .scene; the drawings hold the shapes. Two frames, both --art-h high: the ground (regions, night
    fields, actors on land or water) stands on the screen's foot, above the
    phone's section bar; the sky frame (clouds, stars) is placed by its
    anchor, --disc-x and --disc-y on the screen (where the sun and the moon
@@ -58,24 +58,31 @@
   /* the sky frame's sideways place in art units (a phone moves it away
      from the mascot) */
   --sky-dx: 0;
-  background: var(--scene-sky-bot);
+  background: linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 40%, var(--scene-sky-low) 74%, var(--scene-sky-bot)) 0 0 / 100% calc(100% - var(--foot)) no-repeat var(--scene-sky-bot);
 }
 /* The sky (owner, 28/12/2026, "Sương mai cực quang"): four stops from the
-   top to the foot, under still bands of light (--au-*): mint on the left,
+   top to the foot, under still bands of light: mint on the left,
    ice blue near the top, light violet on the right. Paint only, no blur,
-   nothing moves. ::before draws it down to the ground's foot. */
-.scene::before {
+   nothing moves. .scene itself is the sky down to the ground's foot,
+   ::after the bands: the same picture in every theme, on a layer of its own over
+   the drawing (under it, the drawing would need a second layer), whose
+   opacity follows the theme (--au), so a theme switch does not draw them
+   again (they were a third of its raster, 28/12/2026). */
+.scene::after {
   content: "";
   position: absolute;
   inset: 0 0 var(--foot);
-  z-index: -1;
+  opacity: var(--au);
+  will-change: opacity;
+  /* what a theme would hand down and so paint again */
+  color: #000;
+  color-scheme: only light;
   background:
-    radial-gradient(34% 26% at 30% 2%, var(--au-4), transparent 72%),
-    radial-gradient(60% 30% at 16% 26%, var(--au-1), transparent 72%),
-    radial-gradient(46% 34% at 62% 12%, var(--au-2), transparent 74%),
-    radial-gradient(44% 42% at 96% 34%, var(--au-3), transparent 74%),
-    radial-gradient(50% 24% at 44% 60%, var(--au-1), transparent 78%),
-    linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 40%, var(--scene-sky-low) 74%, var(--scene-sky-bot));
+    radial-gradient(closest-side, oklch(0.9 0.02 200 / 0.4), transparent) 10.8% -26.7% / 49% 37.4% no-repeat,
+    radial-gradient(closest-side, oklch(0.835 0.075 176 / 0.7), transparent) -200% 7.7% / 86.4% 43.2% no-repeat,
+    radial-gradient(closest-side, oklch(0.8 0.072 224 / 0.65), transparent) 87.5% -26.5% / 68% 50.3% no-repeat,
+    radial-gradient(closest-side, oklch(0.785 0.07 298 / 0.55), transparent) 181% 7.9% / 65% 62% no-repeat,
+    radial-gradient(closest-side, oklch(0.835 0.075 176 / 0.7), transparent) 22.7% 66% / 78% 37.4% no-repeat;
 }
 /* a tint of its own for each page after the overview (owner, 28/12/2026:
    blue for the calendar, gold for the markets, violet for the news); the
@@ -112,6 +119,29 @@
 [data-page="markets"] .scene__tone--markets,
 [data-page="news"] .scene__tone--news {
   opacity: 1;
+}
+/* the light that passes behind the header's glass as a page turns (owner,
+   28/12/2026; features/glass.js); nothing at rest */
+.scene__streak {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46%;
+  height: 132px;
+  opacity: 0;
+  background: radial-gradient(50% 50% at 50% 34%, var(--streak), transparent 74%);
+}
+/* a phone's header scrolls away: the light has no glass to pass behind */
+@media (max-width: 759.98px) {
+  .scene__streak {
+    display: none;
+  }
+}
+:root {
+  --streak: rgb(255 255 255 / 0.85);
+}
+:root:is([data-theme="dark"], [data-sky="night"]) {
+  --streak: oklch(0.72 0.13 190 / 0.55);
 }
 /* one art unit in px: the slice scale of the 2160 × 360 drawing; and the
    sky frame's anchor: by default (872, 96) of a frame at --sky-top moved
@@ -160,10 +190,7 @@
   --scene-sky-mid: #9dcdcc;
   --scene-sky-low: #b3d5d8;
   --scene-sky-bot: #e0d5bc;
-  --au-1: oklch(0.835 0.075 176 / 0.7);
-  --au-2: oklch(0.8 0.072 224 / 0.65);
-  --au-3: oklch(0.785 0.07 298 / 0.55);
-  --au-4: oklch(0.9 0.02 200 / 0.4);
+  --au: 1;
   --scene-cloud: #dce9eb;
   --scene-far: #9bc0cf;
   --scene-far-2: #bcc5de;
@@ -202,10 +229,7 @@
   --scene-sky-mid: #1f394a;
   --scene-sky-low: #2e4c5b;
   --scene-sky-bot: #4a646c;
-  --au-1: oklch(0.62 0.12 174 / 0.21);
-  --au-2: oklch(0.56 0.12 232 / 0.23);
-  --au-3: oklch(0.52 0.15 298 / 0.22);
-  --au-4: transparent;
+  --au: 0.2;
   --scene-cloud: #3d5866;
   --scene-far: #2c4654;
   --scene-far-2: #36505f;
@@ -218,10 +242,7 @@
   --scene-sky-mid: #050a0f;
   --scene-sky-low: #071016;
   --scene-sky-bot: #0c1b22;
-  --au-1: oklch(0.62 0.12 174 / 0.21);
-  --au-2: oklch(0.56 0.12 232 / 0.23);
-  --au-3: oklch(0.52 0.15 298 / 0.22);
-  --au-4: transparent;
+  --au: 0.2;
 }
 @media (min-width: 760px) {
   .hero {

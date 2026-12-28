@@ -63,6 +63,13 @@ export async function settle(page) {
   await nextFrames(page);
 }
 
+/** An open pane has grown out of its button and stands (css/motion.css). */
+export async function paneOpen(page) {
+  await page.evaluate(() =>
+    Promise.allSettled(Array.from(document.querySelectorAll(":popover-open")).flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.finished)),
+  );
+}
+
 export async function nextFrames(page, n = 2) {
   await page.evaluate(
     (n) =>
@@ -96,6 +103,12 @@ export async function openPopover(page, id) {
     .first();
   if (!(await invoker.count())) return false;
   if (!(await invoker.isVisible())) return false;
+  // a phone: the header is away while the page goes down; a little up brings it back
+  for (const dy of [-60, -240, -1e6]) {
+    if (!(await invoker.evaluate((el) => document.documentElement.dataset.bar === "off" && Boolean(el.closest(".hdr"))))) break;
+    await page.evaluate((dy) => window.scrollBy({ top: dy, behavior: "instant" }), dy);
+    await nextFrames(page);
+  }
   await invoker.scrollIntoViewIfNeeded();
   await invoker.click();
   await page.waitForFunction((id) => document.getElementById(id).matches(":popover-open"), id);

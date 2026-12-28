@@ -19,7 +19,7 @@ import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 
 import { PAGES, THEMES } from "../lib/fixture.mjs";
-import { nextFrames, open, settle, shot } from "../lib/page.mjs";
+import { nextFrames, open, paneOpen, settle, shot } from "../lib/page.mjs";
 import { ROOT, startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 
@@ -78,6 +78,7 @@ async function openPage(page, pathname, { theme = "light", broken = false } = {}
 }
 
 async function axe(page, scope) {
+  await paneOpen(page);
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
   return page.evaluate(async (scope) => {
     const r = await window.axe.run(scope ? document.querySelector(scope) : document, {

@@ -250,11 +250,13 @@ async fn service_worker_is_served_with_its_own_policy() {
     );
     assert_eq!(header(&headers, "x-content-type-options"), Some("nosniff"));
     assert_eq!(header(&headers, "service-worker-allowed"), None);
-    assert!(body.contains("const HOME = [\"/\", \"/en/\"];"), "{body}");
+    // the built worker comes without the template's spaces (xtask jsstrip)
+    let body = body.replace(' ', "");
+    assert!(body.contains("constHOME=[\"/\",\"/en/\"];"), "{body}");
     assert!(!body.contains("__QD_"), "markers left in the worker");
     let version = body
         .lines()
-        .find_map(|l| l.strip_prefix("const VERSION = \""))
+        .find_map(|l| l.strip_prefix("constVERSION=\""))
         .and_then(|l| l.strip_suffix("\";"))
         .expect("a version line");
     assert!(

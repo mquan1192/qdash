@@ -5,7 +5,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { settle } from "../lib/page.mjs";
+import { paneOpen, settle } from "../lib/page.mjs";
 import { NOW } from "../lib/fixture.mjs";
 import { startQdash } from "../lib/seed.mjs";
 
@@ -35,6 +35,8 @@ test("the search panel stays where it opened while the results change", async ({
     await page.evaluate(() => document.getElementById("qd-search").showPopover());
     const field = panel.locator("input").first();
     await field.focus();
+    // it has grown to its size (css/motion.css)
+    await paneOpen(page);
     const at = async () => {
       await page.waitForTimeout(150);
       const box = await panel.boundingBox();

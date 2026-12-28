@@ -249,3 +249,17 @@ For a family member who sees poorly and uses 1080p at 150 %. Chosen over mockups
 ## Owner change, 25/12/2026 19:35 VN (release 1.5.2)
 
 1. A press on any logo (apps, AI, brokers, "Lối tắt" and "Công cụ" links, and the "open" link of an app's about box) opens the site in a new tab, so the dashboard stays where it is. The brand mark, the section bar and the price strip move within the page and stay in the same tab.
+
+## Owner changes, 28/12/2026 09:52 to 14:21 VN (release 1.7.0)
+
+Chosen on a clickable demo; newest wins over every earlier point on colour, motion, spacing and glass.
+
+1. Room: gaps, logos and the page width grow with the window (width up to 1840 px; the logos from 60 to 80 px); from 2200 px the overview has three columns. The apps share their row (five to eight side by side), so new ones fit without a new layout. 1280 × 600 keeps its small gaps and its 50 px logos.
+2. Colour, "Sương mai cực quang": a sky from mint over ice blue to a light violet, a warm horizon, an iridescent rim on the cards, a hue per group title. Softer than the first draft, which glared.
+3. Motion, speed "Vừa": a page change takes 0.8 to 0.9 s in all. The cards come almost together, 8 px along the scroll, no scaling; prices slide in row by row, news one by one, the icons bounce, past the last page the cards give a little; each page tints the sky. Under the mouse and the finger things answer in less than 0.2 s. This replaces the order from the centre (21 and 22/12). A logo lifts 2 px under the mouse: before, only paint changed.
+4. Glass, "Kính nổi": real glass only where something shows or moves behind it. The two header capsules; the drop that marks the page and is drawn out to the next one; a lens that sits on the app under the mouse and slides to the next (it never follows the pointer); the sheets, the menus and the tooltips, which grow out of their button; a light passes behind the header as a page turns (not on a phone, where the header has scrolled away). In Chromium the edges bend the picture. The big cards are painted: see-through, with rim and shine, no blur. The budget goes from three glass surfaces per view to five (06 § budgets). The search palette grows out of its button too and has the painted rim, but its fill stays solid as since R2-G2: with a blurred page and soft inner shadows behind the field a key took 0.12 s to show (limit 0.1 s), solid 0.07 to 0.08 s.
+5. "Chữ to": nothing slides, bounces or bends, the cards only fade, the glass is painted and denser. A machine that cannot keep up in two page turns in a row gets the painted glass too, until the page is opened again.
+6. On a phone the header leaves while the page goes down and comes back as it goes up.
+7. Left out: the theme change as a growing circle (it was in the demo; the 100 ms budget of the theme change does not allow it) and a login button (its place in the header is free; the sign-in itself is QHome ID's).
+8. Paint that stays cheap: the rim, the side light and the gloss of a card are thin gradient strips, not masks or blurred inner shadows, and the aurora is one layer whose opacity follows the theme. The first version took about 0.5 s of raster work to change the theme (software rendering); this one takes about 0.1 s.
+9. Addresses (owner, 28/12/2026 14:21 VN): law, mystic, stock and health.qhome.cloud replace the names with a q in the example config, the tests and the contract. qdash does not follow redirects, so the almanac address must be the new one.

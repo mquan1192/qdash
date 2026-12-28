@@ -372,8 +372,8 @@ const CUSTOM = {
       const good = (b) => {
         const parent = b.parentElement.closest("[popover]");
         if (parent) parent.showPopover();
-        const r = b.getBoundingClientRect();
-        const ok = Boolean(b.getAttribute("aria-label") || b.textContent.trim()) && r.width >= 24 && r.height >= 24 && b.checkVisibility({ visibilityProperty: true });
+        // (its own size: the pane it is in is still growing)
+        const ok = Boolean(b.getAttribute("aria-label") || b.textContent.trim()) && b.offsetWidth >= 24 && b.offsetHeight >= 24 && b.checkVisibility({ visibilityProperty: true });
         if (parent) parent.hidePopover();
         return ok;
       };

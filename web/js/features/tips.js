@@ -132,7 +132,8 @@ function showBig(item) {
   box.dataset.for = item.dataset.svc || "";
   bigItem = item;
   box.hidden = false;
-  const [x, y, where] = spot(item, box.getBoundingClientRect());
+  // its own size: the box on screen is still growing (css/motion.css)
+  const [x, y, where] = spot(item, { width: box.offsetWidth, height: box.offsetHeight });
   box.dataset.at = where;
   box.style.setProperty("--tx", `${Math.round(x)}px`);
   box.style.setProperty("--ty", `${Math.round(y)}px`);

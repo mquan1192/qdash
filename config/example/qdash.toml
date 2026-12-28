@@ -49,7 +49,7 @@ donate = { qr = "https://r2.qhome.cloud/qhome-imgs-QRdonate.jpeg" }
 # the payload). `part` names one block of a source: weather, air (weather);
 # usd, gold, fuel (markets); domestic, world (news).
 [sources]
-almanac = { mode = "native", url = "https://qmystic.qhome.cloud/api/lich-ngay", credit = [{ name = "QMystic", href = "https://qmystic.qhome.cloud/" }] }
+almanac = { mode = "native", url = "https://mystic.qhome.cloud/api/lich-ngay", credit = [{ name = "QMystic", href = "https://mystic.qhome.cloud/" }] }
 holidays = { mode = "native" }
 # The channel's public YouTube Atom feed.
 dudinh = { mode = "native", url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCKDEaSuvVRCaQ6VzwMoQuLQ" }
@@ -129,9 +129,9 @@ name = { vi = "Tử Vi", en = "Astrology" }
 subtitle = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: charts, choosing days" }
 about = { vi = "Lá số, chọn ngày, gieo quẻ, phong thủy, văn khấn, từ điển.", en = "Birth charts, choosing days, divination, feng shui, prayers, dictionary." }
 hint = { vi = "QMystic: lá số, chọn ngày", en = "QMystic: birth charts, choosing days" }
-href = "https://qmystic.qhome.cloud/"
+href = "https://mystic.qhome.cloud/"
 icon = "qmystic"
-check = { url = "https://qmystic.qhome.cloud/healthz", expect = [200] }
+check = { url = "https://mystic.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QMystic: Khảo Huyền Kinh, tra cứu theo sách cổ", en = "QMystic: Khảo Huyền Kinh, lookups from the classical books" }
@@ -169,9 +169,9 @@ site = "qlaw"
 name = { vi = "Tra Luật", en = "Law" }
 subtitle = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
 hint = { vi = "QLaw: tìm điều luật, mức phạt, công cụ tính", en = "QLaw: find law articles, fines, calculators" }
-href = "https://qlaw.qhome.cloud/"
+href = "https://law.qhome.cloud/"
 icon = "qlaw"
-check = { url = "https://qlaw.qhome.cloud/healthz", expect = [200] }
+check = { url = "https://law.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QLaw: tra cứu luật Việt Nam", en = "QLaw: Vietnamese law search" }
@@ -254,9 +254,9 @@ site = "qstock"
 name = { vi = "Chứng Khoán", en = "Stocks" }
 subtitle = { vi = "QStock: dự báo giá đóng cửa", en = "QStock: closing price forecast" }
 hint = { vi = "Dự báo khoảng giá đóng cửa và sách Bí kíp ĐQK", en = "Closing price range forecasts and the Bí kíp ĐQK book" }
-href = "https://qstock.qhome.cloud/"
+href = "https://stock.qhome.cloud/"
 icon = "qstock"
-check = { url = "https://qstock.qhome.cloud/healthz", expect = [200] }
+check = { url = "https://stock.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QStock: khoảng giá đóng cửa dự báo", en = "QStock: forecast closing price ranges" }
@@ -270,9 +270,9 @@ site = "health"
 name = { vi = "Sức Khỏe", en = "Health" }
 subtitle = { vi = "QHealth: thông tin sức khỏe", en = "QHealth: health information" }
 hint = { vi = "QHealth: thông tin sức khỏe", en = "QHealth: health information" }
-href = "https://qhealth.qhome.cloud/"
+href = "https://health.qhome.cloud/"
 icon = "qhealth"
-check = { url = "https://qhealth.qhome.cloud/healthz", expect = [200] }
+check = { url = "https://health.qhome.cloud/healthz", expect = [200] }
 
 [apps.tip]
 title = { vi = "QHealth: thông tin sức khỏe tổng hợp", en = "QHealth: a health information digest" }

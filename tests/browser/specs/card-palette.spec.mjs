@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 
 import { BUDGETS, PAGES, THEMES } from "../lib/fixture.mjs";
-import { baseUrl, guard, island, nextFrames, open, settle, shot } from "../lib/page.mjs";
+import { baseUrl, guard, island, nextFrames, open, paneOpen, settle, shot } from "../lib/page.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
@@ -59,6 +59,7 @@ async function typeQuery(page, q) {
 }
 
 async function axe(page, label) {
+  await paneOpen(page);
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
   const bad = await page.evaluate(async () => {
     const r = await window.axe.run(document, {

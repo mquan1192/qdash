@@ -62,7 +62,8 @@ const lifeLog = (page) => page.evaluate(() => window.__life);
 const rest = (page) =>
   page.evaluate(() => ({
     nodes: document.querySelectorAll(".scene__life > *").length,
-    animations: document.getAnimations().length,
+    // the page's tint may still fade in (a transition, 28/12/2026)
+    animations: document.getAnimations().filter((a) => !a.effect?.target?.matches(".scene__tone")).length,
   }));
 
 async function goTo(page, id) {
@@ -113,8 +114,10 @@ for (const theme of ["light", "dark"]) {
     const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
     for (const id of [...ids.slice(1), "overview"]) {
       await goTo(page, id);
-      // the cards may make their entrance; nothing in the sky moves
-      const inSky = await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.target?.closest(".scene")).length);
+      // the cards may make their entrance; nothing in the sky moves but the
+      // page's tint (a transition) and the light behind the header's glass
+      // (owner, 28/12/2026), both over in a second
+      const inSky = await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.target?.closest(".scene") && !x.effect.target.matches(".scene__tone, .scene__streak")).length);
       expect(inSky, `animations in the sky on ${id}`).toBe(0);
       expect(await sky(page), `the sky on ${id}`).toEqual(still);
     }
@@ -294,6 +297,8 @@ function drawingRecorder() {
   requestAnimationFrame(frame);
   window.addEventListener("load", () => {
     after = 0;
+    // features/scene.js brings the other drawing in 3 s later (28/12/2026)
+    rec.waitedAtLoad = Boolean(document.getElementById("qd-scene-alt"));
     let last = document.documentElement.dataset.theme;
     new MutationObserver(() => {
       const theme = document.documentElement.dataset.theme;
@@ -358,14 +363,14 @@ test.describe("the drawing of the theme", () => {
       expectFrames(d.frames, c.expected);
       expect(d.now, "drawing at rest").toEqual(BOXES[c.expected]);
       // the server's own theme leaves the other drawing inert in its template
-      expect(d.waiting, "the other drawing still waits").toBe(c.waiting);
+      expect(d.waitedAtLoad, "the other drawing still waits at load").toBe(c.waiting);
     });
   }
 
   test("a switch brings the other drawing in the same task", async ({ page }) => {
     await openAt(page, baseUrl(), { theme: "light", at: NOW });
     await settle(page);
-    expect((await drawing(page)).waiting).toBe(true);
+    expect((await drawing(page)).waitedAtLoad).toBe(true);
     for (const t of ["dark", "light", "dark"]) {
       await page.evaluate((t) => document.querySelector(`[data-theme-set="${t}"]`).click(), t);
       await expect(page.locator("html")).toHaveAttribute("data-theme", t);

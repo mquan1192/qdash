@@ -306,6 +306,12 @@ main > .pg:not(.pg--home):last-child {
   .pg--home {
     padding-bottom: clamp(80px, 13svh, 210px);
   }
+  /* the lowest screens with the pager: the overview still fits one page */
+  @media (max-height: 859.98px) {
+    .pg--home {
+      padding-bottom: 90px;
+    }
+  }
   /* "Chữ to": the cards are taller, the page still ends with the screen */
   :root[data-big="on"] .pg--home {
     padding-bottom: clamp(80px, 9svh, 210px);

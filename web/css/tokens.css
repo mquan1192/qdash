@@ -32,7 +32,7 @@
   --down: #9e1614;
   --dot-up: #0a6236;
   --dot-slow: #a06200;
-  --dot-down: #d6352a;
+  --dot-down: #bf251c;
   --dot-unk: #67736d;
   /* focus ring pair: one of the two clears 3:1 on every surface and sky */
   --focus: #ffd98a;
@@ -46,12 +46,16 @@
   --glass-blur: blur(14px) saturate(1.7);
   /* the liquid look is static paint: a sheen on the upper part, a lit top
      edge and a faint edge all round */
-  --glass-sheen: linear-gradient(180deg, var(--gloss), transparent 46%), linear-gradient(0deg, var(--gloss), transparent 26%);
+  --glass-sheen:
+    linear-gradient(90deg, var(--rim-c1), transparent) 0 0 / 14px 100% no-repeat,
+    linear-gradient(-90deg, var(--rim-c2), transparent) 100% 0 / 14px 100% no-repeat,
+    linear-gradient(var(--gloss), transparent) 0 0 / 100% 46% no-repeat,
+    linear-gradient(0deg, var(--gloss), transparent) 0 100% / 100% 26% no-repeat;
   --glass-text: #06191c;
   --glass-muted: #243a3e;
   --glass-accent: #00443f;
   --glass-gold: #643b03;
-  --glass-rim: inset 0 2px 2px -1px var(--rim-1), inset 0 -2px 3px -1px var(--rim-1), inset 14px 0 18px -14px var(--rim-c1), inset -14px 0 18px -14px var(--rim-c2);
+  --glass-rim: inset 0 1px 0 var(--rim-1), inset 0 -1px 0 var(--rim-1);
   --glass-edge: 0 1px 0 var(--chip-line), 0 10px 24px -18px rgb(0 0 0 / 0.35);
   --glass-shadow: 0 1px 2px rgb(10 40 48 / 0.12), 0 14px 30px -16px rgb(10 40 48 / 0.5);
   --glass-press: rgb(0 80 90 / 0.08);
@@ -68,23 +72,32 @@
   --rim-c2: rgb(188 168 236 / 0.36);
   --gloss: rgb(255 255 255 / 0.28);
   --spec: rgb(255 255 255 / 0.26);
-  --spec-2: rgb(255 255 255 / 0.06);
   --spec-3: rgb(255 255 255 / 0.12);
   --e1: oklch(0.84 0.11 178 / 0.8);
   --e2: oklch(0.74 0.1 238 / 0.6);
   --e3: oklch(0.74 0.1 302 / 0.6);
   --e4: oklch(0.84 0.08 70 / 0.65);
-  /* the cards: a see-through fill, highlights in three strips along the
-     edges (a gradient over a whole card made a page turn stall for 300 ms,
-     28/12/2026) and a soft shadow. Where the browser blurs what lies
-     behind (glass.css) --pane is the fill, clearer, and --pane-pop the
-     fill of what floats over the page */
-  --pane: rgb(211 232 233 / 0.46);
-  --pane-pop: rgb(211 232 233 / 0.8);
+  /* the cards: a see-through fill and highlights in strips along the edges:
+     the thin iridescent edge, the aurora's colours at the sides, the light
+     at the top and the foot. Strips, not a gradient over the card, a mask or
+     a blurred inner shadow: those made a page turn stall for 300 ms and a
+     theme switch cost ten times the raster (28/12/2026). --pane-pop is the fill of what floats
+     over the page where the browser blurs what lies behind (glass.css);
+     --drop-*: the rim, the gloss and the shadow of a drop of glass */
+  --pane-pop: rgb(211 232 233 / 0.66);
+  --drop-1: rgb(255 255 255 / 0.95);
+  --drop-2: rgb(255 255 255 / 0.45);
+  --drop-3: rgb(255 255 255 / 0.2);
+  --drop-s: rgb(0 50 70 / 0.4);
   --card-fill: rgb(211 232 233 / 0.7);
-  --card-sheen: 
+  --edge-t: linear-gradient(90deg, var(--rim-1), var(--e1) 22%, var(--e2) 64%, var(--rim-2)) 0 0 / 100% 1px no-repeat border-box;
+  --edge-b: linear-gradient(90deg, var(--e2), var(--rim-2) 34%, var(--e3) 66%, var(--e4)) 0 100% / 100% 1px no-repeat border-box;
+  --card-sheen:
+    var(--edge-t), var(--edge-b),
+    linear-gradient(90deg, var(--e1) 1px, var(--rim-c1) 1px, transparent) 0 0 / 19px 100% no-repeat border-box,
+    linear-gradient(-90deg, var(--e3) 1px, var(--rim-c2) 1px, transparent) 100% 0 / 19px 100% no-repeat border-box,
     radial-gradient(260px 46px at 90px 0, var(--spec), transparent 75%) 0 0 / 300px 46px no-repeat,
-    radial-gradient(110% 104px at 30% -8px, var(--spec), var(--spec-2) 62%, transparent 64%) 0 0 / 100% 60px no-repeat,
+    linear-gradient(var(--spec), transparent) 0 0 / 100% 44px no-repeat,
     linear-gradient(0deg, var(--spec-3), transparent) 0 100% / 100% 34px no-repeat;
   --card-edge: transparent;
   /* the tooltips (owner, 20/12/2026; look of the old site's card
@@ -134,6 +147,7 @@
   --fs-n: 24px;
   --fs-h: 32px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --glide: cubic-bezier(0.4, 0.1, 0.25, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --safe-b: env(safe-area-inset-bottom, 0px);
   /* a hue for each group of links (css/desk.css title bands) */
@@ -181,7 +195,6 @@
   --rim-c2: rgb(150 112 214 / 0.18);
   --gloss: rgb(255 255 255 / 0.065);
   --spec: rgb(255 255 255 / 0.065);
-  --spec-2: rgb(255 255 255 / 0.014);
   --spec-3: rgb(255 255 255 / 0.03);
   --e1: oklch(0.78 0.11 176 / 0.55);
   --e2: oklch(0.68 0.1 238 / 0.32);
@@ -189,8 +202,11 @@
   --e4: oklch(0.76 0.08 70 / 0.24);
   /* the text roles are measured on the lightest pixel of the scene behind
      (contrast-r2) */
-  --pane: rgb(25 56 65 / 0.34);
-  --pane-pop: rgb(14 34 42 / 0.76);
+  --pane-pop: rgb(14 34 42 / 0.62);
+  --drop-1: rgb(255 255 255 / 0.62);
+  --drop-2: rgb(255 255 255 / 0.22);
+  --drop-3: rgb(255 255 255 / 0.1);
+  --drop-s: rgb(0 0 0 / 0.65);
   --card-fill: rgb(28 61 70 / 0.44);
   --card-edge: transparent;
   --tipx-bg: #1c2c2d;
@@ -212,7 +228,6 @@
   --ink: #f6f3ea;
   /* over the dark night sky the light cards let less through */
   --card-fill: rgb(200 224 228 / 0.88);
-  --pane: rgb(200 224 228 / 0.86);
   --pane-pop: rgb(208 230 233 / 0.92);
   --glass-tint: rgb(200 224 228 / 0.86);
 }

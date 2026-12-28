@@ -375,7 +375,7 @@ fn healthz(base: &str) -> String {
     format!("{}/healthz", base.trim_end_matches('/'))
 }
 
-/// `qlaw.qhome.cloud` of `https://qlaw.qhome.cloud/`.
+/// `law.qhome.cloud` of `https://law.qhome.cloud/`.
 fn address(url: &str) -> String {
     url.trim_start_matches("https://")
         .trim_end_matches('/')
