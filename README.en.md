@@ -26,8 +26,8 @@
 | 📅 **Vietnamese calendar** | Lunar date, can chi, solar terms, holidays, auspicious hours. |
 | 📈 **At a glance** | Weather, exchange rates, gold and fuel prices, domestic and world news. |
 | 🫧 **Liquid glass** | The header, floating panels and the lens over an app are real glass whose edges bend the picture in Chrome and Edge; a slow machine falls back to painted glass. |
-| 🔠 **Easy to read** | On a desktop every group has its own card and large icons; a "Big text" switch is kept per device. |
-| 🐐 **With some life** | A zodiac mascot, holiday decorations, day and night scenes. |
+| 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" switch enlarges text and icons and is kept per device. |
+| 🐐 **With some life** | Holiday decorations, day and night scenes. The zodiac mascot is off for now, kept for signed-in visitors later. |
 
 ## 🧠 Technical highlights
 
@@ -54,7 +54,7 @@ flowchart LR
 
 | | As of 28/12/2026 |
 |---|---|
-| Stage | [`v1.6.0`](https://github.com/mquan1192/qdash/releases/tag/v1.6.0) is running at [qhome.cloud](https://qhome.cloud/) (installed 26/12/2026), still being refined |
+| Stage | [`v1.7.0`](https://github.com/mquan1192/qdash/releases/tag/v1.7.0) is running at [qhome.cloud](https://qhome.cloud/) (installed 28/12/2026), still being refined |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | Missing | Speed measurements on a real phone |
 

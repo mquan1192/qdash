@@ -299,6 +299,13 @@
     column-gap: 6px;
     padding-bottom: 14px;
   }
+  /* no mascot ([mascot] show = false): the weather now takes its corner */
+  .today--solo {
+    grid-template-areas: "time wx wx" "line line more" "full full full";
+  }
+  .today--solo .wxnow {
+    justify-self: end;
+  }
   .today__top {
     display: contents;
   }
@@ -1199,6 +1206,9 @@
   .today__top {
     justify-content: space-between;
     padding-right: 72px;
+  }
+  .today--solo .today__top {
+    padding-right: 0;
   }
   .clock {
     font-size: 60px;

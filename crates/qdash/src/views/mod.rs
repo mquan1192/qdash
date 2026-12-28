@@ -134,7 +134,7 @@ pub struct Page {
     pub life_gap: Option<(u32, u32)>,
     /// `[pwa] enabled` (`data-pwa`).
     pub pwa: bool,
-    /// `[mascot] show` (`data-mascot-default="off"` when false).
+    /// `[mascot] show`: print the mascot and its switch.
     pub mascot_show: bool,
     /// `[mascot] hints` (`data-hints="off"` when false).
     pub hints: bool,

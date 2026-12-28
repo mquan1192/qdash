@@ -176,7 +176,7 @@ main > .pg:not(.pg--home):last-child {
    passes it; Đu đỉnh takes the height the prices leave */
 @media (min-width: 1360px) and (min-height: 820px) {
   .pg__grid--markets:has(> .ddc):has(> .prices) {
-    height: min(calc(100svh - var(--hdr-h) - 76px - var(--foot-band)), 740px);
+    height: min(100svh - var(--hdr-h) - 76px - var(--foot-band), var(--body-h) - 48px, 740px);
     grid-template-rows: minmax(min-content, 1fr) auto;
   }
 }
@@ -205,7 +205,7 @@ main > .pg:not(.pg--home):last-child {
    high screen) */
 @media (min-width: 1360px) and (min-height: 820px) {
   .pg__grid--calendar:has(> .cal + .rain) {
-    height: min(calc(100svh - var(--hdr-h) - 76px - var(--foot-band)), 740px);
+    height: min(100svh - var(--hdr-h) - 76px - var(--foot-band), var(--body-h) - 48px, 740px);
   }
   .pg__grid--calendar .rain > .embed {
     --embed-h: 180px;
@@ -231,7 +231,7 @@ main > .pg:not(.pg--home):last-child {
    The right column's spare height is shared by its three cards: the apps
    card and Shortcut grow equally and space their groups evenly (Tiện ích
    grows with the config), Đu đỉnh spans the strip's row, so the feet line
-   up and every gap is the same. The page is up to 1840 px wide. */
+   up and every gap is the same. The page is as wide as --page-w (tokens.css). */
 .hero__body {
   position: relative;
   z-index: 2;
@@ -298,27 +298,19 @@ main > .pg:not(.pg--home):last-child {
     padding-bottom: max(var(--foot-band), 100svh - var(--hdr-h) - 848px);
   }
 }
-/* a tall screen (owner, 28/12/2026: room between the cards where the window
-   has it): the cards take the height down to the scene band, up to 980 px,
-   and the spare height goes to the Today card on the left and to the apps
-   on the right */
+/* a tall screen: the cards take --body-h (tokens.css) and the rest of the
+   screen is the scene's (owner, 28/12/2026 23:17 VN); their spare height
+   goes to the Today card on the left and to the apps on the right */
 @media (min-width: 1360px) and (min-height: 820px) {
   .pg--home {
-    padding-bottom: clamp(80px, 13svh, 210px);
-  }
-  /* the lowest screens with the pager: the overview still fits one page */
-  @media (max-height: 859.98px) {
-    .pg--home {
-      padding-bottom: 90px;
-    }
+    padding-bottom: 90px;
   }
   /* "Chữ to": the cards are taller, the page still ends with the screen */
   :root[data-big="on"] .pg--home {
     padding-bottom: clamp(80px, 9svh, 210px);
   }
   .hero__body {
-    flex: 1 1 auto;
     grid-template-rows: 1fr auto auto;
-    max-height: 980px;
+    min-height: calc(min(var(--body-h), 100svh - var(--hdr-h) - 118px) / var(--z, 1));
   }
 }

@@ -263,3 +263,12 @@ Chosen on a clickable demo; newest wins over every earlier point on colour, moti
 7. Left out: the theme change as a growing circle (it was in the demo; the 100 ms budget of the theme change does not allow it) and a login button (its place in the header is free; the sign-in itself is QHome ID's).
 8. Paint that stays cheap: the rim, the side light and the gloss of a card are thin gradient strips, not masks or blurred inner shadows, and the aurora is one layer whose opacity follows the theme. The first version took about 0.5 s of raster work to change the theme (software rendering); this one takes about 0.1 s. On a phone the light sits in two square boxes inside the rounded corners, because a gradient on the card itself is clipped to them (a quarter of the raster work), and every picture is contained (`contain: paint`), so the logos are not drawn again when the page moves under them.
 9. Addresses (owner, 28/12/2026 14:21 VN): law, mystic, stock and health.qhome.cloud replace the names with a q in the example config, the tests and the contract. qdash does not follow redirects, so the almanac address must be the new one.
+
+## Owner changes, 28/12/2026 23:11 to 23:17 VN (release 1.8.0)
+
+On 1.7.0 the logos and the rest looked too large on a big screen, and small again would look lost at a high resolution. The owner chose, from two pictures, to gather the page in the middle; this replaces point 1 of 1.7.0.
+
+1. Every page is gathered in the middle, across and down, "but not too small", so that the scene shows at the sides and below at some sizes. From 1000 px the page is 78 % of the window (1360 to 2400 px, `--page-w`) and the cards are at most 72 % of its height (675 to 780 px, to 930 px from 2200 px, `--body-h`). A window too low for that, such as 1536 × 730, is still filled.
+2. Logos are 52 px at every desktop width (they grew from 60 to 80 px). From 2200 px the overview is drawn 1.2 times as large, so a logo is about 62 px, and it keeps two columns: the third one of 1.7.0 is gone.
+3. "Chữ to" keeps the large logos of 1.7.0 (60 to 72 px). 1280 × 600 and the phone do not change.
+4. The mascot is off (`[mascot] show = false`, now the default) with its tooltip and its switch: it is kept for signed-in visitors later. The code and its tests stay.

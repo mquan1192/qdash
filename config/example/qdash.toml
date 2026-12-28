@@ -535,7 +535,7 @@ life_gap_s = [60, 180]   # seconds between two of them, shortest and longest (30
 rain = true              # light rain and the mascot's nón lá while it rains (May to November)
 
 [mascot]
-show = true              # default of the mascot switch; the browser's own choice wins
+show = false             # true: the animal of the year on the Today card, with its switch
 hints = true             # the occasion greeting in the tooltip a tap opens
 
 [idle]

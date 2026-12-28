@@ -53,7 +53,8 @@ let stop = null;
 
 /**
  * The config to serve. Functional runs: tests/fixtures/qdash.toml (the test
- * hooks keep every source and app check local). Timings: the release build
+ * hooks keep every source and app check local) with the mascot turned on (off
+ * by default since 1.8.0, kept for signed-in visitors). Timings: the release build
  * has no hooks, so a copy (vitalsConfig) with every `url` (sources and checks)
  * on a closed loopback port and an empty data directory: nothing leaves the
  * machine, and every run sees the same page (every source failing, every app
@@ -61,7 +62,10 @@ let stop = null;
  */
 function configFor(vitals) {
   const fixture = "tests/fixtures/qdash.toml";
-  return vitals ? vitalsConfig(fixture) : fixture;
+  if (vitals) return vitalsConfig(fixture);
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "qdash-shared-")), "qdash.toml");
+  fs.writeFileSync(file, `${fs.readFileSync(path.join(ROOT, fixture), "utf8")}\n[mascot]\nshow = true\n`);
+  return file;
 }
 
 /** The addresses built into qdash, by source (qdash-config `Sources::upstreams`). */

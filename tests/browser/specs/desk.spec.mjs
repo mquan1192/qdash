@@ -82,3 +82,54 @@ test("brokers show the logo only and keep their names for screen readers", async
   expect((await tile.locator(".tile__name").boundingBox()).width).toBeLessThanOrEqual(1);
   await cx.close();
 });
+
+// Owner, 28/12/2026 23:17 VN: every page gathered in the middle, across and
+// down, with the scene around it.
+test("a large window keeps the pages in the middle and shows the scene", async ({ browser }) => {
+  for (const [w, h, big, logo, foot] of [
+    [1920, 950, false, 52, 800],
+    [1920, 950, true, 72, 830],
+    [2560, 1300, false, 62.4, 1060],
+  ]) {
+    const { cx, page } = await open(browser, w, h, big);
+    const m = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect();
+      const body = box(document.querySelector(".hero__body"));
+      return {
+        left: body.left,
+        right: innerWidth - body.right,
+        foot: body.bottom + scrollY,
+        logo: box(document.querySelector("#apps .tile__icon")).width,
+        pages: [...document.querySelectorAll(".pg .wrap")].map((e) => Math.round(box(e).left)),
+      };
+    });
+    const at = `${w}×${h} big=${big}`;
+    expect(Math.abs(m.left - m.right), `${at}: centred`).toBeLessThanOrEqual(16);
+    expect(m.left, `${at}: scene at the sides`).toBeGreaterThan(w * 0.08);
+    expect(m.foot, `${at}: scene below`).toBeLessThanOrEqual(foot);
+    expect(m.logo, `${at}: logo`).toBeCloseTo(logo, 0);
+    expect(new Set(m.pages).size, `${at}: one left edge for all pages (${m.pages})`).toBe(1);
+    await cx.close();
+  }
+});
+
+test("the example as shipped has no mascot, no tooltip and no switch for it", async ({ browser }) => {
+  const shipped = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml", mascot: false });
+  try {
+    for (const [width, height] of [[390, 844], [820, 1100], [1440, 900]]) {
+      const cx = await browser.newContext({ viewport: { width, height } });
+      const page = await cx.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.route((u) => u.origin !== new URL(shipped.base).origin, (r) => r.abort());
+      await page.goto(`${shipped.base}/`, { waitUntil: "load" });
+      await settle(page);
+      await expect(page.locator(".mascot, .mhint, [data-qd='mascot']")).toHaveCount(0);
+      await expect(page.locator("[role=switch]", { hasText: /Linh vật/ })).toHaveCount(0);
+      expect(errors, `${width}`).toEqual([]);
+      await cx.close();
+    }
+  } finally {
+    await shipped.stop();
+  }
+});

@@ -63,16 +63,21 @@ export function assetUrl(logical) {
 
 const EVE = (text) => text.replace('solar = "12-25"\nfrom = "12-12"\n', 'solar = "12-25"\nfrom = "12-24"\n');
 const plainDay = (now) => now >= "2026-12-11T17:00" && now < "2026-12-23T17:00";
+// The example ships without the mascot (owner, 28/12/2026: kept for signed-in
+// visitors). The suites turn it on, so the drawing and its tooltip stay
+// tested; `mascot: false` reads the example as shipped (desk.spec).
+const PET = (text) =>
+  text.includes("\n[mascot]\n") ? text.replace(/(\n\[mascot\]\nshow = )false/, "$1true") : `${text}\n[mascot]\nshow = true\n`;
 /** The config text a server started at `now` reads (see above). */
-export const configAt = (text, now) => (plainDay(now) ? EVE(text) : text);
+export const configAt = (text, now, mascot = true) => ((t) => (mascot ? PET(t) : t))(plainDay(now) ? EVE(text) : text);
 
-export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", edit = null, env = {}, now = NOW } = {}) {
+export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", edit = null, env = {}, now = NOW, mascot = true } = {}) {
   const bin = path.resolve(ROOT, process.env.QDASH_BIN || "target/test-hooks/debug/qdash");
   if (!fs.existsSync(bin)) throw new Error(`${bin}: missing; run tests/browser/run.sh`);
   const data = seedDir(seed);
   let configPath = configFile;
   const original = fs.readFileSync(path.resolve(ROOT, configFile), "utf8");
-  let text = configAt(original, now);
+  let text = configAt(original, now, mascot);
   if (edit) text = edit(text);
   if (config) text = `${text}\n${config}\n`;
   if (text !== original) {

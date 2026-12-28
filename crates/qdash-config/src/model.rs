@@ -734,8 +734,9 @@ impl Landmark {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Mascot {
-    /// Default of the mascot switch (A13); the browser's stored choice wins.
-    #[serde(default = "yes")]
+    /// Print the mascot and its switch (A13). Off by default since 1.8.0:
+    /// the owner keeps it for signed-in visitors (28/12/2026).
+    #[serde(default)]
     pub show: bool,
     /// The first-visit hint and the occasion greeting.
     #[serde(default = "yes")]
@@ -745,7 +746,7 @@ pub struct Mascot {
 impl Default for Mascot {
     fn default() -> Self {
         Self {
-            show: true,
+            show: false,
             hints: true,
         }
     }
