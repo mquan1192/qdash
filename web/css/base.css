@@ -54,6 +54,13 @@ svg {
 img {
   contain: paint;
 }
+/* a theme hands down a new text colour and scheme, which a picture without
+   words never shows; fixed, a theme change does not draw it again (they were
+   most of that frame's paint time, 28/12/2026) */
+img[alt=""] {
+  color: #000;
+  color-scheme: only light;
+}
 .glyphs {
   position: absolute;
   width: 0;
