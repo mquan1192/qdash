@@ -115,6 +115,44 @@ kbd[data-k]::after {
   display: none;
 }
 
+/* a phone: the header scrolls away with the page and slides back over it as
+   soon as the page goes up (<html data-bar>, features/cardfx.js; owner,
+   28/12/2026). Its parts move, never the header itself: a transform or a
+   backdrop-filter there would take the fixed section bar with it. */
+@media (max-width: 759.98px) {
+  [data-bar] .hdr {
+    position: sticky;
+    top: 0;
+  }
+  [data-bar] .hdr::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--glass-solid);
+    box-shadow: inset 0 -1px 0 var(--rim-2), 0 10px 22px -16px rgb(0 0 0 / 0.5);
+  }
+  [data-bar="off"] .hdr:not(:focus-within) {
+    pointer-events: none;
+    & .jump {
+      pointer-events: auto;
+    }
+    & .brand,
+    & .hdr__end,
+    &::before {
+      transform: translateY(-110%);
+      visibility: hidden;
+    }
+  }
+  [data-motion="full"][data-bar]:not([data-big="on"]) .hdr {
+    & .brand,
+    & .hdr__end,
+    &::before {
+      transition: transform 0.27s var(--ease-out), visibility 0.27s;
+    }
+  }
+}
+
 /* phone section bar (glass) */
 .jump {
   position: fixed;
@@ -160,10 +198,12 @@ kbd[data-k]::after {
   /* colour and fill only: a bolder weight changes the item's width, and the
      items are sized by their text, so the others would move (CLS) */
   color: var(--glass-accent);
+  z-index: -1;
 }
 /* the marked page: a drop of glass with the aurora's colours; it slides to
-   the next one (features/jump.js) */
+   the next one (features/jump.js), under the other names */
 .jump > a[aria-current="true"]::before {
+  transform-origin: 0 50%;
   opacity: 0.5;
   background: linear-gradient(100deg, var(--e1), var(--e2));
   box-shadow: inset 0 2px 2px -1px var(--rim-1), inset 0 -6px 10px -7px var(--rim-1), inset 0 0 0 1px var(--rim-2), 0 6px 12px -8px var(--rim-3);

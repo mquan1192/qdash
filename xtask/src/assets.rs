@@ -333,7 +333,7 @@ fn worker(
         for line in text.split_inclusive('\n') {
             let start = end;
             end += line.len();
-            if line.contains("when: \"boot\"") && !line.contains("stub: true") {
+            if line.contains("when:\"boot\"") && !line.contains("stub:true") {
                 roots.extend(
                     refs.iter()
                         .filter(|r| r.start >= start && r.end <= end)
@@ -992,7 +992,7 @@ mod tests {
             "import \"./core/{}\"",
             base(&urls["js/core/dom.js"])
         )));
-        assert!(main.contains("const s = \"from \\\"x\\\"\";"));
+        assert!(main.contains("const s=\"from \\\"x\\\"\";"));
         let registry = t.read(&urls["js/registry.js"]);
         assert!(registry.contains(&format!(
             "import(\"./features/{}\")",
@@ -1229,9 +1229,7 @@ mod tests {
             "lazy, stub and non-font CSS pictures stay out"
         );
         let script = std::fs::read_to_string(t.out().join("sw.js")).unwrap();
-        assert!(script.starts_with(&format!(
-            "const VERSION = \"{version}\";\nconst PRECACHE = [\""
-        )));
+        assert!(script.starts_with(&format!("const VERSION=\"{version}\";\nconst PRECACHE=[\"")));
         assert!(!script.contains("__QD_"));
         assert!(t.out().join("sw.js.gz").is_file());
 

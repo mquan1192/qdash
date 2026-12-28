@@ -474,14 +474,12 @@
 
 @media (hover: hover) and (pointer: fine) {
   /* a hover lights the whole tile (owner, 20/12/2026: stronger, no light
-     that follows the pointer): a tinted plate and a ring, paint only */
+     that follows the pointer): a plate of glass and a ring; the logo lifts
+     a little (motion.css; owner, 28/12/2026) */
   .tile__link:hover {
-    background: color-mix(in oklab, var(--accent) 15%, var(--surface-2));
-    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 45%, transparent);
+    background: linear-gradient(180deg, var(--gloss), transparent 60%), color-mix(in oklab, var(--accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 40%, transparent), inset 0 2px 2px -1px var(--rim-1), 0 12px 18px -14px color-mix(in oklab, var(--accent) 75%, transparent);
   }
-  /* a hover lights the icon's plate (paint only): a lift is a transform,
-     and a sweep over twenty tiles would give each its own layer (R2-13's
-     open item, GPU hover-sweep peak) */
   [data-motion="full"] :is(.tile:hover .tile__icon, .sc__a:hover) {
     --plate-ring: inset 0 0 0 1px color-mix(in oklab, var(--accent) 38%, transparent);
     --plate-drop: 0 10px 16px -9px color-mix(in oklab, var(--accent) 90%, transparent);

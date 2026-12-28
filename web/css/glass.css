@@ -79,6 +79,11 @@
     inset: 0;
     opacity: 1;
   }
+  @media (hover: hover) {
+    :is(.card, .door, .sc, .pstrip, .today):not(.ddc--zone):hover::before {
+      opacity: 1;
+    }
+  }
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lg:has(> .lg__lens) {
@@ -112,6 +117,12 @@
       border-color: transparent;
       background: linear-gradient(180deg, var(--gloss), transparent 64px), var(--pane-pop);
       box-shadow: var(--card-rim), 0 26px 50px -22px rgb(0 20 30 / 0.55);
+      -webkit-backdrop-filter: var(--lens-pop);
+      backdrop-filter: var(--lens-pop);
+    }
+    /* the phone's header on its way back (header.css) */
+    :root:not([data-big="on"], [data-glass="plain"]) .hdr::before {
+      background: linear-gradient(180deg, var(--gloss), transparent), var(--pane-pop);
       -webkit-backdrop-filter: var(--lens-pop);
       backdrop-filter: var(--lens-pop);
     }
@@ -176,6 +187,11 @@
   :root:root:root :is(.pop, .tipx) {
     background: var(--surface);
     border-color: var(--line-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root:root:root .hdr::before {
+    background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

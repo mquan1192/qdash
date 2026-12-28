@@ -105,7 +105,13 @@ function sync(nodes) {
 // theme showed at 137 to 209 ms after the click instead of 54 to 97 ms.
 function apply(nodes) {
   const sky = slot();
+  const was = root.dataset.theme;
   paint(current());
+  // the sun rolls out of its button and the moon in, or back
+  if (was !== root.dataset.theme && root.dataset.motion === "full" && root.dataset.big !== "on") {
+    const x = root.dataset.theme === "dark" ? 1 : -1;
+    for (const ico of all(".chip--theme .ico")) ico.animate([{ opacity: 0, transform: `translateX(${14 * x}px) rotate(${160 * x}deg)` }, {}], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  }
   if (root.dataset.sky !== sky) root.dataset.sky = sky;
   sync(nodes);
 }

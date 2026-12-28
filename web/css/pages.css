@@ -306,6 +306,10 @@ main > .pg:not(.pg--home):last-child {
   .pg--home {
     padding-bottom: clamp(80px, 13svh, 210px);
   }
+  /* "Chữ to": the cards are taller, the page still ends with the screen */
+  :root[data-big="on"] .pg--home {
+    padding-bottom: clamp(80px, 9svh, 210px);
+  }
   .hero__body {
     flex: 1 1 auto;
     grid-template-rows: 1fr auto auto;

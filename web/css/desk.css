@@ -76,6 +76,11 @@
     opacity: 0.7;
     pointer-events: none;
   }
+  @media (hover: hover) {
+    .hcol .lz:hover::before {
+      opacity: 1;
+    }
+  }
   .hcol .lz .lz__h,
   .sc--tools .lz__h {
     display: flex;

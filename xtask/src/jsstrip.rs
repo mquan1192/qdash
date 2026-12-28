@@ -1,7 +1,8 @@
 //! Comment and indentation strip for the shipped JavaScript (R2-20b): the
 //! modules, the inline bootstrap and the service worker lose their comments,
-//! leading indentation, trailing spaces, blank lines and repeated spaces
-//! between tokens.
+//! leading indentation, trailing spaces, blank lines, repeated spaces
+//! between tokens and the spaces around a punctuator that joins with
+//! nothing ([`is_tight`]).
 //!
 //! Token-aware, but not a minifier: strings, template literals (with
 //! `${…}` nested to any depth) and regular expression literals are copied as
@@ -63,10 +64,20 @@ impl Out {
         self.line_start = false;
     }
 
-    /// One white space character between tokens is kept; indentation and
-    /// the rest of a run are not.
+    /// A punctuator of code: the space before a tight one goes. A space at
+    /// the end of the text is always code: strings, regexes and template
+    /// text end with their own closing character.
+    fn punct(&mut self, c: char) {
+        if is_tight(c) && !self.line_start && self.text.ends_with(' ') {
+            self.text.pop();
+        }
+        self.token(c);
+    }
+
+    /// One white space character between tokens is kept, none after a tight
+    /// punctuator; indentation and the rest of a run are not.
     fn space(&mut self, c: char) {
-        if !self.line_start && !self.text.ends_with(is_space) {
+        if !self.line_start && !self.text.ends_with(|p| is_space(p) || is_tight(p)) {
             self.text.push(c);
         }
     }
@@ -165,12 +176,12 @@ pub(crate) fn strip_js(name: &str, text: &str) -> Result<String, String> {
                 if let Some(depth) = substitutions.last_mut() {
                     *depth += 1;
                 }
-                out.token('{');
+                out.punct('{');
                 prev = Prev::Operator;
                 i += 1;
             }
             '}' => {
-                out.token('}');
+                out.punct('}');
                 i += 1;
                 prev = Prev::Operator;
                 match substitutions.last_mut() {
@@ -203,12 +214,12 @@ pub(crate) fn strip_js(name: &str, text: &str) -> Result<String, String> {
                 };
             }
             ')' | ']' => {
-                out.token(c);
+                out.punct(c);
                 prev = Prev::Value;
                 i += 1;
             }
             _ => {
-                out.token(c);
+                out.punct(c);
                 prev = Prev::Operator;
                 i += 1;
             }
@@ -233,6 +244,13 @@ fn is_space(c: char) -> bool {
 /// Punctuators next to which no token can join.
 fn is_bracket(c: char) -> bool {
     matches!(c, '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';')
+}
+
+/// Punctuators that mean the same with or without a space beside them. Not
+/// `+`, `-` and `/` (`a + +b`, a comment), `.` (`1 .x`), nor `<` and `!`
+/// (`a < !--b` would open an HTML comment in the inline bootstrap).
+fn is_tight(c: char) -> bool {
+    is_bracket(c) || matches!(c, '=' | '>' | '&' | '|' | '?' | ':')
 }
 
 /// Identifier and number characters; any non-ASCII character counts, so a
@@ -318,7 +336,7 @@ mod tests {
     #[test]
     fn comments_indentation_and_blank_lines_go() {
         let js = "// head\n\nfunction f(a) {\n  // inside\n  return a; // trailing\n}\n\n\n/* block */\nconst b = 1;   \n";
-        assert_eq!(strip(js), "function f(a) {\nreturn a;\n}\nconst b = 1;\n");
+        assert_eq!(strip(js), "function f(a){\nreturn a;\n}\nconst b=1;\n");
         assert_eq!(strip(""), "");
         assert_eq!(strip("// only\n\n"), "");
         assert_eq!(strip("x()"), "x()\n");
@@ -329,7 +347,7 @@ mod tests {
         let js = "const u = \"https://x\"; // gone\nconst v = 'a//b' + \"/*\";\n";
         assert_eq!(
             strip(js),
-            "const u = \"https://x\";\nconst v = 'a//b' + \"/*\";\n"
+            "const u=\"https://x\";\nconst v='a//b' + \"/*\";\n"
         );
     }
 
@@ -337,19 +355,19 @@ mod tests {
     fn end_of_comment_inside_a_string_stays() {
         assert_eq!(
             strip("/* a */ const s = \"*/\"; /* b */\n"),
-            "const s = \"*/\";\n"
+            "const s=\"*/\";\n"
         );
-        assert_eq!(strip("const s = '\\'*/'; // x\n"), "const s = '\\'*/';\n");
+        assert_eq!(strip("const s = '\\'*/'; // x\n"), "const s='\\'*/';\n");
     }
 
     #[test]
     fn regex_literals_are_copied() {
-        assert_eq!(strip("const r = /\\/\\*/;\n"), "const r = /\\/\\*/;\n");
+        assert_eq!(strip("const r = /\\/\\*/;\n"), "const r=/\\/\\*/;\n");
         assert_eq!(strip("x.split(/\\s+/) // c\n"), "x.split(/\\s+/)\n");
         // A slash in a class does not close the regex.
         assert_eq!(
             strip("const m = /^(\\d) ?[/.-] ?(\\d)$/.exec(q); // c\n"),
-            "const m = /^(\\d) ?[/.-] ?(\\d)$/.exec(q);\n"
+            "const m=/^(\\d) ?[/.-] ?(\\d)$/.exec(q);\n"
         );
         // Quotes in a regex do not open strings.
         assert_eq!(strip("f(/[\"'`]/g) // c\n"), "f(/[\"'`]/g)\n");
@@ -359,19 +377,16 @@ mod tests {
         );
         assert_eq!(
             strip("if (typeof /x/ === \"object\") y();\n"),
-            "if (typeof /x/ === \"object\") y();\n"
+            "if(typeof /x/===\"object\")y();\n"
         );
     }
 
     #[test]
     fn division_is_not_a_regex() {
-        assert_eq!(
-            strip("const d = a / b / c; // c\n"),
-            "const d = a / b / c;\n"
-        );
+        assert_eq!(strip("const d = a / b / c; // c\n"), "const d=a / b / c;\n");
         assert_eq!(
             strip("const e = (a + 1) / 2 / x[0] / 3; // c\n"),
-            "const e = (a + 1) / 2 / x[0] / 3;\n"
+            "const e=(a + 1)/ 2 / x[0]/ 3;\n"
         );
         assert_eq!(strip("o.return / 2 // c\n"), "o.return / 2\n");
         assert_eq!(strip("n/1e3-m // c\n"), "n/1e3-m\n");
@@ -381,22 +396,22 @@ mod tests {
     fn templates_and_their_substitutions() {
         assert_eq!(
             strip("const t = `${ \"//\" }`; // c\n"),
-            "const t = `${ \"//\" }`;\n"
+            "const t=`${\"//\"}`;\n"
         );
         // Template text keeps its line breaks and indentation.
         let js = "const h = `<a>\n    // not a comment\n\n  </a>`;\n";
-        assert_eq!(strip(js), js);
+        assert_eq!(strip(js), js.replacen(" = ", "=", 1));
         // Nested templates, braces and comments inside substitutions.
         assert_eq!(
             strip("const n = `a${ {b: `c${d /* e */}f`}.b }g`; // h\n"),
-            "const n = `a${ {b: `c${d }f`}.b }g`;\n"
+            "const n=`a${{b:`c${d}f`}.b}g`;\n"
         );
         // A regex may start a substitution; a division may follow one.
         assert_eq!(
             strip("const r = `${/x/.source}` / 2;\n"),
-            "const r = `${/x/.source}` / 2;\n"
+            "const r=`${/x/.source}` / 2;\n"
         );
-        assert_eq!(strip("f(`$`, `\\``) // c\n"), "f(`$`, `\\``)\n");
+        assert_eq!(strip("f(`$`, `\\``) // c\n"), "f(`$`,`\\``)\n");
     }
 
     #[test]
@@ -406,9 +421,26 @@ mod tests {
         assert_eq!(strip("a/**/b\n"), "a b\n");
         assert_eq!(strip("a /* c */ b\n"), "a b\n");
         assert_eq!(strip("a + /**/+b\n"), "a + +b\n");
-        assert_eq!(strip("x = a  +   b;\n"), "x = a + b;\n");
+        assert_eq!(strip("x = a  +   b;\n"), "x=a + b;\n");
         assert_eq!(strip("f(/* c */)\n"), "f()\n");
         assert_eq!(strip("  /** doc */\n  f();\n"), "f();\n");
+    }
+
+    #[test]
+    fn spaces_around_tight_punctuators_go() {
+        assert_eq!(
+            strip("import { a, b } from \"./c.js\";\n"),
+            "import{a,b}from \"./c.js\";\n"
+        );
+        assert_eq!(
+            strip("const f = (a) => a ?? .5;\n"),
+            "const f=(a)=>a??.5;\n"
+        );
+        assert_eq!(strip("x = c ? .5 : 1;\n"), "x=c?.5:1;\n");
+        // Spaces that keep two tokens apart, and line breaks, stay.
+        assert_eq!(strip("a < !--b;\nreturn !c\n"), "a < !--b;\nreturn !c\n");
+        assert_eq!(strip("a - -b; c in d\n"), "a - -b;c in d\n");
+        assert_eq!(strip("s = ` = ${ a } = `;\n"), "s=` = ${a} = `;\n");
     }
 
     #[test]
