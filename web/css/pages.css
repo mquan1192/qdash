@@ -115,6 +115,11 @@ main > .pg:not(.pg--home):last-child {
     gap: 18px;
   }
 }
+@media (min-width: 1000px) {
+  .pg__grid {
+    gap: max(18px, var(--cg));
+  }
+}
 /* Thị trường (owner, 19/12/2026): the left column is the Đu đỉnh card and
    under it the three domestic prices; the right column is the TradingView
    ticker, as on the old site. Under 900 px one column in the DOM order
@@ -226,7 +231,7 @@ main > .pg:not(.pg--home):last-child {
    The right column's spare height is shared by its three cards: the apps
    card and Shortcut grow equally and space their groups evenly (Tiện ích
    grows with the config), Đu đỉnh spans the strip's row, so the feet line
-   up and every gap is the same. The page is up to 1600 px wide. */
+   up and every gap is the same. The page is up to 1840 px wide. */
 .hero__body {
   position: relative;
   z-index: 2;
@@ -267,7 +272,7 @@ main > .pg:not(.pg--home):last-child {
       "today apps"
       "strip apps"
       "tools apps";
-    gap: var(--cg) 22px;
+    gap: var(--cg) max(20px, var(--cg) * 1.25);
     align-items: stretch;
   }
   .hero__body > .today-wrap {
@@ -287,21 +292,23 @@ main > .pg:not(.pg--home):last-child {
     min-width: 0;
   }
 }
-/* the scene band under the cards, and on a tall screen the body stops at
-   820 px (the rows' spare height stays modest) so more of the city shows;
-   content taller than that still grows the page */
+/* the scene band under the cards */
 @media (min-width: 1100px) {
   .pg--home {
     padding-bottom: max(var(--foot-band), 100svh - var(--hdr-h) - 848px);
   }
 }
-@media (min-width: 1360px) {
-  .hero__body {
-    column-gap: 24px;
+/* a tall screen (owner, 28/12/2026: room between the cards where the window
+   has it): the cards take the height down to the scene band, up to 980 px,
+   and the spare height goes to the Today card on the left and to the apps
+   on the right */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .pg--home {
+    padding-bottom: clamp(80px, 13svh, 210px);
   }
-}
-@media (min-width: 1700px) {
   .hero__body {
-    column-gap: 28px;
+    flex: 1 1 auto;
+    grid-template-rows: 1fr auto auto;
+    max-height: 980px;
   }
 }

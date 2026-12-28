@@ -71,7 +71,8 @@ svg {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* the page width (layout v3): up to 1600 px */
+/* the page width: the margin grows with the window, up to 1840 px of cards;
+   from 2200 px the overview has three columns (css/desk.css) */
 .wrap {
   width: min(1600px, 100% - 24px);
   margin-inline: auto;
@@ -79,6 +80,16 @@ svg {
 @media (min-width: 760px) {
   .wrap {
     width: min(1600px, 100% - 64px);
+  }
+}
+@media (min-width: 1000px) {
+  .wrap {
+    width: min(1840px, 100% - 2 * clamp(32px, 2.6vw, 72px));
+  }
+}
+@media (min-width: 2200px) {
+  .wrap {
+    width: min(2480px, 100% - 128px);
   }
 }
 :focus-visible {

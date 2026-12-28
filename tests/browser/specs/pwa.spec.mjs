@@ -194,15 +194,15 @@ test("install: the worker controls the page, stores the first-load set and the p
   // Colours: the manifest's is the light page's; dark pages set their own.
   for (const [theme, colour] of [
     ["light", m.theme_color],
-    ["dark", "#070a09"],
+    ["dark", "#060c10"],
   ]) {
     await page.evaluate((t) => localStorage.setItem("qdash:theme", t), theme);
     await page.reload();
     await started(page);
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", colour);
   }
-  expect(m.theme_color).toBe("#d0e5dc");
-  expect(m.background_color).toBe("#d0e5dc");
+  expect(m.theme_color).toBe("#b5d6da");
+  expect(m.background_color).toBe("#b5d6da");
 });
 
 test("install again: with /sw.js warm in the HTTP cache, a new registration still installs (R2-sec M1)", async ({ page }) => {

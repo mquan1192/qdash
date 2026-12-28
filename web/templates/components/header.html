@@ -1,4 +1,4 @@
-{#- Top bar (A2, A4, A5, A8, A10, A14): the sky on a phone, a sticky glass bar
+{#- Top bar (A2, A4, A5, A8, A10, A14): the sky on a phone, two glass capsules
     from 760 px. The section links become the phone's bottom glass bar, with
     "Mở tìm kiếm" as its last button. The search dialog (A3) is
     components/search.html, the control sheet (A12) components/controls.html.
@@ -14,8 +14,9 @@
 <symbol id="g-paw" viewBox="0 0 24 24"><path d="M12 12.5c-2.6 0-5 2.6-5 4.8 0 1.6 1.2 2.4 2.6 2.4 1 0 1.6-.5 2.4-.5s1.4.5 2.4.5c1.4 0 2.6-.8 2.6-2.4 0-2.2-2.4-4.8-5-4.8z"/><ellipse cx="6" cy="10" rx="1.7" ry="2.2"/><ellipse cx="9.4" cy="5.9" rx="1.7" ry="2.3"/><ellipse cx="14.6" cy="5.9" rx="1.7" ry="2.3"/><ellipse cx="18" cy="10" rx="1.7" ry="2.2"/></symbol>
 </svg>
 <header class="hdr" id="top">
-<span class="lg__lens" aria-hidden="true"></span>
 <div class="hdr__in wrap">
+<div class="cap cap--start">
+<span class="lg__lens" aria-hidden="true"></span>
 <a class="brand" href="{{ page.home }}"><img class="brand__mark on-light" src="{{ page.brand_light }}" width="34" height="34" alt="" loading="lazy"><img class="brand__mark on-dark" src="{{ page.brand_dark }}" width="34" height="34" alt="" loading="lazy"><span>{{ i18n.t(lang, "site-title") }}</span></a>
 <nav class="jump lg" aria-label="{{ i18n.t(lang, "nav-label") }}" data-qd="jump">
 <span class="lg__lens" aria-hidden="true"></span>
@@ -26,6 +27,9 @@
 <button class="jump__search" type="button" popovertarget="qd-search" aria-label="{{ i18n.t(lang, "search-open") }}"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span aria-hidden="true">{{ i18n.t(lang, "search-short") }}</span></button>
 {%- endif %}
 </nav>
+</div>
+<div class="cap cap--end">
+<span class="lg__lens" aria-hidden="true"></span>
 <div class="hdr__end">
 {%- if page.chrome.search.is_some() %}
 <button class="chip chip--search" type="button" popovertarget="qd-search" aria-keyshortcuts="Control+K Meta+K" aria-label="{{ i18n.t(lang, "search-open") }}"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span class="chip__t">{{ i18n.t(lang, "search") }}</span><kbd aria-hidden="true" data-k="Ctrl K"></kbd></button>
@@ -35,6 +39,7 @@
 <a class="chip chip--lang" href="{{ page.chrome.other_lang_href }}" hreflang="{{ page.chrome.other_lang }}" lang="{{ page.chrome.other_lang }}" data-qd="lang" data-lang="{{ page.chrome.other_lang }}" aria-label="{{ i18n.t(lang, "lang-switch-short") }}, {{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
 <button class="chip chip--icon chip--theme" type="button" popovertarget="qd-theme" aria-label="{{ i18n.attr(lang, "theme-menu", "aria-label") }}"><svg class="ico ico--light" aria-hidden="true"><use href="#g-sun"/></svg><svg class="ico ico--dark" aria-hidden="true"><use href="#g-moon"/></svg></button>
 <button class="chip chip--icon" type="button" popovertarget="qd-controls" aria-label="{{ i18n.attr(lang, "controls", "aria-label") }}"><svg class="ico" aria-hidden="true"><use href="#g-sliders"/></svg></button>
+</div>
 </div>
 </div>
 </header>

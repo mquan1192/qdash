@@ -6,8 +6,7 @@
    the compositor slides the pages over it, so a scroll repaints and
    rasters nothing of the art, and the layer is one screen large (the
    hero's sky was as tall as the overview). The sky's colour is one
-   gradient on .scene (its ::before and ::after); the drawings hold the
-   shapes. Two frames, both --art-h high: the ground (regions, night
+   gradient on .scene (its ::before); the drawings hold the shapes. Two frames, both --art-h high: the ground (regions, night
    fields, actors on land or water) stands on the screen's foot, above the
    phone's section bar; the sky frame (clouds, stars) is placed by its
    anchor, --disc-x and --disc-y on the screen (where the sun and the moon
@@ -59,45 +58,60 @@
   /* the sky frame's sideways place in art units (a phone moves it away
      from the mascot) */
   --sky-dx: 0;
-  --g-top: calc(100% - var(--foot) - var(--art-h));
-  background: var(--g-low);
-  --g-mid: var(--scene-sky-mid, #addac6);
-  --g-low: var(--scene-sky-bot, #cbe5d9);
+  background: var(--scene-sky-bot);
 }
-/* The sky: flat sky-top down to --g-top, then sky-top → mid (62 % of the
-   band) → low down to the ground's foot, then low. The part above the band
-   is one flat colour (T-103, owner approval 2026-12-21): a theme switch
-   rasters the sky layer again, and its tiles of one solid colour are not
-   rastered at all (cc's solid-colour analysis), while a gradient tile is;
-   on the 1440 desktop in software that took the first switch from 79–96
-   to 60–76 ms. The band is drawn as two two-stop pieces rather than one
-   gradient (R2-25c: without a GPU a many-stop gradient costs about twice
-   as much per pixel); its two halves lie on its middle colour, so their
-   rounded seam shows no line. */
-.scene::before,
-.scene::after {
+/* The sky (owner, 28/12/2026, "Sương mai cực quang"): four stops from the
+   top to the foot, under still bands of light (--au-*): mint on the left,
+   ice blue near the top, light violet on the right. Paint only, no blur,
+   nothing moves. ::before draws it down to the ground's foot. */
+.scene::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
+  inset: 0 0 var(--foot);
   z-index: -1;
-}
-.scene::before {
-  top: 0;
-  height: var(--g-top);
-  background: var(--scene-sky-top);
-}
-.scene::after {
-  top: var(--g-top);
-  bottom: var(--foot);
   background:
-    linear-gradient(var(--scene-sky-top), var(--g-mid)) 0 0 / 100% 62% no-repeat,
-    linear-gradient(var(--g-mid), var(--g-low)) 0 100% / 100% 38% no-repeat,
-    var(--g-mid);
+    radial-gradient(34% 26% at 30% 2%, var(--au-4), transparent 72%),
+    radial-gradient(60% 30% at 16% 26%, var(--au-1), transparent 72%),
+    radial-gradient(46% 34% at 62% 12%, var(--au-2), transparent 74%),
+    radial-gradient(44% 42% at 96% 34%, var(--au-3), transparent 74%),
+    radial-gradient(50% 24% at 44% 60%, var(--au-1), transparent 78%),
+    linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 40%, var(--scene-sky-low) 74%, var(--scene-sky-bot));
 }
-[data-theme="dark"] .scene {
-  --g-mid: var(--sn-sky-mid, #0a110f);
-  --g-low: var(--sn-sky-bot, #122019);
+/* a tint of its own for each page after the overview (owner, 28/12/2026:
+   blue for the calendar, gold for the markets, violet for the news); the
+   scene itself stays still, only the tint's opacity changes */
+.scene__tone {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(75% 80% at 50% 0, var(--tone), transparent 78%);
+}
+[data-motion="full"] .scene__tone {
+  transition: opacity 0.55s ease;
+}
+.scene__tone--calendar {
+  --tone: oklch(0.755 0.08 238 / 0.7);
+}
+.scene__tone--markets {
+  --tone: oklch(0.825 0.08 78 / 0.7);
+}
+.scene__tone--news {
+  --tone: oklch(0.78 0.07 300 / 0.65);
+}
+:is([data-theme="dark"], [data-sky="night"]) .scene__tone--calendar {
+  --tone: oklch(0.45 0.1 240 / 0.34);
+}
+:is([data-theme="dark"], [data-sky="night"]) .scene__tone--markets {
+  --tone: oklch(0.48 0.09 72 / 0.3);
+}
+:is([data-theme="dark"], [data-sky="night"]) .scene__tone--news {
+  --tone: oklch(0.45 0.11 300 / 0.32);
+}
+[data-page="calendar"] .scene__tone--calendar,
+[data-page="markets"] .scene__tone--markets,
+[data-page="news"] .scene__tone--news {
+  opacity: 1;
 }
 /* one art unit in px: the slice scale of the 2160 × 360 drawing; and the
    sky frame's anchor: by default (872, 96) of a frame at --sky-top moved
@@ -142,54 +156,72 @@
 /* light theme: the city, tinted per time slot ("day" is the drawing's own) */
 :root {
   --scene-canvas: var(--canvas);
-  --scene-sky-top: #90cbb1;
-  --scene-sky-mid: #addac6;
-  --scene-sky-bot: #cbe5d9;
-  --scene-cloud: #e4f3ec;
-  --scene-far: #99cbb4;
-  --scene-far-2: #b9ddcc;
-  --scene-near: #63b193;
-  --scene-tree: #55a284;
+  --scene-sky-top: #8bc0ce;
+  --scene-sky-mid: #9dcdcc;
+  --scene-sky-low: #b3d5d8;
+  --scene-sky-bot: #e0d5bc;
+  --au-1: oklch(0.835 0.075 176 / 0.7);
+  --au-2: oklch(0.8 0.072 224 / 0.65);
+  --au-3: oklch(0.785 0.07 298 / 0.55);
+  --au-4: oklch(0.9 0.02 200 / 0.4);
+  --scene-cloud: #dce9eb;
+  --scene-far: #9bc0cf;
+  --scene-far-2: #bcc5de;
+  --scene-near: #579da8;
+  --scene-tree: #3f918c;
 }
 :root[data-theme="light"][data-sky="dawn"] {
-  --scene-sky-top: #a9d3cd;
-  --scene-sky-mid: #c6e0d8;
-  --scene-sky-bot: #eae3ce;
+  --scene-sky-top: #97becf;
+  --scene-sky-mid: #a8d0d4;
+  --scene-sky-low: #e1cbb9;
+  --scene-sky-bot: #ecc9b2;
 }
 :root[data-theme="light"][data-sky="golden"] {
-  --scene-sky-top: #a9d3b9;
-  --scene-sky-mid: #d5debd;
-  --scene-sky-bot: #ede3c2;
-  --scene-far: #a3cbaa;
-  --scene-far-2: #c0dabd;
-  --scene-near: #6db18f;
-  --scene-tree: #5ba17f;
+  --scene-sky-top: #8fc0c6;
+  --scene-sky-mid: #a2cfc5;
+  --scene-sky-low: #d5cfaa;
+  --scene-sky-bot: #eacc9c;
+  --scene-far: #a2c0ba;
+  --scene-far-2: #c6ccc0;
+  --scene-near: #649f98;
+  --scene-tree: #4c9180;
 }
 :root[data-theme="light"][data-sky="dusk"] {
-  --scene-sky-top: #8ec2ba;
-  --scene-sky-mid: #b6d4cb;
-  --scene-sky-bot: #e5d3cc;
-  --scene-cloud: #eae4e1;
-  --scene-far: #8dbcae;
-  --scene-far-2: #a9cec2;
-  --scene-near: #63a18f;
-  --scene-tree: #56947f;
+  --scene-sky-top: #8baecc;
+  --scene-sky-mid: #b0b5d8;
+  --scene-sky-low: #d4b6d1;
+  --scene-sky-bot: #e8bda5;
+  --scene-cloud: #dfd4dd;
+  --scene-far: #98a8ca;
+  --scene-far-2: #bcb0d1;
+  --scene-near: #6385aa;
+  --scene-tree: #4c7590;
 }
 :root[data-theme="light"][data-sky="night"] {
-  --scene-sky-top: #1f3440;
-  --scene-sky-mid: #2c4650;
-  --scene-sky-bot: #48655f;
-  --scene-cloud: #3f5a5c;
-  --scene-far: #2f4a4a;
-  --scene-far-2: #385553;
-  --scene-near: #426660;
-  --scene-tree: #3a5c56;
+  --scene-sky-top: #17293a;
+  --scene-sky-mid: #1f394a;
+  --scene-sky-low: #2e4c5b;
+  --scene-sky-bot: #4a646c;
+  --au-1: oklch(0.62 0.12 174 / 0.21);
+  --au-2: oklch(0.56 0.12 232 / 0.23);
+  --au-3: oklch(0.52 0.15 298 / 0.22);
+  --au-4: transparent;
+  --scene-cloud: #3d5866;
+  --scene-far: #2c4654;
+  --scene-far-2: #36505f;
+  --scene-near: #42636f;
+  --scene-tree: #385a62;
 }
-/* dark theme: the night countryside with its own low-saturation colours */
+/* dark theme: the night countryside, near-black, with a faint aurora */
 [data-theme="dark"] {
-  --scene-sky-top: #070a09;
-  --scene-sky-mid: #0b1311;
-  --scene-sky-bot: #14211e;
+  --scene-sky-top: #04080c;
+  --scene-sky-mid: #050a0f;
+  --scene-sky-low: #071016;
+  --scene-sky-bot: #0c1b22;
+  --au-1: oklch(0.62 0.12 174 / 0.21);
+  --au-2: oklch(0.56 0.12 232 / 0.23);
+  --au-3: oklch(0.52 0.15 298 / 0.22);
+  --au-4: transparent;
 }
 @media (min-width: 760px) {
   .hero {
@@ -217,8 +249,8 @@
 @media (min-width: 1000px) {
   .pg--home > .scene > * {
     --clock-fs: 72px;
-    --col-gap: 22px;
-    --wrap-w: min(1600px, 100cqw - 64px);
+    --col-gap: max(20px, var(--cg) * 1.25);
+    --wrap-w: min(1840px, 100cqw - 2 * clamp(32px, 2.6vw, 72px));
     --col-l: calc((100cqw - var(--wrap-w)) / 2);
     --col-r: calc(var(--col-l) + (var(--wrap-w) - var(--col-gap)) * 0.45);
     --disc-x: max(var(--col-r) - 200px, var(--col-l) + 3.6 * var(--clock-fs) + 64px);
@@ -244,14 +276,12 @@
     --hero-pt: 28px;
   }
 }
-@media (min-width: 1360px) {
+/* three columns (css/desk.css, drawn at 115 %): Today is the first */
+@media (min-width: 2200px) {
   .pg--home > .scene > * {
-    --col-gap: 24px;
-  }
-}
-@media (min-width: 1700px) {
-  .pg--home > .scene > * {
-    --col-gap: 28px;
+    --clock-fs: 120px;
+    --wrap-w: min(2852px, 100cqw - 147px);
+    --col-r: calc(var(--col-l) + (var(--wrap-w) - var(--col-gap) * 2.3) / 3);
   }
 }
 @media (max-width: 759.98px) {
@@ -259,11 +289,9 @@
     --foot: calc(var(--bar-h) + var(--safe-b) + 8px);
     --sky-top: 42px;
     --sky-dx: -93;
-    --g-top: var(--sky-top);
   }
 }
 /* the 404 page: the sky frame hangs under the header, above the card */
 .hero--nf .scene {
   --sky-top: calc(var(--hdr-h) + 8px);
-  --g-top: var(--sky-top);
 }

@@ -1,6 +1,7 @@
-/* Tokens of direction H1 v2 "Bầu trời nhà mình": day = soft mint city,
-   night = OLED countryside (04-DESIGN-DIRECTIONS § Owner choice at D0).
-   Values follow the approved mockup (docs/mockups/h1v2); contrast receipt in
+/* Tokens of "Sương mai cực quang" (owner, 28/12/2026; 04-DESIGN-DIRECTIONS
+   § Owner changes, 28/12/2026) on direction H1 v2 "Bầu trời nhà mình":
+   day = the city in water blue, mint and a warm horizon under a soft
+   aurora, night = OLED countryside with a faint one. Contrast receipt in
    docs/design/contrast-r0.receipt.json, R1 kit in
    docs/design/contrast-r1.receipt.json, R2 surfaces and glass over the real
    scenes in docs/design/contrast-r2.receipt.json. Dark is near-black, never
@@ -11,83 +12,101 @@
 :root {
   color-scheme: only light; /* "only": the browser never inverts the page */
   --font: var(--font-sans);
-  /* by day (owner, 23/12/2026: too bright, but never dull): the large
-     areas are darker and greener, not greyer; the cards stay a clear step
-     lighter than the sky behind them; the inks and the accent are deeper */
-  --canvas: #d0e5dc;
-  --surface: #e7f4ee;
-  --surface-2: #cee4da;
-  --line: #b8d4c7;
-  --line-2: #94bcaa;
-  --text: #071a13;
-  --muted: #354b41;
-  --link: #005641;
-  --accent: #008a6a;
-  --accent-ink: #005641;
+  /* by day: clean surfaces with a trace of water blue, a step below white
+     (owner, 28/12/2026: the first version glared); the inks and the accent
+     stay deep (4.5:1 on the see-through cards) */
+  --canvas: #b5d6da;
+  --surface: #d8ebea;
+  --surface-2: #c3e0df;
+  --line: #a4c5c6;
+  --line-2: #84aead;
+  --text: #06191c;
+  --muted: #243a3e;
+  --link: #004f4c;
+  --accent: #007d72;
+  --accent-ink: #004f4c;
   --gold: #d4952a;
   --gold-ink: #6b3e04;
   --up: #005c2d;
   --slow: #6e4500;
   --down: #9e1614;
-  --dot-up: #118048;
+  --dot-up: #0a6236;
   --dot-slow: #a06200;
   --dot-down: #d6352a;
   --dot-unk: #67736d;
   /* focus ring pair: one of the two clears 3:1 on every surface and sky */
   --focus: #ffd98a;
   --focus-halo: #1a1206;
-  --chip: #e7f4ee;
-  --chip-text: #071a13;
-  --chip-line: rgb(15 31 25 / 0.1);
-  --glass-solid: #d3ebe0;
-  --glass-tint: rgb(211 235 224 / 0.84);
-  /* frosted, no refraction (RQ-05) */
-  --glass-blur: blur(18px) saturate(1.4);
+  --chip: #d8ebea;
+  --chip-text: #06191c;
+  --chip-line: rgb(8 40 48 / 0.1);
+  --glass-solid: #c6dfe3;
+  --glass-tint: rgb(211 232 233 / 0.5);
+  /* Chromium bends the edges too (features/glass.js) */
+  --glass-blur: blur(14px) saturate(1.7);
   /* the liquid look is static paint: a sheen on the upper part, a lit top
      edge and a faint edge all round */
-  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0) 36%);
-  --glass-text: #071a13;
-  --glass-muted: #33483e;
-  --glass-accent: #004a37;
+  --glass-sheen: linear-gradient(180deg, var(--gloss), transparent 46%), linear-gradient(0deg, var(--gloss), transparent 26%);
+  --glass-text: #06191c;
+  --glass-muted: #243a3e;
+  --glass-accent: #00443f;
   --glass-gold: #643b03;
-  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(15 60 45 / 0.07);
+  --glass-rim: inset 0 2px 2px -1px var(--rim-1), inset 0 -2px 3px -1px var(--rim-1), inset 14px 0 18px -14px var(--rim-c1), inset -14px 0 18px -14px var(--rim-c2);
   --glass-edge: 0 1px 0 var(--chip-line), 0 10px 24px -18px rgb(0 0 0 / 0.35);
-  --glass-shadow: 0 1px 2px rgb(20 60 45 / 0.08), 0 8px 10px -6px rgb(20 70 55 / 0.42);
-  --glass-press: rgb(15 40 30 / 0.07);
-  --card-shadow: 0 1px 2px rgb(10 55 40 / 0.1), 0 6px 8px -6px rgb(10 60 45 / 0.42);
-  --card-rim: inset 0 1px 0 rgb(255 255 255 / 0.85);
-  /* the cards' clear glass (glass.css): a see-through fill, a sheen along
-     the top and a light edge; no blur, so the fill alone carries the text
-     contrast (contrast-r2 card roles). The sheen is a 56 px band: a
-     gradient over the whole card made scrolling raster four times as much
-     (R2-G2), a flat fill does not. Owner, 20/12/2026: by day a little
-     clearer and a little less white; owner, 21/12/2026 23:52 VN: clearer
-     still (50 %) and a more saturated mint, no grey; owner, 22/12/2026
-     07:10 VN: a little more opaque again (60 %); owner, 23/12/2026: 72 %,
-     so the cards stand off the deeper sky */
-  --card-fill: rgb(193 234 214 / 0.72);
-  --card-sheen: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0)) 0 0 / 100% 56px no-repeat;
-  --card-edge: rgb(255 255 255 / 0.55);
+  --glass-shadow: 0 1px 2px rgb(10 40 48 / 0.12), 0 14px 30px -16px rgb(10 40 48 / 0.5);
+  --glass-press: rgb(0 80 90 / 0.08);
+  --card-shadow: 0 1px 2px rgb(10 60 70 / 0.14), 0 10px 22px -12px rgb(0 62 72 / 0.42);
+  --card-rim: inset 0 1px 0 rgb(255 255 255 / 0.6);
+  /* what the light does on glass: the rim's bright and dim lines, the
+     aurora colours it catches at the left and the right, the gloss along
+     the edges, the highlight at the top left and the light at the foot;
+     --e1 to --e4: the thin iridescent edge (glass.css) */
+  --rim-1: rgb(255 255 255 / 0.62);
+  --rim-2: rgb(255 255 255 / 0.28);
+  --rim-3: rgb(12 62 84 / 0.32);
+  --rim-c1: rgb(114 214 189 / 0.4);
+  --rim-c2: rgb(188 168 236 / 0.36);
+  --gloss: rgb(255 255 255 / 0.28);
+  --spec: rgb(255 255 255 / 0.26);
+  --spec-2: rgb(255 255 255 / 0.06);
+  --spec-3: rgb(255 255 255 / 0.12);
+  --e1: oklch(0.84 0.11 178 / 0.8);
+  --e2: oklch(0.74 0.1 238 / 0.6);
+  --e3: oklch(0.74 0.1 302 / 0.6);
+  --e4: oklch(0.84 0.08 70 / 0.65);
+  /* the cards: a see-through fill, highlights in three strips along the
+     edges (a gradient over a whole card made a page turn stall for 300 ms,
+     28/12/2026) and a soft shadow. Where the browser blurs what lies
+     behind (glass.css) --pane is the fill, clearer, and --pane-pop the
+     fill of what floats over the page */
+  --pane: rgb(211 232 233 / 0.46);
+  --pane-pop: rgb(211 232 233 / 0.8);
+  --card-fill: rgb(211 232 233 / 0.7);
+  --card-sheen: 
+    radial-gradient(260px 46px at 90px 0, var(--spec), transparent 75%) 0 0 / 300px 46px no-repeat,
+    radial-gradient(110% 104px at 30% -8px, var(--spec), var(--spec-2) 62%, transparent 64%) 0 0 / 100% 60px no-repeat,
+    linear-gradient(0deg, var(--spec-3), transparent) 0 100% / 100% 34px no-repeat;
+  --card-edge: transparent;
   /* the tooltips (owner, 20/12/2026; look of the old site's card
      tooltip, coordinator 21/12/2026): an opaque card in the theme's
      surface colour (R2-1 m2: no text below ghosts through) with a 1 px
      line and a soft shadow, the same look for every tooltip (R2-1 n1);
      gold bullet dots, a tan badge and labels in the accent ink */
-  --tipx-bg: #e7f4ee;
-  --tipx-ink: #071a13;
-  --tipx-muted: #354b41;
-  --tipx-shadow: inset 0 0 0 1px #b8d4c7, 0 2px 6px -2px rgb(15 31 25 / 0.12), 0 16px 32px -14px rgb(15 31 25 / 0.34);
+  --tipx-bg: #d8ebea;
+  --tipx-ink: #06191c;
+  --tipx-muted: #243a3e;
+  --tipx-shadow: inset 0 0 0 1px #a4c5c6, 0 2px 6px -2px rgb(8 40 48 / 0.12), 0 16px 32px -14px rgb(8 40 48 / 0.34);
   --tipx-gold: #c08a22;
-  --tipx-label: #005641;
+  --tipx-label: #004f4c;
   --tipx-badge-bg: #f1e2bd;
   --tipx-badge-ink: #6e4204;
   /* card states (R1-02): placeholder bars, the "cũ" badge, offline banner */
-  --skel: #c4dcd0;
+  --skel: #b0d0d1;
   --stale-bg: #f7ead2;
   --stale-ink: #6e4500;
   --banner: #32290f;
   --banner-ink: #f6e2b0;
-  --ink: #0f2a20; /* brand text over the sky on a phone */
+  --ink: #0a2a30; /* brand text over the sky on a phone */
   --hdr-h: 0px;
   --bar-h: 0px;
   /* the scene band (owner choice A, 19/12/2026): the foot of every page
@@ -117,19 +136,22 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  /* a hue for each group of links (css/desk.css title bands) */
+  --band-l: 0.7;
+  --band-a: 0.3;
 }
 [data-theme="dark"] {
   color-scheme: only dark;
-  --canvas: #070a09;
-  --surface: #212d29;
-  --surface-2: #2a3833;
-  --line: #34443e;
-  --line-2: #475950;
+  --canvas: #060c10;
+  --surface: #1c2c2d;
+  --surface-2: #263b3c;
+  --line: #324a4d;
+  --line-2: #486568;
   --text: #ece6d6;
-  --muted: #aab1a5; /* a step up for the see-through cards (R2-G2) */
-  --link: #e0c27e;
-  --accent: #6fb8a2;
-  --accent-ink: #8fcfba;
+  --muted: #c4d0d2; /* a step up for the see-through cards */
+  --link: #95ded3;
+  --accent: #68c4b7;
+  --accent-ink: #95ded3;
   --gold-ink: #e0c27e;
   --up: #86c9a4;
   --slow: #e0b86a;
@@ -138,48 +160,61 @@
   --dot-slow: #d39d47;
   --dot-down: #e36a5d;
   --dot-unk: #7f8a84;
-  --chip: #111916;
+  --chip: #0e1a1e;
   --chip-text: #ece6d6;
   --chip-line: rgb(236 230 214 / 0.1);
-  --glass-solid: #212c28;
-  --glass-tint: rgb(40 53 48 / 0.82);
-  --glass-sheen: linear-gradient(180deg, rgb(236 230 214 / 0.07), rgb(236 230 214 / 0) 36%);
+  --glass-solid: #1b272c;
+  --glass-tint: rgb(25 56 65 / 0.34);
   --glass-text: #efe9da;
-  --glass-muted: #bfc5b9;
-  --glass-accent: #8fcfba;
+  --glass-muted: #c4d0d2;
+  --glass-accent: #95ded3;
   --glass-gold: #e0c27e;
-  --glass-rim: inset 0 1px 0 rgb(236 230 214 / 0.22), inset 0 0 0 1px rgb(236 230 214 / 0.08);
   --glass-edge: 0 1px 0 rgb(236 230 214 / 0.1), 0 10px 24px -18px rgb(0 0 0 / 0.6);
   --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.85);
   --glass-press: rgb(236 230 214 / 0.08);
-  --card-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 6px 8px -6px rgb(0 0 0 / 0.9);
-  /* rim light: a lit top edge and a faint edge all round */
-  --card-rim: inset 0 1px 0 rgb(236 230 214 / 0.16), inset 0 0 0 1px rgb(236 230 214 / 0.05);
-  /* the same family, darker and more see-through (owner, 20/12/2026
-     21:23 VN: about 55 % instead of 78 %; 21/12/2026 23:52 VN: a deeper
-     green and clearer, 45 %); the text roles are measured on the lightest
-     pixel of the scene behind it (contrast-r2) */
-  --card-fill: rgb(18 64 48 / 0.45);
-  --card-sheen: linear-gradient(rgb(236 230 214 / 0.05), rgb(236 230 214 / 0)) 0 0 / 100% 56px no-repeat;
-  --card-edge: rgb(236 230 214 / 0.2);
-  --tipx-bg: #212d29;
+  --card-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 10px 20px -12px rgb(0 0 0 / 0.9);
+  --card-rim: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --rim-1: rgb(255 255 255 / 0.28);
+  --rim-2: rgb(255 255 255 / 0.09);
+  --rim-3: rgb(0 0 0 / 0.5);
+  --rim-c1: rgb(56 190 160 / 0.18);
+  --rim-c2: rgb(150 112 214 / 0.18);
+  --gloss: rgb(255 255 255 / 0.065);
+  --spec: rgb(255 255 255 / 0.065);
+  --spec-2: rgb(255 255 255 / 0.014);
+  --spec-3: rgb(255 255 255 / 0.03);
+  --e1: oklch(0.78 0.11 176 / 0.55);
+  --e2: oklch(0.68 0.1 238 / 0.32);
+  --e3: oklch(0.66 0.12 300 / 0.36);
+  --e4: oklch(0.76 0.08 70 / 0.24);
+  /* the text roles are measured on the lightest pixel of the scene behind
+     (contrast-r2) */
+  --pane: rgb(25 56 65 / 0.34);
+  --pane-pop: rgb(14 34 42 / 0.76);
+  --card-fill: rgb(28 61 70 / 0.44);
+  --card-edge: transparent;
+  --tipx-bg: #1c2c2d;
   --tipx-ink: #ece6d6;
-  --tipx-muted: #aab1a5;
-  --tipx-shadow: inset 0 0 0 1px #3c4d46, inset 0 1px 0 rgb(236 230 214 / 0.1), 0 16px 32px -12px rgb(0 0 0 / 0.8);
+  --tipx-muted: #c4d0d2;
+  --tipx-shadow: inset 0 0 0 1px #3a5558, inset 0 1px 0 rgb(236 230 214 / 0.1), 0 16px 32px -12px rgb(0 0 0 / 0.8);
   --tipx-gold: #e0c27e;
-  --tipx-label: #8fcfba;
+  --tipx-label: #95ded3;
   --tipx-badge-bg: #3e3624;
   --tipx-badge-ink: #e6c27a;
-  --skel: #34443d;
+  --skel: #324a4d;
   --stale-bg: #3a2f17;
   --stale-ink: #e6c27a;
   --ink: #ece6d6;
+  --band-l: 0.8;
+  --band-a: 0.28;
 }
 :root[data-theme="light"][data-sky="night"] {
   --ink: #f6f3ea;
-  /* over the dark night sky the light cards let less through; mint, not
-     grey, like the day's (owner, 21/12/2026 23:52 VN) */
-  --card-fill: rgb(196 230 214 / 0.88);
+  /* over the dark night sky the light cards let less through */
+  --card-fill: rgb(200 224 228 / 0.88);
+  --pane: rgb(200 224 228 / 0.86);
+  --pane-pop: rgb(208 230 233 / 0.92);
+  --glass-tint: rgb(200 224 228 / 0.86);
 }
 @media (min-width: 760px) {
   :root {

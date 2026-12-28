@@ -175,7 +175,7 @@
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 .cal__grid td.is-today {
-  background: linear-gradient(160deg, #8fd3bf, #4fae94);
+  background: linear-gradient(160deg, #97e2d3, #5bb4c6);
   box-shadow: 0 6px 16px -8px rgb(20 110 85 / 0.7);
 }
 .cal__grid td.is-today .cal__s,
@@ -186,7 +186,7 @@
   text-decoration-color: #062a1f;
 }
 .cal__grid td.is-today[aria-selected="true"] {
-  box-shadow: inset 0 0 0 2px #062a1f, 0 6px 16px -8px rgb(20 110 85 / 0.7);
+  box-shadow: inset 0 0 0 2px #062a1f, 0 6px 16px -8px rgb(10 100 120 / 0.7);
 }
 /* another month on its way: still placeholders in the same cells */
 .cal[data-loading] .cal__grid tbody span {

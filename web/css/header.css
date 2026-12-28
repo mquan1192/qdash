@@ -1,5 +1,7 @@
-/* Header: over the sky on a phone (no glass), a sticky glass bar from 760 px
-   (its lens in glass.css).
+/* Header: over the sky on a phone (no glass), from 760 px two glass
+   capsules that stay at the top (their lens in glass.css): the brand and
+   the pages, then the controls; between them the page shows (owner,
+   28/12/2026).
    The section links are the phone's bottom glass bar, with "Mở tìm kiếm" as
    its last button; from 760 px search is a header chip (Ctrl K). */
 .hdr {
@@ -7,7 +9,10 @@
   z-index: 40;
   height: 60px;
 }
-.hdr > .lg__lens {
+.cap {
+  display: contents;
+}
+.cap > .lg__lens {
   display: none;
 }
 .hdr__in {
@@ -154,8 +159,17 @@ kbd[data-k]::after {
 .jump a[aria-current="true"] {
   /* colour and fill only: a bolder weight changes the item's width, and the
      items are sized by their text, so the others would move (CLS) */
-  background: var(--glass-press);
   color: var(--glass-accent);
+}
+/* the marked page: a drop of glass with the aurora's colours; it slides to
+   the next one (features/jump.js) */
+.jump > a[aria-current="true"]::before {
+  opacity: 0.5;
+  background: linear-gradient(100deg, var(--e1), var(--e2));
+  box-shadow: inset 0 2px 2px -1px var(--rim-1), inset 0 -6px 10px -7px var(--rim-1), inset 0 0 0 1px var(--rim-2), 0 6px 12px -8px var(--rim-3);
+}
+[data-theme="dark"] .jump > a[aria-current="true"]::before {
+  opacity: 0.34;
 }
 .jump > a::before,
 .jump__search::before {
@@ -178,7 +192,7 @@ kbd[data-k]::after {
   }
 }
 @media (hover: hover) {
-  .jump > a:hover::before,
+  .jump > a:not([aria-current="true"]):hover::before,
   .jump__search:hover::before {
     opacity: 1;
   }
@@ -190,10 +204,31 @@ kbd[data-k]::after {
     top: 0;
     height: var(--hdr-h);
     color: var(--glass-text);
+    /* the page between the capsules takes the pointer */
+    pointer-events: none;
   }
-  /* the bar's lens: painted by glass.css (frosted, solid in the fallbacks) */
-  .hdr > .lg__lens {
+  .hdr__in {
+    justify-content: space-between;
+  }
+  .cap {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 6px;
+    border-radius: 999px;
+    box-shadow: var(--glass-shadow);
+    pointer-events: auto;
+  }
+  .cap--start {
+    padding-left: 12px;
+  }
+  .cap > .lg__lens {
     display: block;
+  }
+  .hdr__end {
+    gap: 6px;
   }
   .brand {
     color: var(--glass-text);
@@ -233,8 +268,8 @@ kbd[data-k]::after {
   }
   .chip {
     min-height: 40px;
-    box-shadow: 0 0 0 1px var(--chip-line);
-    background: var(--glass-press);
+    background: linear-gradient(180deg, var(--gloss), transparent 60%), color-mix(in oklab, var(--accent) 9%, transparent);
+    box-shadow: inset 0 1px 1px var(--rim-1), inset 0 -1px 2px var(--rim-2), inset 0 0 0 1px var(--rim-2);
     color: var(--glass-text);
   }
   .chip--icon {
