@@ -9,7 +9,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | ID | Row | Ships in | 390 vi | 390 en | 1440 vi | 1440 en | Also |
 |---|---|---|---|---|---|---|---|
 | A1 | Clock with seconds, <time datetime>, date (long from 640 px, short weekday and date on a phone) | R1-09 | pass (5) | pass (5) | pass (5) | pass (5) | R: date formatter |
-| A2 | Brand link with QN mark (light and dark), greeting by hour (in the mascot's tooltip, owner 20/12/2026) | R1-09, R1-15 | pass (6) | pass (6) | pass (6) | pass (6) |  |
+| A2 | Brand link with the QHome mark, greeting by hour (in the mascot's tooltip, owner 20/12/2026) | R1-09, R1-15 | pass (5) | pass (5) | pass (5) | pass (5) |  |
 | A3 | Search: one Google form (GET, new tab), no engine picker, opens from the header | R1-15 | pass (10) | pass (10) | pass (10) | pass (10) | C card-chrome; R: form-action golden string |
 | A4 | Theme menu with the label "Tự động, theo mặt trời ở TP.HCM" | R1-15 | pass (4) | pass (4) | pass (5) | pass (5) | theme.spec |
 | A5 | Effects switch, state survives reload; the palette runs the same command | R1-15, R2-07 | pass (5) | pass (5) | pass (5) | pass (5) | motion.spec; card-palette.spec |

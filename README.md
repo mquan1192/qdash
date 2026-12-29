@@ -54,7 +54,7 @@ flowchart LR
 
 | Mục | Hiện tại (ngày 28/12/2026) |
 |---|---|
-| Giai đoạn | Đang chạy bản [`v1.7.0`](https://github.com/mquan1192/qdash/releases/tag/v1.7.0) ở [qhome.cloud](https://qhome.cloud/) (cài 28/12/2026), tiếp tục chỉnh theo góp ý |
+| Giai đoạn | Đang chạy bản [`v1.8.0`](https://github.com/mquan1192/qdash/releases/tag/v1.8.0) ở [qhome.cloud](https://qhome.cloud/) (cài 29/12/2026), tiếp tục chỉnh theo góp ý |
 | Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |
 | Chưa có | Số đo tốc độ trên điện thoại thật |
 
