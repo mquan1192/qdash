@@ -198,6 +198,7 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-133 | 1.6.0, owner 25/12 22:40 to 23:33 VN: group cards, "Chữ to", short desktop window (04 § release 1.6.0). Reviewed with a fresh context (Opus, 2 blocking and 6 minor findings, all fixed) | T2 | project thread, Sonnet 5.6 | desk.css, pages.css, motion.css, templates, big.js, specs | PR #25 |
 | T-134 | 1.7.0, owner 28/12 09:52 to 14:21 VN: wide layout, "Sương mai cực quang", motion along the scroll, "Kính nổi", the new subdomains law, mystic, stock and health (04 § release 1.7.0). Asset names carry 8 hex digits of the hash (16 before): the names are in every import and kept the JS total over its 50 KB tripwire | T2 | project thread | glass.js, cardfx.js, jump.js, tokens.css, glass.css, desk.css, motion.css, header.css, scene.css, assets.rs, specs | PR #27, installed 28/12 21:09 VN |
 | T-135 | 1.8.0, owner 28/12 23:17 VN: every page gathered in the middle across and down, logos 52 px, mascot off until there is a sign-in (04 § release 1.8.0) | T2 | project thread | tokens.css, base.css, desk.css, pages.css, scene.css, today.css, templates, model.rs, specs | in PR |
+| T-136 | 1.8.1, owner 29/12 10:43 VN: the new logos of qhome-network `logo/` for QHome and its service tiles (web/icons/SOURCES.md) | T2 | project thread (review: Sonnet, fresh context) | web/icons, web/static, header, footer, tools/og | done | #29 |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 
@@ -281,6 +282,7 @@ Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Ha
 | 2026-12-20 | T-099 R2-24 | T1 | Reviews run on T1 with a fresh context (10-TEAM § 3) |
 | 2026-12-20 | T-100 R2-25c | T2 high | Paint/raster debugging with traces |
 | 2026-12-20 | T-101 R2-L5 | T2 high | Twelve visible changes across templates, CSS and JS with budget gates |
+| 2026-12-29 | T-136 | T3 | Copying approved files and a small template change; review by Sonnet with a fresh context, 0 blocking |
 
 ## Gate results
 - D0: **closed 18/12/2026 with H1 v2** (owner). Earlier: all three directions ≥ 8 with no blocking finding (D0-3: H1 8.3, H2 8.2, H3 8.0). Owner (18/12/2026): H1, revised as H1 v2 (04 § Owner choice); build H1 v2 and review it before anything else.

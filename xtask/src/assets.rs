@@ -68,12 +68,11 @@ const WORKER_PRECACHE: &str = "[\"__QD_PRECACHE__\"]";
 const REGISTRY: &str = "js/registry.js";
 const MAIN_SCRIPT: &str = "js/main.js";
 /// First-screen pictures the worker stores at install: the tile and logos
-/// sprites and the header's QN marks (`crates/qdash/src/views/icons.rs`).
-const PRECACHE_ICONS: [&str; 4] = [
+/// sprites and the header's QHome mark (`crates/qdash/src/views/icons.rs`).
+const PRECACHE_ICONS: [&str; 3] = [
     crate::sprite::SPRITE,
     crate::sprite::LOGOS,
-    "icons/qn-mark-light.svg",
-    "icons/qn-mark-dark.svg",
+    "icons/qhome.svg",
 ];
 const COMPRESSIBLE: [&str; 9] = [
     "css",
