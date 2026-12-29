@@ -1,5 +1,5 @@
 // Renders web/static/og.png: the 1200 x 630 Open Graph image of qhome.cloud
-// (the day scene of `cargo xtask art`, the QN mark of web/icons and the
+// (the day scene of `cargo xtask art`, the QHome mark of web/icons and the
 // name). Own art: nothing here is taken from another project.
 // Run once, and again only when the day scene or the mark changes:
 //
