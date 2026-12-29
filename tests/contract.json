@@ -59,7 +59,7 @@
   },
   {
    "id": "A2",
-   "title": "Brand link with QN mark (light and dark), greeting by hour (in the mascot's tooltip, owner 20/12/2026)",
+   "title": "Brand link with the QHome mark, greeting by hour (in the mascot's tooltip, owner 20/12/2026)",
    "ships": "R1-09, R1-15",
    "by": "B",
    "checks": [
@@ -72,14 +72,9 @@
      }
     },
     {
-     "sel": "a.brand img.on-light",
+     "sel": "a.brand img",
      "attr": "src",
-     "re": "/assets/icons/qn-mark-light\\.[0-9a-f]+\\.svg$"
-    },
-    {
-     "sel": "a.brand img.on-dark",
-     "attr": "src",
-     "re": "/assets/icons/qn-mark-dark\\.[0-9a-f]+\\.svg$"
+     "re": "/assets/icons/qhome\\.[0-9a-f]+\\.svg$"
     },
     {
      "sel": "a.brand span",

@@ -139,7 +139,7 @@ fn example_apps_and_shortcut_have_short_names_logos_hints_and_links() {
         // Kế Hoạch: the dark icon, on the plate at the others' size (owner,
         // 19/12/2026), not filling the tile
         let plans = apps.iter().find(|t| t.id == "plans").expect("plans");
-        assert!(plans.icon.as_deref().unwrap().contains("qtask-dark"));
+        assert!(plans.icon.as_deref().unwrap().contains("qtask"));
         assert_eq!(plans.icon_class, "");
         // B5, B6: the Shortcut zone, AI links and brokers named, tools logo-only
         let sc = views::shortcut::build(&inp, lang);

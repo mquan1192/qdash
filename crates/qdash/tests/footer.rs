@@ -139,8 +139,8 @@ async fn fixed_name_icons_and_the_manifest_are_served_for_a_day() {
     assert_eq!(manifest.content_type, "application/manifest+json");
     assert_eq!(manifest.cache, fixed_cache());
 
-    // the SVG favicon: small, adaptive to the browser's colour scheme
-    // (1.1.0 item 5), served like the other fixed names
+    // the SVG favicon: small, a tile with its own background so that it
+    // reads on a light and a dark tab bar, served like the other fixed names
     let svg = call(&app, Method::GET, "/favicon.svg").await;
     assert_eq!(svg.status, StatusCode::OK);
     assert_eq!(svg.content_type, "image/svg+xml");
@@ -151,8 +151,7 @@ async fn fixed_name_icons_and_the_manifest_are_served_for_a_day() {
         svg.body.len()
     );
     let text = String::from_utf8(svg.body).expect("utf-8");
-    assert!(text.contains("prefers-color-scheme:dark"));
-    assert!(!text.contains("<script") && !text.contains("href"));
+    assert!(!text.contains("<script") && !text.contains("href="));
 
     // HEAD answers like GET
     let head = call(&app, Method::HEAD, "/favicon.ico").await;

@@ -133,12 +133,6 @@ main:focus {
 .skip:focus-visible {
   transform: none;
 }
-/* theme-bound images: the brand mark has a light and a dark drawing */
-[data-theme="dark"] .on-light,
-:root:not([data-theme="dark"]) .on-dark {
-  display: none;
-}
-
 /* Status marks: shape and colour, never colour alone (02-CONTRACT, RQ-08).
    up = filled dot, slow = diamond, down = dot with a cross, unknown = dashed ring. */
 .mark {

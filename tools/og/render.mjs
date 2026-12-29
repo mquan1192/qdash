@@ -20,7 +20,7 @@ const { chromium } = require("@playwright/test");
 const data = (file, type) =>
   `data:${type};base64,${fs.readFileSync(file).toString("base64")}`;
 const city = data(path.join(tmp, "scene-day-city.svg"), "image/svg+xml");
-const mark = data(path.join(root, "web/icons/qn-mark-light.svg"), "image/svg+xml");
+const mark = data(path.join(root, "web/icons/qhome.svg"), "image/svg+xml");
 const font = data(path.join(root, "web/fonts/be-vietnam-pro-qdash-var.woff2"), "font/woff2");
 
 // The flat sky colour of css/scene.css above the scene band (day, mint).

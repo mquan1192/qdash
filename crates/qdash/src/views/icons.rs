@@ -5,10 +5,9 @@
 use qplat_astro::canchi::Branch;
 use qplat_web::assets::Assets;
 
-/// QN mark drawn for light backgrounds (darker metal).
-pub const BRAND_ON_LIGHT: &str = "icons/qn-mark-light.svg";
-/// QN mark drawn for dark backgrounds.
-pub const BRAND_ON_DARK: &str = "icons/qn-mark-dark.svg";
+/// The QHome mark: a tile with its own background, so one drawing serves
+/// the light and the dark theme.
+pub const BRAND: &str = "icons/qhome.svg";
 
 /// Every embedded icon name and its file under `web/`.
 pub const ICONS: &[(&str, &str)] = &[
@@ -29,7 +28,8 @@ pub const ICONS: &[(&str, &str)] = &[
     ("qmystic", "icons/qmystic.svg"),
     ("qstock", "icons/qstock.svg"),
     ("qtask", "icons/qtask.svg"),
-    ("qtask-dark", "icons/qtask-dark.svg"),
+    // the name of the dark tile before 1.8.1: configs in use still say it
+    ("qtask-dark", "icons/qtask.svg"),
     ("sftpgo", "icons/sftpgo.svg"),
     ("vaultwarden", "icons/vaultwarden.svg"),
     ("vcbs", "icons/vcbs.svg"),

@@ -102,8 +102,7 @@ pub struct Page {
     pub css: String,
     pub main_js: String,
     pub modules: Vec<String>,
-    pub brand_light: String,
-    pub brand_dark: String,
+    pub brand: String,
     pub alt_vi: String,
     pub alt_en: String,
     /// Open Graph (R2-25f): this page's absolute address, the static
@@ -330,8 +329,7 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         css: a.url(qplat_web::assets::STYLESHEET),
         main_js: a.url("js/main.js"),
         modules: BOOT_MODULES.iter().skip(1).map(|m| a.url(m)).collect(),
-        brand_light: a.url(icons::BRAND_ON_LIGHT),
-        brand_dark: a.url(icons::BRAND_ON_DARK),
+        brand: a.url(icons::BRAND),
         alt_vi: format!("{origin}/"),
         alt_en: format!("{origin}/en/"),
         og_url: if tag(lang) == "en" {
