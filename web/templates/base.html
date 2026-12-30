@@ -6,7 +6,7 @@
     attribute anywhere (cargo xtask lint). Attributes of <html> beyond the
     theme and the clock (R2-PLAN § 2): data-rendered (real render time, for
     a page the service worker stored), data-build (the binary that rendered
-    it, features/status.js), data-idle-min, data-life (shortest
+    it, features/status.js), data-idle-min, data-account (sign-in is on), data-life (shortest
     and longest gap of the scene animations, absent when off), data-pwa,
     data-hints (printed only when off),
     data-occasion and data-fx (only on an occasion day), data-test-life
@@ -16,6 +16,7 @@
 <html lang="{{ lang }}" data-theme="{{ page.theme_auto }}" data-theme-auto="{{ page.theme_auto }}" data-sky="{{ page.sky }}" data-sunrise="{{ page.sunrise }}" data-sunset="{{ page.sunset }}" data-now="{{ page.now }}" data-today="{{ page.today }}" data-rendered="{{ page.rendered }}" data-build="{{ page.build }}" data-idle-min="{{ page.idle_min }}"
 {%- if let Some((low, high)) = page.life_gap %} data-life="{{ low }} {{ high }}"{% endif %}
 {%- if page.pwa %} data-pwa{% endif %}
+{%- if page.account.is_some() %} data-account{% endif %}
 {%- if !page.hints %} data-hints="off"{% endif %}
 {%- if let Some(o) = page.occasion %} data-occasion="{{ o.id }}"{% if let Some(fx) = o.fx %} data-fx="{{ fx }}"{% if o.fx_lasts %} data-fx-lasts{% endif %}{% endif %}{% endif %}
 {%- if let Some(life) = page.test_life %} data-test-life="{{ life }}"{% endif %}>
@@ -56,9 +57,6 @@
 {%- for href in page.modules %}
 <link rel="modulepreload" href="{{ href }}">
 {%- endfor %}
-{%- if page.account.is_some() %}
-<script src="/auth/qid.js" defer></script>
-{%- endif %}
 <script type="module" src="{{ page.main_js }}"></script>
 </head>
 <body>

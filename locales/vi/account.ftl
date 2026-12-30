@@ -40,7 +40,8 @@ data-delete-yes = Xóa hẳn
 data-delete-no = Giữ lại
 account-saved = Đã lưu.
 account-deleted = Đã xóa hết dữ liệu.
-account-failed = Chưa lưu được. Thử lại sau ít phút.
+account-failed = Chưa thực hiện được. Thử lại sau ít phút.
+account-expired = Phiên đăng nhập đã hết nên chưa có gì thay đổi. Đăng nhập rồi làm lại.
 account-offline = Chưa đọc được linh thú. Tải lại trang sau ít phút.
 
 # The twelve con giáp.

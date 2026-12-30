@@ -71,7 +71,7 @@ Details and open work: [`docs/STATUS.md`](docs/STATUS.md).
 
 *The same page, dark theme with the night scene.*
 
-<img src="docs/anh/anh-linh-thu.webp" width="480" alt="The Today card of a signed-in visitor, an ox pet saying hello in its corner" />
+<img src="docs/anh/anh-linh-thu.webp" width="480" alt="The Today card of a signed-in visitor, a buffalo pet saying hello in its corner" />
 
 *The zodiac pet in the corner of the Today card, for signed-in visitors only (off by default).*
 

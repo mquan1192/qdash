@@ -8,7 +8,7 @@
 // while a field has the focus, a panel or the pet's words are open, the page
 // scrolls, the card is off the screen or the tab is hidden. All of it is
 // decorative motion: "reduced" and "off" keep the pet still, and nothing
-// runs between two tricks but one timer. box.dataset.trick names the trick.
+// runs between two tricks but two timers (the next trick, 5:00 or 23:00). box.dataset.trick names the trick.
 
 import { one, overlayOpen, root } from "../core/dom.js";
 import { allows, subscribe } from "../core/motion.js";
@@ -101,17 +101,23 @@ function sleepZ({ move, add }, delay) {
 export function tricks(box) {
   const svg = one("svg", box);
   const offset = Number(one("[data-offset]")?.dataset.offset || 0) * 1000;
-  const night = () => {
-    const hour = new Date(Date.now() + offset).getUTCHours();
-    return hour >= 23 || hour < 5;
-  };
+  const HOUR = 3600e3;
+  const ofDay = () => (Date.now() + offset) % (24 * HOUR);
+  const night = () => ofDay() >= 23 * HOUR || ofDay() < 5 * HOUR;
   let running = [];
   let last = "";
   let shown = 0;
   let timer = 0;
   let scrolled = 0;
+  let clock = 0;
 
-  const asleep = () => box.toggleAttribute("data-asleep", night());
+  const asleep = () => {
+    box.toggleAttribute("data-asleep", night());
+    // and again at the next 5:00 or 23:00
+    clearTimeout(clock);
+    const next = [5, 23, 29].map((h) => h * HOUR).find((t) => t > ofDay());
+    clock = setTimeout(asleep, next - ofDay() + 1000);
+  };
 
   const stop = () => {
     for (const a of running) a.cancel();
@@ -170,6 +176,8 @@ export function tricks(box) {
       stop();
     }
   });
+  // a timer stands still while the computer sleeps
+  document.addEventListener("visibilitychange", asleep);
   asleep();
   plan(FIRST_MS);
   // a tap at night wakes it for a moment

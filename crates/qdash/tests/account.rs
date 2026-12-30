@@ -118,7 +118,7 @@ async fn on_the_page_is_the_same_for_everyone() {
             format!("{}{}", &h[..at], &h[at + h[at..].find('"').unwrap()..])
         };
         assert_eq!(still(&guest), still(&other), "{path}");
-        assert!(guest.contains("<script src=\"/auth/qid.js\" defer></script>"));
+        assert!(guest.contains(" data-account"));
         assert!(guest.contains("id=\"qd-me\""));
         assert!(!guest.contains("chip--in"), "the guests' button is off");
         assert!(!guest.contains("missing:"), "{path}: a text is missing");

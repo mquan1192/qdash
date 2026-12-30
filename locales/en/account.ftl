@@ -40,7 +40,8 @@ data-delete-yes = Delete for good
 data-delete-no = Keep it
 account-saved = Saved.
 account-deleted = All your data is deleted.
-account-failed = Not saved. Try again in a few minutes.
+account-failed = That did not work. Try again in a few minutes.
+account-expired = Your sign-in has ended, so nothing was changed. Sign in and try again.
 account-offline = Your pet could not be loaded. Reload the page in a few minutes.
 
 # The twelve zodiac animals (Vietnamese zodiac: buffalo, cat).

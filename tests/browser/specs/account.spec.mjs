@@ -37,7 +37,7 @@ test.afterAll(() => q?.stop());
 async function visit(page, { path = "/", me = null, pet = null, theme = "light", fail = null, motion = "reduce" } = {}) {
   const state = { pet, sent: [], fail };
   await guardOrigin(page, q.base);
-  await page.route("**/api/me", (r) => r.fulfill({ json: me ? { signed_in: true, sections: [], ...me } : { signed_in: false, sso: false } }));
+  await page.route("**/api/me", (r) => r.fulfill({ json: me ? { signed_in: true, sections: [], ...me } : { signed_in: false, try_sso: false } }));
   await page.route("**/api/pet", (r) => {
     const request = r.request();
     const method = request.method();
@@ -51,6 +51,8 @@ async function visit(page, { path = "/", me = null, pet = null, theme = "light",
   await page.emulateMedia({ colorScheme: theme, reducedMotion: motion });
   await page.goto(q.base + path);
   await settle(page);
+  // the feature starts when the page is idle; it waits for both answers
+  await expect.poll(() => page.evaluate(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("account"))).toBe(true);
   return state;
 }
 const ANA = { email: "ana@example.com", name: "Ana" };
@@ -115,7 +117,7 @@ test("rename, change the animal, delete", async ({ page }) => {
   await expect(box.locator("[data-me=status]")).toHaveText("Saved.");
   await box.locator("[data-me=change]").click();
   await box.locator("[name=year]").fill("1984");
-  await expect(box.locator("[data-me=tet]")).toContainText("February 2, 1984");
+  await expect(box.locator("[data-me=tet]")).toContainText("2 February 1984");
   await box.locator('[name=before][value="0"]').check();
   await box.locator("[data-me=save]").click();
   await expect(pet(page)).toHaveAttribute("aria-label", /Miu/);
@@ -138,13 +140,110 @@ test("a failed save says so and keeps what was typed; a failed read hides the fo
   state.fail = 500;
   await panel(page).locator("[name=name]").fill("Gáy");
   await panel(page).locator("[data-me=save]").click();
-  await expect(panel(page).locator("[data-me=status]")).toHaveText(/^Chưa lưu được/);
+  await expect(panel(page).locator("[data-me=status]")).toHaveText(/^Chưa thực hiện được/);
   await expect(panel(page).locator("[name=name]")).toHaveValue("Gáy");
   await page.reload();
   await settle(page);
   await page.evaluate(() => document.getElementById("qd-me").showPopover());
   await expect(panel(page).locator("[data-me=status]")).toHaveText(/^Chưa đọc được/);
   await expect(panel(page).locator("[data-me=form]")).toBeHidden();
+});
+
+test("an ended session changes nothing, says so and offers to sign in", async ({ page }) => {
+  const state = await visit(page, { me: ANA, pet: { sign: "dau", name: "Tía" } });
+  await expect(pet(page)).toBeVisible();
+  await page.evaluate(() => document.getElementById("qd-me").showPopover());
+  const again = panel(page).locator("[data-me=again]");
+  await expect(again).toBeHidden();
+  await page.route("**/api/me", (r) => r.fulfill({ json: { signed_in: false, try_sso: false } }));
+  await panel(page).locator("[name=name]").fill("Gáy");
+  await panel(page).locator("[data-me=save]").click();
+  await expect(panel(page).locator("[data-me=status]")).toHaveText(/^Phiên đăng nhập đã hết/);
+  await expect(again).toBeVisible();
+  await expect(panel(page).locator("[name=name]")).toHaveValue("Gáy");
+  await panel(page).locator("[data-me=delete]").click();
+  await panel(page).locator("[data-me=yes]").click();
+  await expect(panel(page).locator("[data-me=status]")).toHaveText(/^Phiên đăng nhập đã hết/);
+  expect(state.sent).toEqual([]);
+});
+
+test("another tab: a rename keeps the animal chosen there, another account stops the change", async ({ page }) => {
+  const state = await visit(page, { me: ANA, pet: { sign: "dau", name: "" } });
+  await expect(pet(page)).toBeVisible();
+  await page.evaluate(() => document.getElementById("qd-me").showPopover());
+  state.pet = { sign: "thin", name: "" };
+  await panel(page).locator("[name=name]").fill("Bay");
+  await panel(page).locator("[data-me=save]").click();
+  await expect(panel(page).locator("[data-me=status]")).toHaveText("Đã lưu.");
+  expect(state.sent).toEqual([["PUT", { sign: "thin", name: "Bay" }]]);
+  await page.route("**/api/me", (r) => r.fulfill({ json: { signed_in: true, sections: [], email: "bo@example.com", name: "Bo" } }));
+  await panel(page).locator("[name=name]").fill("Lạ");
+  await Promise.all([page.waitForEvent("load"), panel(page).locator("[data-me=save]").click()]);
+  await expect(panel(page).locator("[data-me=who]")).toHaveText("Bo");
+  expect(state.sent).toHaveLength(1);
+});
+
+test("a pet that is stored but not drawn is not an egg", async ({ page }) => {
+  await visit(page, { me: ANA });
+  await expect(egg(page)).toBeVisible();
+  await page.route("**/art/mascot-*", (r) => r.abort());
+  await egg(page).click();
+  await panel(page).locator("[name=year]").fill("1990");
+  await panel(page).locator('[name=before][value="0"]').check();
+  await panel(page).locator("[data-me=save]").click();
+  await expect(panel(page).locator("[data-me=status]")).toHaveText("Đã lưu.");
+  await expect(egg(page)).toBeHidden();
+});
+
+test("the search offers a guest no pet; hatching shows one that was switched off", async ({ page }) => {
+  const find = async () => {
+    await page.keyboard.press("Control+k");
+    await page.locator("#qd-search input[type=search]").fill("linh thú");
+    await nextFrames(page, 3);
+    return page.locator('#qd-pal [role="option"]').filter({ hasText: "Con giáp theo năm sinh" }).count();
+  };
+  await visit(page);
+  await page.waitForFunction(() => document.documentElement.dataset.qid === "out");
+  expect(await find()).toBe(0);
+  await page.evaluate(() => localStorage.setItem("qdash:mascot", "off"));
+  await page.unrouteAll();
+  await visit(page, { me: ANA });
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.pet)).toBe("egg");
+  expect(await find()).toBe(1);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.getElementById("qd-me").showPopover());
+  await panel(page).locator("[name=year]").fill("1990");
+  await panel(page).locator('[name=before][value="0"]').check();
+  await panel(page).locator("[data-me=save]").click();
+  await expect(pet(page)).toBeVisible();
+});
+
+test("a server that does not answer holds nothing else back, and offline is not signed out", async ({ page }) => {
+  await guardOrigin(page, q.base);
+  await page.route("**/auth/qid.js", () => {});
+  await page.goto(q.base, { waitUntil: "commit" });
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.qdReady || "")).toContain("clock");
+  await page.unrouteAll();
+  await visit(page, { me: ANA, pet: { sign: "suu", name: "" } });
+  await expect(pet(page)).toBeVisible();
+  await page.unrouteAll();
+  await page.route("**/api/me", (r) => r.abort());
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("account"))).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("qdash:me"))).toBe("1");
+  await expect(signIn(page)).toHaveCount(0);
+});
+
+test("sign-in turned off again: the mark of an old visit changes nothing", async ({ page }) => {
+  const off = await startQdash({ seed: "fresh", configFile: "config/example/qdash.toml", mascot: false });
+  try {
+    await guardOrigin(page, off.base);
+    await page.addInitScript(() => localStorage.setItem("qdash:me", "1"));
+    await page.goto(off.base);
+    expect(await page.evaluate(() => "me" in document.documentElement.dataset)).toBe(false);
+  } finally {
+    await off.stop();
+  }
 });
 
 test("every animal is drawn, and the switch hides it", async ({ page }) => {
@@ -253,6 +352,14 @@ test.describe("tricks", () => {
     await pet(page).click();
     await expect(pet(page)).toHaveAttribute("data-trick", "wave");
     expect(await lids()).toBe("none");
+  });
+
+  test("it wakes at 5:00 by itself, without a trick", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-17T21:58:00Z") }); // 4:58
+    await visit(page, { me: ANA, pet: { sign: "ngo", name: "" } });
+    await expect(pet(page)).toHaveAttribute("data-asleep", "");
+    await later(page, 3 * 60_000);
+    await expect(pet(page)).not.toHaveAttribute("data-asleep");
   });
 
   test("reduced motion: the pet is there at once and stays still", async ({ page }) => {

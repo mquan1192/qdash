@@ -62,12 +62,18 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Account {
 fn tet_table(offset_min: i32) -> String {
     (YEARS.0..=YEARS.1)
         .map(|year| {
-            let date = tet(year, offset_min);
+            let date = tet(year, offset_of(year, offset_min));
             date.and_then(|d| after_20_january(year, d))
                 .and_then(|n| char::from_digit(n, 36))
                 .unwrap_or('-')
         })
         .collect()
+}
+
+/// Vietnam's calendars counted the moon at UTC+8 until 1967
+/// (`crates/qplat-astro/README.md`): Tết 1965 was on 2 February.
+fn offset_of(year: i32, today: i32) -> i32 {
+    if year < 1968 { 480 } else { today }
 }
 
 fn after_20_january(year: i32, date: SolarDate) -> Option<u32> {
@@ -113,6 +119,10 @@ mod tests {
             (d.month(), d.day())
         };
         for (year, tet) in [
+            (1903, (1, 29)),
+            (1935, (2, 4)),
+            (1965, (2, 2)),  // UTC+8 until 1967: a day after the UTC+7 date
+            (1968, (1, 29)), // the North; a day later in the South
             (1984, (2, 2)),
             (1985, (1, 21)), // Vietnam a month before China
             (1990, (1, 27)),

@@ -13,7 +13,7 @@ is for the host owner. Release files and their verification:
 | `/opt/dashboard/releases/<tag>/` | one unpacked release (`qdash-vX.Y.Z/` of the archive), e.g. `/opt/dashboard/releases/v1.0.0/qdash` | read-only |
 | `/opt/dashboard/current` | symlink to the running release folder | read-only |
 | `/etc/qdash/qdash.toml` | the config (`qdash check-config` before every change) | read-only |
-| `/var/lib/dashboard/` | `data_dir`: the last good copy of every data source | the only writable path |
+| `/var/lib/dashboard/` | `data_dir`: the last good copy of every data source; with sign-in on also `accounts/` and `accounts-copy/`, people's own data that nobody can fetch again: back them up | the only writable path |
 | `/etc/qhome/sites.env` | site addresses for every site on the host (`EnvironmentFile`) | read-only |
 | `/etc/qhome/dashboard.env` | optional, qdash's own variables (`EnvironmentFile=-`); a secret is needed only for sign-in (below) | read-only, `chmod 600` |
 | `/etc/qhome/sites.json` | the site list (`sites_file`); **path to be confirmed by the host owner** | read-only |
@@ -110,6 +110,7 @@ Outgoing HTTPS from the host, all on port 443:
 | news | `news.google.com`, `vnexpress.net`, `thanhnien.vn`, `tuoitre.vn`, `dantri.com.vn` |
 | Đu đỉnh | `www.youtube.com` |
 | lunar day | the address of `sources.almanac` |
+| sign-in (only when on) | the host of `QID_ISSUER`, by default `id.qhome.cloud` |
 
 Before switching to a new release or config, ask each source once. It writes
 nothing and does not need the server to stop:

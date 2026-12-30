@@ -15,7 +15,7 @@
 // substring, then the hint or category; 8 rows a group, 12 in all. Rows are
 // built with createElement and textContent (Trusted Types).
 
-import { all, fill, island, one, text } from "../core/dom.js";
+import { all, fill, island, one, root, text } from "../core/dom.js";
 import { allows } from "../core/motion.js";
 
 const PER_GROUP = 8;
@@ -139,6 +139,8 @@ function build(words, cal) {
     const theme = one("#qd-theme-l", sheet)?.textContent;
     for (const b of all("[data-theme-set]", sheet)) add(4, b.textContent, theme, () => b.click(), one("svg", b), b.dataset.themeSet);
     for (const b of all('[data-qd="effects"], [data-qd="mascot"], [data-big-switch], .sheet__acts .row--act:not([data-act="search"])', sheet)) {
+      // a guest has no pet to switch (components/controls.html)
+      if (b.matches(".row--me") && !("me" in root.dataset)) continue;
       const t = one(".row__t", b);
       add(4, t?.firstChild?.textContent, one("small", t)?.textContent, () => b.click(), one("svg", b));
     }

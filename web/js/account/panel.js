@@ -12,6 +12,7 @@
 // Trusted Types stay enforced.
 
 import { all, fill, one, root, text } from "../core/dom.js";
+import { remove } from "../core/store.js";
 import { behaviour } from "../features/mascot.js";
 import { hatch, tricks } from "./tricks.js";
 
@@ -29,20 +30,28 @@ function drawing(url) {
   });
 }
 
-/** The answer of /api/pet; a lost session goes back through sign-in. */
-async function call(method = "GET", body) {
-  const r = await fetch("/api/pet", {
+/** The answer of `path`; a lost session is an error with `expired`. */
+async function call(method = "GET", body, path = "/api/pet") {
+  const r = await fetch(path, {
     method,
     cache: "no-store",
     headers: body ? { "content-type": "application/json" } : {},
     body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(10000),
   });
-  if (r.status === 401 && method !== "GET") {
-    window.location.assign(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
+  const answer = r.ok ? await r.json() : null;
+  if (!answer || answer.signed_in === false) {
+    throw Object.assign(new Error(`${path}: ${r.status}`), { expired: r.ok || r.status === 401 });
   }
-  if (!r.ok) throw new Error(`/api/pet: ${r.status}`);
-  return r.json();
+  return answer;
+}
+
+/** Before a change: another tab may have ended or changed the sign-in. */
+async function still(me) {
+  const now = await call("GET", undefined, "/api/me");
+  if (now.email === me.email) return;
+  window.location.reload();
+  throw new Error("another account");
 }
 
 /** Position of the con giáp of a birth year in data-signs (0: Tý). */
@@ -96,11 +105,23 @@ export async function start(panel, me) {
     form.elements.name.value = pet.name;
     text(part("save"), words.save);
     askYear(false);
+    if (fresh) {
+      // an animal switched off before (the old mascot) does not hide the pet
+      remove("mascot");
+      delete root.dataset.mascot;
+      one(".row--pet")?.setAttribute("aria-pressed", "true");
+    }
     if (!box) return; // the 404 page has the panel, not the card
     const name = petName();
     box.setAttribute("aria-label", fill(words.open, { name }));
     text(one('[data-me="hello"]'), fill(words.hello, { name }));
-    const [animal, wears] = await Promise.all([drawing(answer.art), answer.wears ? drawing(answer.wears).catch(() => null) : null]);
+    const missing = (error) => console.warn("qdash: account", error);
+    const [animal, wears] = await Promise.all([drawing(answer.art).catch(missing), answer.wears && drawing(answer.wears).catch(missing)]);
+    if (!animal) {
+      // stored, only not drawn: no egg, which would ask for the year again
+      delete root.dataset.pet;
+      return;
+    }
     const acc = document.createElementNS(SVG, "g");
     acc.id = "acc";
     if (wears) acc.append(wears);
@@ -132,7 +153,7 @@ export async function start(panel, me) {
     before.hidden = before.disabled = !ok;
     const date = ok && tetOf(words.tet, first, y);
     if (date) {
-      const day = date.toLocaleDateString(root.lang, { timeZone: "UTC", day: "numeric", month: root.lang === "vi" ? "numeric" : "long", year: "numeric" });
+      const day = date.toLocaleDateString(root.lang === "vi" ? "vi" : "en-GB", { timeZone: "UTC", day: "numeric", month: root.lang === "vi" ? "numeric" : "long", year: "numeric" });
       text(part("tet"), fill(words.tetLine, { year: y, date: day }));
     }
     const side = form.elements.before.value;
@@ -147,13 +168,15 @@ export async function start(panel, me) {
   const run = async (work, done, failed = words.failed) => {
     if (busy) return;
     busy = true;
+    part("again").hidden = true;
     try {
       await show(await work());
       text(part("status"), done);
       return true;
     } catch (error) {
       console.warn("qdash: account", error);
-      text(part("status"), failed);
+      text(part("status"), error.expired ? words.expired : failed);
+      part("again").hidden = !error.expired;
       return false;
     } finally {
       busy = false;
@@ -162,9 +185,15 @@ export async function start(panel, me) {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const sign = year.hidden ? pet.sign : guess();
-    if (!sign) return;
-    await run(() => call("PUT", { sign, name: form.elements.name.value }), words.saved);
+    const chosen = year.hidden ? null : guess();
+    if (!chosen && !year.hidden) return;
+    const name = form.elements.name.value;
+    await run(async () => {
+      await still(me);
+      // a new name only: the animal is the stored one, not this tab's
+      const sign = chosen || (await call()).pet?.sign || pet.sign;
+      return call("PUT", { sign, name });
+    }, words.saved);
   });
   part("change").addEventListener("click", () => {
     askYear(true);
@@ -179,10 +208,17 @@ export async function start(panel, me) {
   part("delete").addEventListener("click", () => ask(sure.hidden));
   part("keep").addEventListener("click", () => ask(false));
   part("yes").addEventListener("click", async () => {
-    if (await run(() => call("DELETE"), words.deleted)) ask(false);
+    const gone = await run(async () => {
+      await still(me);
+      return call("DELETE");
+    }, words.deleted);
+    if (gone) ask(false);
   });
   panel.addEventListener("toggle", (e) => {
-    if (!form.hidden) text(part("status"), "");
+    if (!form.hidden) {
+      text(part("status"), "");
+      part("again").hidden = true;
+    }
     if (e.newState !== "closed") return;
     if (pet) askYear(false);
     sure.hidden = true;
