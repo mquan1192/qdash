@@ -209,6 +209,11 @@ missing and serves everyone as a guest.
 | `QID_CLIENT_SECRET` | from the sign-in service, copied on the host, never through a chat |
 | `QID_REDIRECT_URL` | `https://qhome.cloud/auth/callback`, exactly as registered |
 
+Sign-in works at the address in `QID_REDIRECT_URL` only. Any other name that
+reaches this server, such as a test host under `qhome.cloud`, has to go first:
+somebody already signed in at another QHome site would be sent from there to
+the sign-in service and end at "Đăng nhập chưa xong" on every visit.
+
 `button = true` shows guests the sign-in button; until then sign-in works at
 `/auth/login`. What is stored, per account and without an e-mail address:
 

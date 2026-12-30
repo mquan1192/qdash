@@ -23,6 +23,8 @@ pub const SCHEMA: u32 = 1;
 pub const COPIES: usize = 7;
 /// The longest pet name, in characters.
 pub const NAME_MAX: usize = 24;
+/// The folder of a daily copy that is not finished yet.
+const UNFINISHED: &str = "new.tmp";
 
 /// A person's pet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,7 +107,7 @@ impl Pets {
         .map_err(io::Error::other)?;
         let _guard = self.locked();
         make_dir(&self.live)?;
-        let tmp = self.live.join(format!("{name}.tmp"));
+        let tmp = self.live.join(unfinished(&name));
         let result =
             write_private(&tmp, &bytes).and_then(|()| fs::rename(&tmp, self.live.join(&name)));
         if result.is_err() {
@@ -114,11 +116,14 @@ impl Pets {
         result
     }
 
-    /// Deletes everything kept for `sub`, the daily copies included.
+    /// Deletes everything kept for `sub`: the daily copies and what a write or
+    /// a copy cut short left behind included.
     pub fn remove(&self, sub: &str) -> io::Result<()> {
         let name = file_name(sub)?;
         let _guard = self.locked();
         gone(fs::remove_file(self.live.join(&name)))?;
+        gone(fs::remove_file(self.live.join(unfinished(&name))))?;
+        gone(fs::remove_file(self.copies.join(UNFINISHED).join(&name)))?;
         for day in days(&self.copies)? {
             gone(fs::remove_file(self.copies.join(day).join(&name)))?;
         }
@@ -141,7 +146,7 @@ impl Pets {
         }
         make_dir(&self.copies)?;
         // a copy cut short by a stop is started again
-        let tmp = self.copies.join("new.tmp");
+        let tmp = self.copies.join(UNFINISHED);
         gone(fs::remove_dir_all(&tmp))?;
         make_dir(&tmp)?;
         for file in files {
@@ -192,6 +197,11 @@ fn file_name(sub: &str) -> io::Result<String> {
             "not a plain person id",
         ))
     }
+}
+
+/// The name of the file `name` while it is being written.
+fn unfinished(name: &str) -> String {
+    format!("{name}.tmp")
 }
 
 /// "Already gone" is what a removal wants.
@@ -322,6 +332,24 @@ mod tests {
             assert!(!pets.copies.join(day).join("an.json").exists());
             assert!(pets.copies.join(day).join("binh.json").is_file());
         }
+    }
+
+    /// A stop or a full disk can leave a write or a copy half done.
+    #[test]
+    fn removing_takes_unfinished_files_too() {
+        let dir = Dir::new("unfinished");
+        let pets = Pets::new(&dir.0);
+        pets.save("an", pet("ngo", "")).unwrap();
+        let write = pets.live.join("an.json.tmp");
+        let copy = pets.copies.join("new.tmp");
+        fs::create_dir_all(&copy).unwrap();
+        for left in [&write, &copy.join("an.json"), &copy.join("binh.json")] {
+            fs::write(left, "{}").unwrap();
+        }
+        pets.remove("an").unwrap();
+        assert!(!write.exists());
+        assert!(!copy.join("an.json").exists());
+        assert!(copy.join("binh.json").is_file(), "somebody else's");
     }
 
     #[cfg(unix)]
