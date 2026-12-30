@@ -1,6 +1,6 @@
 # qdash status
 Updated: 2026-12-30, project thread
-Phase: 1.8.1 runs on the host (`/version`, 30/12). 1.8.2 (audit fixes) comes first, from its own thread. 1.9.0 (sign-in through QHome ID and the zodiac pet, off by default; 04 § Sign-in and the pet) is in review. Next: the owner looks at the twelve drawings, then the hatching and the four tricks; installing waits for him.
+Phase: 1.8.1 runs on the host (`/version`, 30/12). 1.8.2 (audit fixes) comes first, from its own thread. 1.9.0 (sign-in through QHome ID and the zodiac pet, off by default; 04 § Sign-in and the pet) is in review. The twelve drawings are accepted (30/12). Installing waits for the owner.
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the older list is in this file's history (before 1.4.1). Still open, none blocks work:
@@ -201,7 +201,7 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-136 | 1.8.1, owner 29/12 10:43 VN: the new logos of qhome-network `logo/` for QHome and its service tiles (web/icons/SOURCES.md) | T2 | project thread (review: Sonnet, fresh context) | web/icons, web/static, header, footer, tools/og | done | #29 |
 | 2026-12-30 | 1.9.0: sign-in off by default; the birth year is turned into a con giáp in the browser (Tết table from qplat-astro in the HTML) and never sent; one HTML for everyone; pets as one file per account plus seven daily copies; the yearly mascot is not printed while sign-in is on | Owner 28/12 (sign-in, pet), site contract 15b | `[account] enabled = false` |
 | 2026-12-30 | `qid-client` 0.2.0 copied into `vendor/` instead of a git dependency: the `qid` repository is private and this one is public | Reproducible public build | Publish the crate |
-| 2026-12-30 | JS total tripwire 50 → 56 KB (52.3 KB measured; first load unchanged at 8.5 KB). Chosen by the project coordinator, not by the owner: 06-BUDGETS asks for the owner's approval, so the PR names it for him | Sign-in panel and pet, loaded for signed-in visitors only | Set `js_total_bytes` back and trim |
+| 2026-12-30 | JS total tripwire 50 → 60 KB, approved by the owner (30/12, 22:09 VN); first load unchanged at 8.5 KB | Account panel, pet and its tricks, loaded for signed-in visitors only | Set `js_total_bytes` back and trim |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

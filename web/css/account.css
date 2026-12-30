@@ -29,7 +29,9 @@
 [data-me] .row--pet {
   display: flex;
 }
-@media (max-width: 759.98px) {
+/* an icon on a phone and where the pages' names have just come back into the
+   header (1000 px, header.css) and leave the least room */
+@media (max-width: 759.98px), (min-width: 1000px) and (max-width: 1139.98px) {
   .chip--in .chip__in {
     position: absolute;
     width: 1px;
@@ -42,7 +44,7 @@
     padding: 0;
   }
 }
-@media (min-width: 760px) {
+@media (min-width: 760px) and (max-width: 999.98px), (min-width: 1140px) {
   .chip--in .ico {
     display: none;
   }
@@ -145,9 +147,52 @@
   background: var(--down);
 }
 
-/* the pet's parts turn around their own joints; without motion they rest */
-.pet :is(#ear-l, #ear-r, #wing-l, #wing-r, #tail, #leg-l, #leg-r, #mouth) {
+/* the pet's parts turn around their own joints (account/tricks.js); what
+   comes to it, a butterfly, may fly past its box */
+.pet > svg {
+  overflow: visible;
+  transform-origin: 50% 90%;
+}
+.pet :is(#ear-l, #ear-r, #mouth, #tail, #leg-r, #wing-r),
+.pet svg > g:not([id]) > path {
   transform-box: fill-box;
+}
+.pet :is(#ear-l, #ear-r) {
+  transform-origin: 50% 100%;
+}
+.pet #tail {
+  transform-origin: 0 100%;
+}
+/* the butterfly's wings beat at its body */
+.pet svg > g:not([id]) > path:first-child {
+  transform-origin: 100% 50%;
+}
+.pet svg > g:not([id]) > path:nth-child(2) {
+  transform-origin: 0 50%;
+}
+.pet #leg-r {
+  transform-origin: 50% 0;
+}
+.pet #wing-r {
+  transform-origin: 0 20%;
+}
+/* late at night: the eyes are shut, until it is woken by a tap */
+.pet[data-asleep]:not([data-trick], [aria-expanded="true"]) #eyes,
+.pet[data-trick="sleep"] #eyes {
+  transform: scaleY(0.1);
+}
+.pet > .pet__shell {
+  position: absolute;
+  inset: 2px;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+.pet__shell--top {
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 72% 46%, 60% 56%, 46% 46%, 34% 55%, 0 50%);
+}
+.pet__shell--low {
+  clip-path: polygon(0 50%, 34% 55%, 46% 46%, 60% 56%, 72% 46%, 100% 52%, 100% 100%, 0 100%);
 }
 @media print {
   .chip--me,

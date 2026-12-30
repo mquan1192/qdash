@@ -670,7 +670,7 @@ mod tests {
         assert_eq!(l.rss_steady, 40_000_000.0);
         assert_eq!(l.rss_peak, 80_000_000.0);
         assert_eq!(l.p95_ms, 20.0);
-        assert_eq!(l.js_total_bytes, 56000.0);
+        assert_eq!(l.js_total_bytes, 60000.0);
         assert_eq!((l.runs, l.connections), (5, 8));
     }
 

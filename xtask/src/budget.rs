@@ -864,7 +864,7 @@ obj.import("./no.js");
         let pages = vec![("/", small, 20_000, 15_000), ("/en/", big, 61_000, 15_000)];
         let total = JsTotal {
             files: 3,
-            gzip: 56_001,
+            gzip: 60_001,
             br: 40_000,
         };
         let gates = build_gates(&limits, &pages, &total, 6_000_000);

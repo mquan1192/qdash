@@ -34,7 +34,7 @@ test.beforeAll(async () => {
 test.afterAll(() => q?.stop());
 
 /** A visitor: `me` is what /api/me says, `pet` what is stored for them. */
-async function visit(page, { path = "/", me = null, pet = null, theme = "light", fail = null } = {}) {
+async function visit(page, { path = "/", me = null, pet = null, theme = "light", fail = null, motion = "reduce" } = {}) {
   const state = { pet, sent: [], fail };
   await guardOrigin(page, q.base);
   await page.route("**/api/me", (r) => r.fulfill({ json: me ? { signed_in: true, sections: [], ...me } : { signed_in: false, sso: false } }));
@@ -48,7 +48,7 @@ async function visit(page, { path = "/", me = null, pet = null, theme = "light",
     const art = state.pet && assetUrl(`art/mascot-${state.pet.sign}.svg`);
     return r.fulfill({ json: { schema: 1, pet: state.pet, art, wears: null } });
   });
-  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: motion });
   await page.goto(q.base + path);
   await settle(page);
   return state;
@@ -175,7 +175,7 @@ test("the next visit keeps the places free, and signing out clears them", async 
 test("nothing runs over the edge, and the button is never lost", async ({ page }) => {
   for (const me of [null, ANA]) {
     await visit(page, { me, pet: me && { sign: "thin", name: "" } });
-    for (const width of [360, 380, 390, 760, 1000, 1280, 1440]) {
+    for (const width of [360, 380, 390, 760, 1000, 1100, 1140, 1280, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await nextFrames(page);
       const out = await page.evaluate(() => {
@@ -187,6 +187,84 @@ test("nothing runs over the edge, and the button is never lost", async ({ page }
     }
     await page.unrouteAll();
   }
+});
+
+test.describe("tricks", () => {
+  const FULL = "no-preference";
+  const trick = (page) => pet(page).getAttribute("data-trick");
+  const later = async (page, ms) => {
+    await page.clock.fastForward(ms);
+    await nextFrames(page);
+  };
+  // 10:12 in Vietnam, then 23:30
+  const DAY = new Date("2026-12-17T03:12:00Z");
+  const LATE = new Date("2026-12-17T16:30:00Z");
+
+  test("the egg cracks and leaves nothing behind", async ({ page }) => {
+    await visit(page, { me: ANA, motion: FULL });
+    await egg(page).click();
+    await panel(page).locator("[name=year]").fill("1990");
+    await panel(page).locator('[name=before][value="0"]').check();
+    await panel(page).locator("[data-me=save]").click();
+    await expect(page.locator(".pet__shell")).toHaveCount(2);
+    await expect(page.locator(".pet__shell")).toHaveCount(0);
+    await expect(pet(page)).toBeFocused();
+    await expect(egg(page)).toBeHidden();
+  });
+
+  test("a tap plays one, which ends by itself", async ({ page }) => {
+    await page.clock.install({ time: DAY });
+    await visit(page, { me: ANA, pet: { sign: "ti", name: "" }, motion: FULL });
+    await expect(pet(page)).toBeVisible();
+    const drawn = await pet(page).locator("svg > g").count();
+    for (let i = 0; i < 4; i++) {
+      await pet(page).click();
+      await expect(pet(page)).toHaveAttribute("data-trick", /^(wave|turn|doze|butterfly)$/);
+      await expect(pet(page)).not.toHaveAttribute("data-trick", { timeout: 5000 });
+      expect(await pet(page).locator("svg > g").count(), "its things leave with it").toBe(drawn);
+    }
+  });
+
+  test("the first comes after 15 s, three at most, none in the way", async ({ page }) => {
+    await page.clock.install({ time: DAY });
+    await visit(page, { me: ANA, pet: { sign: "than", name: "" }, motion: FULL });
+    await expect(pet(page)).toBeVisible();
+    await page.evaluate(() => document.getElementById("qd-me").showPopover());
+    await later(page, 16_000);
+    expect(await trick(page), "a panel is open").toBeNull();
+    await page.evaluate(() => document.getElementById("qd-me").hidePopover());
+    for (let i = 1; i <= 3; i++) {
+      // its own time, or 10 s after a time that did not suit
+      await later(page, i === 1 ? 11_000 : 121_000);
+      expect(await trick(page), `trick ${i}`).not.toBeNull();
+      await expect(pet(page)).not.toHaveAttribute("data-trick", { timeout: 5000 });
+      expect(await pet(page).getAttribute("aria-expanded"), "it never speaks by itself").toBe("false");
+    }
+    await later(page, 121_000);
+    expect(await trick(page), "a fourth").toBeNull();
+  });
+
+  test("late at night it sleeps, and a tap wakes it", async ({ page }) => {
+    await page.clock.install({ time: LATE });
+    await visit(page, { me: ANA, pet: { sign: "tuat", name: "" }, motion: FULL });
+    await expect(pet(page)).toHaveAttribute("data-asleep", "");
+    const lids = () => pet(page).locator("#eyes").evaluate((el) => getComputedStyle(el).transform);
+    expect(await lids()).toContain("0.1");
+    await pet(page).click();
+    await expect(pet(page)).toHaveAttribute("data-trick", "wave");
+    expect(await lids()).toBe("none");
+  });
+
+  test("reduced motion: the pet is there at once and stays still", async ({ page }) => {
+    await page.clock.install({ time: DAY });
+    await visit(page, { me: ANA, pet: { sign: "hoi", name: "" } });
+    await expect(pet(page)).toBeVisible();
+    await later(page, 30_000);
+    expect(await trick(page)).toBeNull();
+    await pet(page).click();
+    expect(await trick(page)).toBeNull();
+    await expect(page.locator("#mhint")).toBeVisible();
+  });
 });
 
 test.describe("reading", () => {

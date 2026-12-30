@@ -13,6 +13,7 @@
 
 import { all, fill, one, root, text } from "../core/dom.js";
 import { behaviour } from "../features/mascot.js";
+import { hatch, tricks } from "./tricks.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -82,6 +83,7 @@ export async function start(panel, me) {
   };
 
   const show = async (answer) => {
+    const fresh = Boolean(answer.pet && root.dataset.pet === "egg");
     pet = answer.pet;
     form.hidden = false;
     if (!pet) {
@@ -103,18 +105,26 @@ export async function start(panel, me) {
     acc.id = "acc";
     if (wears) acc.append(wears);
     one("svg", box).replaceChildren(animal, acc);
-    root.dataset.pet = "on";
-    if (!alive) behaviour(box);
+    const reveal = () => {
+      root.dataset.pet = "on";
+    };
+    if (fresh) {
+      // the egg just hatched: let its owner see it
+      if (panel.matches(":popover-open")) panel.hidePopover();
+      await hatch(one(".pet-egg"), box, reveal);
+      box.focus();
+    } else reveal();
+    if (!alive) behaviour(box, tricks(box));
     alive = true;
   };
 
   // the birth year, its Tết and the animal it gives
-  const hatch = part("save").textContent;
+  const hatchWord = part("save").textContent;
   const first = Number(words.first);
   const last = Number(root.dataset.today.slice(0, 4));
   const bad = fill(words.badYear, { from: first, to: last });
   function guess() {
-    if (!pet) text(part("save"), hatch);
+    if (!pet) text(part("save"), hatchWord);
     const typed = form.elements.year.value;
     const y = Number(typed);
     const ok = /^\d{4}$/.test(typed) && y >= first && y <= last;
@@ -154,13 +164,7 @@ export async function start(panel, me) {
     e.preventDefault();
     const sign = year.hidden ? pet.sign : guess();
     if (!sign) return;
-    const fresh = !pet;
-    const ok = await run(() => call("PUT", { sign, name: form.elements.name.value }), words.saved);
-    // the egg just hatched: let its owner see it
-    if (ok && fresh && box && panel.matches(":popover-open")) {
-      panel.hidePopover();
-      box.focus();
-    }
+    await run(() => call("PUT", { sign, name: form.elements.name.value }), words.saved);
   });
   part("change").addEventListener("click", () => {
     askYear(true);
@@ -178,8 +182,8 @@ export async function start(panel, me) {
     if (await run(() => call("DELETE"), words.deleted)) ask(false);
   });
   panel.addEventListener("toggle", (e) => {
-    if (e.newState !== "closed") return;
     if (!form.hidden) text(part("status"), "");
+    if (e.newState !== "closed") return;
     if (pet) askYear(false);
     sure.hidden = true;
     part("delete").setAttribute("aria-expanded", "false");

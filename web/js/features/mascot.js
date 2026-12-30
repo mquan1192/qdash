@@ -48,8 +48,11 @@ function switches(buttons) {
   show();
 }
 
-/** Life of the animal in `box`; also used for a visitor's own pet (account/panel.js). */
-export function behaviour(box) {
+/**
+ * Life of the animal in `box`; also used for a visitor's own pet
+ * (account/panel.js), whose tap plays a trick (`onTap`) instead of the hop.
+ */
+export function behaviour(box, onTap) {
   // the box moves (its drop shadow with it), the eyes inside the drawing
   const art = box;
   const eyes = () => box.querySelector("#eyes"); // a pet can be redrawn
@@ -154,7 +157,8 @@ export function behaviour(box) {
   };
 
   box.addEventListener("click", () => {
-    hop();
+    if (onTap) onTap();
+    else hop();
     if (shown()) close();
     else open();
   });
