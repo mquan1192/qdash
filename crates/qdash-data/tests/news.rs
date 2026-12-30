@@ -46,10 +46,24 @@ fn as_old(n: &News) -> Value {
         .collect()
 }
 
+/// The old script's lists, each by time, newest first: since 1.8.2 the
+/// shares choose the headlines and the time orders them.
+fn by_time(old: Value) -> Value {
+    let Value::Array(mut rows) = old else {
+        panic!("a list")
+    };
+    let text = |v: &Value, key: &str| v[key].as_str().unwrap().to_owned();
+    rows.sort_by_key(|r| {
+        let time = std::cmp::Reverse(text(r, "publishedAt"));
+        (text(r, "category") != "Trong nước", time)
+    });
+    Value::Array(rows)
+}
+
 #[test]
 fn the_lists_are_those_of_the_old_script() {
     let ours = as_old(&lists(&repo().join("tests/fixtures/upstream/news")));
-    let old = golden("news");
+    let old = by_time(golden("news"));
     assert_eq!(old.as_array().unwrap().len(), 30);
     for (a, b) in ours.as_array().unwrap().iter().zip(old.as_array().unwrap()) {
         assert_eq!(a, b);
@@ -64,7 +78,12 @@ fn the_lists_are_those_of_the_old_script() {
         let dir = dir.unwrap().path();
         let old: Value =
             serde_json::from_slice(&std::fs::read(dir.join("news.golden.json")).unwrap()).unwrap();
-        assert_eq!(as_old(&lists(&dir.join("news"))), old, "{}", dir.display());
+        assert_eq!(
+            as_old(&lists(&dir.join("news"))),
+            by_time(old),
+            "{}",
+            dir.display()
+        );
         n += 1;
     }
     println!("{n} more sets are equal");
@@ -224,6 +243,9 @@ fn each_publisher_has_its_share() {
     assert_eq!(count("CafeF"), 5);
     assert_eq!(count("VnExpress") + count("Tuổi Trẻ"), 10);
     assert_eq!(n.world.len(), 3);
+    // The newest first, whoever wrote it.
+    let times: Vec<_> = n.domestic.iter().map(|i| i.published_at).collect();
+    assert!(times.is_sorted_by(|a, b| a >= b), "{times:?}");
     // Too few in one list: no update.
     let e = choose(files(&[("vnexpress-the-gioi", many("VnExpress", 9, "xa"))]));
     assert_eq!(e.unwrap_err().kind(), ErrorKind::Invalid);
@@ -301,7 +323,7 @@ async fn the_adapter_reads_all_files_and_revalidates() {
     up.set("vnexpress-the-gioi", page);
     let r = rig(&up, Store::in_memory()).await;
     let first = value(&r);
-    assert_eq!(as_old(&first), golden("news"));
+    assert_eq!(as_old(&first), by_time(golden("news")));
     assert_eq!(up.seen().len(), FILES.len());
     r.pass(15).await;
     let seen = up.seen();

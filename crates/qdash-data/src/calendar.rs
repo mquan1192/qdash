@@ -1,8 +1,11 @@
 //! Month grid of `/api/calendar/{yyyy-mm}` (contract B1a): every day of a
 //! Gregorian month with its lunar date and solar term from `qplat-astro`,
-//! and the holiday that covers it. Computed, cacheable (no `today` in it).
+//! and the holiday that covers it; and the traditional reading of any day
+//! ([`reading`]). Computed, cacheable (no `today` in it).
 
 use jiff::civil::Date;
+use qplat_astro::terms::{solar_term_of, solar_term_on};
+use qplat_astro::{SolarDate, day_stem_branch};
 use serde::Serialize;
 
 use crate::sources::holidays::Holidays;
@@ -32,6 +35,63 @@ pub struct Day {
     /// Holiday slug, when one covers this day.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub holiday: Option<String>,
+    /// The day's reading in the language asked for (`?lang=`):
+    /// "bad|Ngày hắc đạo (Bạch Hổ)|Mậu Dần · Trực Mãn".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+/// The traditional reading of a day: its god and its Trực, as keys of the
+/// almanac's vocabularies ([`crate::sources::almanac`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reading {
+    pub god: &'static str,
+    /// Hoàng đạo; else hắc đạo.
+    pub good: bool,
+    pub truc: &'static str,
+}
+
+/// The twelve day gods in the order of their cycle; hoàng đạo or not.
+const GODS: [(&str, bool); 12] = [
+    ("thanh-long", true),
+    ("minh-duong", true),
+    ("thien-hinh", false),
+    ("chu-tuoc", false),
+    ("kim-quy", true),
+    ("bao-quang", true),
+    ("bach-ho", false),
+    ("ngoc-duong", true),
+    ("thien-lao", false),
+    ("huyen-vu", false),
+    ("tu-menh", true),
+    ("cau-tran", false),
+];
+/// The twelve Trực in order; Kiến falls on the month's own branch.
+const TRUC: [&str; 12] = [
+    "kien", "tru", "man", "binh", "dinh", "chap", "pha", "nguy", "thanh", "thu", "khai", "be",
+];
+
+/// The reading of `date`, by the branch of the day and of the solar-term
+/// month, as QMystic counts them. The gods start (Thanh Long) at Thân in a
+/// Tý or a Ngọ month and two branches later for each next pair. `None` on
+/// the day a new month begins (twelve a year): the almanacs differ there on
+/// whether it still belongs to the old month.
+#[expect(
+    clippy::arithmetic_side_effects,
+    reason = "a term is under 24 and a branch under 12: every sum and difference stays between 0 and 60"
+)]
+pub fn reading(date: SolarDate, offset_min: i32) -> Option<Reading> {
+    // Lập xuân (index 2) opens the Dần month (branch 2): the even terms
+    // open a month.
+    if solar_term_on(date, offset_min).is_some_and(|t| t.index() % 2 == 0) {
+        return None;
+    }
+    let month = solar_term_of(date, offset_min).index() / 2 + 1;
+    let day = day_stem_branch(date).branch as usize;
+    let start = 8 + 2 * (month % 6);
+    let (god, good) = *GODS.get((day + 48 - start) % 12)?;
+    let truc = *TRUC.get((day + 24 - month) % 12)?;
+    Some(Reading { god, good, truc })
 }
 
 /// Parses `yyyy-mm` within [`YEARS`].
@@ -67,6 +127,7 @@ pub fn month(year: i16, month: i8, offset_min: i32, holidays: Option<&Holidays>)
                 leap: g.lunar.leap,
                 term: g.term.map(|t| t.key()),
                 holiday: holidays.and_then(|h| h.id_on(date)).map(str::to_owned),
+                text: None,
             })
         })
         .collect::<Option<Vec<_>>>()?;
@@ -122,6 +183,56 @@ mod tests {
         assert_eq!(month(1899, 12, 420, None), None);
         assert_eq!(month(2101, 1, 420, None), None);
         assert_eq!(month(2027, 13, 420, None), None);
+    }
+
+    #[test]
+    fn readings_match_qmystic() {
+        // QMystic's own answers (fixtures of 16 and 17/12/2026 with their
+        // next day; the page of 30/12/2026 with its next day).
+        let on = |m, d| reading(SolarDate::new(2026, m, d).expect("date"), 420).expect("a reading");
+        for (m, d, god, good, truc) in [
+            (12, 16, "kim-quy", true, Some("kien")),
+            (12, 17, "bao-quang", true, Some("tru")),
+            (12, 18, "bach-ho", false, None),
+            (12, 30, "bach-ho", false, Some("man")),
+            (12, 31, "ngoc-duong", true, None),
+        ] {
+            let r = on(m, d);
+            assert_eq!((r.god, r.good), (god, good), "{d}/{m}");
+            assert!(truc.is_none_or(|t| t == r.truc), "{d}/{m}: {}", r.truc);
+        }
+    }
+
+    #[test]
+    fn readings_skip_the_first_day_of_a_solar_month_only() {
+        use qplat_astro::terms::{SolarTerm, solar_term_date};
+        let mut date = SolarDate::new(2027, 1, 1).expect("date");
+        let mut skipped = Vec::new();
+        while date.year() == 2027 {
+            match reading(date, 420) {
+                None => skipped.push(date),
+                // Kiến is the day of the month's own branch, whatever the month.
+                Some(r) => assert_eq!(r.good, GODS.contains(&(r.god, true))),
+            }
+            date = SolarDate::from_jdn(date.jdn() + 1);
+        }
+        assert_eq!(skipped.len(), 12);
+        assert!(skipped.contains(&solar_term_date(2027, SolarTerm::LapXuan, 420)));
+        // The Dần month (from Lập xuân): Thanh Long at Tý, Kiến at Dần.
+        let (mut long, mut kien) = (None, None);
+        for d in 5..28 {
+            let day = SolarDate::new(2027, 2, d).expect("date");
+            let r = reading(day, 420).expect("a reading");
+            let branch = day_stem_branch(day).branch;
+            if r.god == "thanh-long" {
+                long = Some(branch);
+            }
+            if r.truc == "kien" {
+                kien = Some(branch);
+            }
+        }
+        use qplat_astro::canchi::Branch;
+        assert_eq!((long, kien), (Some(Branch::Ty), Some(Branch::Dan)));
     }
 
     #[test]

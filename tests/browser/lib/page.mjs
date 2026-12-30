@@ -120,6 +120,8 @@ export async function closePopovers(page) {
   await page.evaluate(() => {
     for (const p of document.querySelectorAll("[popover]")) if (p.matches(":popover-open")) p.hidePopover();
   });
+  // it fades out (motion.css): a button in it must not be taken for one of the page
+  await page.waitForFunction(() => [...document.querySelectorAll("[popover]")].every((p) => p.matches(":popover-open") || getComputedStyle(p).display === "none"));
 }
 
 /** Saves a screenshot for the report under tests/browser/shots/ (ignored by git). */

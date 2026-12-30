@@ -113,7 +113,7 @@ function build(words, cal) {
   for (const a of all("#tools a.sc__a")) {
     link(1, a, a.getAttribute("aria-label"), title(a.closest(".sc__icons")), "", one("img, .sc__initial", a));
   }
-  for (const a of all('.jump a[href*="#"]')) add(2, a.textContent, "", () => a.click(), one("svg", a));
+  for (const a of all('.jump a[href*="#"]')) add(2, a.textContent, "", () => a.click(), one("svg", a), a.dataset.kw);
   for (const box of all("#apps, #shortcuts, #tools")) {
     const h = document.getElementById(box.getAttribute("aria-labelledby"));
     add(2, h?.textContent || box.getAttribute("aria-label"), "", () => box.scrollIntoView({ behavior: allows("decorative") ? "smooth" : "instant" }), "grid");
@@ -137,8 +137,8 @@ function build(words, cal) {
   const sheet = document.getElementById("qd-controls");
   if (sheet) {
     const theme = one("#qd-theme-l", sheet)?.textContent;
-    for (const b of all("[data-theme-set]", sheet)) add(4, b.textContent, theme, () => b.click(), one("svg", b));
-    for (const b of all('[data-qd="effects"], [data-qd="mascot"], .sheet__acts .row--act:not([data-act="search"])', sheet)) {
+    for (const b of all("[data-theme-set]", sheet)) add(4, b.textContent, theme, () => b.click(), one("svg", b), b.dataset.themeSet);
+    for (const b of all('[data-qd="effects"], [data-qd="mascot"], [data-big-switch], .sheet__acts .row--act:not([data-act="search"])', sheet)) {
       const t = one(".row__t", b);
       add(4, t?.firstChild?.textContent, one("small", t)?.textContent, () => b.click(), one("svg", b));
     }

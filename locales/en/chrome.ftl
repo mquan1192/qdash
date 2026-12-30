@@ -4,10 +4,15 @@
 # also exists in locales/vi/chrome.ftl.
 
 nav-label = Sections
+# .words: other words that find the page in the search box (never shown).
 nav-overview = Overview
+    .words = clock, weather, apps
 nav-markets = Markets
+    .words = prices, gold, SJC, USD, dollar, petrol, E10, stocks, Đu đỉnh, giá, vàng, xăng
 nav-calendar = Calendar & Weather
+    .words = lunar, holidays, solar term, auspicious, rain, Windy, âm lịch, mưa
 nav-news = News
+    .words = headlines, domestic, world, báo
 
 lang-switch = Tiếng Việt
     .aria-label = View this page in Vietnamese
@@ -26,6 +31,7 @@ controls = Controls
 effects = Effects
 effects-note = Turn off to stop every decorative motion.
 big-text = Big text
+big-text-note = Larger text, on this device only.
 
 search = Search
 search-open = Open search

@@ -86,7 +86,10 @@ pub(crate) fn hour_label(cx: &Cx<'_>, t: Timestamp) -> String {
     cx.i18n.t_args(
         tag(cx.lang),
         "rain-hour",
-        &args(&[("n", Num(f64::from(local.hour)))]),
+        &args(&[
+            ("n", Num(f64::from(local.hour))),
+            ("hh", Text(&format!("{:02}", local.hour))),
+        ]),
     )
 }
 

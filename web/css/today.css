@@ -120,8 +120,8 @@
   fill: color-mix(in srgb, var(--sky-text) 16%, transparent);
 }
 .moon__lit {
-  fill: #e9d9a6;
-  stroke: #b89a4c;
+  fill: var(--moon);
+  stroke: var(--moon-edge);
   stroke-width: 0.8;
 }
 /* under the date line, so it never covers the clock (R2-1 m3) */
@@ -328,14 +328,15 @@
     justify-self: end;
     width: 44px;
     height: 44px;
-    margin: -6px -4px -18px 0;
+    margin: -4px -4px -20px 0;
     background: none;
   }
   .today__more::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 4px 2px;
+    /* its top clear of the weather's word ("Nhiều mây") */
+    inset: 8px 2px 6px;
     border-radius: var(--r-tile);
     background: var(--sky-press);
   }
@@ -547,11 +548,11 @@
   --alm-tag-edge: #946b0e;
 }
 .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] {
-  --alm-edge: #4a1414;
+  --alm-edge: var(--bad-edge);
   --alm-wash: linear-gradient(160deg, rgb(74 20 20 / 0.12), rgb(74 20 20 / 0.05));
-  --alm-tag-bg: #4a1414;
-  --alm-tag-ink: #fbe9e4;
-  --alm-tag-edge: #4a1414;
+  --alm-tag-bg: var(--bad-bg);
+  --alm-tag-ink: var(--bad-ink);
+  --alm-tag-edge: var(--bad-edge);
 }
 /* :where keeps the old-shell placeholder (cards.css) stronger */
 :where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"]) {
@@ -562,11 +563,7 @@
   --alm-tag-edge: #d8b45e;
 }
 :where([data-theme="dark"]) .alm:is([data-state="fresh"], [data-state="stale"])[data-q="hac-dao"] {
-  --alm-edge: #a8574f;
   --alm-wash: linear-gradient(160deg, rgb(60 6 6 / 0.55), rgb(40 4 4 / 0.4));
-  --alm-tag-bg: #3c0b0b;
-  --alm-tag-ink: #f6d9d2;
-  --alm-tag-edge: #a8574f;
 }
 .alm__tag {
   position: absolute;
@@ -1053,8 +1050,8 @@
   stroke-width: 1.5;
 }
 .arc__sun {
-  fill: #ffc94d;
-  stroke: #fff6dc;
+  fill: var(--sun);
+  stroke: var(--sun-edge);
   stroke-width: 2;
 }
 .arc__sun--down {
@@ -1380,6 +1377,61 @@
   }
   .count {
     grid-area: count;
+  }
+}
+/* the weather now in the card's top right corner, level with the clock, and
+   its details on one line of the card's full width (owner, 30/12/2026, his
+   pick of a mockup: the corner stood empty since the mascot went off). A
+   short window (desk.css, max-height 699 px) and a column too narrow for
+   both keep the rows above */
+@media (min-width: 1280px) and (min-height: 700px) {
+  .today {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "time wx" "wxd wxd" "day day" "hours hours" "count count";
+    grid-template-rows: auto;
+  }
+  /* beside the mascot's corner; without a mascot, in it */
+  .wxnow {
+    justify-self: end;
+    align-self: center;
+    column-gap: 10px;
+    margin-right: 68px;
+  }
+  .today--solo .wxnow {
+    margin-right: 0;
+  }
+  .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
+    width: calc(var(--fs-s) * 7.4); /* "Thunderstorm" */
+  }
+  .wxrow {
+    row-gap: 6px;
+  }
+  .wxmore > :is(.wxmore__l, .tb__skel, .tb__msg) {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .wxmore__l {
+    gap: 2px 22px;
+  }
+  /* the age and the source at the end of the AQI's line, which is as wide
+     as the row in every state */
+  .wxmore__src {
+    grid-area: 2 / 2;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  /* "Chữ to" in a narrow column: the age on two lines, clear of the UV */
+  [data-big="on"] .wxmore__src .live__age {
+    @media (max-width: 1439.98px) {
+      max-width: 7em;
+      white-space: normal;
+      text-align: right;
+      line-height: 1.2;
+    }
+  }
+  /* the AQI's own badge takes the place of the weather's age */
+  .wxrow:has(> .aqi[data-state="stale"]:not([data-same-age])) .wxmore__src .live__age {
+    display: none;
   }
 }
 /* a tall screen: the rain chart takes more of the column's spare height */

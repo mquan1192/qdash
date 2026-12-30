@@ -67,6 +67,18 @@ function scrolls(el, down) {
   return false;
 }
 
+/** Is the target on a pane that keeps the wheel, with no box left to scroll? */
+function holds(el, down) {
+  for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(style.overflowY)) {
+      if (down ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return false;
+    }
+    if (el.matches("[popover], dialog")) return style.overscrollBehaviorY === "contain";
+  }
+  return false;
+}
+
 /** Where a move may stop, top to bottom: each page's snap position (and its
  *  foot when it is taller than the screen, so nothing is skipped), then the
  *  end of the document (the footer). A page top keeps its element. */
@@ -110,7 +122,12 @@ function pager() {
   const onWheel = (e) => {
     const dy = e.deltaY;
     if (e.ctrlKey || e.metaKey || e.defaultPrevented || !dy || Math.abs(e.deltaX) > Math.abs(dy)) return;
-    if (scrolls(e.target, dy > 0) || overlayOpen()) return;
+    if (scrolls(e.target, dy > 0) || overlayOpen()) {
+      // Firefox turns the page under a pane with nothing to scroll, although
+      // it says overscroll-behavior: contain
+      if (holds(e.target, dy > 0)) e.preventDefault();
+      return;
+    }
     e.preventDefault();
     const now = e.timeStamp;
     if (now - last > QUIET_MS) {

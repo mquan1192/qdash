@@ -81,3 +81,9 @@
     padding: 18px 20px;
   }
 }
+/* no chevron from 1000 px (cards.css): the bar starts under the title */
+@media (min-width: 1000px) {
+  :root[data-motion] .group__head::after {
+    left: 0;
+  }
+}

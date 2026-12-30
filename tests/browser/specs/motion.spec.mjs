@@ -137,10 +137,13 @@ async function interact(page, settleMs) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => window.scrollTo(0, 0));
   const toggle = page.locator(".group__toggle").first();
-  await toggle.click();
-  await check("group closed");
-  await toggle.click();
-  await check("group opened");
+  // none from 1000 px (owner, 30/12/2026)
+  if (await toggle.count()) {
+    await toggle.click();
+    await check("group closed");
+    await toggle.click();
+    await check("group opened");
+  }
   const more = page.locator(".today__more").filter({ visible: true }).first();
   if (await more.count()) {
     await more.click();

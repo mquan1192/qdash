@@ -81,10 +81,15 @@ main > .pg:not(.pg--home):last-child {
 }
 /* a collapsed page is its header only; it stays a snap point, so the
    header can always be reached to open it again */
-.pg:has(> .group[data-closed]),
 .pg:has(> .group > details.group__fold:not([open])) {
   min-height: 0;
   content-visibility: visible;
+}
+@media (max-width: 999.98px) {
+  .pg:has(> .group[data-closed]) {
+    min-height: 0;
+    content-visibility: visible;
+  }
 }
 /* laid out before it is seen: its frames load ahead (features/embed.js), and
    a frame in a skipped page would load at a size of 0 × 0 */

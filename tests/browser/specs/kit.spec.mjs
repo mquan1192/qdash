@@ -404,7 +404,8 @@ test.describe("embed", () => {
 
 test.describe("group header (A15)", () => {
   for (const p of PAGES) {
-    test(`button, stored only after a collapse ${p.path}`, async ({ page }) => {
+    test(`button, stored only after a collapse ${p.path}`, async ({ page }, info) => {
+      test.skip(info.project.name === "1440", "the title only from 1000 px (release-1-8-2.spec)");
       await guard(page);
       await open(page, p.path);
       await settle(page);

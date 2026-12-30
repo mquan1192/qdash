@@ -109,7 +109,7 @@ function show(cards, dir) {
     ...each(inside(".prow__val .tnum"), 75, 240, [{ opacity: 0, transform: y(50, "%") }, { opacity: 1, transform: "none" }], { delay: 80 }),
   );
   for (const ol of inside(".news__list")) {
-    const rows = Array.from(ol.children);
+    const rows = Array.from(ol.children).filter((li) => li.offsetParent);
     anims.push(...each(dir < 0 ? rows.reverse() : rows, 45, 240, from(0, dir * 8), { delay: 80 }));
   }
   return anims;

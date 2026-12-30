@@ -156,7 +156,7 @@ test.describe("first HTML", () => {
         expect(await cell(page, "2026-12-25").textContent()).toContain(words.hol["le-giang-sinh"][0]);
         // day details: the summary from the almanac, the "Mở lịch" link
         await expect(day(page)).toHaveAttribute("data-state", "fresh");
-        await expect(day(page).locator(".cal__tone--good")).toBeVisible();
+        await expect(day(page).locator(".live__value .cal__tone--good")).toBeVisible();
         // the mark wears the ink of the overview day tag (gold for hoàng đạo)
         const inks = await page.evaluate(() =>
           [".alm__tag", ".cal__tone--good"].map((q) => getComputedStyle(document.querySelector(q)).color),
@@ -274,7 +274,7 @@ test("five or four weeks: the sixth row goes, the box stays, no shift after the 
   // click and before the answer, which is held back here and only writes text
   let release;
   const held = new Promise((r) => (release = r));
-  await page.route("**/api/calendar/2027-01", async (route) => {
+  await page.route("**/api/calendar/2027-01?lang=*", async (route) => {
     await held;
     await route.continue();
   });
@@ -356,7 +356,7 @@ test("grid: loading another month, a failed month, offline", async ({ page, cont
   // loading: still placeholders in the same cells, the month stays until the answer
   let release;
   const held = new Promise((r) => (release = r));
-  await page.route("**/api/calendar/2027-01", async (route) => {
+  await page.route("**/api/calendar/2027-01?lang=*", async (route) => {
     await held;
     await route.fulfill({ status: 503, body: "" });
   });
@@ -376,7 +376,7 @@ test("grid: loading another month, a failed month, offline", async ({ page, cont
   expect(boxDiff(await box(card(page)), ref), "box after a failed month").toBe("");
   await shot(page, `states-calendar-error-${width(testInfo)}-vi`, { locator: card(page) });
   // Thử lại reads the month again
-  await page.unroute("**/api/calendar/2027-01");
+  await page.unroute("**/api/calendar/2027-01?lang=*");
   await fail.getByRole("button").click();
   await expect(page.locator("#cal-h")).toHaveText(title(words, "2027-01"));
   await expect(fail).toBeHidden();
@@ -391,7 +391,7 @@ test("grid: loading another month, a failed month, offline", async ({ page, cont
 });
 
 // Day details: R1-PLAN § 5 row "Day details (almanac)". Every state keeps
-// the summary's box; error and empty show the designed message and "Mở lịch".
+// the summary's box; error and empty show the computed reading and the designed message.
 const DAY_CASES = [
   ["loading", "loading", "pending"],
   ["error", "error", "expired"],
@@ -423,7 +423,10 @@ for (const [name, server, state] of DAY_CASES) {
         const msg = day(page).locator(".live__msg");
         await expect(msg).toBeVisible();
         await expect(msg.locator(`[data-m="${state}"]`)).toBeVisible();
-        await expect(msg.getByRole("link")).toHaveAttribute("href", "https://qhome.cloud/khk/");
+        // the computed reading stands above the message, which leaves the
+        // link to the card's own "Mở lịch" (1.8.2)
+        await expect(day(page).locator(".cal__other .cal__tone")).toBeVisible();
+        await expect(card(page).locator('a[href="https://qhome.cloud/khk/"]').filter({ visible: true })).toHaveCount(1);
         await expect(msg.getByRole("button")).toBeVisible();
         // the panel keeps the computed facts and says why the rest is missing
         await page.locator('.cal__head [popovertarget="cal-day"]').click();

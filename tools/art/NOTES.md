@@ -10,7 +10,7 @@ Drawn for qdash, Apache-2.0. Generator: `cargo xtask art` (`xtask/src/art/day.rs
 
 ### Landmarks
 
-All stand on the far bank (y 330 of the 1440 × 360 drawing) in one colour, `--scene-mark`; lighter details use `--scene-hi`. Width is the drawing's box, which `views/sky.rs` uses to place them (a Rust test checks that both sides agree). Each is at most 300 B gzip.
+All stand on the far bank (y 330 of the 1440 × 360 drawing) in one colour, `--scene-mark`; lighter details use `--scene-hi`. Width is the drawing's box, which `crates/qdash/src/views/sky.rs` uses to place them (a Rust test checks that both sides agree). Each is at most 300 B gzip.
 
 **Golden Gate** (`golden-gate`, 232 wide, 128 high). A suspension bridge seen from the side. A thin deck runs the full width 14 units above the water. Two towers stand 124 units apart; each is two slim legs joined by four horizontal portal beams that get closer together towards the top, on a short pier. One main cable hangs from the tower tops and sags almost to the deck in the middle; two side cables fall from the tower tops to the deck ends. Thin vertical hangers drop from the cables to the deck every 10 units. No colour of its own: the same mint as every other landmark.
 
@@ -30,11 +30,11 @@ All stand on the far bank (y 330 of the 1440 × 360 drawing) in one colour, `--s
 
 From back to front: low haze blocks (`--scene-far-2`), eight sparse generic towers (same colour), one row of low shophouses (nhà ống) with a few light windows (`--scene-far`), the landmarks, small round trees on the quay (`--scene-tree`), the quay wall (`--scene-near`), the river band (`--scene-river`, y 330 to 360) with light ripples (`--scene-ripple`), and the melt into the page canvas (y 340 to 360). Seven flat clouds are in the sky box. Owner, 20/12/2026: no sun any more, and the frame is 360 units wider on each side (x −360 to 1800, the sides drawn from their own seed so the middle is unchanged), so a wide screen shows the scene smaller than its width (css/scene.css `--u` = max(art height / 360, width / 2160), `--art-h` about two thirds of R2's).
 
-Placement (`views/sky.rs` `place`, the same rule in `day.rs`): in the configured order, the row is centred on x 720; the gaps share what is left of 1300 units (x 70 to 1370), at most 150 each. Default centres: 186, 394, 534, 688, 898, 1110, 1294. A phone at the art height of 128 px keeps x ≈ 170 to 1270: the Golden Gate's tower, Big Ben, the Eiffel Tower, Landmark 81 and Cầu Rồng.
+Placement (`crates/qdash/src/views/sky.rs` `place`, the same rule in `day.rs`): in the configured order, the row is centred on x 720; the gaps share what is left of 1300 units (x 70 to 1370), at most 150 each. Default centres: 186, 394, 534, 688, 898, 1110, 1294. A phone at the art height of 128 px keeps x ≈ 170 to 1270: the Golden Gate's tower, Big Ben, the Eiffel Tower, Landmark 81 and Cầu Rồng.
 
 ### Slot contract (R2-PLAN § 3.1; R2-10, R2-01b)
 
-`components/scene-day.html` prints two `<svg>` boxes, both with the class `scene__art scene__art--day`, the same art frame (viewBox `-360 0 2160 360`, `xMidYMax slice`, the box of `.scene__art`: full width, `--art-h` high, bottom-anchored) and nothing animated inside:
+`web/templates/components/scene-day.html` prints two `<svg>` boxes, both with the class `scene__art scene__art--day`, the same art frame (viewBox `-360 0 2160 360`, `xMidYMax slice`, the box of `.scene__art`: full width, `--art-h` high, bottom-anchored) and nothing animated inside:
 
 | Box | Class | Shows |
 |---|---|---|
@@ -42,7 +42,7 @@ Placement (`views/sky.rs` `place`, the same rule in `day.rs`): in the configured
 | city | `.scene__city` | haze, towers, houses, landmarks, river band |
 
 - Owner 19/12/2026: the background stays still; on a scroll only the cards change. The city is the one ground of every page. R2-03 drew three more regions, one per later page (a riverside for Thị trường, rice fields for Lịch & Trời, an open sky with kites for Tin tức); R2-10 hid them and R2-01b dropped them from the generator (the day scene went from 6.3 to 3.5 KB gzip in every first HTML). `git show c58dde6^:tools/art/day.py` still draws them.
-- `components/scene.html` (R2-01b) chooses: the drawing of the server's theme (`data-theme-auto`) goes into `.scene`, the other one into `<template id="qd-scene-alt">` just before it, inert (parsed, never styled or painted). It joins the sky in the same task as the first theme that needs it: `boot.js` (a MutationObserver, only when the first theme is not the server's: a stored choice, or a stored page opened later; the template comes first, so it is in place before the server's drawing, hidden, is parsed) or `features/theme.js` (a switch, Auto at sunset or sunrise, another tab). Both drawings then stay; css/scene.css shows the theme's one. Without script the server's theme is the page's, and so is the drawing.
+- `web/templates/components/scene.html` (R2-01b) chooses: the drawing of the server's theme (`data-theme-auto`) goes into `.scene`, the other one into `<template id="qd-scene-alt">` just before it, inert (parsed, never styled or painted). It joins the sky in the same task as the first theme that needs it: `boot.js` (a MutationObserver, only when the first theme is not the server's: a stored choice, or a stored page opened later; the template comes first, so it is in place before the server's drawing, hidden, is parsed) or `web/js/features/theme.js` (a switch, Auto at sunset or sunrise, another tab). Both drawings then stay; css/scene.css shows the theme's one. Without script the server's theme is the page's, and so is the drawing.
 - Do not paint a shape of the scene with a gradient (`url(#…)`) where a flat colour does: Chromium repaints such a shape on every style recalculation that reaches it, and one repaint re-rasters the whole fixed `.scene` layer (about 2 ms at 390 × 3). Today the sun's glow, the melt and the night's halo and Milky Way use gradients; they stay cheap only because nothing restyles the whole page any more (R2-01b removed the last `body:has()` and a `:root[data-page] … > :first-child` rule; keep `:has()` subjects off `body` and `:root`, and give every rule that depends on an attribute of `<html>` that changes after load a class, id or tag in its last compound, or Chromium restyles the whole document).
 
 ### Backdrop and frames (R2-10, both scenes)
@@ -52,7 +52,7 @@ Placement (`views/sky.rs` `place`, the same rule in `day.rs`): in the configured
 - **ground** (the day city, night far and near layers, ground actors): stands on `--foot`, the screen's foot on a wide screen, 8 px over the section bar on a phone (`bar + safe area + 8 px`);
 - **sky** (`.scene__sky`, `.sn--sky`, the plane, the birds, the shooting star): on a wide screen 0.18 art heights lower than the ground frame (the moon at about y 680 at 1440 × 900, clear of the cards of pages 2 to 4, whose free band starts near y 500 to 625); on a phone it hangs from `--sky-top: 42px` and moves 93 units left (`--sky-dx`), so the sun or the moon stands at about (220, 85), between the header and the Today card, left of the mascot; on the 404 page it hangs under the header (`hdr + 8 px`) above the card.
 
-On a phone the moon is then off its drawn reflections; they lie behind the cards there. The scene is still: no region change, no pan, no transition on a page change; the night drawing shows its first screen (page offset 0) on every page. `<html data-page>` (features/scene.js) still names the page in view, for the decoration only. The occasion decoration (`.deco`, css/occasion.css) is part of the backdrop: the phone garland at the left of the strip (hidden off the overview), the corners on the screen's foot from 1100 px; the Trung thu ring symbol is printed by `components/deco.html` on Trung thu.
+On a phone the moon is then off its drawn reflections; they lie behind the cards there. The scene is still: no region change, no pan, no transition on a page change; the night drawing shows its first screen (page offset 0) on every page. `<html data-page>` (features/scene.js) still names the page in view, for the decoration only. The occasion decoration (`.deco`, css/occasion.css) is part of the backdrop: the phone garland at the left of the strip (hidden off the overview), the corners on the screen's foot from 1100 px; the Trung thu ring symbol is printed by `web/templates/components/deco.html` on Trung thu.
 
 ### Actors (template `qd-actors-day`)
 
@@ -125,11 +125,11 @@ Under `reduced` and `off` nothing moves; the layers stay at page 0 (or jump with
 
 ### Moon
 
-Removed from the sky by the owner on 20/12/2026: the moon of the day is drawn small beside the date on the Today card (`components/today-moon.html`, `views/today.rs`), its lit part from `views::sky::moon_path` at the real phase, with a tooltip of its phase, lit share and next full moon. The Rust test `views::today::tests::the_card_moon_is_drawn_at_its_real_phase` checks new moon, first quarter, full moon and last quarter at the instants qplat-astro computes for December 2026 to January 2027. On Trung thu the card's moon wears the ring (`<use class="tmoon__ring" href="#trungthu-ring">`, the symbol printed by `components/deco.html`).
+Removed from the sky by the owner on 20/12/2026: the moon of the day is drawn small beside the date on the Today card (`web/templates/components/today-moon.html`, `crates/qdash/src/views/today.rs`), its lit part from `views::sky::moon_path` at the real phase, with a tooltip of its phase, lit share and next full moon. The Rust test `views::today::tests::the_card_moon_is_drawn_at_its_real_phase` checks new moon, first quarter, full moon and last quarter at the instants qplat-astro computes for December 2026 to January 2027. On Trung thu the card's moon wears the ring (`<use class="tmoon__ring" href="#trungthu-ring">`, the symbol printed by `web/templates/components/deco.html`).
 
 ### Actors (`actors-night.html`)
 
-Each a small `<svg class="na na--NAME">`, `aria-hidden`, inside `<template id="qd-actors-night">`. `css/scene-night.css` places the box: bottom-left corner at art point (`--x`, `--y`) of the near layer, `--w` × `--h` art units, turned into px by css/life.css with `--u`. Actors live in `.scene__life`, which does not move, at their default place on every page (the scene is still, so the *Other places* column is unused). The star is placed in the sky frame.
+Each a small `<svg class="na na--NAME">`, `aria-hidden`, inside `<template id="qd-actors-night">`. `web/css/scene-night.css` places the box: bottom-left corner at art point (`--x`, `--y`) of the near layer, `--w` × `--h` art units, turned into px by css/life.css with `--u`. Actors live in `.scene__life`, which does not move, at their default place on every page (the scene is still, so the *Other places* column is unused). The star is placed in the sky frame.
 
 | Class | Box | Default place | Motion (R2-10) | Other places |
 |---|---|---|---|---|

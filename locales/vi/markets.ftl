@@ -43,7 +43,9 @@ price-fuel-e5 = E5 RON 92
 
 # $name: the row's name.
 price-chart-title = { $name }, 30 ngày qua
-price-chart-open = Xem biểu đồ 30 ngày
+# While fewer than 30 days are recorded. $date: the first one ("23/12").
+price-chart-since = { $name }, từ { $date }
+price-chart-open = Xem biểu đồ giá
 # $from, $to: day and month; $high, $low: formatted amounts.
 price-chart-label = Giá từ { $from } đến { $to }: cao nhất { $high }, thấp nhất { $low }.
 price-chart-high = Cao nhất { $amount }

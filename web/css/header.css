@@ -39,7 +39,7 @@
 .brand__mark {
   width: 34px;
   height: 34px;
-  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.2));
+  filter: drop-shadow(0 2px 5px rgb(var(--shade) / 0.2));
 }
 .hdr__end {
   margin-left: auto;
@@ -62,7 +62,7 @@
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
-  box-shadow: 0 0 0 1px var(--chip-line), 0 6px 16px -10px rgb(0 0 0 / 0.4);
+  box-shadow: 0 0 0 1px var(--chip-line), 0 6px 16px -10px rgb(var(--shade) / 0.4);
 }
 .chip .ico {
   width: 19px;
@@ -137,7 +137,7 @@ kbd[data-k]::after {
     inset: 0;
     z-index: -1;
     background: var(--glass-solid);
-    box-shadow: inset 0 -1px 0 var(--rim-2), 0 10px 22px -16px rgb(0 0 0 / 0.5);
+    box-shadow: inset 0 -1px 0 var(--rim-2), 0 10px 22px -16px rgb(var(--shade) / 0.5);
   }
   [data-bar="off"] .hdr:not(:has(.brand:focus-visible, .hdr__end :focus-visible)) {
     pointer-events: none;

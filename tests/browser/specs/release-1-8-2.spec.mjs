@@ -1,0 +1,168 @@
+// What 1.8.2 changes for the reader (owner, 30/12/2026, the audit of 1.8.1):
+// the reading of any day in the calendar, no collapse on a desktop, "Chữ to"
+// on a phone, more words that find a page, the scene above the footer.
+
+import { expect, test } from "@playwright/test";
+
+import { describe as say, measureView } from "../lib/contrast.mjs";
+import { guard, open, openPopover, settle } from "../lib/page.mjs";
+
+const desktop = (info) => info.project.name === "1440";
+
+test("another day than today shows its own reading; today's comes back", async ({ page }) => {
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  const day = page.locator(".cal__day");
+  await page.locator("#calendar").scrollIntoViewIfNeeded();
+  await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\bcalendar\b/);
+  await page.locator('.cal td[data-date="2026-12-22"]').click();
+  await expect(day.locator("[data-cal-sel]")).toHaveText("Thứ Ba, 22 tháng 12, âm lịch 14/11");
+  await expect(day.locator(".cal__other")).toHaveText(/Ngày hoàng đạo \(Tư Mệnh\).*Canh Ngọ · Trực Phá.*Đông chí/s);
+  await expect(day.locator(".live__value")).toBeHidden();
+  // a month from /api/calendar has the readings too
+  await page.locator('.cal td[data-date="2026-12-22"]').press("PageDown");
+  await expect(day.locator("[data-cal-sel]")).toHaveText(/^Thứ Sáu, 22 tháng 1/);
+  await expect(day.locator(".cal__tone").last()).toHaveText(/^Ngày (hoàng|hắc) đạo \(/);
+  await page.locator('[data-cal-go="0"]').click();
+  await expect(day.locator(".cal__other")).toBeHidden();
+  await expect(day).not.toHaveAttribute("data-other");
+});
+
+test("a page collapses under 1000 px only", async ({ page }, info) => {
+  await guard(page);
+  await page.addInitScript(() => localStorage.setItem("qdash:groups", '["markets"]'));
+  await open(page, "/");
+  await settle(page);
+  const card = page.locator("#markets .card").first();
+  await expect(page.locator("#markets h2")).toHaveText("Thị trường");
+  await expect(page.locator("#markets .group__toggle")).toHaveCount(desktop(info) ? 0 : 1);
+  if (desktop(info)) await expect(card).toBeVisible();
+  else await expect(card).toBeHidden();
+});
+
+test("Chữ to is a switch of the control sheet on a phone", async ({ page }, info) => {
+  test.skip(desktop(info), "the header has it from 1000 px");
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  const size = () => page.locator(".news__t").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const before = await size();
+  await page.locator('.hdr [popovertarget="qd-controls"]').click();
+  const row = page.getByRole("switch", { name: "Chữ to" });
+  await row.click();
+  await expect(row).toHaveAttribute("aria-checked", "true");
+  expect(await size()).toBeGreaterThan(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "no sideways scroll").toBeLessThanOrEqual(0);
+  await page.reload();
+  await settle(page);
+  expect(await size(), "kept on this device").toBeGreaterThan(before);
+});
+
+test("other words find a page, a theme and Chữ to", async ({ page }, info) => {
+  test.skip(!desktop(info), "Ctrl K");
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  await page.keyboard.press("Control+k");
+  const first = page.locator(".pal__o b").first();
+  for (const [q, name] of [["xăng", "Thị trường"], ["vang", "Thị trường"], ["âm lịch", "Lịch & Thời tiết"], ["dark", "Tối"], ["chu to", "Chữ to"]]) {
+    await page.locator(".srch__q").fill(q);
+    await expect(first).toHaveText(name);
+  }
+});
+
+test("the city stands on the footer, not behind it", async ({ page }, info) => {
+  test.skip(!desktop(info), "from 760 px");
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  await page.evaluate(() => document.getElementById("news").scrollIntoView({ behavior: "instant" }));
+  await expect(page.locator("html")).toHaveAttribute("data-page", "news");
+  const gap = () => page.evaluate(() => Math.round(document.querySelector(".foot").getBoundingClientRect().top - document.querySelector(".scene__city, .scene").getBoundingClientRect().bottom));
+  await expect.poll(gap).toBe(0);
+});
+
+// the QKit button was dark on dark in the light theme at night (G1)
+test.describe("light theme, night sky", () => {
+  test.use({ bypassCSP: true });
+  test("the overview's words keep their contrast", async ({ page }) => {
+    await guard(page);
+    await open(page, "/", { theme: "light", at: "2026-12-17T14:00:00Z" });
+    await settle(page);
+    await expect(page.locator("html")).toHaveAttribute("data-sky", "night");
+    await page.locator("#tools").scrollIntoViewIfNeeded();
+    const results = await measureView(page, "#tools", new Set());
+    expect(results.filter((r) => r.kind === "text").length).toBeGreaterThan(0);
+    expect(results.filter((r) => r.ratio < r.need).map(say)).toEqual([]);
+  });
+});
+
+// Firefox turned the pages under an open sheet with nothing to scroll: the
+// pager keeps the wheel there (features/jump.js). Chromium stays by itself,
+// so what counts here is that the event is taken.
+test("the wheel over an open sheet does not reach the page", async ({ page }, info) => {
+  test.skip(!desktop(info), "the pager is a desktop's");
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  await openPopover(page, "qd-controls");
+  await page.evaluate(() => {
+    window.__qdWheel = [];
+    window.addEventListener("wheel", (e) => window.__qdWheel.push(e.defaultPrevented), { passive: true });
+  });
+  await page.locator("#qd-controls").hover();
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => window.__qdWheel)).toEqual([true]);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("today without QMystic keeps its computed reading, with the message under it", async ({ page }) => {
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  await page.locator("#calendar").scrollIntoViewIfNeeded();
+  await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\bcalendar\b/);
+  const day = page.locator(".cal__day");
+  await day.evaluate((el) => (el.dataset.state = "expired"));
+  await expect(day.locator(".cal__other")).toHaveText(/Ngày hoàng đạo \(Bảo Quang\).*Ất Sửu · Trực Trừ/s);
+  await expect(day.locator(".cal__other")).toBeVisible();
+  await expect(day.locator('[data-m="expired"]')).toBeVisible();
+  const [a, b] = await Promise.all([day.locator(".cal__other > :nth-child(2)").boundingBox(), day.locator(".live__msg").boundingBox()]);
+  expect(a.y + a.height, "the message starts under the reading").toBeLessThanOrEqual(b.y + 1);
+});
+
+// The AQI, the UV and the age of the weather share a line on a desktop: the
+// longest words of both languages stay clear of each other
+for (const [path, aqi, uv, age] of [
+  ["/", "AQI 207 · Trung bình", "UV 10 · cao nhất 11", "Cập nhật 24 phút trước"],
+  ["/en/", "AQI 207 · Very unhealthy", "UV 10 · max 11", "Updated 24 minutes ago"],
+]) {
+  for (const big of [false, true]) {
+    test(`the weather line has room for its longest words ${path}${big ? " with big text" : ""}`, async ({ page }, info) => {
+      test.skip(!desktop(info), "one line on a desktop only");
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await guard(page);
+      if (big) await page.addInitScript(() => localStorage.setItem("qdash:big", "on"));
+      await open(page, path);
+      await settle(page);
+      const room = await page.evaluate(
+        ([aqi, uv, age]) => {
+          const put = (sel, words) => {
+            const el = document.querySelector(sel);
+            el.textContent = words;
+            return el;
+          };
+          put('.aqi [data-qd-text="aqi"]', aqi);
+          const left = document.createRange();
+          left.selectNodeContents(put('[data-qd-text="uv"]', uv));
+          put(".wxmore__src .live__age", age);
+          for (const el of document.querySelectorAll(".wxrow, .wxrow *")) el.style.visibility = "visible";
+          return document.querySelector(".wxmore__src").getBoundingClientRect().left - left.getBoundingClientRect().right;
+        },
+        [aqi, uv, age],
+      );
+      expect(room, "px between the UV and the age").toBeGreaterThanOrEqual(4);
+    });
+  }
+}

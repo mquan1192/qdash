@@ -43,7 +43,9 @@ price-fuel-e5 = E5 RON 92
 
 # $name: the row's name.
 price-chart-title = { $name }, last 30 days
-price-chart-open = See the 30-day chart
+# While fewer than 30 days are recorded. $date: the first one ("23 Dec").
+price-chart-since = { $name }, since { $date }
+price-chart-open = See the price chart
 # $from, $to: day and month; $high, $low: formatted amounts.
 price-chart-label = Price from { $from } to { $to }: highest { $high }, lowest { $low }.
 price-chart-high = Highest { $amount }

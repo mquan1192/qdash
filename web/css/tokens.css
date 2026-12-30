@@ -47,8 +47,6 @@
   /* the liquid look is static paint: a sheen on the upper part, a lit top
      edge and a faint edge all round */
   --glass-sheen:
-    linear-gradient(90deg, var(--rim-c1), transparent) 0 0 / 14px 100% no-repeat,
-    linear-gradient(-90deg, var(--rim-c2), transparent) 100% 0 / 14px 100% no-repeat,
     linear-gradient(var(--gloss), transparent) 0 0 / 100% 46% no-repeat,
     linear-gradient(0deg, var(--gloss), transparent) 0 100% / 100% 26% no-repeat;
   --glass-text: #06191c;
@@ -62,14 +60,11 @@
   --card-shadow: 0 1px 2px rgb(10 60 70 / 0.14), 0 10px 22px -12px rgb(0 62 72 / 0.42);
   --card-rim: inset 0 1px 0 rgb(255 255 255 / 0.6);
   /* what the light does on glass: the rim's bright and dim lines, the
-     aurora colours it catches at the left and the right, the gloss along
-     the edges, the highlight at the top left and the light at the foot;
+     gloss along the edges, the highlight at the top left and the light at the foot;
      --e1 to --e4: the thin iridescent edge (glass.css) */
   --rim-1: rgb(255 255 255 / 0.62);
   --rim-2: rgb(255 255 255 / 0.28);
   --rim-3: rgb(12 62 84 / 0.32);
-  --rim-c1: rgb(114 214 189 / 0.4);
-  --rim-c2: rgb(188 168 236 / 0.36);
   --gloss: rgb(255 255 255 / 0.28);
   --spec: rgb(255 255 255 / 0.26);
   --spec-3: rgb(255 255 255 / 0.12);
@@ -78,8 +73,8 @@
   --e3: oklch(0.74 0.1 302 / 0.6);
   --e4: oklch(0.84 0.08 70 / 0.65);
   /* the cards: a see-through fill and highlights in strips along the edges:
-     the thin iridescent edge, the aurora's colours at the sides, the light
-     at the top and the foot. Strips, not a gradient over the card, a mask or
+     the thin iridescent edge, the light at the top and the foot (owner,
+     30/12/2026: no band of colour at the left and the right). Strips, not a gradient over the card, a mask or
      a blurred inner shadow: those made a page turn stall for 300 ms and a
      theme switch cost ten times the raster (28/12/2026). --pane-pop is the fill of what floats
      over the page where the browser blurs what lies behind (glass.css);
@@ -97,8 +92,8 @@
   --edge-b: linear-gradient(90deg, var(--e2), var(--rim-2) 34%, var(--e3) 66%, var(--e4)) 0 100% / 100% 1px no-repeat border-box;
   --card-sheen:
     var(--edge-t), var(--edge-b),
-    linear-gradient(90deg, var(--e1) 1px, var(--rim-c1) 1px, transparent) 0 0 / 19px 100% no-repeat border-box,
-    linear-gradient(-90deg, var(--e3) 1px, var(--rim-c2) 1px, transparent) 100% 0 / 19px 100% no-repeat border-box,
+    linear-gradient(var(--e1) 0 0) 0 0 / 1px 100% no-repeat border-box,
+    linear-gradient(var(--e3) 0 0) 100% 0 / 1px 100% no-repeat border-box,
     radial-gradient(260px 46px at 90px 0, var(--spec), transparent 75%) 0 0 / 300px 46px no-repeat,
     linear-gradient(var(--spec), transparent) 0 0 / 100% 44px no-repeat,
     linear-gradient(0deg, var(--spec-3), transparent) 0 100% / 100% 34px no-repeat;
@@ -120,6 +115,39 @@
   --skel: #b0d0d1;
   --stale-bg: #f7ead2;
   --stale-ink: #6e4500;
+  /* a hắc đạo day's mark (Today card, calendar) */
+  --bad-bg: #4a1414;
+  --bad-ink: #fbe9e4;
+  --bad-edge: #4a1414;
+  /* today's cell in the calendar: its light, its ink, its shadow; -on: the
+     cell selected as well */
+  --sel-1: #97e2d3;
+  --sel-2: #5bb4c6;
+  --sel-ink: #062a1f;
+  --sel-glow: rgb(20 110 85 / 0.7);
+  --sel-glow-on: rgb(10 100 120 / 0.7);
+  /* a gold tint and its edge (mix them with transparent) */
+  --gold-tint: #e6ad2e;
+  --gold-edge: #c98a12;
+  /* rain: the drop by its chance, the chance in words */
+  --drop-low: #8cc3dc;
+  --drop-mid: #3f8fb4;
+  --drop-high: #1f6a94;
+  --rain-ink: #1d5c82;
+  /* the moon and the sun of the Today card */
+  --moon: #e9d9a6;
+  --moon-edge: #b89a4c;
+  --sun: #ffc94d;
+  --sun-edge: #fff6dc;
+  /* paper under a QR code, in both themes; the words on it */
+  --paper: #fbfdfc;
+  --paper-ink: #45584f;
+  /* the play button of a video */
+  --play: #e5372c;
+  --play-ink: #fff;
+  /* what dims the page behind a panel, and a neutral shadow, as r g b */
+  --scrim: 4 10 8;
+  --shade: 0 0 0;
   --banner: #32290f;
   --banner-ink: #f6e2b0;
   --ink: #0a2a30; /* brand text over the sky on a phone */
@@ -194,8 +222,6 @@
   --rim-1: rgb(255 255 255 / 0.28);
   --rim-2: rgb(255 255 255 / 0.09);
   --rim-3: rgb(0 0 0 / 0.5);
-  --rim-c1: rgb(56 190 160 / 0.18);
-  --rim-c2: rgb(150 112 214 / 0.18);
   --gloss: rgb(255 255 255 / 0.065);
   --spec: rgb(255 255 255 / 0.065);
   --spec-3: rgb(255 255 255 / 0.03);
@@ -225,6 +251,11 @@
   --skel: #324a4d;
   --stale-bg: #3a2f17;
   --stale-ink: #e6c27a;
+  --bad-bg: #3c0b0b;
+  --bad-ink: #f6d9d2;
+  --bad-edge: #a8574f;
+  --drop-high: #7cc0e2;
+  --rain-ink: #96c3de;
   --ink: #ece6d6;
   --band-l: 0.8;
   --band-a: 0.28;

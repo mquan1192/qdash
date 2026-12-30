@@ -1,0 +1,66 @@
+# Design in force
+
+The look of qdash 1.8.2, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
+
+## Character
+
+"Sương mai cực quang" (dawn mist and aurora) on "Bầu trời nhà mình" (our sky). By day a sky from mint to light violet over the city; by night a near-black countryside with a faint aurora. The cards are painted glass, "Kính nổi": see-through, a 1 px edge with a trace of colour, no blur. Real glass is only where something shows or moves behind it, at most five surfaces per view.
+
+## Colours (`web/css/tokens.css`)
+
+| Role | Light | Dark |
+|---|---|---|
+| Page, `--canvas` | `#b5d6da` | `#060c10` |
+| Card fill, `--card-fill` | `rgb(211 232 233 / 0.7)` | `rgb(28 61 70 / 0.44)` |
+| Text, `--text` | `#06191c` | `#ece6d6` |
+| Second text, `--muted` | `#243a3e` | `#c4d0d2` |
+| Accent, `--accent` | `#007d72` | `#68c4b7` |
+| Link and accent text, `--accent-ink` | `#004f4c` | `#95ded3` |
+| Gold text, `--gold-ink` | `#6b3e04` | `#e0c27e` |
+| Up, slow, down (text) | `#005c2d`, `#6e4500`, `#9e1614` | `#86c9a4`, `#e0b86a`, `#ef9a8e` |
+
+- A colour used in a rule is a token; a literal stays in the art of the scene only.
+- Text has 4.5:1 or more on what lies behind it. Receipts: `docs/design/contrast-*.receipt.json`.
+- Light theme at night (`data-sky="night"`): the cards let less through, and what stands straight on the sky uses `--ink`.
+- State is never shown by colour alone.
+
+## Type
+
+One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 24, 32 px (`--fs-xs` to `--fs-h`). The clock and the 404 figure have sizes of their own. "Chữ to" raises the scale on every width; 12 px is the floor.
+
+## Shape and room
+
+| What | Value |
+|---|---|
+| Corners | 6 px a mark or a row, 8 px a control, 10 px a tile or a card, 999 px a pill |
+| Page width, from 1000 px | 78 % of the window, 1360 to 2400 px (`--page-w`) |
+| Card height, from 1000 px | 72 % of the window, 675 to 780 px, to 930 px from 2200 px (`--body-h`) |
+| Logos | 52 px on a desktop; 60 to 72 px with "Chữ to"; 46 px when a group has more than eight apps and the window is under 1000 px high |
+| Tap target on touch | 44 px |
+
+| Width | Layout |
+|---|---|
+| under 760 px | one column, the section bar at the foot; five headlines per list |
+| 760 to 999 px | two columns, the page scrolls |
+| from 1000 px | pages side by side, one screen each; groups do not fold |
+| from 1280 px and 700 px high | the Today card has the weather at its top right |
+| from 2200 px | the overview is drawn 1.2 times as large |
+
+## Motion (`web/css/motion.css`, `web/js/features/cardfx.js`)
+
+| What | Time |
+|---|---|
+| Press | 0.09 s |
+| Answer to the mouse or the finger | under 0.2 s |
+| Popover: opens, goes | 0.34 s, 0.13 s |
+| Price line draws itself | 0.4 s |
+| Page change, whole | 0.8 to 0.9 s |
+| Theme change | at once, no fade; about 0.1 s to paint without a graphics card (limit 0.15 s) |
+
+Only `transform` and `opacity` move, and nothing runs at rest. "Chữ to" and reduced motion keep the fades at most.
+
+## Chosen by the owner, do not bring back
+
+- Glass name plates under the logos, large price cards, broker names under their logos, "Ngắm cảnh", the streak of light behind the header, bands of colour at the card edges.
+- Gradients over a whole card, masks and blurred inner shadows: too slow to paint.
+- The mascot for visitors: off (`[mascot] show = false`), kept for signed-in people.
