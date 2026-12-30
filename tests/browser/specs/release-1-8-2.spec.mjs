@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 
 import { describe as say, measureView } from "../lib/contrast.mjs";
-import { guard, open, settle } from "../lib/page.mjs";
+import { guard, open, openPopover, settle } from "../lib/page.mjs";
 
 const desktop = (info) => info.project.name === "1440";
 
@@ -96,4 +96,23 @@ test.describe("light theme, night sky", () => {
     expect(results.filter((r) => r.kind === "text").length).toBeGreaterThan(0);
     expect(results.filter((r) => r.ratio < r.need).map(say)).toEqual([]);
   });
+});
+
+// Firefox turned the pages under an open sheet with nothing to scroll: the
+// pager keeps the wheel there (features/jump.js). Chromium stays by itself,
+// so what counts here is that the event is taken.
+test("the wheel over an open sheet does not reach the page", async ({ page }, info) => {
+  test.skip(!desktop(info), "the pager is a desktop's");
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  await openPopover(page, "qd-controls");
+  await page.evaluate(() => {
+    window.__qdWheel = [];
+    window.addEventListener("wheel", (e) => window.__qdWheel.push(e.defaultPrevented), { passive: true });
+  });
+  await page.locator("#qd-controls").hover();
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => window.__qdWheel)).toEqual([true]);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
