@@ -285,3 +285,4 @@ The owner accepted every item of the audit of 1.8.1 ("ok toàn bộ audit dashbo
 6. "Chữ to" makes the text larger on a phone too, with a row in the control sheet.
 7. The search finds the pages, the theme and "Chữ to" by other words, with or without Vietnamese marks.
 8. Small motion: a popover fades out in 0.13 s, the month slides, the line of a price chart draws itself once. None of it with reduced motion or "Chữ to".
+9. Firefox: the wheel over an open sheet no longer turns the pages behind it (found on 31/12, an older fault).
