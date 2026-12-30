@@ -386,8 +386,6 @@ function setup(card) {
     midnight = setTimeout(newDay, Math.max(0, left) + 1000);
   }
   armMidnight();
-  const first = cellOf(today);
-  if (first) details(first, "");
 
   // A day asked for by the command palette (features/palette.js): kept in
   // data-cal-goto until this module runs, then shown and focused.
