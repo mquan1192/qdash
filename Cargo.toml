@@ -8,9 +8,11 @@ members = [
     "crates/qplat-astro",
     "xtask",
 ]
+# Copied from another repository, never edited here (vendor/qid-client/NGUON.txt).
+exclude = ["vendor"]
 
 [workspace.package]
-version = "1.8.1"
+version = "1.9.0"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
@@ -27,6 +29,9 @@ qdash-config = { path = "crates/qdash-config" }
 qdash-data = { path = "crates/qdash-data" }
 qplat-web = { path = "crates/qplat-web" }
 qplat-astro = { path = "crates/qplat-astro" }
+# Sign-in through QHome ID (owner, 28/12/2026): the client library shared by
+# the QHome sites. It brings openidconnect and reqwest (rustls, system roots).
+qid-client = { path = "vendor/qid-client" }
 
 # Server (RQ-01: axum 0.8.9 + tokio; HTTP/1.1 only, ARCHITECTURE-D0 § 3).
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "matched-path", "original-uri", "query", "tokio"] }

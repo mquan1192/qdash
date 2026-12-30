@@ -42,7 +42,7 @@ xtask/            build helpers: hashing, compression, budget checks
 
 - Strict CSP without `unsafe-inline` (nonces or hashes if needed; RQ-06), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` for our pages, `Permissions-Policy`.
 - Third-party iframes (Windy, TradingView) sandboxed with the minimum permissions.
-- No cookies except the language/theme preference; no tracking.
+- No cookies except the language/theme preference; no tracking. With sign-in on (owner, 28/12/2026; 1.9.0) also the cookies of `vendor/qid-client`: the session (`HttpOnly`, `Secure`, this host only) and `qid_sso`, which only says that a sign-in exists on `qhome.cloud`.
 
 ## Assets and caching
 

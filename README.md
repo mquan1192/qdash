@@ -27,7 +27,7 @@ Tiếng Việt · [English](README.en.md)
 | 📈 **Liếc một cái là biết** | Thời tiết, tỷ giá, giá vàng, giá xăng, tin trong nước và thế giới. |
 | 🫧 **Kính lỏng** | Thanh trên, bảng nổi và thấu kính trên ứng dụng là kính thật, mép bẻ cong hình trên Chrome và Edge; máy yếu tự về kính đơn giản. |
 | 🔠 **Dễ nhìn** | Trên máy tính mỗi nhóm một thẻ, các thẻ gom vào giữa và chừa chỗ cho cảnh nền; nút "Chữ to" phóng to chữ, biểu tượng và nhớ theo từng máy. |
-| 🐐 **Có hồn** | Trang trí theo dịp lễ, cảnh ngày và đêm. Linh vật theo năm tạm tắt, để dành cho người đăng nhập sau này. |
+| 🐐 **Có hồn** | Trang trí theo dịp lễ, cảnh ngày và đêm. Người đăng nhập có linh thú con giáp riêng (từ bản 1.9.0, chưa bật). |
 
 ## 🧠 Kỹ thuật nổi bật
 

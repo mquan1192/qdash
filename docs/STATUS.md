@@ -1,6 +1,6 @@
 # qdash status
-Updated: 2026-12-28, project thread
-Phase: 1.7.0 runs on the host (`/version`, 28/12). 1.8.0 (owner 28/12 23:17 VN: pages gathered in the middle, smaller logos, mascot off, 04 § release 1.8.0) is in review. Next: the owner looks at the pictures and merges, then the deploy file goes to QHome-Network (`[mascot] show = false` on the host).
+Updated: 2026-12-30, project thread
+Phase: 1.8.1 runs on the host (`/version`, 30/12). 1.8.2 (audit fixes) comes first, from its own thread. 1.9.0 (sign-in through QHome ID and the zodiac pet, off by default; 04 § Sign-in and the pet) is in review. Next: the owner looks at the twelve drawings, then the hatching and the four tricks; installing waits for him.
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the older list is in this file's history (before 1.4.1). Still open, none blocks work:
@@ -199,6 +199,9 @@ Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below; the olde
 | T-134 | 1.7.0, owner 28/12 09:52 to 14:21 VN: wide layout, "Sương mai cực quang", motion along the scroll, "Kính nổi", the new subdomains law, mystic, stock and health (04 § release 1.7.0). Asset names carry 8 hex digits of the hash (16 before): the names are in every import and kept the JS total over its 50 KB tripwire | T2 | project thread | glass.js, cardfx.js, jump.js, tokens.css, glass.css, desk.css, motion.css, header.css, scene.css, assets.rs, specs | PR #27, installed 28/12 21:09 VN |
 | T-135 | 1.8.0, owner 28/12 23:17 VN: every page gathered in the middle across and down, logos 52 px, mascot off until there is a sign-in (04 § release 1.8.0) | T2 | project thread | tokens.css, base.css, desk.css, pages.css, scene.css, today.css, templates, model.rs, specs | in PR |
 | T-136 | 1.8.1, owner 29/12 10:43 VN: the new logos of qhome-network `logo/` for QHome and its service tiles (web/icons/SOURCES.md) | T2 | project thread (review: Sonnet, fresh context) | web/icons, web/static, header, footer, tools/og | done | #29 |
+| 2026-12-30 | 1.9.0: sign-in off by default; the birth year is turned into a con giáp in the browser (Tết table from qplat-astro in the HTML) and never sent; one HTML for everyone; pets as one file per account plus seven daily copies; the yearly mascot is not printed while sign-in is on | Owner 28/12 (sign-in, pet), site contract 15b | `[account] enabled = false` |
+| 2026-12-30 | `qid-client` 0.2.0 copied into `vendor/` instead of a git dependency: the `qid` repository is private and this one is public | Reproducible public build | Publish the crate |
+| 2026-12-30 | JS total tripwire 50 → 56 KB (52.3 KB measured; first load unchanged at 8.5 KB). Chosen by the project coordinator, not by the owner: 06-BUDGETS asks for the owner's approval, so the PR names it for him | Sign-in panel and pet, loaded for signed-in visitors only | Set `js_total_bytes` back and trim |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

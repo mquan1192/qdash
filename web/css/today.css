@@ -299,11 +299,12 @@
     column-gap: 6px;
     padding-bottom: 14px;
   }
-  /* no mascot ([mascot] show = false): the weather now takes its corner */
-  .today--solo {
+  /* no mascot ([mascot] show = false) and no pet (a guest): the weather now
+     takes its corner */
+  :root:not([data-me]) .today--solo {
     grid-template-areas: "time wx wx" "line line more" "full full full";
   }
-  .today--solo .wxnow {
+  :root:not([data-me]) .today--solo .wxnow {
     justify-self: end;
   }
   .today__top {
@@ -1207,7 +1208,7 @@
     justify-content: space-between;
     padding-right: 72px;
   }
-  .today--solo .today__top {
+  :root:not([data-me]) .today--solo .today__top {
     padding-right: 0;
   }
   .clock {

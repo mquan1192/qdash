@@ -272,3 +272,13 @@ On 1.7.0 the logos and the rest looked too large on a big screen, and small agai
 2. Logos are 52 px at every desktop width (they grew from 60 to 80 px). From 2200 px the overview is drawn 1.2 times as large, so a logo is about 62 px, and it keeps two columns: the third one of 1.7.0 is gone.
 3. "Chữ to" keeps the large logos of 1.7.0 (60 to 72 px). 1280 × 600 and the phone do not change.
 4. The mascot is off (`[mascot] show = false`, now the default) with its tooltip and its switch: it is kept for signed-in visitors later. The code and its tests stay.
+
+## Sign-in and the pet (owner, 28/12/2026; release 1.9.0)
+
+The owner approved sign-in on every QHome site and, for this page, a personal zodiac pet. Off by default (`[account] enabled = false`); the owner decides when it is installed.
+
+1. A guest sees no pet and no egg. While sign-up is closed the sign-in button is hidden too (`button = false`).
+2. After signing in, an egg stands in the corner of the Today card where the mascot was. A press opens the account panel, which asks for the birth year and whether the birthday was before Tết, with that year's date. The year stays in the browser; only the animal and an optional name are stored.
+3. Twelve drawings in the style of the two mascots, one per con giáp. The pet keeps the mascot's behaviour: it speaks on a tap only, wears the holiday outfits and has the same switch.
+4. The panel also downloads the stored data, deletes it (asked twice) and signs out.
+5. Still to come, after the owner has seen the drawings: the hatching and four short tricks.

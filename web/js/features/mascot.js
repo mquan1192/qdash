@@ -48,10 +48,11 @@ function switches(buttons) {
   show();
 }
 
-function behaviour(box) {
+/** Life of the animal in `box`; also used for a visitor's own pet (account/panel.js). */
+export function behaviour(box) {
   // the box moves (its drop shadow with it), the eyes inside the drawing
   const art = box;
-  const eyes = box.querySelector("#eyes");
+  const eyes = () => box.querySelector("#eyes"); // a pet can be redrawn
   const hint = box.nextElementSibling?.classList.contains("mhint") ? box.nextElementSibling : null;
   const moving = new Set();
 
@@ -63,7 +64,7 @@ function behaviour(box) {
     a.finished.then(done, done);
   };
   const blink = (delay = 0) =>
-    play(eyes, [{ transform: "scaleY(1)" }, { transform: "scaleY(0.1)", offset: 0.5 }, { transform: "scaleY(1)" }], { duration: 160, delay, easing: "ease-in-out" });
+    play(eyes(), [{ transform: "scaleY(1)" }, { transform: "scaleY(0.1)", offset: 0.5 }, { transform: "scaleY(1)" }], { duration: 160, delay, easing: "ease-in-out" });
   const busy = () => moving.size > 0;
   const hop = () => {
     if (busy()) return;

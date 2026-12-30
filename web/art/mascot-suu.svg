@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="body" stroke="var(--m-line, #6E4630)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<g id="tail"><path fill="none" stroke-width="2.6" d="M80 96c10 1 14-6 12-15"/><path fill="#55505C" d="M92 83c-5-3-5-10-1-13c5 2 6 9 1 13z"/></g>
+<g id="leg-l"><path fill="#8B8794" d="M47 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="#4D4853" stroke="none" d="M47.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0z"/></g>
+<g id="leg-r"><path fill="#8B8794" d="M62 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="#4D4853" stroke="none" d="M62.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0z"/></g>
+<path fill="#8B8794" d="M38 98c0-11 10-18 22-18s22 7 22 18c0 6-9 9-22 9s-22-3-22-9z"/><ellipse fill="#B7B2BC" stroke="none" cx="60" cy="97" rx="12.5" ry="8.5"/>
+<path fill="#EADFCB" d="M45 28C30 30 14 23 14 6C18 14 28 18 48 17zM75 28C90 30 106 23 106 6C102 14 92 18 72 17z"/><path fill="none" stroke="#C2AE8C" stroke-width="1.4" d="M27 17.5l-2.5 6M34 19.5l-1.5 7M93 17.5l2.5 6M86 19.5l1.5 7"/>
+<g id="ear-l"><path fill="#8B8794" d="M33 42c-8-6-18-5-23 1c5 6 15 8 23 4z"/><path fill="#D9A6A0" stroke="none" d="M30 44c-5-3-11-3-15-1c4 3 10 4 15 2z"/></g>
+<g id="ear-r"><path fill="#8B8794" d="M87 42c8-6 18-5 23 1c-5 6-15 8-23 4z"/><path fill="#D9A6A0" stroke="none" d="M90 44c5-3 11-3 15-1c-4 3-10 4-15 2z"/></g>
+<ellipse fill="#8B8794" cx="60" cy="50" rx="30" ry="28"/>
+<path fill="#55505C" d="M50 25c1-6 5-8 9-6c3-3 9-2 11 4l-5 6l-4-4l-5 5z"/><ellipse fill="#D8CFD3" cx="60" cy="68" rx="18.5" ry="11.5"/><g fill="var(--m-blush, #F59A8F)" stroke="none" opacity=".6"><ellipse cx="38" cy="61" rx="5.2" ry="3.2"/><ellipse cx="82" cy="61" rx="5.2" ry="3.2"/></g>
+<path fill="#6B5F69" stroke="none" d="M53 65a2.2 1.8 0 1 0 0 .1zM71.4 65a2.2 1.8 0 1 0 0 .1z"/><g id="mouth"><path fill="none" stroke-width="1.8" d="M55 73q5 3.8 10 0"/></g>
+</g>
+<g id="eyes">
+<ellipse fill="var(--m-eye, #3A2620)" cx="46.5" cy="52" rx="5.2" ry="6.2"/><ellipse fill="var(--m-eye, #3A2620)" cx="73.5" cy="52" rx="5.2" ry="6.2"/>
+<g fill="#FFFDF8"><circle cx="48.2" cy="49.4" r="2.1"/><circle cx="75.2" cy="49.4" r="2.1"/><circle cx="44.8" cy="55" r="1"/><circle cx="71.8" cy="55" r="1"/></g>
+</g>
+</svg>

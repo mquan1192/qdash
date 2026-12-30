@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="body" stroke="var(--m-line, #6E4630)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<g id="tail"><path fill="none" stroke="#6E4630" stroke-width="6" d="M80 99c13 5 25-1 22-13c-2-8-12-7-11 0"/><path fill="none" stroke="#F1AFA8" stroke-width="2.6" d="M80 99c13 5 25-1 22-13c-2-8-12-7-11 0"/></g>
+<g id="leg-l"><path fill="#C7CCD8" d="M47 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="none" stroke-width="1.3" d="M51 114.5v2.6M54.5 114.5v2.6"/></g>
+<g id="leg-r"><path fill="#C7CCD8" d="M62 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="none" stroke-width="1.3" d="M66 114.5v2.6M69.5 114.5v2.6"/></g>
+<path fill="#C7CCD8" d="M38 98c0-11 10-18 22-18s22 7 22 18c0 6-9 9-22 9s-22-3-22-9z"/><ellipse fill="#EFF1F5" stroke="none" cx="60" cy="97" rx="12.5" ry="8.5"/>
+<g id="ear-l"><ellipse fill="#C7CCD8" cx="34" cy="26" rx="16" ry="16"/><ellipse fill="#F6BDB6" stroke="none" cx="34.5" cy="27" rx="10" ry="10"/></g>
+<g id="ear-r"><ellipse fill="#C7CCD8" cx="86" cy="26" rx="16" ry="16"/><ellipse fill="#F6BDB6" stroke="none" cx="85.5" cy="27" rx="10" ry="10"/></g>
+<ellipse fill="#C7CCD8" cx="60" cy="50" rx="30" ry="28"/>
+<ellipse fill="#EFF1F5" stroke="none" cx="60" cy="68" rx="15" ry="10.5"/><g fill="var(--m-blush, #F59A8F)" stroke="none" opacity=".6"><ellipse cx="38" cy="61" rx="5.2" ry="3.2"/><ellipse cx="82" cy="61" rx="5.2" ry="3.2"/></g>
+<path fill="none" stroke-width="1.3" d="M31 60l-11-3M31 65l-11 1.5M89 60l11-3M89 65l11 1.5"/>
+<ellipse fill="#EE8D8D" cx="60" cy="63" rx="3.6" ry="2.8"/><path fill="#FFFDF8" stroke-width="1.3" d="M57.4 70.4h5.2v5a1.4 1.4 0 0 1-1.4 1.4h-2.4a1.4 1.4 0 0 1-1.4-1.4z"/><g id="mouth"><path fill="none" stroke-width="1.8" d="M54.5 68.5q2.8 3.6 5.5 0q2.7 3.6 5.5 0"/></g>
+</g>
+<g id="eyes">
+<ellipse fill="var(--m-eye, #3A2620)" cx="46.5" cy="52" rx="5.2" ry="6.2"/><ellipse fill="var(--m-eye, #3A2620)" cx="73.5" cy="52" rx="5.2" ry="6.2"/>
+<g fill="#FFFDF8"><circle cx="48.2" cy="49.4" r="2.1"/><circle cx="75.2" cy="49.4" r="2.1"/><circle cx="44.8" cy="55" r="1"/><circle cx="71.8" cy="55" r="1"/></g>
+</g>
+</svg>

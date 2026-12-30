@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="body" stroke="var(--m-line, #6E4630)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<g id="tail"><path fill="none" stroke="#6E4630" stroke-width="11" d="M80 98c14 3 20-6 17-20"/><path fill="none" stroke="#F6AE58" stroke-width="6.8" d="M80 98c14 3 20-6 17-20"/><path fill="none" stroke-width="3.2" d="M89.5 95.5l3.6 5M95 89l6 2"/></g>
+<g id="leg-l"><path fill="#F6AE58" d="M47 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="none" stroke-width="1.3" d="M51 114.5v2.6M54.5 114.5v2.6"/></g>
+<g id="leg-r"><path fill="#F6AE58" d="M62 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="none" stroke-width="1.3" d="M66 114.5v2.6M69.5 114.5v2.6"/></g>
+<path fill="#F6AE58" d="M38 98c0-11 10-18 22-18s22 7 22 18c0 6-9 9-22 9s-22-3-22-9z"/><ellipse fill="#FFF3DF" stroke="none" cx="60" cy="97" rx="12.5" ry="8.5"/>
+<path fill="none" stroke-width="2.6" d="M40.5 92l5 1.5M40 98l5 .5M79.5 92l-5 1.5M80 98l-5 .5"/>
+<g id="ear-l"><ellipse fill="#F6AE58" cx="37" cy="27" rx="11" ry="11"/><ellipse fill="#FBD9C4" stroke="none" cx="37.5" cy="28" rx="5.8" ry="5.8"/></g>
+<g id="ear-r"><ellipse fill="#F6AE58" cx="83" cy="27" rx="11" ry="11"/><ellipse fill="#FBD9C4" stroke="none" cx="82.5" cy="28" rx="5.8" ry="5.8"/></g>
+<ellipse fill="#F6AE58" cx="60" cy="50" rx="30" ry="28"/>
+<path fill="#6E4630" stroke="none" d="M58 23h4l-2 12zM48.5 25l3.8-1.3l1 9zM71.5 25l-3.8-1.3l-1 9zM30.8 43l8 2l-8.4 2.4zM30.6 51.5l6 .8l-5.4 2.6zM89.2 43l-8 2l8.4 2.4zM89.4 51.5l-6 .8l5.4 2.6z"/><path fill="#FFF6E8" stroke="none" d="M60 60c-4-3-13-1-14.5 7c-1 6 6 10 14.5 10s15.5-4 14.5-10c-1.5-8-10.5-10-14.5-7z"/><g fill="var(--m-blush, #F59A8F)" stroke="none" opacity=".6"><ellipse cx="38" cy="61" rx="5.2" ry="3.2"/><ellipse cx="82" cy="61" rx="5.2" ry="3.2"/></g>
+<path fill="none" stroke-width="1.3" d="M31 60l-11-3M31 65l-11 1.5M89 60l11-3M89 65l11 1.5"/>
+<path fill="#D9776B" d="M56 62.5h8c0 2.7-2.3 4.3-4 4.3s-4-1.6-4-4.3z"/><g id="mouth"><path fill="none" stroke-width="1.8" d="M54.5 70q2.8 3.6 5.5 0q2.7 3.6 5.5 0"/></g>
+</g>
+<g id="eyes">
+<ellipse fill="var(--m-eye, #3A2620)" cx="46.5" cy="52" rx="5.2" ry="6.2"/><ellipse fill="var(--m-eye, #3A2620)" cx="73.5" cy="52" rx="5.2" ry="6.2"/>
+<g fill="#FFFDF8"><circle cx="48.2" cy="49.4" r="2.1"/><circle cx="75.2" cy="49.4" r="2.1"/><circle cx="44.8" cy="55" r="1"/><circle cx="71.8" cy="55" r="1"/></g>
+</g>
+</svg>

@@ -34,6 +34,7 @@ pub mod clock;
 pub mod health;
 pub mod http;
 pub mod hub;
+pub mod pets;
 pub mod source;
 pub mod sources;
 pub mod store;

@@ -84,5 +84,8 @@ App tile names are title-cased in Vietnamese (owner's decision): every word star
 | Sức Khỏe | Health | app (QHealth) |
 | Tra Luật | Law | app (QLaw), tile name; replaces "Luật Việt / Vietnamese law" |
 | bé Ngọ / bé Mùi | Ngọ / Mùi (foal / kid goat) | mascot of the year, Bính Ngọ until 5/2/2027, Đinh Mùi from 6/2/2027; names not translated; replaces bé Mây (little cloud), now retired |
+| Linh thú | Pet | the personal zodiac animal of a signed-in visitor (1.9.0); "mascot" stays the animal of the year |
+| Ấp trứng | Hatch the egg | choose the pet for the first time |
+| Con giáp | Zodiac animal | Sửu is a buffalo, Mão a cat |
 
 Product names never translate: QHome, QTask, QMystic, QLaw, QKit, qdash.

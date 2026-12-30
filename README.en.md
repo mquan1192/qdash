@@ -27,7 +27,7 @@
 | 📈 **At a glance** | Weather, exchange rates, gold and fuel prices, domestic and world news. |
 | 🫧 **Liquid glass** | The header, floating panels and the lens over an app are real glass whose edges bend the picture in Chrome and Edge; a slow machine falls back to painted glass. |
 | 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" switch enlarges text and icons and is kept per device. |
-| 🐐 **With some life** | Holiday decorations, day and night scenes. The zodiac mascot is off for now, kept for signed-in visitors later. |
+| 🐐 **With some life** | Holiday decorations, day and night scenes. Signed-in visitors get their own zodiac pet (from 1.9.0, not switched on yet). |
 
 ## 🧠 Technical highlights
 

@@ -83,6 +83,9 @@ pub struct Config {
     /// The zodiac mascot on the Today card (A13, R2-PLAN § 2.4).
     #[serde(default)]
     pub mascot: Mascot,
+    /// Sign-in and the visitor's own pet (owner, 28/12/2026).
+    #[serde(default)]
+    pub account: Account,
     /// Idle mode (R2-PLAN § 2.8).
     #[serde(default)]
     pub idle: Idle,
@@ -750,6 +753,18 @@ impl Default for Mascot {
             hints: true,
         }
     }
+}
+
+/// `[account]`: sign-in through QHome ID and the pet of a signed-in visitor.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Account {
+    /// Turn sign-in on; needs the `QID_*` variables, read once at start.
+    #[serde(default)]
+    pub enabled: bool,
+    /// Show guests the sign-in button (off until sign-up is open to all).
+    #[serde(default)]
+    pub button: bool,
 }
 
 /// `[idle]`: when the page rests (motion off, polling paused, dimmed).

@@ -20,7 +20,8 @@ pub struct Mascot {
     pub art: Option<&'static str>,
     /// The accessory by its outfit id (`tet`, `non-la`, …), merged into `#acc`.
     pub outfit: Option<&'static str>,
-    /// The occasion's line for `features/mascot.js` (`data-greeting`);
+    /// The occasion's line for `features/mascot.js` (`data-greeting`), also
+    /// said by a visitor's own pet (`components/pet.html`), so without `art` too;
     /// `None` without a greeting or with `[mascot] hints = false`.
     pub greeting: Option<String>,
 }
@@ -30,7 +31,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Mascot {
     let art = lunar_from_solar(moment.local.date, moment.offset_s / 60)
         .and_then(|ld| icons::mascot(year_stem_branch(ld.year).branch))
         .map(icons::stem);
-    let look = art.and_then(|_| occasion::look(inp, moment));
+    let look = occasion::look(inp, moment);
     Mascot {
         art,
         outfit: look.as_ref().and_then(|l| l.outfit()).map(|o| o.id()),

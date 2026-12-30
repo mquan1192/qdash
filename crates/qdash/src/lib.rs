@@ -4,6 +4,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod account;
 pub mod assets;
 pub mod cli;
 #[cfg(feature = "test-hooks")]

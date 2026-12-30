@@ -6,6 +6,7 @@ use axum::routing::get;
 use qplat_web::ops::{self, BuildInfo, LoadTime};
 use qplat_web::security::{self, CspReports};
 
+use crate::account::Signed;
 use crate::state::AppState;
 
 pub mod api;
@@ -34,6 +35,13 @@ pub fn router(state: AppState, load_time: LoadTime, reports: CspReports) -> Rout
         config_loaded: load_time,
     };
     let policy = state.policy.clone();
+    // Sign-in (1.9.0): `/auth/*`, `/api/me` and `/api/pet`, only while on.
+    let account = state.account.get().map_or_else(Router::new, |account| {
+        account.qid.routes().merge(api::pet::router(Signed {
+            app: state.clone(),
+            account: account.clone(),
+        }))
+    });
     Router::new()
         .route("/", get(pages::home_vi))
         .route("/en/", get(pages::home_en))
@@ -48,6 +56,7 @@ pub fn router(state: AppState, load_time: LoadTime, reports: CspReports) -> Rout
         .route("/sw.js", get(sw::worker))
         .fallback(pages::not_found)
         .with_state(state.clone())
+        .merge(account)
         .merge(ops::router(info))
         .merge(security::report_router(reports))
         .merge(state.assets.router())

@@ -56,6 +56,9 @@
 {%- for href in page.modules %}
 <link rel="modulepreload" href="{{ href }}">
 {%- endfor %}
+{%- if page.account.is_some() %}
+<script src="/auth/qid.js" defer></script>
+{%- endif %}
 <script type="module" src="{{ page.main_js }}"></script>
 </head>
 <body>

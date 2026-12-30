@@ -183,6 +183,10 @@ fn needs_restart(old: &Config, new: &Config) -> Vec<&'static str> {
     if proxies(old) != proxies(new) {
         keys.push("trusted_proxies");
     }
+    // Sign-in is wired into the router once.
+    if old.account.enabled != new.account.enabled {
+        keys.push("account.enabled");
+    }
     keys
 }
 

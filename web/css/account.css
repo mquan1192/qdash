@@ -1,0 +1,157 @@
+/* Sign-in (1.9.0; components/account.html, components/pet.html,
+   features/account.js). The markup is the same for every visitor; two marks
+   on <html> decide what shows: data-me (signed in; the bootstrap sets it
+   before the first frame from the last visit, so nothing jumps) and
+   data-qid="out" (known to be a guest). data-pet says "egg" or "on". */
+.chip--me,
+.chip--in,
+.row--me,
+.row--in,
+.pet,
+.pet-egg {
+  display: none;
+}
+[data-me] .chip--me {
+  display: inline-flex;
+  font-weight: 700;
+}
+[data-qid="out"]:not([data-me]) .chip--in {
+  display: inline-flex;
+}
+[data-pet="egg"] .pet-egg,
+[data-pet="on"] .pet {
+  display: block;
+}
+[data-mascot="off"] :is(.pet, .pet-egg) {
+  display: none;
+}
+/* the pet's switch in the control sheet, on every width */
+[data-me] .row--pet {
+  display: flex;
+}
+@media (max-width: 759.98px) {
+  .chip--in .chip__in {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .chip--in {
+    width: 40px;
+    padding: 0;
+  }
+}
+@media (min-width: 760px) {
+  .chip--in .ico {
+    display: none;
+  }
+}
+/* no room in the header of a narrow phone: the first row of the sheet */
+@media (max-width: 379.98px) {
+  [data-me] .chip--me,
+  [data-qid="out"]:not([data-me]) .chip--in {
+    display: none;
+  }
+  [data-me] .row--me:not(.row--pet),
+  [data-qid="out"]:not([data-me]) .row--in {
+    display: flex;
+  }
+}
+
+.me [hidden] {
+  display: none;
+}
+.me__who {
+  display: grid;
+  padding-left: 4px;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.me__who small {
+  font-size: var(--fs-s);
+  color: var(--glass-muted);
+}
+.me__pet,
+.me__year,
+.me__tet {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.me__tet legend,
+.me__f {
+  padding: 0 4px;
+  font-size: var(--fs-m);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.me__f {
+  display: grid;
+  gap: 6px;
+}
+.me__in {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, var(--fs-b));
+  font-weight: 500;
+}
+.me__seg {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.me__seg .seg__b {
+  cursor: pointer;
+}
+.me__seg input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent-ink);
+}
+.me__seg .seg__b:has(:checked) {
+  background: var(--surface);
+  font-weight: 600;
+}
+.me__is {
+  padding-left: 4px;
+  font-weight: 600;
+}
+.me__is:empty {
+  display: none;
+}
+.me__go,
+.me__sure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.me__sure {
+  padding: 8px 4px;
+}
+.me__sure p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.me__yes {
+  background: var(--down);
+}
+
+/* the pet's parts turn around their own joints; without motion they rest */
+.pet :is(#ear-l, #ear-r, #wing-l, #wing-r, #tail, #leg-l, #leg-r, #mouth) {
+  transform-box: fill-box;
+}
+@media print {
+  .chip--me,
+  .chip--in {
+    display: none !important;
+  }
+}
