@@ -55,7 +55,7 @@ One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 
 | Popover: opens, goes | 0.34 s, 0.13 s |
 | Price line draws itself | 0.4 s |
 | Page change, whole | 0.8 to 0.9 s |
-| Theme change | under 0.1 s, at once |
+| Theme change | at once, no fade; about 0.1 s to paint without a graphics card (limit 0.15 s) |
 
 Only `transform` and `opacity` move, and nothing runs at rest. "Chữ to" and reduced motion keep the fades at most.
 

@@ -55,7 +55,8 @@ export const LIMITS = {
   raster_flight_ms: 2,
   layers_extra_peak: 2,
   layers_extra_after: 0,
-  theme_pixels_ms: 100,
+  // 100 until 1.8.1; the owner accepts a little more (30/12/2026, 06-BUDGETS)
+  theme_pixels_ms: 150,
   animations_end: 0,
 };
 
