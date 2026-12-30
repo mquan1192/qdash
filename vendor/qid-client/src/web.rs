@@ -25,6 +25,8 @@ const SSO_DOMAIN: &str = "qhome.cloud";
 const SSO_MAX_AGE: i64 = 14 * 24 * 3600;
 const LOGIN_MAX_AGE: i64 = 600;
 const REST_MAX_AGE: i64 = 3600;
+/// Lượt tự hỏi chưa có kết quả thì nghỉ chừng này.
+const REST_SHORT: i64 = 600;
 const NEXT_MAX: usize = 1500;
 const JS: &str = include_str!("qid.js");
 
@@ -307,10 +309,15 @@ async fn start(qid: &Qid, ask: Ask, next: &str, mut cookies: Vec<String>) -> Res
             let name = login_cookie(&s.state).unwrap_or_default();
             let value = Pending::write(&s, ask, next);
             cookies.push(set(&name, &value, LOGIN_MAX_AGE));
+            // Đặt trước khi đi: nơi đăng nhập hỏng giữa chừng thì không có lượt về để đặt. Về được thì
+            // `callback` xóa hoặc đặt lại.
+            if ask == Ask::Silent {
+                cookies.push(set(REST, "1", REST_SHORT));
+            }
             reply(Redirect::to(&s.url), cookies)
         }
         Err(_) if ask == Ask::Silent => {
-            cookies.push(set(REST, "1", REST_MAX_AGE));
+            cookies.push(set(REST, "1", REST_SHORT));
             reply(Redirect::to(next), cookies)
         }
         Err(e) => refused_page(&e, cookies),
@@ -366,6 +373,7 @@ async fn callback(
         Err(why) => {
             if silent && q.error.as_deref() == Some("login_required") {
                 cookies.push(sso_cookie(false));
+                cookies.push(set(REST, "", 0));
             } else {
                 cookies.push(set(REST, "1", REST_MAX_AGE));
             }
@@ -419,7 +427,8 @@ async fn me(State(qid): State<Qid>, headers: HeaderMap) -> Response {
             let try_sso = why == Refused::SignedOut
                 && qid.open_by_default()
                 && cookie(&headers, SSO) == Some("1")
-                && cookie(&headers, REST).is_none();
+                && cookie(&headers, REST).is_none()
+                && qid.answers().await;
             json!({ "signed_in": false, "try_sso": try_sso })
         }
     };

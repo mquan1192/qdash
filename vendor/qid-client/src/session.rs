@@ -2,37 +2,51 @@
 
 use crate::{Access, Config};
 use openidconnect::{
-    AdditionalClaims, AuthorizationCode, Client, ClientId, ClientSecret, CsrfToken,
-    EmptyExtraTokenFields, EndSessionUrl, EndpointMaybeSet, EndpointNotSet, EndpointSet, IdToken,
-    IdTokenFields, IssuerUrl, LogoutRequest, Nonce, OAuth2TokenResponse, PkceCodeChallenge,
-    PkceCodeVerifier, PostLogoutRedirectUrl, ProviderMetadataWithLogout, RedirectUrl, RefreshToken,
-    RequestTokenError, Scope, StandardErrorResponse, StandardTokenResponse, TokenResponse,
+    AdditionalClaims, AsyncHttpClient, AuthorizationCode, Client, ClientId, ClientSecret,
+    CsrfToken, EmptyExtraTokenFields, EndSessionUrl, EndpointMaybeSet, EndpointNotSet, EndpointSet,
+    HttpClientError, HttpRequest, HttpResponse, IdToken, IdTokenFields, IssuerUrl, LogoutRequest,
+    Nonce, OAuth2TokenResponse, PkceCodeChallenge, PkceCodeVerifier, PostLogoutRedirectUrl,
+    ProviderMetadataWithLogout, RedirectUrl, RefreshToken, RequestTokenError, Scope,
+    StandardErrorResponse, StandardTokenResponse, TokenResponse,
     core::{
         CoreAuthDisplay, CoreAuthPrompt, CoreAuthenticationFlow, CoreErrorResponseType,
         CoreGenderClaim, CoreJsonWebKey, CoreJweContentEncryptionAlgorithm,
         CoreJwsSigningAlgorithm, CoreRevocableToken, CoreRevocationErrorResponse,
         CoreTokenIntrospectionResponse, CoreTokenType,
     },
+    http::StatusCode,
     url::Url,
 };
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
+    pin::Pin,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
+use tokio::sync::OwnedMutexGuard;
 
-const SESSIONS_MAX: usize = 20_000;
+/// Mỗi phiên tốn khoảng 3,5 KiB (đo 30/12/2026), nên mức này nằm trong `MemoryMax=64M` của dịch vụ.
+const SESSIONS_MAX: usize = 10_000;
+/// Số phiên một người giữ được cùng lúc ở một trang. Quá số này thì phiên cũ nhất của chính người đó
+/// bị bỏ, không ảnh hưởng người khác.
+pub const SESSIONS_PER_PERSON: usize = 20;
 const META_MAX_AGE: i64 = 3600;
 /// Mã không kiểm được thì đọc lại khóa, nhưng không dày hơn mức này.
 const META_MIN_AGE: i64 = 30;
 /// Nơi đăng nhập vừa không trả lời thì chờ chừng này giây mới hỏi lại, để trang không bị chậm theo.
 const RETRY_AFTER: i64 = 15;
+/// Trước khi đưa người xem sang nơi đăng nhập, hỏi xem nó còn trả lời không, chờ tối đa chừng này.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+/// Vừa thấy nơi đăng nhập trả lời thì chừng này sau mới hỏi lại. Đủ cho `/api/me` rồi `/auth/login` liền
+/// sau dùng chung một lần hỏi; dài hơn thì nơi đăng nhập vừa dừng vẫn có người bị đưa sang.
+const PROBE_KEEP: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct GroupClaims {
+    /// `None`: mã không nói gì về nhóm. Khác với danh sách rỗng, là người chưa có nhóm nào.
     #[serde(default)]
-    groups: Vec<String>,
+    groups: Option<Vec<String>>,
 }
 impl AdditionalClaims for GroupClaims {}
 
@@ -124,6 +138,26 @@ pub enum Ask {
     Person,
 }
 
+/// Đường gọi tới nơi đăng nhập. Máy chủ hỏng (5xx) hoặc bảo gọi thưa đi (429) thì chưa nói gì về người
+/// dùng, nên tính là không trả lời, không lẫn với bị từ chối, kể cả khi nội dung là JSON có `error`.
+struct Http(reqwest::Client);
+
+impl<'c> AsyncHttpClient<'c> for Http {
+    type Error = HttpClientError<reqwest::Error>;
+    type Future = Pin<Box<dyn Future<Output = Result<HttpResponse, Self::Error>> + Send + 'c>>;
+
+    fn call(&'c self, request: HttpRequest) -> Self::Future {
+        Box::pin(async move {
+            let response = self.0.call(request).await?;
+            let status = response.status();
+            if status.is_server_error() || status == StatusCode::TOO_MANY_REQUESTS {
+                return Err(HttpClientError::Other(format!("trả về {status}")));
+            }
+            Ok(response)
+        })
+    }
+}
+
 struct Session {
     user: User,
     refresh: Option<RefreshToken>,
@@ -131,7 +165,14 @@ struct Session {
     /// Nhóm quyền đã được một mã còn hạn tới lúc này xác nhận.
     checked_until: i64,
     retry_at: i64,
+}
+
+/// Một dòng trong sổ phiên. Phần không đổi để ngoài khóa, nên dọn sổ không phải chờ.
+struct Entry {
+    sub: String,
+    opened: Instant,
     ends_at: i64,
+    session: Arc<tokio::sync::Mutex<Session>>,
 }
 
 struct Oidc {
@@ -148,12 +189,14 @@ struct Cache {
 
 struct Inner {
     config: Config,
-    http: reqwest::Client,
+    http: Http,
     issuer: IssuerUrl,
     redirect: RedirectUrl,
     home: Url,
     oidc: tokio::sync::Mutex<Cache>,
-    sessions: Mutex<HashMap<String, Arc<tokio::sync::Mutex<Session>>>>,
+    /// Lần hỏi gần nhất: lúc nào, có trả lời không.
+    probe: tokio::sync::Mutex<Option<(Instant, bool)>>,
+    sessions: Mutex<HashMap<String, Entry>>,
 }
 
 /// Nối trang với nơi đăng nhập. Sao chép rẻ, các bản dùng chung phiên.
@@ -213,11 +256,12 @@ impl Qid {
             .map_err(|e| e.to_string())?;
         Ok(Self(Arc::new(Inner {
             config,
-            http,
+            http: Http(http),
             issuer,
             redirect,
             home,
             oidc: tokio::sync::Mutex::default(),
+            probe: tokio::sync::Mutex::default(),
             sessions: Mutex::default(),
         })))
     }
@@ -243,7 +287,8 @@ impl Qid {
                     c.value = Some(Arc::new(v));
                     c.read_at = now;
                 }
-                Err(()) => c.failed_at = now,
+                // Tính từ lúc biết là hỏng: chờ mạng có thể lâu hơn `RETRY_AFTER`.
+                Err(()) => c.failed_at = self::now(),
             }
         }
         // Bản cũ vẫn dùng được: địa chỉ không đổi, khóa thay mỗi tháng.
@@ -269,6 +314,41 @@ impl Qid {
         })
     }
 
+    /// Nơi đăng nhập có đang trả lời không. Trình duyệt đã sang đó rồi thì trang không cứu được nữa,
+    /// nên phải hỏi trước. Nhiều người cùng chờ thì dùng chung một lần hỏi.
+    pub(crate) async fn answers(&self) -> bool {
+        let mut last = self.0.probe.lock().await;
+        if let Some((at, ok)) = *last {
+            let keep = if ok {
+                PROBE_KEEP
+            } else {
+                Duration::from_secs(RETRY_AFTER.unsigned_abs())
+            };
+            if at.elapsed() < keep {
+                return ok;
+            }
+        }
+        let ok = self.probe().await;
+        *last = Some((Instant::now(), ok));
+        ok
+    }
+
+    /// Chỉ tính là trả lời khi nhận đúng cấu hình của nơi đăng nhập: Caddy và Cloudflare vẫn trả
+    /// trang lỗi khi máy phía sau dừng.
+    async fn probe(&self) -> bool {
+        let Ok(url) = self.0.issuer.join(".well-known/openid-configuration") else {
+            return false;
+        };
+        let answer = self.0.http.0.get(url).timeout(PROBE_TIMEOUT).send().await;
+        let Ok(answer) = answer.and_then(reqwest::Response::error_for_status) else {
+            return false;
+        };
+        answer
+            .json::<serde_json::Value>()
+            .await
+            .is_ok_and(|v| v["issuer"] == self.0.issuer.as_str())
+    }
+
     pub(crate) fn session_seconds(&self) -> i64 {
         i64::try_from(self.0.config.session_max_age.as_secs()).unwrap_or(i64::MAX)
     }
@@ -283,7 +363,12 @@ impl Qid {
         self.0.config.idp_hint.is_some()
     }
 
+    /// Địa chỉ để đưa người xem sang nơi đăng nhập. Nơi đó không trả lời thì `Unavailable`, và người
+    /// xem ở lại trang này.
     pub async fn begin(&self, ask: Ask) -> Result<Started, Refused> {
+        if !self.answers().await {
+            return Err(Refused::Unavailable);
+        }
         let oidc = self.oidc(META_MAX_AGE).await?;
         let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
         let mut req = oidc
@@ -326,34 +411,36 @@ impl Qid {
             .await
             .map_err(token_error)?;
         let (user, id_token, checked_until) = self.read(&tokens, Some(&Nonce::new(nonce))).await?;
-        let session = Session {
-            user,
-            refresh: tokens.refresh_token().cloned(),
-            id_token,
-            checked_until,
-            retry_at: 0,
-            ends_at: now().saturating_add(self.session_seconds()),
+        let now = now();
+        let entry = Entry {
+            sub: user.sub.clone(),
+            opened: Instant::now(),
+            ends_at: now.saturating_add(self.session_seconds()),
+            session: Arc::new(tokio::sync::Mutex::new(Session {
+                user,
+                refresh: tokens.refresh_token().cloned(),
+                id_token,
+                checked_until,
+                retry_at: 0,
+            })),
         };
         let id = CsrfToken::new_random_len(32).into_secret();
         let mut all = self.sessions();
-        if all.len() >= SESSIONS_MAX {
-            all.retain(|_, s| s.try_lock().map_or(true, |s| s.ends_at > now()));
+        all.retain(|_, e| e.ends_at > now);
+        let mine = all.values().filter(|e| e.sub == entry.sub).count();
+        if mine >= SESSIONS_PER_PERSON {
+            drop_oldest(&mut all, |e| e.sub == entry.sub);
         }
-        // Vẫn đầy: bỏ phiên cũ nhất, để người đến sau không bị khóa ngoài.
+        // Đầy vì quá nhiều người: bỏ phiên cũ nhất, để người đến sau không bị khóa ngoài.
         if all.len() >= SESSIONS_MAX {
-            let age =
-                |s: &tokio::sync::Mutex<Session>| s.try_lock().map_or(i64::MAX, |s| s.ends_at);
-            let oldest = all.iter().min_by_key(|(_, s)| age(s));
-            if let Some(id) = oldest.map(|(id, _)| id.clone()) {
-                eprintln!("qid: quá nhiều phiên, bỏ phiên cũ nhất");
-                all.remove(&id);
-            }
+            eprintln!("qid: quá nhiều phiên, bỏ phiên cũ nhất");
+            drop_oldest(&mut all, |_| true);
         }
-        all.insert(id.clone(), Arc::new(tokio::sync::Mutex::new(session)));
+        all.insert(id.clone(), entry);
         Ok(id)
     }
 
-    fn sessions(&self) -> MutexGuard<'_, HashMap<String, Arc<tokio::sync::Mutex<Session>>>> {
+    fn sessions(&self) -> MutexGuard<'_, HashMap<String, Entry>> {
         self.0
             .sessions
             .lock()
@@ -385,7 +472,11 @@ impl Qid {
                 }
             };
             let c = &self.0.config;
-            let groups = &claims.additional_claims().groups;
+            // Không có danh sách nhóm thì không biết ai đang bị tắt, nên không cho ai vào.
+            let Some(groups) = &claims.additional_claims().groups else {
+                eprintln!("qid: mã đăng nhập thiếu nhóm quyền, xem scope `groups` của client");
+                return Err(Refused::Denied);
+            };
             if !c.access.allows(&c.site, groups) {
                 return Err(Refused::Denied);
             }
@@ -419,21 +510,35 @@ impl Qid {
     /// Người đứng sau một cookie phiên. Mã hết hạn (10 phút) thì xin mã mới, nên bị tắt quyền là ra
     /// trong khoảng đó.
     pub async fn session(&self, id: &str) -> Result<User, Refused> {
-        let entry = self.sessions().get(id).cloned();
-        let entry = entry.ok_or(Refused::SignedOut)?;
-        let mut s = entry.lock().await;
+        let found = self
+            .sessions()
+            .get(id)
+            .map(|e| (Arc::clone(&e.session), e.ends_at));
+        let (session, ends_at) = found.ok_or(Refused::SignedOut)?;
+        let s = session.lock_owned().await;
         let now = now();
-        if s.ends_at <= now {
+        if ends_at <= now {
             self.end(id);
             return Err(Refused::SignedOut);
         }
         if s.checked_until > now {
             return Ok(s.user.clone());
         }
-        if s.retry_at <= now {
+        // Refresh token chỉ dùng được một lần. Người xem rời trang thì axum bỏ dở yêu cầu này, nên phần
+        // xin mã chạy riêng cho xong, không thì mất mã mới và mất phiên.
+        let (qid, id) = (self.clone(), id.to_owned());
+        tokio::spawn(async move { qid.renew(&id, s).await })
+            .await
+            .unwrap_or(Err(Refused::Unavailable))
+    }
+
+    /// Mã của phiên đã hết hạn: xin mã mới. Giữ khóa của phiên tới khi xong.
+    async fn renew(&self, id: &str, mut s: OwnedMutexGuard<Session>) -> Result<User, Refused> {
+        if s.retry_at <= now() {
             match self.recheck(&mut s).await {
                 Ok(()) => return Ok(s.user.clone()),
-                Err(Refused::Unavailable) => s.retry_at = now + RETRY_AFTER,
+                // Tính từ lúc biết là hỏng: chờ mạng có thể lâu hơn `RETRY_AFTER`.
+                Err(Refused::Unavailable) => s.retry_at = now() + RETRY_AFTER,
                 Err(e) => {
                     self.end(id);
                     return Err(e);
@@ -441,7 +546,7 @@ impl Qid {
             }
         }
         let grace = i64::try_from(self.0.config.offline_grace.as_secs()).unwrap_or(i64::MAX);
-        if self.open_by_default() && now < s.checked_until.saturating_add(grace) {
+        if self.open_by_default() && now() < s.checked_until.saturating_add(grace) {
             return Ok(User {
                 groups: None,
                 ..s.user.clone()
@@ -482,12 +587,24 @@ impl Qid {
         // Mã đưa kèm nên còn hạn; lỗi thì vẫn đăng xuất ở trang này.
         let _ = self.session(id).await;
         let entry = self.sessions().remove(id)?;
-        let token = entry.lock().await.id_token.clone();
+        let token = entry.session.lock().await.id_token.clone();
         let oidc = self.oidc(META_MAX_AGE).await.ok()?;
         let request = LogoutRequest::from(oidc.end_session.clone()?)
             .set_id_token_hint(&token)
             .set_post_logout_redirect_uri(PostLogoutRedirectUrl::from_url(self.0.home.clone()));
         Some(request.http_get_url().to_string())
+    }
+}
+
+/// Bỏ phiên mở lâu nhất trong các phiên `of` chọn.
+fn drop_oldest(all: &mut HashMap<String, Entry>, of: impl Fn(&Entry) -> bool) {
+    let oldest = all
+        .iter()
+        .filter(|(_, e)| of(e))
+        .min_by_key(|(_, e)| e.opened)
+        .map(|(id, _)| id.clone());
+    if let Some(id) = oldest {
+        all.remove(&id);
     }
 }
 

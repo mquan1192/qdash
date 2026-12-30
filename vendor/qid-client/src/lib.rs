@@ -27,7 +27,7 @@ mod session;
 mod web;
 
 pub use config::Config;
-pub use session::{Ask, Qid, Refused, Started, User};
+pub use session::{Ask, Qid, Refused, SESSIONS_PER_PERSON, Started, User};
 pub use web::{login_url, sso_cookie};
 
 /// Loại trang theo `docs/02-KIEN-TRUC.md`, mục "Nhóm quyền".
