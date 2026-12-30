@@ -72,7 +72,22 @@ export const pageIn = (page, id) =>
 export async function rollIn(page) {
   // the prices poller is in by then
   await ready(page, "prices", "offline");
-  await page.waitForFunction(() => performance.now() > 3600);
+  // core/dom.js fetches the roll 3 s after it started itself, which is late on a
+  // slow machine; a value that comes in before that changes without a roll. An
+  // observer sees the file: a page with a set clock has no performance entries
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const watch = new PerformanceObserver((list) => {
+          const file = list.getEntries().find((e) => /\/js\/core\/roll\.[^/]*js$/.test(e.name));
+          if (!file) return;
+          watch.disconnect();
+          import(file.name).then(() => resolve(), reject);
+        });
+        watch.observe({ type: "resource", buffered: true });
+        setTimeout(() => reject(new Error("core/roll.js did not load in 15 s")), 15_000);
+      }),
+  );
   const strip = '.pstrip__i[data-k="usd"] [data-qd-text="strip"]';
   const real = await page.evaluate(async () => (await fetch("/api/markets?lang=vi")).json());
   const next = structuredClone(real);
