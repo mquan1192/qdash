@@ -1,13 +1,14 @@
 {#- The selected day's details (B1b) inside the calendar card. Its head is
     the day tapped in the grid (owner, 30/12/2026). Another day than today:
     features/calendar.js writes its computed reading into .cal__other (no
-    Hợp and Kỵ: QMystic gives those for today only). Today: a short summary
+    Hợp and Kỵ: QMystic gives those for today only); the server writes
+    today's there, shown while QMystic has none. Today: a short summary
     that reads the `almanac` source with the kit's states (components/
     card-state.html), and the panel with everything (a popover: tap, click
     and keyboard, no script needed). The panel keeps the computed facts
     (lunar date, can chi, solar term) when QMystic has nothing for today.
     Variable: day (views/calendar.rs DayPanel). -#}
-<section class="cal__day live" data-qd-src="{{ day.live.src }}" data-state="{{ day.live.state }}"{% if day.live.busy %} aria-busy="true"{% endif %} aria-labelledby="cal-day-head">
+<section class="cal__day live" data-qd-src="{{ day.live.src }}" data-state="{{ day.live.state }}"{% if day.live.busy %} aria-busy="true"{% endif %}{% if !cal.rest.is_empty() %} data-read{% endif %} aria-labelledby="cal-day-head">
 <div class="live__head"><h4 id="cal-day-head" aria-live="polite" data-cal-sel>{{ cal.selected }}</h4></div>
 <div class="live__value">
 {%- if let Some(s) = day.summary %}
@@ -21,7 +22,7 @@
 {%- endif %}
 <button class="cal__more press" type="button" popovertarget="cal-day">{{ day.open }}</button>
 </div>
-<div class="cal__other" data-cal-other><p class="cal__q"><span class="cal__tone"></span></p><p></p><p></p></div>
+<div class="cal__other" data-cal-other><p class="cal__q"{% if cal.quality.is_empty() %} hidden{% endif %}><span class="cal__tone cal__tone--{{ cal.tone }}">{{ cal.quality }}</span></p><p>{{ cal.rest }}</p><p></p></div>
 {%- let live = day.live %}
 {% include "components/card-state.html" %}
 </section>

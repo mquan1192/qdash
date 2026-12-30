@@ -78,7 +78,7 @@ today-aqi = AQI { $n } · { $label }
 today-aqi-level = { $name ->
     [good] Good
     [moderate] Moderate
-    [sensitive] Unhealthy for some
+    [sensitive] Poor
     [unhealthy] Unhealthy
     [very-unhealthy] Very unhealthy
    *[other] Hazardous

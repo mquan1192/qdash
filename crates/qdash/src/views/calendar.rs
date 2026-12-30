@@ -49,6 +49,11 @@ pub struct Card {
     pub weeks: Vec<Vec<Cell>>,
     /// The selected day's name (today at render): the details' head.
     pub selected: String,
+    /// Today's reading ([`reading_line`]) in its parts: tone, quality, the
+    /// rest. Shown when QMystic has nothing for today.
+    pub tone: String,
+    pub quality: String,
+    pub rest: String,
     pub loading: String,
     pub failed: String,
     pub retry: String,
@@ -300,6 +305,7 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
         })
         .collect();
     let mut selected = String::new();
+    let mut reading = String::new();
     for (i, d) in month.days.iter().enumerate() {
         let is_today = d.date.day() == i8::try_from(today.day()).unwrap_or(0);
         let mut class = Vec::new();
@@ -325,6 +331,7 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
         let text = reading_line(i18n, lang, d.date, offset_min, almanac);
         if is_today {
             selected = format!("{}, {full}", weekday_long(i18n, lang, (lead + i) % 7));
+            reading.clone_from(&text);
         }
         cells[lead + i] = Cell {
             iso: d.date.to_string(),
@@ -344,6 +351,7 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
         weeks.push(it.by_ref().take(7).collect());
     }
     let cx = Cx::of(inp, lang);
+    let mut parts = reading.split('|');
     let open = kit_credit_href(&cx).map(|href| Link {
         href,
         label: i18n.t(tag(lang), "cal-open"),
@@ -372,6 +380,9 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
             .collect(),
         weeks,
         selected,
+        tone: parts.next().unwrap_or_default().to_owned(),
+        quality: parts.next().unwrap_or_default().to_owned(),
+        rest: parts.next().unwrap_or_default().to_owned(),
         loading: i18n.t(tag(lang), "cal-loading"),
         failed: i18n.t(tag(lang), "cal-failed"),
         retry: i18n.t(tag(lang), "retry"),

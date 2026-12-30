@@ -138,17 +138,19 @@ function setup(card) {
     });
   };
 
-  /** Today: QMystic's summary. Another day: its computed reading. */
+  /** Today: QMystic's summary, or without one the computed reading, as for
+   *  every other day (calendar.css). */
   function details(td, extra) {
     if (!other) return;
     other.parentElement.toggleAttribute("data-other", td.dataset.date !== today);
+    other.parentElement.toggleAttribute("data-read", Boolean(td.dataset.x));
     const [tone = "", quality = "", rest = ""] = (td.dataset.x || "").split("|");
     const [q, line, more] = other.children;
     q.hidden = !quality;
     q.firstChild.className = `cal__tone cal__tone--${tone}`;
     text(q.firstChild, quality);
     text(line, rest);
-    text(more, extra);
+    text(more, td.dataset.date === today ? "" : extra);
   }
 
   function showSelection() {
@@ -369,8 +371,12 @@ function setup(card) {
     const day = card.querySelector(".cal__day[data-qd-src]");
     if (day) apply(day, { state: "expired" });
     if (months.has(shown)) draw(shown);
-    if (selected === addDays(today, -1)) selected = today;
-    showSelection();
+    const moves = selected === addDays(today, -1);
+    if (moves && monthOf(today) !== shown) go(monthOf(today), today, false);
+    else {
+      if (moves) selected = today;
+      showSelection();
+    }
     midnight = setTimeout(newDay, 86_400_000);
   }
   function armMidnight() {
