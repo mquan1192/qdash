@@ -23,24 +23,24 @@ Tiếng Việt · [English](README.en.md)
 | | |
 |---|---|
 | 🚪 **Một cửa cho cả nhà** | Mọi ứng dụng QHome và tiện ích trên một trang, kèm trạng thái đang chạy hay ngừng. |
-| 📅 **Lịch Việt** | Âm lịch, can chi, tiết khí, ngày lễ, giờ hoàng đạo. |
+| 📅 **Lịch Việt** | Âm lịch, can chi, tiết khí, ngày lễ, giờ hoàng đạo; bấm một ngày bất kỳ để xem ngày tốt xấu. |
 | 📈 **Liếc một cái là biết** | Thời tiết, tỷ giá, giá vàng, giá xăng, tin trong nước và thế giới. |
 | 🫧 **Kính lỏng** | Thanh trên, bảng nổi và thấu kính trên ứng dụng là kính thật, mép bẻ cong hình trên Chrome và Edge; máy yếu tự về kính đơn giản. |
-| 🔠 **Dễ nhìn** | Trên máy tính mỗi nhóm một thẻ, các thẻ gom vào giữa và chừa chỗ cho cảnh nền; nút "Chữ to" phóng to chữ, biểu tượng và nhớ theo từng máy. |
-| 🐐 **Có hồn** | Trang trí theo dịp lễ, cảnh ngày và đêm. Người đăng nhập có linh thú con giáp riêng (từ bản 1.9.0, chưa bật). |
+| 🔠 **Dễ nhìn** | Trên máy tính mỗi nhóm một thẻ, các thẻ gom vào giữa và chừa chỗ cho cảnh nền; nút "Chữ to", cả trên điện thoại, phóng to chữ, biểu tượng và nhớ theo từng máy. |
+| 🐐 **Có hồn** | Trang trí theo dịp lễ, cảnh ngày và đêm. Người đăng nhập QHome có linh thú con giáp riêng (có từ 1.9.0, mặc định tắt). |
 
 ## 🧠 Kỹ thuật nổi bật
 
 | Bài toán | Cách làm | Kết quả đo được | Mã nguồn |
 |---|---|---|---|
-| 🚀 **Mở là thấy** | Máy chủ dựng sẵn HTML; dữ liệu do tác vụ nền lấy, người xem không chờ nguồn ngoài | Lúc mở: JS 8,3 KB, CSS 26,7 KB, phông 26,6 KB (gzip). Trả trang p95 0,6 ms [¹] | [`hub.rs`](crates/qdash-data/src/hub.rs) |
-| 🦀 **Chạy gọn** | Một file chạy, có sẵn toàn bộ file web bên trong | File 9,2 MB; RAM khoảng 10 MB, đỉnh 15,7 MB khi thử tải [¹] | [`assets.rs`](xtask/src/assets.rs) |
+| 🚀 **Mở là thấy** | Máy chủ dựng sẵn HTML; dữ liệu do tác vụ nền lấy, người xem không chờ nguồn ngoài | Lúc mở: JS 8,5 KB, CSS 33 KB, phông 26,6 KB (gzip). Trả trang p95 0,4 ms [¹] | [`hub.rs`](crates/qdash-data/src/hub.rs) |
+| 🦀 **Chạy gọn** | Một file chạy, có sẵn toàn bộ file web bên trong | File 13,3 MB; RAM khoảng 12 MB, đỉnh 17,5 MB khi thử tải [¹] | [`assets.rs`](xtask/src/assets.rs) |
 | 🌙 **Âm lịch không dựa thư viện ngoài** | Tự viết từ công thức thiên văn của Jean Meeus: điểm sóc, tiết khí, tháng nhuận | So 1900–2100 với PyEphem: tháng âm lệch đúng một chỗ (7/1967) [²] | [`qplat-astro`](crates/qplat-astro/README.md) |
 | 🔋 **Đẹp mà không hao pin** | Hiệu ứng chỉ chạy khi có việc; đứng yên thì không vẽ gì. Ngoại lệ: tuyết Noel (12–25/12) rơi nhẹ khi đang dùng trang, nghỉ sau 5 phút không thao tác | 0 khung hình trong 10 giây đứng yên [³] | [`gpu.spec.mjs`](tests/browser/specs/gpu.spec.mjs) |
 | 🛡️ **Bảo mật chặt** | CSP `default-src 'none'`, Trusted Types, cấm `unsafe` trong Rust | Trình duyệt chặn script lạ chèn vào trang | [`security.rs`](crates/qplat-web/src/security.rs) |
 | ⚖️ **Ngân sách là luật** | Dung lượng, tốc độ, RAM, số lớp kính mờ đều có ngưỡng; vượt là không merge | Ngưỡng hiện nội dung chính (LCP) trên điện thoại giả lập: dưới 1 giây | [`budgets.json`](tests/budgets.json) |
 
-<sub>¹ Máy CI, ngày 22/12/2026, bản 1.1.2 ([lượt chạy](https://github.com/mquan1192/qdash/actions/runs/50943623772)). ² [Ghi chú độ chính xác](crates/qplat-astro/README.md#accuracy-and-known-limits). ³ [Báo cáo GPU](docs/reports/R2-gpu.md), ngày 21/12/2026.</sub>
+<sub>¹ Máy CI, ngày 30/12/2026, bản 1.9.0, đăng nhập tắt ([lượt chạy](https://github.com/mquan1192/qdash/actions/runs/52791149980)). ² [Ghi chú độ chính xác](crates/qplat-astro/README.md#accuracy-and-known-limits). ³ [Báo cáo GPU](docs/reports/R2-gpu.md), ngày 21/12/2026.</sub>
 
 ```mermaid
 flowchart LR
@@ -54,8 +54,9 @@ flowchart LR
 
 | Mục | Hiện tại (ngày 30/12/2026) |
 |---|---|
-| Giai đoạn | Đang chạy bản [`v1.8.1`](https://github.com/mquan1192/qdash/releases/tag/v1.8.1) ở [qhome.cloud](https://qhome.cloud/), tiếp tục chỉnh theo góp ý |
+| Giai đoạn | Đang chạy bản [`v1.8.1`](https://github.com/mquan1192/qdash/releases/tag/v1.8.1) ở [qhome.cloud](https://qhome.cloud/), bản 1.9.0 (gồm 1.8.2) chờ cài |
 | Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |
+| Có trong mã, chưa bật | Đăng nhập QHome và linh thú con giáp |
 | Chưa có | Số đo tốc độ trên điện thoại thật |
 
 Chi tiết và việc còn mở: [`docs/STATUS.md`](docs/STATUS.md).
@@ -69,6 +70,10 @@ Chi tiết và việc còn mở: [`docs/STATUS.md`](docs/STATUS.md).
 <img src="docs/anh/anh-toi.webp" alt="Trang tổng quan giao diện tối trên máy bàn" />
 
 *Cùng trang đó, giao diện tối với cảnh đêm.*
+
+<img src="docs/anh/anh-linh-thu.webp" width="480" alt="Thẻ Hôm nay của người đã đăng nhập, linh thú trâu ở góc phải đang chào" />
+
+*Linh thú con giáp ở góc thẻ Hôm nay, chỉ người đã đăng nhập thấy (mặc định tắt).*
 
 ## 🚀 Chạy thử
 
@@ -94,6 +99,7 @@ Bản tiếng Anh ở `/en/`. Đổi địa chỉ bằng `QDASH_LISTEN=127.0.0.1
 | Kiểm sống | `/healthz` (phiên bản: `/version`) |
 | Kiểm nguồn dữ liệu | `/api/sources`; hỏi thử từng nguồn: `qdash check-sources` |
 | Cấu hình | `/etc/qdash/qdash.toml`; chạy `qdash check-config` trước mỗi lần đổi |
+| Bật đăng nhập | `[account] enabled = true` và ba biến `QID_*`: [`docs/ops/HOST.md`](docs/ops/HOST.md#sign-in-190-off-by-default) |
 
 ## 📁 Cấu trúc
 
@@ -101,6 +107,7 @@ Bản tiếng Anh ở `/en/`. Đổi địa chỉ bằng `QDASH_LISTEN=127.0.0.1
 |---|---|
 | `crates/qdash*` | Ứng dụng: máy chủ, cấu hình, nguồn dữ liệu |
 | `crates/qplat-*` | Phần dùng chung: thiên văn, nền web |
+| `vendor/qid-client` | Thư viện đăng nhập QHome, chép từ repo `qid`, không sửa ở đây |
 | `web/`, `locales/` | CSS, JavaScript, biểu tượng, chữ Việt và Anh |
 | `xtask/` | Đóng gói file web và các bước kiểm |
 | `tests/` | Kiểm trên trình duyệt và ngân sách |
@@ -126,6 +133,7 @@ Lần đầu chạy kiểm trình duyệt: `cd tests/browser && npm ci && npx pl
 |---|---|
 | Mục tiêu, kiến trúc, ngân sách | [`docs/brief/`](docs/brief/00-PROMPT.md) |
 | Cài trên máy chủ | [`docs/ops/HOST.md`](docs/ops/HOST.md) |
+| Giao diện đang dùng: màu, chữ, cỡ, chuyển động | [`docs/DESIGN.md`](docs/DESIGN.md) |
 | Tiến độ | [`docs/STATUS.md`](docs/STATUS.md) |
 | Quy tắc cho Claude | [`CLAUDE.md`](CLAUDE.md) |
 

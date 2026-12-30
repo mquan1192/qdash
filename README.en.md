@@ -23,24 +23,24 @@
 | | |
 |---|---|
 | 🚪 **One front door** | Every QHome app and utility on one page, each with a live up or down status. |
-| 📅 **Vietnamese calendar** | Lunar date, can chi, solar terms, holidays, auspicious hours. |
+| 📅 **Vietnamese calendar** | Lunar date, can chi, solar terms, holidays, auspicious hours; open any day to see how good it is. |
 | 📈 **At a glance** | Weather, exchange rates, gold and fuel prices, domestic and world news. |
 | 🫧 **Liquid glass** | The header, floating panels and the lens over an app are real glass whose edges bend the picture in Chrome and Edge; a slow machine falls back to painted glass. |
-| 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" switch enlarges text and icons and is kept per device. |
-| 🐐 **With some life** | Holiday decorations, day and night scenes. Signed-in visitors get their own zodiac pet (from 1.9.0, not switched on yet). |
+| 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" switch, on phones too, enlarges text and icons and is kept per device. |
+| 🐐 **With some life** | Holiday decorations, day and night scenes. Visitors signed in to QHome get their own zodiac pet (since 1.9.0, off by default). |
 
 ## 🧠 Technical highlights
 
 | Problem | Approach | Measured | Source |
 |---|---|---|---|
-| 🚀 **Visible at once** | Server-rendered HTML; background tasks fetch data, so no visitor waits for a third party | First load: JS 8.3 KB, CSS 26.7 KB, font 26.6 KB (gzip). Page response p95 0.6 ms [¹] | [`hub.rs`](crates/qdash-data/src/hub.rs) |
-| 🦀 **Small footprint** | One binary with all web files built in | 9.2 MB binary; about 10 MB RAM, 15.7 MB peak under load [¹] | [`assets.rs`](xtask/src/assets.rs) |
+| 🚀 **Visible at once** | Server-rendered HTML; background tasks fetch data, so no visitor waits for a third party | First load: JS 8.5 KB, CSS 33 KB, font 26.6 KB (gzip). Page response p95 0.4 ms [¹] | [`hub.rs`](crates/qdash-data/src/hub.rs) |
+| 🦀 **Small footprint** | One binary with all web files built in | 13.3 MB binary; about 12 MB RAM, 17.5 MB peak under load [¹] | [`assets.rs`](xtask/src/assets.rs) |
 | 🌙 **Lunar calendar with no library** | Written from Jean Meeus's astronomical formulas: new moons, solar terms, leap months | Against PyEphem over 1900–2100: lunar months differ in exactly one place (7/1967) [²] | [`qplat-astro`](crates/qplat-astro/README.md) |
 | 🔋 **Effects that cost nothing at rest** | Animation runs only when something happens. Exception: the Christmas snow (12–25/12) falls while the page is in use and stops after 5 idle minutes | 0 frames drawn in 10 idle seconds [³] | [`gpu.spec.mjs`](tests/browser/specs/gpu.spec.mjs) |
 | 🛡️ **Strict security** | CSP `default-src 'none'`, Trusted Types, `unsafe` forbidden in Rust | The browser blocks injected scripts | [`security.rs`](crates/qplat-web/src/security.rs) |
 | ⚖️ **Budgets are merge gates** | Size, speed, RAM and glass layers have limits; over the limit does not merge | Largest contentful paint limit on a simulated phone: under 1 second | [`budgets.json`](tests/budgets.json) |
 
-<sub>¹ CI machine, 22/12/2026, version 1.1.2 ([run](https://github.com/mquan1192/qdash/actions/runs/50943623772)). ² [Accuracy notes](crates/qplat-astro/README.md#accuracy-and-known-limits). ³ [GPU report](docs/reports/R2-gpu.md), 21/12/2026.</sub>
+<sub>¹ CI machine, 30/12/2026, version 1.9.0, sign-in off ([run](https://github.com/mquan1192/qdash/actions/runs/52791149980)). ² [Accuracy notes](crates/qplat-astro/README.md#accuracy-and-known-limits). ³ [GPU report](docs/reports/R2-gpu.md), 21/12/2026.</sub>
 
 ```mermaid
 flowchart LR
@@ -54,8 +54,9 @@ flowchart LR
 
 | | As of 30/12/2026 |
 |---|---|
-| Stage | [`v1.8.1`](https://github.com/mquan1192/qdash/releases/tag/v1.8.1) is running at [qhome.cloud](https://qhome.cloud/), still being refined |
+| Stage | [`v1.8.1`](https://github.com/mquan1192/qdash/releases/tag/v1.8.1) is running at [qhome.cloud](https://qhome.cloud/), 1.9.0 (with 1.8.2) is waiting to be installed |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
+| In the code, not switched on | QHome sign-in and the zodiac pet |
 | Missing | Speed measurements on a real phone |
 
 Details and open work: [`docs/STATUS.md`](docs/STATUS.md).
@@ -69,6 +70,10 @@ Details and open work: [`docs/STATUS.md`](docs/STATUS.md).
 <img src="docs/anh/anh-toi.webp" alt="Overview on a desktop, dark theme" />
 
 *The same page, dark theme with the night scene.*
+
+<img src="docs/anh/anh-linh-thu.webp" width="480" alt="The Today card of a signed-in visitor, an ox pet saying hello in its corner" />
+
+*The zodiac pet in the corner of the Today card, for signed-in visitors only (off by default).*
 
 ## 🚀 Try it
 
@@ -94,6 +99,7 @@ English is at `/en/`. `QDASH_LISTEN=127.0.0.1:9000` changes the address. Without
 | Health | `/healthz` (version: `/version`) |
 | Data sources | `/api/sources`; ask each one once: `qdash check-sources` |
 | Configuration | `/etc/qdash/qdash.toml`; run `qdash check-config` before every change |
+| Switch sign-in on | `[account] enabled = true` and three `QID_*` variables: [`docs/ops/HOST.md`](docs/ops/HOST.md#sign-in-190-off-by-default) |
 
 ## 📁 Layout
 
@@ -101,6 +107,7 @@ English is at `/en/`. `QDASH_LISTEN=127.0.0.1:9000` changes the address. Without
 |---|---|
 | `crates/qdash*` | The app: server, configuration, data sources |
 | `crates/qplat-*` | Shared parts: astronomy, web base |
+| `vendor/qid-client` | The QHome sign-in library, copied from the `qid` repository, never edited here |
 | `web/`, `locales/` | CSS, JavaScript, icons, Vietnamese and English text |
 | `xtask/` | Asset packaging and checks |
 | `tests/` | Browser tests and budgets |
@@ -126,6 +133,7 @@ Before the first browser run: `cd tests/browser && npm ci && npx playwright inst
 |---|---|
 | Goals, architecture, budgets | [`docs/brief/`](docs/brief/00-PROMPT.md) |
 | Installing on a server | [`docs/ops/HOST.md`](docs/ops/HOST.md) |
+| The look in force: colours, type, sizes, motion | [`docs/DESIGN.md`](docs/DESIGN.md) |
 | Progress | [`docs/STATUS.md`](docs/STATUS.md) |
 | Rules for Claude | [`CLAUDE.md`](CLAUDE.md) |
 
