@@ -120,6 +120,21 @@
 [data-page="news"] .scene__tone--news {
   opacity: 1;
 }
+/* the last page has the footer: the whole scene rises by its height, so the
+   ground stands on it and is not cut (owner, 30/12/2026). One layer moves,
+   nothing is drawn again; the shadow is the sky's foot under it until the
+   footer has arrived */
+@media (min-width: 760px) {
+  .scene {
+    box-shadow: 0 var(--foot-h) 0 var(--scene-sky-bot);
+  }
+  [data-motion="full"] .scene {
+    transition: translate 0.55s ease;
+  }
+  [data-page="news"] .scene {
+    translate: 0 calc(-1 * var(--foot-h));
+  }
+}
 /* one art unit in px: the slice scale of the 2160 × 360 drawing; and the
    sky frame's anchor: by default (872, 96) of a frame at --sky-top moved
    --sky-dx art units sideways */

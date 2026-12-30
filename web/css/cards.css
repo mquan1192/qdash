@@ -216,13 +216,26 @@ details.group__fold:not([open]) .group__chev::before,
 /* closed: without script the <details> says so; with script groups.js marks
    the section (data-closed), never an aria-expanded test inside :has(): any
    aria-expanded change on the page would then restyle the whole body */
-.group:has(> details.group__fold:not([open])) > :not(.group__fold),
-.group[data-closed] > :not(.group__fold) {
+.group:has(> details.group__fold:not([open])) > :not(.group__fold) {
   display: none;
 }
-.group:has(> details.group__fold:not([open])) .group__head,
-.group[data-closed] .group__head {
+.group:has(> details.group__fold:not([open])) .group__head {
   margin-bottom: 0;
+}
+@media (max-width: 999.98px) {
+  .group[data-closed] > :not(.group__fold) {
+    display: none;
+  }
+  .group[data-closed] .group__head {
+    margin-bottom: 0;
+  }
+}
+/* from 1000 px script takes the collapse away (features/groups.js); the
+   chevron is hidden from the first frame, so the title does not move */
+@media (min-width: 1000px) {
+  :root[data-motion] .group__chev {
+    display: none;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .group__fold > summary:hover .group__chev,
@@ -251,7 +264,7 @@ details.group__fold:not([open]) .group__chev::before,
   border-radius: var(--r-tile);
   background: var(--banner);
   color: var(--banner-ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 32px -16px rgb(0 0 0 / 0.6);
+  box-shadow: 0 1px 2px rgb(var(--shade) / 0.3), 0 16px 32px -16px rgb(var(--shade) / 0.6);
   font-size: var(--fs-m);
   font-weight: 500;
   line-height: 1.4;

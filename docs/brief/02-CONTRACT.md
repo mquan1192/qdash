@@ -13,7 +13,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | ID | Item | Today |
 |---|---|---|
 | A1 | Clock (seconds) and full date, Vietnamese locale | two datetime widgets |
-| A2 | Greeting / brand "QHome" with the QN logo (gold and silver). Owner change 20/12/2026: the greeting leaves the Today card for the mascot's tooltip | greeting widget + brand layer |
+| A2 | Greeting / brand "QHome" with the QN logo (gold and silver). Owner change 20/12/2026: the greeting leaves the Today card for the mascot's tooltip. Since 1.8.0 the mascot is off (`[mascot] show = false`), so no greeting shows | greeting widget + brand layer |
 | A3 | Web search (Google, new tab); the live widget also has a search-engine picker ("Công cụ tìm kiếm") | search widget |
 | A4 | Theme: Light / Dark / Auto, remembered. Clarification: on the live page Auto is labelled "Tự động, theo mặt trời" and follows sunrise/sunset in Ho Chi Minh City, not the system setting (see STATUS § Owner decisions) | control dock |
 | A5 | "Hiệu ứng" switch: all decorative motion on/off, remembered | control dock |
@@ -26,7 +26,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | A12 | Control dock (floating, collapsible "Thu gọn điều khiển"): theme (A4), effects (A5), bé Mây on/off (A13), search / palette "Tìm kiếm · Ctrl K", "Làm mới dữ liệu" (refresh all live data now), "Lên đầu trang" (back to top), donate popover "Ủng hộ" (A9) | `qhome-control-dock` |
 | A13 | Mascot switch, remembered (live page: "bé Mây"; from H1 v2 the mascot of the zodiac year, 04-DESIGN-DIRECTIONS § Owner choice). Owner change 22/12/2026: its tooltip opens on a click or a tap only, never by itself | dock `may` on/off |
 | A14 | Section jump bar on desktop too: Tổng quan, AI, Thị trường, Ứng dụng, Tin (A8 is its phone form). Owner change 18/12/2026: it names the four pages, Tổng quan, Thị trường, Lịch & Trời, Tin tức (en Overview, Markets, Calendar, News), and marks the current one without changing any item's width. Owner change 19/12/2026: order Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức (en Overview, Calendar & Weather, Markets, News) | `qhome-jump` |
-| A15 | Group headers are buttons that collapse / expand their group | group header |
+| A15 | Under 1000 px, group headers are buttons that collapse / expand their group. From 1000 px a page has its title only and shows its cards, also after a collapse on a narrow window (owner change 30/12/2026) | group header |
 | A16 | Every card has an "about" button ("Giới thiệu …") that opens a popover with the card's description; must work by tap and keyboard, not hover only. Owner change 18/12/2026: app tiles have no "i"; an app's about box opens from its row in the apps card's about box, and the tile shows the old site's hint as a tooltip on hover, keyboard focus and long press. Owner change 20/12/2026: on hover (after 300 ms) and keyboard focus the tooltip is large and complete, as on the old site: the app's name, its full description and its address in dark smoked glass; a long press on a phone keeps the small tooltip | `qhome-card-tooltip` |
 | A17 | Head: favicon and apple-touch icon (QN mark), web app manifest, `description`; today the page sends `robots: noindex, nofollow` (keep unless the owner says otherwise) | `<head>` |
 
@@ -103,9 +103,9 @@ New in qdash: the owner's choices of 19/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIG
 
 | ID | Item | Decided |
 |---|---|---|
-| F1 | Today card: a clear glass card of the cards' family (no blur), no heading or greeting; the mascot in its top right corner, its tooltip on a tap; the moon beside the date, its tooltip on hover or focus; no sun or moon on the sky (replaces the open-sky Today of owner choice A, 19/12/2026) | owner changes, 20/12/2026 |
+| F1 | Today card: a clear glass card of the cards' family (no blur), no heading or greeting; the mascot in its top right corner, its tooltip on a tap (off since 1.8.0, `[mascot] show = false`; on a desktop the weather now stands in that corner since 1.8.2); the moon beside the date, its tooltip on hover or focus; no sun or moon on the sky (replaces the open-sky Today of owner choice A, 19/12/2026) | owner changes, 20/12/2026 |
 | F2 | ~~Scenery mode "Ngắm cảnh"~~: removed by the owner on 20/12/2026 ([04-DESIGN-DIRECTIONS](04-DESIGN-DIRECTIONS.md) § Owner changes, 20/12/2026, item 8): no header button, no control-sheet row, no idle fade; idle mode (A6) is unchanged | owner choice B, 19/12/2026; removed 20/12/2026 |
 | F3 | Markets page: two columns from 900 px (Đu đỉnh and the prices on the left, the ticker on the right), one column on a phone, the ticker frame at least 420 px (B4, B7, B8) | owner, 19/12/2026, 22/12/2026 |
-| F4 | Section bands: the heading of each lower page is a tinted band with a collapse toggle of at least 40 px (A15) | R2-17 |
+| F4 | Section bands: the heading of each lower page is a tinted band, with a collapse toggle of at least 40 px under 1000 px (A15) | R2-17 |
 | F5 | Number roll: a new value rolls in by transform only; its text is the new value; the rolling boxes are hidden from screen readers and gone afterwards | R2-12 |
 | F6 | Command palette: Ctrl K (⌘K on Apple platforms) or the header chip opens a combobox over a listbox of labelled groups; Google is the last row; Escape gives focus back (A3, A12) | R2-07 |

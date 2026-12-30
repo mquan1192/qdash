@@ -1,5 +1,7 @@
 # 09. Phases and gates
 
+> History (marked 30/12/2026), not required reading: the phases D0 to R2, all done with v1.0.0 (21/12/2026).
+
 "Owner gate" = stop, report in Vietnamese, wait for the owner. Everything else runs on without asking.
 
 | Step | Tier (see 10-TEAM § 3) | Work | Done when | Owner gate |

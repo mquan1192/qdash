@@ -9,6 +9,7 @@
 <symbol id="g-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
 <symbol id="g-ai" viewBox="0 0 24 24"><path d="M10 3.5c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5 4.2-.7 5.8-2.3 6.5-6.5zM17.5 14.5c.4 2.1 1 2.7 3 3-2 .4-2.6 1-3 3-.4-2-1-2.6-3-3 2-.3 2.6-.9 3-3z"/></symbol>
 <symbol id="g-refresh" viewBox="0 0 24 24"><path d="M19.5 11A7.5 7.5 0 0 0 6 6.7M4.5 3.8v3.7h3.7M4.5 13A7.5 7.5 0 0 0 18 17.3M19.5 20.2v-3.7h-3.7"/></symbol>
+<symbol id="g-text" viewBox="0 0 24 24"><path d="m3 19 5.5-14L14 19M5 14h7M15.5 19l3-8 3 8M16.7 16h3.6"/></symbol>
 <symbol id="g-up" viewBox="0 0 24 24"><path d="M12 19.5v-14M6 11l6-6 6 6"/></symbol>
 {%- if page.account.is_some() %}
 <symbol id="g-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
@@ -23,7 +24,7 @@
 <nav class="jump lg" aria-label="{{ i18n.t(lang, "nav-label") }}" data-qd="jump">
 <span class="lg__lens" aria-hidden="true"></span>
 {%- for item in page.chrome.nav %}
-<a href="{{ item.href }}"{% if loop.first %} aria-current="true"{% endif %}><svg class="ico" aria-hidden="true"><use href="#g-{{ item.glyph }}"/></svg><span>{{ item.label }}</span></a>
+<a href="{{ item.href }}"{% if loop.first %} aria-current="true"{% endif %} data-kw="{{ item.words }}"><svg class="ico" aria-hidden="true"><use href="#g-{{ item.glyph }}"/></svg><span>{{ item.label }}</span></a>
 {%- endfor %}
 {%- if page.chrome.search.is_some() %}
 <button class="jump__search" type="button" popovertarget="qd-search" aria-label="{{ i18n.t(lang, "search-open") }}"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span aria-hidden="true">{{ i18n.t(lang, "search-short") }}</span></button>

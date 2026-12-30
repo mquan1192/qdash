@@ -7,11 +7,12 @@
 //! and stock codes are left out, the same story in several files counts
 //! once, foreign news leaves the domestic list, the newest come first, each
 //! publisher has a share ([`Plan`]), and a story close to one already chosen
-//! is passed over. Fewer than [`MIN_PER_LIST`] headlines in a list, or no
+//! is passed over. The list shows what was chosen by time, newest first
+//! (owner, 30/12/2026). Fewer than [`MIN_PER_LIST`] headlines in a list, or no
 //! file read at all, is a failed update.
 //!
-//! The rules are those of the script that made the list before 1.4.0; the
-//! test `news` compares both on the same files. Titles stay text: templates
+//! The choice follows the script that made the list before 1.4.0; the test
+//! `news` compares both on the same files. Titles stay text: templates
 //! escape them.
 
 use std::collections::BTreeSet;
@@ -615,6 +616,9 @@ fn pick(files: Vec<Vec<Item>>, plan: &Plan) -> Vec<Item> {
     }
     take(PER_LIST, &|e| plan.then.iter().any(|p| e.text.contains(p)));
     take(PER_LIST, &|_| true);
+    // The shares choose, the time orders: a reader sees the newest first.
+    // Stable, so headlines of the same minute keep the order of the shares.
+    rows.sort_by_key(|e| std::cmp::Reverse(at(&e.item)));
     rows.into_iter().map(|e| e.item).collect()
 }
 

@@ -82,6 +82,24 @@ async fn json(app: &Router, path: &str) -> (StatusCode, Option<String>, Value) {
     )
 }
 
+/// With `?lang=` each day has its reading in words, three parts (1.8.2).
+#[tokio::test]
+async fn a_month_in_a_language_has_the_reading_of_each_day() {
+    let app = empty();
+    for (lang, tone) in [("vi", "good|Ngày hoàng đạo"), ("en", "good|Auspicious day")] {
+        let (status, _, v) = json(&app, &format!("/api/calendar/2026-12?lang={lang}")).await;
+        assert_eq!(status, StatusCode::OK);
+        let days = v["days"].as_array().expect("days");
+        assert_eq!(days.len(), 31);
+        for d in days {
+            let text = d["text"].as_str().expect("text");
+            assert_eq!(text.split('|').count(), 3, "{text}");
+        }
+        let day = days[21]["text"].as_str().expect("text");
+        assert!(day.starts_with(tone), "{day}");
+    }
+}
+
 #[tokio::test]
 async fn february_2027_has_tet_on_the_sixth_and_is_cached_for_an_hour() {
     let app = empty();
@@ -239,7 +257,11 @@ async fn without_an_almanac_the_computed_facts_stay() {
     assert!(c.contains("data-qd-src=\"almanac\" data-state=\"expired\""));
     assert!(c.contains("Chưa có dữ liệu ngày hôm nay."));
     assert!(c.contains("Ngày Bính Dần, tháng Canh Tý, năm Bính Ngọ"));
-    assert!(!c.contains("Bảo Quang"));
+    // yesterday's reading stays in yesterday's cell (computed), never in the
+    // details of today
+    let details = c.split_once("class=\"cal__day").expect("details").1;
+    assert!(!details.contains("Bảo Quang"));
+    assert!(c.contains("data-x=\"good|Ngày hoàng đạo (Bảo Quang)|Ất Sửu · Trực "));
     let empty = empty();
     let (_, _, body) = get(&empty, "/").await;
     let c = card(&body);

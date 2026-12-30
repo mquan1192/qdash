@@ -1,6 +1,6 @@
 // Theme: Light / Dark / Auto (A4), remembered as qdash:theme ("light",
 // "dark"; no key = Auto). Auto follows the sun at the configured place
-// (STATUS assumption A): light from sunrise to sunset, from the instants the
+// (STATUS-HISTORY assumption A): light from sunrise to sunset, from the instants the
 // server wrote on <html>, the system setting when they are missing. boot.js
 // chose the first theme before paint; this module handles the menu, keeps
 // Auto and the sky slot right on an open page, and follows other tabs.

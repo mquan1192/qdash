@@ -4,7 +4,8 @@
 // cards hide while it is collapsed (data-closed on the section, cards.css).
 // "qdash:groups" lists the collapsed group ids: written only after the user
 // collapses a group (an open group leaves no trace), read again on the next
-// visit.
+// visit. From 1000 px a page has no collapse (owner, 30/12/2026): the heading
+// is its title alone and a remembered collapse waits for a narrow window.
 
 import { get, set } from "../core/store.js";
 
@@ -29,7 +30,9 @@ function remember(id, open) {
   set(KEY, JSON.stringify(Array.from(now)));
 }
 
-/** <details><summary>chev h2 rule</summary></details> → <div><h2><button>chev title</button></h2> rule</div> */
+const wide = window.matchMedia("(min-width: 1000px)");
+
+/** <details><summary>chev h2 rule</summary></details> → <div><h2><button>chev title</button></h2> rule</div>; wide: <h2>title</h2> */
 function upgrade(fold, open) {
   const summary = fold.querySelector(":scope > summary");
   const h2 = summary?.querySelector("h2");
@@ -43,8 +46,13 @@ function upgrade(fold, open) {
   button.setAttribute("aria-expanded", String(open));
   const chev = summary.querySelector(".group__chev");
   if (chev) button.append(chev);
-  button.append(...h2.childNodes);
-  h2.append(button);
+  const title = [...h2.childNodes];
+  const place = () => {
+    if (!wide.matches) button.append(...title);
+    h2.replaceChildren(...(wide.matches ? title : [button]));
+  };
+  place();
+  wide.addEventListener("change", place);
   head.append(h2, ...summary.childNodes);
   fold.replaceWith(head);
   return button;

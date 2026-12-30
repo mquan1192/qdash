@@ -1,5 +1,7 @@
 # 05. Architecture (starting point; REVIEW/ARCH refines it at D0)
 
+> History (marked 30/12/2026), not required reading: the starting point of 17/12/2026. The code and `config/example/qdash.toml` are what holds; § i18n and § Security are still the rules.
+
 ## Shape
 
 - **One Rust binary** (`qdash`): Axum + Tokio. Serves HTML, CSS, JS, fonts and icons (embedded in the binary), and small JSON APIs.

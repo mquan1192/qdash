@@ -273,6 +273,19 @@ On 1.7.0 the logos and the rest looked too large on a big screen, and small agai
 3. "Chữ to" keeps the large logos of 1.7.0 (60 to 72 px). 1280 × 600 and the phone do not change.
 4. The mascot is off (`[mascot] show = false`, now the default) with its tooltip and its switch: it is kept for signed-in visitors later. The code and its tests stay.
 
+## Owner changes, 30/12/2026 21:31 and 21:37 VN (release 1.8.2)
+
+The owner accepted every item of the audit of 1.8.1 ("ok toàn bộ audit dashboard, cho sửa luôn") and chose two pictures.
+
+1. Card edges: the two bands of colour at the left and the right are gone. An edge is a line of 1 px with a trace of colour, on the cards, the popovers and the header alike.
+2. The Today card on a desktop (from 1280 px wide and 700 px high): the temperature stands at the top right, where the mascot was, and the time of the update ends the AQI row. Narrower and lower windows and the phone keep their layout. A signed-in visitor's pet has 68 px of room in that corner.
+3. News are sorted by time over all papers, and a phone shows five headlines per list.
+4. Under 1000 px a group still folds; from 1000 px it has its title only (this replaces the toggle on every width).
+5. The calendar gives the quality of any day, computed; a day opens in two columns.
+6. "Chữ to" makes the text larger on a phone too, with a row in the control sheet.
+7. The search finds the pages, the theme and "Chữ to" by other words, with or without Vietnamese marks.
+8. Small motion: a popover fades out in 0.13 s, the month slides, the line of a price chart draws itself once. None of it with reduced motion or "Chữ to".
+
 ## Sign-in and the pet (owner, 28/12/2026; release 1.9.0)
 
 The owner approved sign-in on every QHome site and, for this page, a personal zodiac pet. Off by default (`[account] enabled = false`); the owner decides when it is installed.

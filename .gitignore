@@ -12,3 +12,6 @@
 docs/mockups/*/contrast/rendered.json
 docs/mockups/*/shots/
 docs/mockups/*/clips/
+/.qkb/cache/
+/.qkb/exports/
+/.qkb/backups/

@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 
 import { describe as say, measureView } from "../lib/contrast.mjs";
 import { THEMES } from "../lib/fixture.mjs";
-import { nextFrames, settle } from "../lib/page.mjs";
+import { closePopovers, nextFrames, settle } from "../lib/page.mjs";
 import { assetUrl, startQdash } from "../lib/seed.mjs";
 import { guardOrigin } from "../lib/states.mjs";
 
@@ -232,7 +232,7 @@ test.describe("tricks", () => {
     await page.evaluate(() => document.getElementById("qd-me").showPopover());
     await later(page, 16_000);
     expect(await trick(page), "a panel is open").toBeNull();
-    await page.evaluate(() => document.getElementById("qd-me").hidePopover());
+    await closePopovers(page);
     for (let i = 1; i <= 3; i++) {
       // its own time, or 10 s after a time that did not suit
       await later(page, i === 1 ? 11_000 : 121_000);

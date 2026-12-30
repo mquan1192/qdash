@@ -17,7 +17,7 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  box-shadow: var(--card-shadow), 0 24px 48px -20px rgb(0 0 0 / 0.35);
+  box-shadow: var(--card-shadow), 0 24px 48px -20px rgb(var(--shade) / 0.35);
   font-size: var(--fs-m);
   line-height: 1.6;
   text-align: left;
@@ -79,6 +79,16 @@
   display: grid;
   gap: 2px;
   margin: 6px -8px 0;
+}
+@media (min-width: 760px) {
+  /* every app at a glance, without a scroll (owner, 30/12/2026) */
+  #about-door {
+    width: min(620px, calc(100dvw - 24px));
+  }
+  .pop__apps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
 }
 .pop__app {
   display: flex;
@@ -212,6 +222,8 @@
   overscroll-behavior: contain;
   background: var(--glass-solid);
   color: var(--glass-text);
+  flex-direction: column;
+  gap: 10px;
 }
 @supports (position-area: bottom) {
   .sheet {
@@ -222,11 +234,9 @@
 }
 .sheet:popover-open {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 .sheet::backdrop {
-  background: rgb(4 10 8 / 0.42);
+  background: rgb(var(--scrim) / 0.42);
 }
 .sheet__head {
   display: flex;
@@ -284,7 +294,7 @@
 .seg__b[aria-pressed="true"] {
   background: var(--surface);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 1px 3px rgb(var(--shade) / 0.18), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .row {
   display: flex;
@@ -298,6 +308,16 @@
   font-size: var(--fs-b);
   font-weight: 500;
   line-height: 1.35;
+}
+/* "Chữ to" (G15): the header has its switch from 1000 px (desk.css); it
+   needs script (boot.js sets data-big) */
+:root:not([data-big]) .row--big {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .row--big {
+    display: none;
+  }
 }
 .row > .ico {
   color: var(--glass-muted);
@@ -329,13 +349,13 @@
   height: 18px;
   border-radius: 50%;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  box-shadow: 0 1px 3px rgb(var(--shade) / 0.3);
   transition: transform 0.2s var(--ease-out);
 }
-[aria-pressed="true"] > .sw {
+:is([aria-pressed="true"], [aria-checked="true"]) > .sw {
   background: var(--dot-up);
 }
-[aria-pressed="true"] > .sw::after {
+:is([aria-pressed="true"], [aria-checked="true"]) > .sw::after {
   transform: translateX(16px);
 }
 @media (max-width: 759.98px) {
@@ -359,7 +379,7 @@
     margin: 0;
   }
   .sheet::backdrop {
-    background: rgb(4 10 8 / 0.18);
+    background: rgb(var(--scrim) / 0.18);
   }
 }
 
@@ -435,7 +455,7 @@
   background: var(--glass-solid);
 }
 .srch::backdrop {
-  background: rgb(4 10 8 / 0.34);
+  background: rgb(var(--scrim) / 0.34);
 }
 .srch__form {
   position: relative;
@@ -514,7 +534,7 @@
     width: min(600px, 100vw - 48px);
   }
   .srch::backdrop {
-    background: rgb(4 10 8 / 0.2);
+    background: rgb(var(--scrim) / 0.2);
   }
 }
 
@@ -524,6 +544,6 @@ html[data-idle] body::after {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgb(0 0 0 / 0.38);
+  background: rgb(var(--shade) / 0.38);
   pointer-events: none;
 }

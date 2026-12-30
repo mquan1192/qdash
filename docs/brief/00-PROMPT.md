@@ -1,5 +1,7 @@
 # 00. Prompts to run the project
 
+> History (marked 30/12/2026), not required reading: the prompts that ran the project to v1.0.0. Work now starts from the owner's message, `CLAUDE.md` and [STATUS](../STATUS.md).
+
 The project runs in a Claude cloud project on the repository `mquan1192/qdash`. Sessions may be created by the platform and have no role names; roles and model choice come from [10-TEAM](10-TEAM.md) and `docs/STATUS.md`. Start the project on **Claude Opus 5.5, effort high**.
 
 ## 1. Start (paste once, at the beginning)

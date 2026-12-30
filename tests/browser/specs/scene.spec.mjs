@@ -63,7 +63,7 @@ const rest = (page) =>
   page.evaluate(() => ({
     nodes: document.querySelectorAll(".scene__life > *").length,
     // the page's tint may still fade in (a transition, 28/12/2026)
-    animations: document.getAnimations().filter((a) => !a.effect?.target?.matches(".scene__tone")).length,
+    animations: document.getAnimations().filter((a) => !a.effect?.target?.matches(".scene, .scene__tone")).length,
   }));
 
 async function goTo(page, id) {
@@ -90,7 +90,10 @@ const sky = (page) =>
   page.evaluate(() =>
     Array.from(document.querySelectorAll(".scene > :is(svg, .scene__art)"), (el) => {
       const r = el.getBoundingClientRect();
-      return [el.getAttribute("class"), el.dataset.reg || "", getComputedStyle(el).display, getComputedStyle(el).transform, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(" ");
+      // from 760 px the whole scene rises by the footer's height on the news
+      // page (owner, 30/12/2026): places are read inside the scene
+      const top = el.parentElement.getBoundingClientRect().y;
+      return [el.getAttribute("class"), el.dataset.reg || "", getComputedStyle(el).display, getComputedStyle(el).transform, Math.round(r.x), Math.round(r.height ? r.y - top : 0), Math.round(r.width), Math.round(r.height)].join(" ");
     }),
   );
 
@@ -117,7 +120,7 @@ for (const theme of ["light", "dark"]) {
       // the cards may make their entrance; nothing in the sky moves but the
       // page's tint (a transition) and the light behind the header's glass
       // (owner, 28/12/2026), both over in a second
-      const inSky = await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.target?.closest(".scene") && !x.effect.target.matches(".scene__tone")).length);
+      const inSky = await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.target?.closest(".scene") && !x.effect.target.matches(".scene, .scene__tone")).length);
       expect(inSky, `animations in the sky on ${id}`).toBe(0);
       expect(await sky(page), `the sky on ${id}`).toEqual(still);
     }

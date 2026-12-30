@@ -288,7 +288,7 @@ for (const p of PAGES) {
 
     // Search from anywhere: Ctrl K opens, Escape closes and gives focus back.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const before = page.locator(".group__toggle").last();
+    const before = page.locator(".news__more").filter({ visible: true }).last();
     await before.focus();
     await page.keyboard.press("Control+K");
     await expect(page.locator("#qd-search")).toBeVisible();

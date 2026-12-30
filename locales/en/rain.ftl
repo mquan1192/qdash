@@ -12,11 +12,9 @@ rain-6h-possible = Rain possible in the next 6 hours
 rain-6h-likely = Rain likely in the next 6 hours
 # $n: a chance in percent.
 rain-pct = { $n }%
-# $n: the hour, 0–23, local.
-rain-hour = { $n ->
-    [0] 00:00
-   *[other] { $n }:00
-}
+# $n: the hour, 0–23, local; $hh: the same in two digits, as every time in
+# English ("09:00").
+rain-hour = { $hh }:00
 # $first: rain-pct; $second: rain-hour.
 rain-peak = Peak { $first } at { $second }
 rain-today = Today

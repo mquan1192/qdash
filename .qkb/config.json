@@ -1,0 +1,6 @@
+{
+  "knowledge_paths": ["docs"],
+  "source_paths": ["crates", "web", "xtask", "tests/browser"],
+  "history_paths": ["docs/STATUS-HISTORY.md", "docs/research", "docs/reviews", "docs/reports", "docs/mockups"],
+  "glossary_paths": ["docs/brief/08-GLOSSARY.md"]
+}

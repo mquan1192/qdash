@@ -4,10 +4,15 @@
 # also exists in locales/en/chrome.ftl.
 
 nav-label = Các mục
+# .words: other words that find the page in the search box (never shown).
 nav-overview = Tổng quan
+    .words = giờ, thời tiết, ứng dụng
 nav-markets = Thị trường
+    .words = giá, vàng, SJC, USD, đô la, xăng, E10, chứng khoán, Đu đỉnh
 nav-calendar = Lịch & Thời tiết
+    .words = âm lịch, ngày lễ, tiết khí, hoàng đạo, mưa, Windy
 nav-news = Tin tức
+    .words = báo, trong nước, thế giới
 
 lang-switch = English
     .aria-label = Xem trang bằng tiếng Anh
@@ -27,6 +32,7 @@ controls = Điều khiển
 effects = Hiệu ứng
 effects-note = Tắt để dừng mọi chuyển động trang trí.
 big-text = Chữ to
+big-text-note = Chữ lớn hơn, chỉ trên máy này.
 
 # Search (A3, A8, A12): Google only (owner, 18/12/2026).
 search = Tìm kiếm

@@ -21,13 +21,16 @@ const BOTTOM: f64 = 82.0;
 const LEFT: f64 = 6.0;
 const RIGHT: f64 = 294.0;
 
+/// The days of a full chart, both ends counted.
+const FULL: i32 = 30;
+
 /// The popover of one price.
 pub struct Chart {
     /// `usd`, `gold`, `fuel`; the popover is `ph-<key>`.
     pub key: &'static str,
-    /// "USD bán, 30 ngày qua".
+    /// "USD bán, 30 ngày qua"; "USD bán, từ 23/12" until the line is that long.
     pub title: String,
-    /// The button's words after the price: "Biểu đồ 30 ngày".
+    /// The button's words after the price: "Xem biểu đồ giá".
     pub open: String,
     /// `None` with fewer than two days.
     pub plot: Option<Plot>,
@@ -70,11 +73,19 @@ pub fn chart(
         .iter()
         .filter_map(|d| Some((d.date, pick(d)?)))
         .collect();
-    Chart {
-        key,
-        title: cx
+    let title = match (points.first(), points.last()) {
+        (Some(first), Some(last)) if days(first.0, last.0) + 1 < FULL => cx.i18n.t_args(
+            l,
+            "price-chart-since",
+            &args(&[("name", Arg(name)), ("date", Arg(&date(cx, first.0)))]),
+        ),
+        _ => cx
             .i18n
             .t_args(l, "price-chart-title", &args(&[("name", Arg(name))])),
+    };
+    Chart {
+        key,
+        title,
         open: cx.i18n.t(l, "price-chart-open"),
         plot: plot(cx, &points, key == "fuel", money),
         wait: cx.i18n.t(l, "price-chart-wait"),

@@ -20,6 +20,25 @@
     animation: qd-fade 0.17s linear 0.12s backwards;
   }
 }
+/* it goes in a short fade (owner, 30/12/2026); not the theme menu (the
+   theme changes in the next frame) nor the search (its list empties) */
+[data-motion="full"]:not([data-big="on"]) .pop:not(.menu, .srch) {
+  transition: opacity 0.13s linear, display 0.13s allow-discrete, overlay 0.13s allow-discrete;
+  &:not(:popover-open) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* the line of a price chart draws itself from left to right, then its last
+   point shows */
+[data-motion="full"]:not([data-big="on"]) .ph:popover-open {
+  & .ph__line {
+    animation: qd-line 0.4s var(--ease-out) 0.15s backwards;
+  }
+  & .ph__dot {
+    animation: qd-fade 0.15s linear 0.45s backwards;
+  }
+}
 [data-motion="reduced"] .pop:popover-open,
 [data-motion="full"][data-big="on"] .pop:popover-open {
   animation: qd-fade 0.16s linear;
@@ -121,6 +140,17 @@
   }
   72% {
     transform: scale(1.012, 1.02);
+  }
+}
+/* pathLength="1" on the line */
+@keyframes qd-line {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
   }
 }
 @keyframes qd-fade {

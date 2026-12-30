@@ -109,15 +109,17 @@ async function contrast(page) {
  * Rows a folded card shows: as many as fit the screen above the footer
  * (news.css --news-fit, a whole number of rows; features/news.js). Owner
  * 21/12 23:52: Tin tức and the footer fit one screen, so a short screen
- * shows fewer than five (two at 390 × 844), a tall one more (R2-25f m9):
- * side by side from 900 px three to fifteen, stacked one to five.
+ * shows fewer than five, a tall one more (R2-25f m9): side by side from
+ * 900 px three to fifteen, stacked on a tablet one to five. A phone shows
+ * five and scrolls (owner, 30/12/2026).
  */
 async function foldedOk(page, k, n) {
   const fit = await card(page, k).evaluate((el) => {
     const cs = getComputedStyle(el);
     return Math.round(parseFloat(cs.getPropertyValue("--news-fit")) / parseFloat(cs.getPropertyValue("--nrow")));
   });
-  const [lo, hi] = page.viewportSize().width >= 900 ? [3, 15] : [1, SHOWN];
+  const width = page.viewportSize().width;
+  const [lo, hi] = width >= 900 ? [3, 15] : [width < 760 ? SHOWN : 1, SHOWN];
   return fit >= lo && fit <= hi && n === fit;
 }
 
@@ -371,15 +373,15 @@ test.describe("headlines", () => {
 // fit (fewer on a short screen), the rest behind "Xem thêm".
 test.describe("Tin tức and the footer, one screen", () => {
   const SIZES = [
-    { width: 390, height: 844, phone: true },
+    { width: 820, height: 1180 },
     { width: 1024, height: 768 },
     { width: 1440, height: 900 },
     { width: 1920, height: 1080 },
   ];
   for (const size of SIZES) {
     test(`${size.width} × ${size.height}`, async ({ browser }, testInfo) => {
-      test.skip(Boolean(size.phone) !== (testInfo.project.name === "390"), "one project per size");
-      const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: Boolean(size.phone), hasTouch: Boolean(size.phone) });
+      test.skip(testInfo.project.name !== "1440", "one project per size");
+      const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
       const page = await ctx.newPage();
       await openCase(page, "fresh");
       await settle(page);
@@ -405,7 +407,7 @@ test.describe("Tin tức and the footer, one screen", () => {
       expect(m.max - m.y, "no scroll step after the news page").toBeLessThanOrEqual(1);
       expect(Math.abs(m.footBottom - m.vh), "the footer ends the screen").toBeLessThanOrEqual(1);
       expect(m.cards, "the cards end above the footer").toBeLessThanOrEqual(m.footTop);
-      for (const n of m.shown) expect(n, "rows shown").toBeGreaterThanOrEqual(size.phone ? 2 : 5);
+      for (const n of m.shown) expect(n, "rows shown").toBeGreaterThanOrEqual(size.width < 900 ? 1 : 5);
       await shot(page, `news-footer-${size.width}x${size.height}`);
       await ctx.close();
     });

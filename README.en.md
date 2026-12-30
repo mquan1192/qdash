@@ -52,9 +52,9 @@ flowchart LR
 
 ## 🚦 Status
 
-| | As of 28/12/2026 |
+| | As of 30/12/2026 |
 |---|---|
-| Stage | [`v1.8.0`](https://github.com/mquan1192/qdash/releases/tag/v1.8.0) is running at [qhome.cloud](https://qhome.cloud/) (installed 29/12/2026), still being refined |
+| Stage | [`v1.8.1`](https://github.com/mquan1192/qdash/releases/tag/v1.8.1) is running at [qhome.cloud](https://qhome.cloud/), still being refined |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | Missing | Speed measurements on a real phone |
 
