@@ -2,11 +2,11 @@
 
 The project runs inside a Claude cloud project. The platform may create sessions by itself and gives them no role names, so **no session can rely on being called "LEAD" or anything else**. Roles live in `docs/STATUS.md`, and every session decides what to do and which model to use from this file and from STATUS.
 
-The owner authorises the use of Claude Fable 5.2 (costlier) and Claude Sonnet 5.5 / Haiku 5.5 (cheaper) as described here. Default: Claude Opus 5.5, effort high.
+Owner, 30/12/2026: prefer Opus and Sonnet, at an effort that fits the task (a little higher when unsure); Fable only for tasks that need large reasoning and investigation. § 3 follows this; the older rule is in this file's Git history.
 
 ## 1. Every session, at start
 
-1. Read `CLAUDE.md`, this brief (01 → 10), then `docs/STATUS.md`.
+1. Read `CLAUDE.md` and what it lists.
 2. Note your own model and effort (from your system information). Write them in your first STATUS update.
 3. Decide your role from STATUS:
    - **No STATUS.md, or the coordinator has not updated it for more than 2 hours** → you are the **coordinator**. Create or take over STATUS.md, write `Coordinator: <session date/time>, <model>`, and continue from the "Next" line.
@@ -26,22 +26,21 @@ Pick the tier by the task, not by habit. Write the choice and the reason in STAT
 
 | Tier | Model and effort | Task types |
 |---|---|---|
-| **T1 Think** | Fable 5.2, high | Architecture and research questions (07-RESEARCH); choices that are costly to reverse (config format, crate layout, data model, release pipeline); security review; every gate review and polish score; a problem that failed twice at T2 |
-| **T2 Build** (default) | Opus 5.5, high | Rust code, templates, data jobs, CSS and JS, glass and motion, integration, fixing review findings, the coordinator's own work |
-| **T2+ Deep build** | Opus 5.5, xhigh | The R0 skeleton and its architecture-in-code; the R2 effects pass (sky, entrance, glass, micro-interactions); performance tuning against the budgets; tricky bugs before escalating to T1 |
-| **T3 Routine** | Sonnet 5.5, medium (high if it touches code) | Fully specified, checkable work: locale files and glossary entries, translations then checked by T1, tests from a written spec, screenshot and GIF runs, budget and lint scripts, icon export, docs and reports, the contract checklist, renames |
-| **T4 Scout** | Haiku 5.5, low | Read-only searches where only the answer matters: crate versions and licences, which file defines X, link checks |
+| **T1 Investigate** | Fable, high or xhigh | Only a large investigation or a large architecture question that Opus could not settle |
+| **T2 Think and build** (default) | Opus, high (xhigh for a hard bug or a wide change) | Design, architecture, Rust and data work, glass and motion, hard debugging, security, every review |
+| **T3 Routine** | Sonnet, medium or high | Usual code and interface changes with a clear result, locale files, tests from a written spec, docs, screenshot runs |
+| **T4 Scout** | Haiku, low | Lookups and small repeated work: which file defines X, link checks |
 
 ### Rules
 
-- **Start at T2.** Move up or down only for a reason you can write in one line.
-- **Up to T1** when: the decision is hard to undo; two honest attempts failed; the work is a review, a security question or a polish score; or the brief is ambiguous and a wrong guess is expensive.
+- **Start at T2 or T3.** Move up only for a reason you can write in one line.
+- **Up to T1** when two honest attempts at T2, xhigh, failed, or the question needs a wide investigation.
 - **Down to T3/T4** when all are true: the task is fully specified, a test or script checks the result, it touches no file under active design, and a mistake is cheap to fix.
 - **Effort before model**: if the problem is depth (a hard bug, a subtle layout), raise effort to xhigh on the same model before switching to T1.
-- **Never review your own work at the same tier.** Gate reviews are T1 with a fresh context: give the reviewer only the PR, the brief, screenshots and measurements.
-- **Translations**: T3 drafts, T1 checks Vietnamese tone and terms against 08-GLOSSARY.
+- **Never review your own work.** A review is T2 with a fresh context: give the reviewer only the PR, the brief, screenshots and measurements.
+- **Translations**: T3 drafts, T2 checks Vietnamese tone and terms against 08-GLOSSARY.
 - **If you are a worker on the wrong model** (e.g. you run on Sonnet and the only ready task is T1), do not do it. Either take another task that fits, or, if you can start subagents, run the task through a subagent of the right tier.
-- **Budget awareness**: T1 costs about twice T2. Keep T1 for thinking and judging, not for typing code. If a phase uses T1 for more than a third of its tasks, note why in STATUS.
+- **Budget awareness**: T1 costs much more than T2. Keep it rare, and note why in STATUS.
 
 ## 4. Parallel work
 

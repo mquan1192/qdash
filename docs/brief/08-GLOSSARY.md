@@ -24,6 +24,8 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Xăng E10 RON 95-V | E10 RON 95-V petrol | |
 | Đu đỉnh | Đu đỉnh | channel name, not translated |
 | Hiệu ứng | Effects | switch |
+| Chữ to | Big text | switch in the header, in the control sheet under 1000 px |
+| Công cụ | Tools | card of small links (Gmail, Drive, QKit…) |
 | Sáng / Tối / Tự động | Light / Dark / Auto | theme |
 | Chế độ nghỉ | Idle mode | |
 | Cũ (dữ liệu) | Stale | data badge |
@@ -40,7 +42,7 @@ One concept, one term. Use these in UI strings, code names and docs. Extend with
 | Sắp có | Coming soon | placeholder of an R1 section |
 | Mã nguồn | Source code | footer link |
 | Ủng hộ | Donate | footer, control sheet and its panel; one word for all three |
-| Về trang này | About this page | footer links |
+| Thông tin trang | Page information | footer links |
 | Phiên bản | Version | footer |
 | Mặt trời mọc / lặn | Sunrise / Sunset | |
 | Mùng X tháng Y âm lịch | Lunar date: day X, month Y | "Mùng" for days 1–10, "Ngày" from 11; month 1 "tháng Giêng", month 12 "tháng Chạp" (vi only); leap: "tháng Y nhuận" / "leap month Y"; short form "X/Y âm" / "lunar X/Y" |

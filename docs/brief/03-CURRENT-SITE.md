@@ -1,5 +1,7 @@
 # 03. The current site: facts and lessons
 
+> History (marked 30/12/2026), not required reading: the Next.js site that qdash replaced, measured on 17/12/2026.
+
 Measured on the live site on 17/12/2026 unless noted. Use these as the baseline qdash must beat or match.
 
 ## Numbers

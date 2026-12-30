@@ -1,5 +1,7 @@
 # 07. Research questions
 
+> History (marked 30/12/2026), not required reading: the research questions, all answered in `docs/research/`.
+
 REVIEW/ARCH answers the questions marked D0 before BUILD starts R0, in `docs/research/RQ-xx.md` (options, evidence, decision, risks). Questions marked R0/R2 are answered when that step starts. Prefer measurements over opinions; cite sources.
 
 | ID | When | Question |
