@@ -168,7 +168,8 @@ test("the next visit keeps the places free, and signing out clears them", async 
   expect(await page.evaluate(() => "me" in document.documentElement.dataset)).toBe(true);
   await page.unrouteAll();
   await visit(page);
-  expect(await page.evaluate(() => [localStorage.getItem("qdash:me"), "me" in document.documentElement.dataset])).toEqual([null, false]);
+  // the feature starts when the page is idle
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem("qdash:me"), "me" in document.documentElement.dataset])).toEqual([null, false]);
 });
 
 test("nothing runs over the edge, and the button is never lost", async ({ page }) => {

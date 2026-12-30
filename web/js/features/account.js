@@ -13,7 +13,7 @@ import { remove, set } from "../core/store.js";
 export async function init({ nodes }) {
   const me = await window.qid;
   if (!me?.signed_in) {
-    remove("me");
+    if (me) remove("me"); // no answer (offline): this page only
     delete root.dataset.me;
     return;
   }
