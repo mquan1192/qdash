@@ -13,7 +13,8 @@
 
 import { poll } from "../core/api.js";
 import { apply } from "../core/live.js";
-import { fill, island, text } from "../core/dom.js";
+import { fill, island, root, text } from "../core/dom.js";
+import { allows } from "../core/motion.js";
 
 const FIRST = "1900-01";
 const LAST = "2100-12";
@@ -70,7 +71,7 @@ function fromApi(month, days, words) {
     if (d.term && words.terms?.[d.term]) extra += `, ${words.terms[d.term]}`;
     if (d.lunar_day === 1) cls.push("is-m1");
     if (lead + i >= 42) return null;
-    cells[lead + i] = { date: d.date, s, l, cls, ...cut(words.cells[m - 1], s, l, lunar, extra) };
+    cells[lead + i] = { date: d.date, s, l, cls, x: d.text || "", ...cut(words.cells[m - 1], s, l, lunar, extra) };
   }
   return cells;
 }
@@ -93,7 +94,7 @@ function fromMarkup(tds) {
   return tds.map((td) => {
     if (!td.dataset.date) return null;
     const [s, mid, l, tail] = [...td.children].map((x) => x.textContent);
-    return { date: td.dataset.date, s, mid, l, tail, cls: [...td.classList].filter((c) => c !== "is-today") };
+    return { date: td.dataset.date, x: td.dataset.x, s, mid, l, tail, cls: [...td.classList].filter((c) => c !== "is-today") };
   });
 }
 
@@ -106,6 +107,7 @@ function setup(card) {
   if (tds.length !== 42) return () => {};
   const title = card.querySelector("[data-cal-title]");
   const sel = card.querySelector("[data-cal-sel]");
+  const other = card.querySelector("[data-cal-other]");
   const fail = card.querySelector("[data-cal-fail]");
   const loadingText = card.querySelector("[data-cal-loading]")?.textContent || "";
   const months = new Map();
@@ -136,6 +138,19 @@ function setup(card) {
     });
   };
 
+  /** Today: QMystic's summary. Another day: its computed reading. */
+  function details(td, extra) {
+    if (!other) return;
+    other.parentElement.toggleAttribute("data-other", td.dataset.date !== today);
+    const [tone = "", quality = "", rest = ""] = (td.dataset.x || "").split("|");
+    const [q, line, more] = other.children;
+    q.hidden = !quality;
+    q.firstChild.className = `cal__tone cal__tone--${tone}`;
+    text(q.firstChild, quality);
+    text(line, rest);
+    text(more, extra);
+  }
+
   function showSelection() {
     const td = cellOf(selected);
     for (const c of tds) {
@@ -144,7 +159,12 @@ function setup(card) {
     }
     if (td) {
       const wd = words.wd?.[tds.indexOf(td) % 7] || "";
-      text(sel, wd ? `${wd}, ${td.textContent}` : td.textContent);
+      // the holiday or the solar term, after the lunar date in the cell's
+      // name: another day than today shows it on a line of its own
+      const extra = td.lastElementChild.textContent.split(", ").slice(1).join(", ");
+      const name = td.textContent;
+      details(td, extra);
+      text(sel, (wd ? `${wd}, ` : "") + (extra && td.dataset.date !== today ? name.slice(0, -extra.length - 2) : name));
     }
     // roving focus: one cell in the tab order
     const target = td || cellOf(today) || tds.find((c) => c.dataset.date);
@@ -156,18 +176,23 @@ function setup(card) {
 
   function draw(month) {
     const cells = months.get(month);
+    // the days come in from the side of their month (owner, 30/12/2026)
+    if (shown && root.dataset.big !== "on" && allows("decorative")) {
+      grid.tBodies[0].animate({ opacity: [0.2, 1], transform: [`translateX(${month > shown ? 8 : -8}px)`, "none"] }, { duration: 200, easing: "ease-out" });
+    }
     for (const [i, td] of tds.entries()) {
       const c = cells[i];
       const slots = [...td.children];
       td.removeAttribute("aria-current");
       if (!c) {
         td.className = "is-out";
-        for (const a of ["data-date", "tabindex"]) td.removeAttribute(a);
+        for (const a of ["data-date", "data-x", "tabindex"]) td.removeAttribute(a);
         for (const x of slots) text(x, "");
         continue;
       }
       td.className = [...c.cls, c.date === today ? "is-today" : ""].filter(Boolean).join(" ");
       td.dataset.date = c.date;
+      td.dataset.x = c.x;
       if (c.date === today) td.setAttribute("aria-current", "date");
       [c.s, c.mid, c.l, c.tail].forEach((v, k) => text(slots[k], v));
     }
@@ -236,7 +261,7 @@ function setup(card) {
       if (focus) cellOf(date)?.focus();
     };
     stopLoad = poll(
-      `/api/calendar/${month}`,
+      `/api/calendar/${month}?lang=${document.documentElement.lang}`,
       3600,
       (body) => done(body && body.month === month ? fromApi(month, body.days, words) : null),
       () => done(null),

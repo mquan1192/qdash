@@ -274,7 +274,7 @@ test("five or four weeks: the sixth row goes, the box stays, no shift after the 
   // click and before the answer, which is held back here and only writes text
   let release;
   const held = new Promise((r) => (release = r));
-  await page.route("**/api/calendar/2027-01", async (route) => {
+  await page.route("**/api/calendar/2027-01?lang=*", async (route) => {
     await held;
     await route.continue();
   });
@@ -356,7 +356,7 @@ test("grid: loading another month, a failed month, offline", async ({ page, cont
   // loading: still placeholders in the same cells, the month stays until the answer
   let release;
   const held = new Promise((r) => (release = r));
-  await page.route("**/api/calendar/2027-01", async (route) => {
+  await page.route("**/api/calendar/2027-01?lang=*", async (route) => {
     await held;
     await route.fulfill({ status: 503, body: "" });
   });
@@ -376,7 +376,7 @@ test("grid: loading another month, a failed month, offline", async ({ page, cont
   expect(boxDiff(await box(card(page)), ref), "box after a failed month").toBe("");
   await shot(page, `states-calendar-error-${width(testInfo)}-vi`, { locator: card(page) });
   // Thử lại reads the month again
-  await page.unroute("**/api/calendar/2027-01");
+  await page.unroute("**/api/calendar/2027-01?lang=*");
   await fail.getByRole("button").click();
   await expect(page.locator("#cal-h")).toHaveText(title(words, "2027-01"));
   await expect(fail).toBeHidden();

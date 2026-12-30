@@ -107,7 +107,7 @@ main:not(.nf) + .foot {
   padding: 6px;
   overflow: hidden;
   border-radius: var(--r-tile);
-  background: #fbfdfc;
+  background: var(--paper);
   border: 1px solid var(--line);
 }
 .dn img {
@@ -125,14 +125,14 @@ main:not(.nf) + .foot {
 }
 .dn img::before {
   content: "";
-  background: #fbfdfc;
+  background: var(--paper);
 }
 .dn img::after {
   content: attr(alt);
   display: grid;
   place-items: center;
   padding: 8px;
-  color: #45584f;
+  color: var(--paper-ink);
   font-size: var(--fs-s);
   line-height: 1.4;
   text-align: center;

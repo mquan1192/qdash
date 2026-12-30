@@ -24,8 +24,9 @@
    the page's foot (--last-pb, pages.css), the cards' top under the page's
    top (--news-top: the page's top padding and its heading) and each card
    without its rows (--news-base: head, "Xem thêm" row, foot, padding).
-   Stacked (a phone, a tablet), the two cards share it: one to five rows
-   each (two on a 390 × 844 phone, one on 360 × 780). Side by side (from 900 px), three to fifteen rows: up to five
+   A phone shows five rows of each card and scrolls (owner, 30/12/2026: one
+   or two rows were too few). Stacked on a tablet, the two cards share the
+   room: one to five rows each. Side by side (from 900 px), three to fifteen rows: up to five
    take what there is, the rows past five keep 160 px of free sky for the
    scene's life (the plane, the star and the fish fly there; R2-25f m9). */
 @property --news-fit {
@@ -50,6 +51,11 @@
 }
 .pg__grid--news > .news:only-child {
   --news-fit: clamp(var(--nrow), round(down, var(--news-room) - var(--news-base), var(--nrow)), calc(var(--nrow) * 5));
+}
+@media (max-width: 759.98px) {
+  .pg__grid--news > .news:nth-child(n) {
+    --news-fit: calc(var(--nrow) * 5);
+  }
 }
 @media (min-width: 900px) {
   .pg__grid--news:has(> .news + .news) > .news {

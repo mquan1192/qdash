@@ -314,8 +314,14 @@ for (const { profile, path: pagePath, theme, day } of ROWS) {
         await record("jump", page.locator(".jump a").nth(2));
         await frames(page);
         const toggle = page.locator("#markets .group__toggle");
-        await record("group", toggle);
-        await record("group", toggle); // and open again: the page is as it was
+        if (await toggle.count()) {
+          await record("group", toggle);
+          await record("group", toggle); // and open again: the page is as it was
+        } else {
+          // none from 1000 px (owner, 30/12/2026)
+          inp.group.push(0);
+          procs.group.push(0);
+        }
         const more = page.locator(".today__more").filter({ visible: true }).first();
         if (await more.count()) {
           await record("more", more);

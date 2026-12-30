@@ -14,7 +14,8 @@
 //    and news.css shows or hides them while folded. news.css sizes the card
 //    by CSS; this only shows the rows, so no box moves.
 
-import { all, island, one, text } from "../core/dom.js";
+import { all, island, one, root, text } from "../core/dom.js";
+import { allows } from "../core/motion.js";
 import { watch } from "../core/live.js";
 
 /** data-qd-src → the answer's envelope. */
@@ -83,7 +84,9 @@ function setOpen(card, open, words) {
   const list = one(".news__list", card);
   const more = one(".news__more", card);
   if (!list || !more) return;
+  const folded = all(":scope > li:not([hidden])", list).filter((li) => !li.offsetParent);
   list.toggleAttribute("data-open", open);
+  if (open && root.dataset.big !== "on" && allows("decorative")) folded.forEach((li) => li.animate({ opacity: [0, 1] }, 200));
   if (!open) fit(card);
   more.setAttribute("aria-expanded", String(open));
   text(one("span", more), open ? words.less : words.more);

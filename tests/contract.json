@@ -582,18 +582,31 @@
   },
   {
    "id": "A15",
-   "title": "Collapsible groups: header button with aria-expanded, open by default, remembered after a collapse (one per page under the overview)",
+   "title": "Collapsible groups under 1000 px: header button with aria-expanded, open by default, remembered after a collapse (one per page under the overview); from 1000 px the title only (owner change 30/12/2026)",
    "ships": "R1-02",
    "by": "B",
    "also": "C kit.spec",
    "checks": [
     {
      "sel": ".group__toggle",
+     "widths": [
+      1440
+     ],
+     "count": 0
+    },
+    {
+     "sel": ".group__toggle",
+     "widths": [
+      390
+     ],
      "count": 3,
      "note": "owner change 18/12/2026 (layout v3), order 19/12/2026: Lịch & Thời tiết, Thị trường, Tin tức"
     },
     {
      "sel": ".group__toggle",
+     "widths": [
+      390
+     ],
      "attrs": "aria-expanded",
      "list": [
       "true",
@@ -602,6 +615,9 @@
      ]
     },
     {
+     "widths": [
+      390
+     ],
      "custom": "group-collapse"
     }
    ]

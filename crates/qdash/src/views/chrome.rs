@@ -29,6 +29,8 @@ pub struct NavItem {
     pub href: String,
     pub label: String,
     pub glyph: &'static str,
+    /// What else a reader types to find the page (features/palette.js).
+    pub words: String,
 }
 
 pub struct ThemeOption {
@@ -64,23 +66,42 @@ fn nav(inp: &Inputs<'_>, lang: Lang) -> Vec<NavItem> {
     let l = tag(lang);
     let i18n = inp.i18n;
     let home = home(lang);
-    let news = inp
-        .sources
-        .news
-        .is_some()
-        .then(|| ("#news", i18n.t(l, "nav-news"), "news"));
+    let news = inp.sources.news.is_some().then(|| {
+        (
+            "#news",
+            i18n.t(l, "nav-news"),
+            i18n.attr(l, "nav-news", "words"),
+            "news",
+        )
+    });
     [
-        Some(("#overview", i18n.t(l, "nav-overview"), "home")),
-        Some(("#calendar", i18n.t(l, "nav-calendar"), "calendar")),
-        Some(("#markets", i18n.t(l, "nav-markets"), "chart")),
+        Some((
+            "#overview",
+            i18n.t(l, "nav-overview"),
+            i18n.attr(l, "nav-overview", "words"),
+            "home",
+        )),
+        Some((
+            "#calendar",
+            i18n.t(l, "nav-calendar"),
+            i18n.attr(l, "nav-calendar", "words"),
+            "calendar",
+        )),
+        Some((
+            "#markets",
+            i18n.t(l, "nav-markets"),
+            i18n.attr(l, "nav-markets", "words"),
+            "chart",
+        )),
         news,
     ]
     .into_iter()
     .flatten()
-    .map(|(hash, label, glyph)| NavItem {
+    .map(|(hash, label, words, glyph)| NavItem {
         href: format!("{home}{hash}"),
         label,
         glyph,
+        words,
     })
     .collect()
 }

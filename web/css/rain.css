@@ -70,16 +70,13 @@
   flex: none;
   width: 22px;
   height: 22px;
-  fill: #8cc3dc;
+  fill: var(--drop-low);
 }
 .rain__now[data-level="possible"] .rain__drop {
-  fill: #3f8fb4;
+  fill: var(--drop-mid);
 }
 .rain__now[data-level="likely"] .rain__drop {
-  fill: #1f6a94;
-}
-[data-theme="dark"] .rain__now[data-level="likely"] .rain__drop {
-  fill: #7cc0e2;
+  fill: var(--drop-high);
 }
 .rain__peak {
   height: 20px;
@@ -117,10 +114,7 @@
 }
 .rain__p {
   font-weight: 600;
-  color: #1d5c82;
-}
-[data-theme="dark"] .rain__p {
-  color: #96c3de;
+  color: var(--rain-ink);
 }
 /* a narrow card: "Khả năng mưa 15%" takes two lines in its box */
 .rain__vis {

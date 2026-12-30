@@ -4,7 +4,7 @@
 # also exists in locales/en/footer.ftl.
 
 footer-brand = { -brand } Dashboard
-footer-nav = Về trang này
+footer-nav = Thông tin trang
 footer-source = Mã nguồn qdash
 footer-version = Phiên bản { $version }: đọc README
 footer-donate = Ủng hộ

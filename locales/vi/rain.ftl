@@ -12,7 +12,7 @@ rain-6h-possible = Có thể mưa trong 6 giờ tới
 rain-6h-likely = Nhiều khả năng mưa trong 6 giờ tới
 # $n: a chance in percent.
 rain-pct = { $n }%
-# $n: the hour, 0–23, local.
+# $n: the hour, 0–23, local ($hh, two digits, is for English).
 rain-hour = { $n }h
 # $first: rain-pct; $second: rain-hour.
 rain-peak = Cao nhất { $first } lúc { $second }

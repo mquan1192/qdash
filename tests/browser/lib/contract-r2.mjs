@@ -533,6 +533,7 @@ export function r2Checks(h) {
             shadow: hs.textShadow,
             bar: [bar.width, bar.height, bar.content],
             wide: innerWidth >= 760,
+            folds: innerWidth < 1000,
             title: h2.textContent.trim(),
             heading: document.getElementById(`${id}-h`)?.textContent.trim(),
             toggle: head.querySelector(".group__toggle")?.getBoundingClientRect().height ?? 0,
@@ -546,7 +547,9 @@ export function r2Checks(h) {
         if (b.shadow === "none") out.push(`#${id}: the title has no halo`);
         if (b.bar[0] !== "28px" || b.bar[1] !== "3px") out.push(`#${id}: the bar is ${b.bar[0]} x ${b.bar[1]}, expected 28 x 3`);
         if (!b.title || b.title !== b.heading) out.push(`#${id}: the title "${b.title}"`);
-        if (b.toggle < 40) out.push(`#${id}: the toggle is ${b.toggle} px high, expected at least 40`);
+        // from 1000 px a page has its title only (A15, owner change 30/12/2026)
+        if (!b.folds && b.toggle) out.push(`#${id}: a toggle on a desktop`);
+        if (b.folds && b.toggle < 40) out.push(`#${id}: the toggle is ${b.toggle} px high, expected at least 40`);
       }
       return out;
     },

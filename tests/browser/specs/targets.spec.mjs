@@ -144,7 +144,8 @@ for (const p of PAGES) {
 
     // the walk must really see the page: tiles, tools, toggles, controls, popover links
     expect(scanned, "targets scanned").toBeGreaterThan(60);
-    for (const cls of ["tile__link", "sc__a", "group__toggle", "about", "lnk", "news__a", "cal__btn", "pop__app"]) {
+    // the group toggles are under 1000 px only (owner, 30/12/2026)
+    for (const cls of ["tile__link", "sc__a", ...(project === "1440" ? [] : ["group__toggle"]), "about", "lnk", "news__a", "cal__btn", "pop__app"]) {
       expect(seen.has(cls), `the walk met a .${cls}`).toBe(true);
     }
     const justified = JUSTIFIED.filter((j) => !j.project || j.project === project);
