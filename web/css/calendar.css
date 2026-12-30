@@ -282,9 +282,11 @@
   font-size: var(--fs-m);
   font-weight: 600;
   line-height: 1.45;
+  /* more lines on a holiday: today's name of the day has the feast in it */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* another day than today: its own lines in the summary's box */
 .cal__other {
@@ -298,6 +300,24 @@
 }
 .cal__day[data-other] > .cal__other {
   display: grid;
+}
+/* today without QMystic: its computed reading above the message */
+.cal__day[data-read]:not([data-other]):is([data-state="expired"], [data-state="empty"]) {
+  & > .cal__other {
+    display: grid;
+  }
+  /* the message in the lower half, on one line; the link stands in the card */
+  & > .live__msg {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    align-self: end;
+    min-height: 0;
+    padding: 6px 10px;
+    font-size: var(--fs-s);
+    & .lnk {
+      display: none;
+    }
+  }
 }
 .cal__day[data-other] > :is(.live__value, .live__skel, .live__msg, .live__foot) {
   visibility: hidden;

@@ -116,3 +116,53 @@ test("the wheel over an open sheet does not reach the page", async ({ page }, in
   await expect.poll(() => page.evaluate(() => window.__qdWheel)).toEqual([true]);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test("today without QMystic keeps its computed reading, with the message under it", async ({ page }) => {
+  await guard(page);
+  await open(page, "/");
+  await settle(page);
+  await page.locator("#calendar").scrollIntoViewIfNeeded();
+  await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\bcalendar\b/);
+  const day = page.locator(".cal__day");
+  await day.evaluate((el) => (el.dataset.state = "expired"));
+  await expect(day.locator(".cal__other")).toHaveText(/Ngày hoàng đạo \(Bảo Quang\).*Ất Sửu · Trực Trừ/s);
+  await expect(day.locator(".cal__other")).toBeVisible();
+  await expect(day.locator('[data-m="expired"]')).toBeVisible();
+  const [a, b] = await Promise.all([day.locator(".cal__other > :nth-child(2)").boundingBox(), day.locator(".live__msg").boundingBox()]);
+  expect(a.y + a.height, "the message starts under the reading").toBeLessThanOrEqual(b.y + 1);
+});
+
+// The AQI, the UV and the age of the weather share a line on a desktop: the
+// longest words of both languages stay clear of each other
+for (const [path, aqi, uv, age] of [
+  ["/", "AQI 207 · Trung bình", "UV 10 · cao nhất 11", "Cập nhật 24 phút trước"],
+  ["/en/", "AQI 207 · Very unhealthy", "UV 10 · max 11", "Updated 24 minutes ago"],
+]) {
+  for (const big of [false, true]) {
+    test(`the weather line has room for its longest words ${path}${big ? " with big text" : ""}`, async ({ page }, info) => {
+      test.skip(!desktop(info), "one line on a desktop only");
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await guard(page);
+      if (big) await page.addInitScript(() => localStorage.setItem("qdash:big", "on"));
+      await open(page, path);
+      await settle(page);
+      const room = await page.evaluate(
+        ([aqi, uv, age]) => {
+          const put = (sel, words) => {
+            const el = document.querySelector(sel);
+            el.textContent = words;
+            return el;
+          };
+          put('.aqi [data-qd-text="aqi"]', aqi);
+          const left = document.createRange();
+          left.selectNodeContents(put('[data-qd-text="uv"]', uv));
+          put(".wxmore__src .live__age", age);
+          for (const el of document.querySelectorAll(".wxrow, .wxrow *")) el.style.visibility = "visible";
+          return document.querySelector(".wxmore__src").getBoundingClientRect().left - left.getBoundingClientRect().right;
+        },
+        [aqi, uv, age],
+      );
+      expect(room, "px between the UV and the age").toBeGreaterThanOrEqual(4);
+    });
+  }
+}

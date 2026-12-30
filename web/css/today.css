@@ -1401,7 +1401,7 @@
     margin-right: 0;
   }
   .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {
-    width: calc(var(--fs-s) * 7);
+    width: calc(var(--fs-s) * 7.4); /* "Thunderstorm" */
   }
   .wxrow {
     row-gap: 6px;
@@ -1419,6 +1419,15 @@
     flex-direction: row;
     align-items: center;
     gap: 8px;
+  }
+  /* "Chữ to" in a narrow column: the age on two lines, clear of the UV */
+  [data-big="on"] .wxmore__src .live__age {
+    @media (max-width: 1439.98px) {
+      max-width: 7em;
+      white-space: normal;
+      text-align: right;
+      line-height: 1.2;
+    }
   }
   /* the AQI's own badge takes the place of the weather's age */
   .wxrow:has(> .aqi[data-state="stale"]:not([data-same-age])) .wxmore__src .live__age {
