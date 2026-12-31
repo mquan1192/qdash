@@ -54,9 +54,9 @@ flowchart LR
 
 | Mục | Hiện tại (ngày 01/01/2027) |
 |---|---|
-| Giai đoạn | Đang chạy bản [`v1.9.1`](https://github.com/mquan1192/qdash/releases/tag/v1.9.1) ở [qhome.cloud](https://qhome.cloud/), bản 1.9.2 chờ cài |
+| Giai đoạn | Đang chạy bản [`v1.9.1`](https://github.com/mquan1192/qdash/releases/tag/v1.9.1) ở [qhome.cloud](https://qhome.cloud/), bản 1.9.3 (gồm 1.9.2; thẻ giá và Công cụ cao hơn, bộ logo chữ Q mới) chờ cài |
 | Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |
-| Có trong mã, chưa bật | Đăng nhập QHome và linh thú con giáp |
+| Đã bật trên máy | Đăng nhập QHome và linh thú con giáp (từ 01/01/2027; mặc định trong mã là tắt) |
 | Chưa có | Số đo tốc độ trên điện thoại thật |
 
 Chi tiết và việc còn mở: [`docs/STATUS.md`](docs/STATUS.md).

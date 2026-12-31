@@ -4,9 +4,9 @@ Updated: 2027-01-01, project thread.
 
 | Item | Now |
 |---|---|
-| On the host | 1.9.1 (`https://qhome.cloud/version`, seen 01/01/2027 VN), sign-in off |
-| Waiting to be installed | nothing yet; 1.9.2 (taller price strip and tools card, new change arrows) is in review |
-| Next | the owner looks at 1.9.2, then its deploy file goes to QHome-Network; sign-in is turned on by the steps in ops/HOST.md § Sign-in |
+| On the host | 1.9.1 (`https://qhome.cloud/version`, seen 01/01/2027); sign-in on since 01/01/2027 00:02 (reported by QHome-Network) |
+| Waiting to be installed | 1.9.3 (the one-piece Q logo set), which contains 1.9.2 (taller price strip and tools card, new change arrows) |
+| Next | the owner calls the install of 1.9.3 (deploy file `dashboard-v1.9.3` at QHome-Network, sign-in config unchanged) |
 
 Values in force: [DESIGN.md](DESIGN.md). Tasks, decisions and model log up to 1.8.1, tasks up to 1.9.1: [STATUS-HISTORY.md](STATUS-HISTORY.md).
 
@@ -23,7 +23,8 @@ A line stays here until its release runs on the host, then it moves to the histo
 
 | ID | Task | Files | State |
 |---|---|---|---|
-| T-140 | 1.9.2, owner 01/01/2027 00:10 VN: taller price strip and tools card, new change arrows, the strip's bright edge round the strip only (04 § release 1.9.2) | web/css desk, markets, tokens; specs, docs | PR open |
+| T-140 | 1.9.2, owner 01/01/2027 00:10 VN: taller price strip and tools card, new change arrows, the strip's bright edge round the strip only (04 § release 1.9.2) | web/css desk, markets, tokens; specs, docs | merged (PR #35), not installed |
+| T-141 | 1.9.3, owner 01/01/2027 (relayed by QHome-Network): the one-piece Q logo set of qhome-network `logo/` on the head icons, the header, the five QHome tiles, og.png and the README pictures | web/static, web/icons, docs/anh | done; review by Sonnet, fresh context |
 
 ## Decisions and assumptions
 
