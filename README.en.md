@@ -52,11 +52,11 @@ flowchart LR
 
 ## 🚦 Status
 
-| | As of 30/12/2026 |
+| | As of 01/01/2027 |
 |---|---|
 | Stage | [`v1.9.1`](https://github.com/mquan1192/qdash/releases/tag/v1.9.1) is running at [qhome.cloud](https://qhome.cloud/), 1.9.2 (the new Q logo set) is waiting to be installed |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
-| In the code, not switched on | QHome sign-in and the zodiac pet |
+| Switched on at qhome.cloud | QHome sign-in and the zodiac pet (since 01/01/2027; off by default in the code) |
 | Missing | Speed measurements on a real phone |
 
 Details and open work: [`docs/STATUS.md`](docs/STATUS.md).
