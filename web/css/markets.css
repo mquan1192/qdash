@@ -214,6 +214,7 @@
     --lit: CanvasText;
     --shade: CanvasText;
     --glow: transparent;
+    --muted: CanvasText;
   }
 }
 @media (max-width: 379.98px) {
@@ -228,6 +229,19 @@
   .pstrip__d {
     width: 12px;
     height: 12px;
+  }
+}
+@media (max-width: 349.98px) {
+  .pstrip__i {
+    column-gap: 3px;
+  }
+  .pstrip__sym {
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+  }
+  :root[data-big="on"] .pstrip__v {
+    font-size: 0.875rem;
   }
 }
 

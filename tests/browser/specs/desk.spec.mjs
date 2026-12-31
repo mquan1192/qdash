@@ -130,6 +130,30 @@ test("the price strip and the tools card have room", async ({ browser }) => {
   }
 });
 
+test("the arrow stays clear of the price at every width", async ({ browser }) => {
+  for (const [w, h] of [
+    [320, 700],
+    [360, 780],
+    [1000, 800],
+    [1100, 700],
+    [1200, 800],
+    [1280, 600],
+  ]) {
+    for (const big of [false, true]) {
+      const { cx, page } = await open(browser, w, h, big);
+      const gaps = await page.locator(".pstrip__i").evaluateAll((items) =>
+        items.map((i) => {
+          const text = document.createRange();
+          text.selectNodeContents(i.querySelector(".pstrip__v .tnum"));
+          return i.querySelector(".pstrip__d").getBoundingClientRect().left - text.getBoundingClientRect().right;
+        }),
+      );
+      expect(Math.min(...gaps), `${w}×${h} big=${big}: ${gaps}`).toBeGreaterThanOrEqual(1);
+      await cx.close();
+    }
+  }
+});
+
 // Owner, 28/12/2026 23:17 VN: every page gathered in the middle, across and
 // down, with the scene around it.
 test("a large window keeps the pages in the middle and shows the scene", async ({ browser }) => {

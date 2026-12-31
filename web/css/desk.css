@@ -425,8 +425,43 @@
     padding-block: 2px;
   }
 }
-/* narrower than 1200 px: six side by side at most */
+@media (min-width: 1000px) and (max-width: 1279.98px) {
+  :root[data-big="on"] .hero__body .pstrip__sym {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+  }
+  :root[data-big="on"] .pstrip__v {
+    font-size: 1.25rem;
+  }
+}
+/* narrower than 1200 px: six side by side at most, and a price cell with
+   smaller parts, so that the arrow stays clear of the price */
 @media (min-width: 1000px) and (max-width: 1199.98px) {
+  .hero__body .pstrip__i {
+    column-gap: 5px;
+  }
+  .hero__body .pstrip__sym {
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+  }
+  .hero__body .pstrip__v {
+    font-size: 1rem;
+  }
+  .hero__body .pstrip__i:not(:has([data-qd-text="flat"]:not(:empty))) .pstrip__d {
+    width: 16px;
+    height: 16px;
+    margin-left: 0;
+  }
+  :root[data-big="on"] .hero__body .pstrip__sym {
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+  }
+  :root[data-big="on"] .pstrip__v {
+    font-size: 1.1875rem;
+  }
   .hcol .door .lz__grid {
     grid-template-columns: repeat(min(var(--cols, 5), 6), minmax(0, 1fr));
   }
