@@ -1,6 +1,6 @@
-# qdash status: history to 1.8.1
+# qdash status: history to 1.9.1
 
-> History, moved out of [STATUS.md](STATUS.md) on 30/12/2026 word for word. Not required reading. It holds the tasks T-001 to T-136, the decisions and assumptions with how to undo them, the model log and the gate results. New lines go to STATUS.md.
+> History, moved out of [STATUS.md](STATUS.md) on 30/12/2026 word for word. Not required reading. It holds the tasks T-001 to T-139, the decisions and assumptions with how to undo them, the model log and the gate results. New lines go to STATUS.md.
 
 ## Tasks
 | ID | Task | Tier | Model used | Files | State | PR |
@@ -192,6 +192,9 @@
 | T-134 | 1.7.0, owner 28/12 09:52 to 14:21 VN: wide layout, "Sương mai cực quang", motion along the scroll, "Kính nổi", the new subdomains law, mystic, stock and health (04 § release 1.7.0). Asset names carry 8 hex digits of the hash (16 before): the names are in every import and kept the JS total over its 50 KB tripwire | T2 | project thread | glass.js, cardfx.js, jump.js, tokens.css, glass.css, desk.css, motion.css, header.css, scene.css, assets.rs, specs | PR #27, installed 28/12 21:09 VN |
 | T-135 | 1.8.0, owner 28/12 23:17 VN: every page gathered in the middle across and down, logos 52 px, mascot off until there is a sign-in (04 § release 1.8.0) | T2 | project thread | tokens.css, base.css, desk.css, pages.css, scene.css, today.css, templates, model.rs, specs | in PR |
 | T-136 | 1.8.1, owner 29/12 10:43 VN: the new logos of qhome-network `logo/` for QHome and its service tiles (web/icons/SOURCES.md) | T2 | project thread (review: Sonnet, fresh context) | web/icons, web/static, header, footer, tools/og | done | #29 |
+| T-137 | 1.8.2, owner 30/12 21:31 and 21:37 VN: the whole audit of 1.8.1, card edges without the colour bands, the new Today card on a desktop | | | web/css, web/js/features, views, news and calendar data, locales, config sample, docs, specs | installed 31/12 with 1.9.1 | #32 |
+| T-138 | 1.9.0, owner 28/12 and 30/12: sign-in through QHome ID (`vendor/qid-client`), account panel, zodiac pet with hatching and four tricks, off by default | | | crates/qdash account, crates/qdash-data pets, web/js/account, web/css/account.css, web/art, vendor, docs, specs | installed 31/12 with 1.9.1 | #31 |
+| T-139 | 1.9.1, owner 31/12: an old logo still shows somewhere; `?v=<content hash>` on the head icons, the manifest icons and og.png | | | qplat-web assets, xtask assets, views, base.html | installed 31/12; review by Sonnet, fresh context | #34 |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

@@ -178,7 +178,7 @@ test.describe("first screen", () => {
     await settle(page);
     const s = strip(page);
     const b = await s.boundingBox();
-    expect(b.height, "strip height").toBeLessThanOrEqual(52);
+    expect(b.height, "strip height").toBeLessThanOrEqual(testInfo.project.name === "1440" ? 76 : 52);
     // one line: no item wraps, nothing is cut off
     const tops = await s.locator(".pstrip__i").evaluateAll((items) => items.map((i) => Math.round(i.getBoundingClientRect().top)));
     expect(new Set(tops).size, "items on one line").toBe(1);
@@ -209,19 +209,21 @@ test.describe("first screen", () => {
       const want = t.up ? "up" : t.down ? "down" : t.flat ? "flat" : null;
       const arrow = await stripItem(page, k).locator(".pstrip__d").evaluate((el) => {
         const cs = getComputedStyle(el);
-        return { shown: cs.display !== "none", color: cs.backgroundColor, clip: cs.clipPath };
-      });
-      expect(arrow.shown, `${k} arrow`).toBe(want !== null);
-      if (want === "up" || want === "down") {
-        const token = await page.evaluate((v) => {
+        const one = (v) => {
           const probe = document.createElement("i");
-          probe.style.setProperty("color", `var(--${v})`);
+          probe.style.setProperty("color", v);
           document.body.append(probe);
           const c = getComputedStyle(probe).color;
           probe.remove();
           return c;
-        }, want);
-        expect(arrow.color, `${k} ${want} colour`).toBe(token);
+        };
+        const tokens = Object.fromEntries(["up", "down"].map((d) => [d, [one(`var(--${d}-lit)`), one(`var(--${d}-shade)`)]]));
+        return { shown: cs.display !== "none", paint: getComputedStyle(el, "::after").backgroundImage, points: cs.scale === "1 -1" ? "down" : "up", tokens };
+      });
+      expect(arrow.shown, `${k} arrow`).toBe(want !== null);
+      if (want === "up" || want === "down") {
+        expect(arrow.points, `${k} direction`).toBe(want);
+        for (const c of arrow.tokens[want]) expect(arrow.paint, `${k} ${want} colour`).toContain(c);
       }
     }
     expect(b.y + b.height, "inside the first screen").toBeLessThanOrEqual(testInfo.project.use.viewport.height);

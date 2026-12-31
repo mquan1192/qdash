@@ -30,6 +30,13 @@
   --up: #005c2d;
   --slow: #6e4500;
   --down: #9e1614;
+  /* the change arrow of the price strip: tip, tail, glow */
+  --up-lit: #00955a;
+  --up-shade: #00633a;
+  --up-glow: rgb(0 150 90 / 0.26);
+  --down-lit: #df2f26;
+  --down-shade: #a01512;
+  --down-glow: rgb(223 47 38 / 0.24);
   --dot-up: #0a6236;
   --dot-slow: #a06200;
   --dot-down: #bf251c;
@@ -201,6 +208,12 @@
   --up: #86c9a4;
   --slow: #e0b86a;
   --down: #ef9a8e;
+  --up-lit: #6dffc0;
+  --up-shade: #17b981;
+  --up-glow: rgb(80 255 180 / 0.34);
+  --down-lit: #ff9d8a;
+  --down-shade: #f0452f;
+  --down-glow: rgb(255 100 80 / 0.36);
   --dot-up: #52b386;
   --dot-slow: #d39d47;
   --dot-down: #e36a5d;

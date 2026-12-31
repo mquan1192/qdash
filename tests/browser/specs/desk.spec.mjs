@@ -83,12 +83,83 @@ test("brokers show the logo only and keep their names for screen readers", async
   await cx.close();
 });
 
+// Owner, 01/01/2027: the strip and the tools card have room above and under
+// their content, and the strip's bright edge is round the strip, not round
+// the overview.
+test("the price strip and the tools card have room", async ({ browser }) => {
+  for (const [w, h] of [
+    [2194, 1080],
+    [1440, 900],
+    [1280, 600],
+  ]) {
+    const { cx, page } = await open(browser, w, h, false);
+    // features/glass.js listens
+    await expect(page.locator("html")).toHaveAttribute("data-loupe", "");
+    const m = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const strip = box(".hero__body > .pstrip");
+      return {
+        strip: [...document.querySelectorAll(".pstrip__sym")].map((e) => {
+          const r = e.getBoundingClientRect();
+          return [r.top - strip.top, strip.bottom - r.bottom];
+        }),
+      };
+    });
+    for (const [over, under] of m.strip) {
+      expect(over, `${w}×${h}: room over a symbol`).toBeGreaterThanOrEqual(8);
+      expect(Math.abs(over - under), `${w}×${h}: symbol in the middle`).toBeLessThanOrEqual(1);
+    }
+    await page.locator(".hero__body > .pstrip").hover();
+    const ring = await page.evaluate(() => {
+      const el = document.querySelector(".hero__body > .pstrip");
+      const cs = getComputedStyle(el, "::before");
+      return { w: parseFloat(cs.width) - el.offsetWidth, h: parseFloat(cs.height) - el.offsetHeight };
+    });
+    expect(Math.abs(ring.w), `${w}×${h}: the edge is as wide as the strip`).toBeLessThanOrEqual(3);
+    expect(Math.abs(ring.h), `${w}×${h}: the edge is as high as the strip`).toBeLessThanOrEqual(3);
+    await page.locator(".sc--tools .sc__a").first().hover();
+    await expect(page.locator(".loupe")).toBeVisible();
+    const lens = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const [l, head, card] = [box(".loupe"), box(".sc--tools .lz__h"), box(".sc--tools")];
+      return { over: l.top - head.bottom, under: card.bottom - l.bottom };
+    });
+    expect(lens.over, `${w}×${h}: the lens is under the title`).toBeGreaterThanOrEqual(0);
+    expect(lens.under, `${w}×${h}: the lens is inside the card`).toBeGreaterThanOrEqual(0);
+    await cx.close();
+  }
+});
+
+test("the arrow stays clear of the price at every width", async ({ browser }) => {
+  for (const [w, h] of [
+    [320, 700],
+    [360, 780],
+    [1000, 800],
+    [1100, 700],
+    [1200, 800],
+    [1280, 600],
+  ]) {
+    for (const big of [false, true]) {
+      const { cx, page } = await open(browser, w, h, big);
+      const gaps = await page.locator(".pstrip__i").evaluateAll((items) =>
+        items.map((i) => {
+          const text = document.createRange();
+          text.selectNodeContents(i.querySelector(".pstrip__v .tnum"));
+          return i.querySelector(".pstrip__d").getBoundingClientRect().left - text.getBoundingClientRect().right;
+        }),
+      );
+      expect(Math.min(...gaps), `${w}×${h} big=${big}: ${gaps}`).toBeGreaterThanOrEqual(1);
+      await cx.close();
+    }
+  }
+});
+
 // Owner, 28/12/2026 23:17 VN: every page gathered in the middle, across and
 // down, with the scene around it.
 test("a large window keeps the pages in the middle and shows the scene", async ({ browser }) => {
   for (const [w, h, big, logo, foot] of [
-    [1920, 950, false, 52, 800],
-    [1920, 950, true, 72, 830],
+    [1920, 950, false, 52, 810],
+    [1920, 950, true, 72, 840],
     [2560, 1300, false, 62.4, 1060],
   ]) {
     const { cx, page } = await open(browser, w, h, big);

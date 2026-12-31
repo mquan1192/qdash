@@ -218,11 +218,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 2px 4px;
-    padding: 3px 10px;
+    padding: 14px 10px;
+  }
+  /* several categories, one over the other: only the room the lens needs */
+  .sc--tools:has(> .sc__icons + .sc__icons) .sc__list {
+    padding-block: 9px;
   }
   .sc--tools .sc__a:not(.sc__a--wide) {
-    width: 40px;
-    height: 40px;
+    width: 46px;
+    height: 46px;
     background: none;
     box-shadow: none;
   }
@@ -230,27 +234,40 @@
     background: color-mix(in oklab, var(--accent) 15%, var(--surface-2));
   }
   .sc--tools .sc__a:not(.sc__a--wide) img {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
   }
   .sc--tools .sc__a--wide {
-    height: 40px;
+    height: 46px;
     font-size: var(--fs-b);
     font-weight: 750;
   }
-  /* the price strip: larger symbols and arrows, same bar */
+  /* the price strip and the tools have room above and under their content:
+     the lens over a tool stays inside the card (owner, 01/01/2027) */
+  .sc--tools .lz__h {
+    min-height: 32px;
+  }
   .hero__body > .pstrip {
-    height: 52px;
+    height: 76px;
   }
   .hero__body .pstrip__sym {
-    width: 40px;
-    height: 40px;
-    padding: 7px;
+    width: 46px;
+    height: 46px;
+    padding: 8px;
+  }
+  .hero__body .pstrip__k {
+    font-size: var(--fs-s);
+  }
+  .hero__body .pstrip__v {
+    font-size: 1.125rem;
   }
   .hero__body .pstrip__d {
-    margin-right: 8px;
-    scale: 1.8;
-    transform-origin: left center;
+    width: 22px;
+    margin-left: 3px;
+    font-size: 1rem;
+  }
+  .hero__body .pstrip__i:not(:has([data-qd-text="flat"]:not(:empty))) .pstrip__d {
+    height: 22px;
   }
 
   :root[data-big] .chip--big {
@@ -382,16 +399,6 @@
     clip-path: inset(50%);
   }
 }
-/* tools keep a finger's size on a touch screen */
-@media (min-width: 1000px) and (pointer: coarse) {
-  .sc--tools .sc__a:not(.sc__a--wide) {
-    width: 44px;
-    height: 44px;
-  }
-  .sc--tools .sc__a--wide {
-    height: 44px;
-  }
-}
 @media (min-width: 1000px) and (min-height: 900px) {
   .hcol .lz {
     min-height: 150px;
@@ -418,8 +425,43 @@
     padding-block: 2px;
   }
 }
-/* narrower than 1200 px: six side by side at most */
+@media (min-width: 1000px) and (max-width: 1279.98px) {
+  :root[data-big="on"] .hero__body .pstrip__sym {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+  }
+  :root[data-big="on"] .pstrip__v {
+    font-size: 1.25rem;
+  }
+}
+/* narrower than 1200 px: six side by side at most, and a price cell with
+   smaller parts, so that the arrow stays clear of the price */
 @media (min-width: 1000px) and (max-width: 1199.98px) {
+  .hero__body .pstrip__i {
+    column-gap: 5px;
+  }
+  .hero__body .pstrip__sym {
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+  }
+  .hero__body .pstrip__v {
+    font-size: 1rem;
+  }
+  .hero__body .pstrip__i:not(:has([data-qd-text="flat"]:not(:empty))) .pstrip__d {
+    width: 16px;
+    height: 16px;
+    margin-left: 0;
+  }
+  :root[data-big="on"] .hero__body .pstrip__sym {
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+  }
+  :root[data-big="on"] .pstrip__v {
+    font-size: 1.1875rem;
+  }
   .hcol .door .lz__grid {
     grid-template-columns: repeat(min(var(--cols, 5), 6), minmax(0, 1fr));
   }
@@ -436,6 +478,52 @@
   .hcol .door .lz,
   .hcol > .sc {
     flex: 1 1 auto;
+  }
+}
+/* a window under 860 px high: the strip and the tools give back some of
+   their room, so that the overview is still one page (motion.spec) */
+@media (min-width: 1000px) and (min-height: 700px) and (max-height: 859.98px) {
+  .hero__body > .pstrip {
+    height: 62px;
+  }
+  .sc--tools .lz__h {
+    min-height: 28px;
+  }
+  .sc--tools .sc__list {
+    padding-block: 9px;
+  }
+  /* no lens with "Chữ to", and its text needs the height */
+  :root[data-big="on"] .hero__body > .pstrip {
+    height: 56px;
+  }
+  :root[data-big="on"] .sc--tools .sc__list {
+    padding-block: 4px;
+  }
+}
+/* and under 780 px (1536 × 864 with the browser's bars); a touch screen
+   keeps tools of a finger's size */
+@media (min-width: 1000px) and (min-height: 700px) and (max-height: 779.98px) and (hover: hover) and (pointer: fine) {
+  .hero__body > .pstrip {
+    height: 56px;
+  }
+  .hero__body .pstrip__sym {
+    width: 40px;
+    height: 40px;
+    padding: 7px;
+  }
+  .sc--tools .lz__h {
+    min-height: 24px;
+  }
+  .sc--tools .sc__a:not(.sc__a--wide) {
+    width: 40px;
+    height: 40px;
+  }
+  .sc--tools .sc__a:not(.sc__a--wide) img {
+    width: 34px;
+    height: 34px;
+  }
+  .sc--tools .sc__a--wide {
+    height: 40px;
   }
 }
 /* a very wide window: the same two columns, drawn larger (tokens.css --z) */
@@ -500,9 +588,25 @@
   .hcol .lz--brokers .tile__link {
     min-height: 58px;
   }
+  .hero__body > .pstrip {
+    height: 58px;
+  }
   .hero__body .pstrip__sym {
     width: 38px;
     height: 38px;
+    padding: 7px;
+  }
+  .hero__body .pstrip__i:not(:has([data-qd-text="flat"]:not(:empty))) .pstrip__d {
+    width: 18px;
+    height: 18px;
+    margin-left: 0;
+  }
+  .sc--tools .sc__list {
+    padding-block: 10px;
+  }
+  /* no lens with "Chữ to" */
+  :root[data-big="on"] .sc--tools .sc__list {
+    padding-block: 6px;
   }
   .hero__body .ddc--zone {
     row-gap: 2px;
