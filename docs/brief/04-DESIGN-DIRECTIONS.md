@@ -286,3 +286,13 @@ The owner accepted every item of the audit of 1.8.1 ("ok toàn bộ audit dashbo
 7. The search finds the pages, the theme and "Chữ to" by other words, with or without Vietnamese marks.
 8. Small motion: a popover fades out in 0.13 s, the month slides, the line of a price chart draws itself once. None of it with reduced motion or "Chữ to".
 9. Firefox: the wheel over an open sheet no longer turns the pages behind it (found on 31/12, an older fault).
+
+## Sign-in and the pet (owner, 28/12/2026; release 1.9.0)
+
+The owner approved sign-in on every QHome site and, for this page, a personal zodiac pet. Off by default (`[account] enabled = false`); the owner decides when it is installed.
+
+1. A guest sees no pet and no egg. While sign-up is closed the sign-in button is hidden too (`button = false`).
+2. After signing in, an egg stands in the corner of the Today card where the mascot was. A press opens the account panel, which asks for the birth year and whether the birthday was before Tết, with that year's date. The year stays in the browser; only the animal and an optional name are stored.
+3. Twelve drawings in the style of the two mascots, one per con giáp. The pet keeps the mascot's behaviour: it speaks on a tap only, wears the holiday outfits and has the same switch.
+4. The panel also downloads the stored data, deletes it (asked twice) and signs out.
+5. The owner accepted the twelve drawings on 30/12/2026. The egg hatches once, then the pet does one of four short tricks now and then: it waves, turns round, yawns and dozes off, or watches a butterfly. The first comes after 15 s, the next ones 1 to 2 minutes apart, at most three per page view; a tap plays one at once. None while somebody types, scrolls or reads its words, and none under reduced motion. From 23:00 to 5:00 it sleeps.

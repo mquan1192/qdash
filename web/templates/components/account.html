@@ -1,0 +1,38 @@
+{#- The account panel (1.9.0; owner, 28/12/2026), printed only while sign-in is
+    on and the same for every visitor: who is signed in and which pet they
+    have is filled in by account/panel.js after /api/me. Opened by the
+    header's round button, by the row of the control sheet on a narrow phone
+    and by the egg in the Today card. The birth year is turned into a con
+    giáp in the browser with data-tet (views/account.rs) and never sent.
+    Signing out is a plain form of the sign-in library. -#}
+{%- if let Some(a) = page.account %}
+<div class="pop sheet me" id="qd-me" popover role="dialog" aria-labelledby="qd-me-h" data-qd="account" data-tet="{{ a.tet }}" data-first="{{ a.first_year }}" data-signs="{{ a.signs_line }}" data-noname="{{ a.noname }}" data-hello="{{ a.hello }}" data-open="{{ a.open }}" data-is="{{ a.is }}" data-tet-line="{{ a.tet_line }}" data-bad-year="{{ a.bad_year }}" data-save="{{ i18n.t(lang, "pet-save") }}" data-saved="{{ i18n.t(lang, "account-saved") }}" data-deleted="{{ i18n.t(lang, "account-deleted") }}" data-expired="{{ i18n.t(lang, "account-expired") }}" data-failed="{{ i18n.t(lang, "account-failed") }}" data-offline="{{ i18n.t(lang, "account-offline") }}">
+<div class="sheet__head"><h2 class="sheet__h" id="qd-me-h">{{ i18n.t(lang, "account") }}</h2><button class="sheet__x" type="button" popovertarget="qd-me" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
+<p class="me__who"><b data-me="who"></b><small data-me="email"></small></p>
+<form class="me__pet" data-me="form" hidden>
+<fieldset class="me__year" data-me="year">
+<legend class="sr">{{ i18n.t(lang, "pet") }}</legend>
+<label class="me__f">{{ i18n.t(lang, "pet-year") }}<input class="me__in tnum" name="year" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="bday-year" required aria-describedby="qd-me-y"></label>
+<p class="sheet__note" id="qd-me-y">{{ i18n.t(lang, "pet-year-note") }}</p>
+<fieldset class="me__tet" data-me="before" hidden disabled>
+<legend>{{ i18n.t(lang, "pet-before") }}</legend>
+<p class="sheet__note" data-me="tet"></p>
+<div class="seg me__seg"><label class="seg__b"><input type="radio" name="before" value="0" required>{{ i18n.t(lang, "pet-before-no") }}</label><label class="seg__b"><input type="radio" name="before" value="1">{{ i18n.t(lang, "pet-before-yes") }}</label></div>
+</fieldset>
+<p class="me__is" role="status" data-me="is"></p>
+</fieldset>
+<label class="me__f">{{ i18n.t(lang, "pet-name") }}<input class="me__in" name="name" type="text" maxlength="24" autocomplete="off" aria-describedby="qd-me-n"></label>
+<p class="sheet__note" id="qd-me-n">{{ i18n.t(lang, "pet-name-hint") }}</p>
+<div class="me__go"><button class="btn" type="submit" data-me="save">{{ i18n.t(lang, "pet-hatch") }}</button><button class="btn btn--ghost" type="button" data-me="change" hidden>{{ i18n.t(lang, "pet-change") }}</button></div>
+</form>
+<p class="sheet__status" role="status" data-me="status"></p>
+<a class="btn me__again" data-me="again" href="/auth/login?next={{ page.home }}" hidden>{{ i18n.t(lang, "sign-in") }}</a>
+<p class="sheet__note">{{ i18n.t(lang, "data-note") }}</p>
+<div class="sheet__acts">
+<a class="row row--act" href="/api/pet/export" download><svg class="ico" aria-hidden="true"><use href="#g-src"/></svg><span class="row__t">{{ i18n.t(lang, "data-export") }}</span></a>
+<button class="row row--act" type="button" data-me="delete" aria-expanded="false" aria-controls="qd-me-sure"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg><span class="row__t">{{ i18n.t(lang, "data-delete") }}</span></button>
+<div class="me__sure" id="qd-me-sure" hidden><p>{{ i18n.t(lang, "data-delete-sure") }}</p><button class="btn btn--ghost" type="button" data-me="keep">{{ i18n.t(lang, "data-delete-no") }}</button><button class="btn me__yes" type="button" data-me="yes">{{ i18n.t(lang, "data-delete-yes") }}</button></div>
+<form class="sheet__form" method="post" action="/auth/logout"><button class="row row--act" type="submit"><svg class="ico" aria-hidden="true"><use href="#g-user"/></svg><span class="row__t">{{ i18n.t(lang, "sign-out") }}</span></button></form>
+</div>
+</div>
+{%- endif %}

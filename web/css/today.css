@@ -299,11 +299,12 @@
     column-gap: 6px;
     padding-bottom: 14px;
   }
-  /* no mascot ([mascot] show = false): the weather now takes its corner */
-  .today--solo {
+  /* no mascot ([mascot] show = false) and no pet (a guest): the weather now
+     takes its corner */
+  :root:not([data-me]) .today--solo {
     grid-template-areas: "time wx wx" "line line more" "full full full";
   }
-  .today--solo .wxnow {
+  :root:not([data-me]) .today--solo .wxnow {
     justify-self: end;
   }
   .today__top {
@@ -1204,7 +1205,7 @@
     justify-content: space-between;
     padding-right: 72px;
   }
-  .today--solo .today__top {
+  :root:not([data-me]) .today--solo .today__top {
     padding-right: 0;
   }
   .clock {
@@ -1390,14 +1391,15 @@
     grid-template-areas: "time wx" "wxd wxd" "day day" "hours hours" "count count";
     grid-template-rows: auto;
   }
-  /* beside the mascot's corner; without a mascot, in it */
+  /* beside the corner of the mascot or the pet; for a guest without a
+     mascot, in it */
   .wxnow {
     justify-self: end;
     align-self: center;
     column-gap: 10px;
     margin-right: 68px;
   }
-  .today--solo .wxnow {
+  :root:not([data-me]) .today--solo .wxnow {
     margin-right: 0;
   }
   .wxnow > :is(.tb__v, .tb__skel, .tb__dash) {

@@ -1,6 +1,6 @@
 # Design in force
 
-The look of qdash 1.8.2, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
+The look of qdash 1.9.0, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
 
 ## Character
 
@@ -63,4 +63,4 @@ Only `transform` and `opacity` move, and nothing runs at rest. "Chữ to" and re
 
 - Glass name plates under the logos, large price cards, broker names under their logos, "Ngắm cảnh", the streak of light behind the header, bands of colour at the card edges.
 - Gradients over a whole card, masks and blurred inner shadows: too slow to paint.
-- The mascot for visitors: off (`[mascot] show = false`), kept for signed-in people.
+- The mascot for visitors: off (`[mascot] show = false`), a signed-in visitor has a zodiac pet in the corner of the Today card instead (1.9.0, sign-in off by default).

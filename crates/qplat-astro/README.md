@@ -92,7 +92,8 @@ dependencies, no `unsafe`. Valid range: Gregorian years 1900 to 2100.
   whole range.
 - Northern Vietnam counted the lunar calendar at UTC+8 until 1967 (hence Tết
   Mậu Thân on 29/1/1968 in the North and 30/1/1968 at UTC+8); the caller
-  chooses the offset. qdash uses UTC+7 throughout.
+  chooses the offset. qdash uses UTC+7, and UTC+8 only for Tết before 1968 in
+  the table of birth years (`views/account.rs`).
 - ICU gives 7/2/2027 for Tết; this crate gives 6/2/2027 at both UTC+7 and
   UTC+8 (the new moon is at 15:56 UTC on 6/2/2027), so ICU's date is not a
   time-zone effect as RQ-10 inferred.

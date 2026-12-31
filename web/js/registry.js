@@ -30,6 +30,7 @@ export const features = [
   { id: "controls", when: "interaction", load: () => import("./features/controls.js") },
   { id: "jump", when: "idle", load: () => import("./features/jump.js") },
   { id: "mascot", when: "idle", load: () => import("./features/mascot.js") },
+  { id: "account", when: "idle", load: () => import("./features/account.js") },
   { id: "groups", when: "idle", load: () => import("./features/groups.js") },
   { id: "offline", when: "idle", load: () => import("./features/offline.js") },
   { id: "cardfx", when: "idle", headless: true, load: () => import("./features/cardfx.js") },

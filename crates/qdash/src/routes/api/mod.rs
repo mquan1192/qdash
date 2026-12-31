@@ -24,6 +24,7 @@ use crate::views::kit::{Cx, Text};
 pub mod calendar;
 pub mod markets;
 pub mod news;
+pub mod pet;
 pub mod sources;
 pub mod status;
 pub mod today;

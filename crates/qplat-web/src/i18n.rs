@@ -719,7 +719,7 @@ amount = { NUMBER($amount, style: \"currency\", currency: \"VND\") }
                 }
                 for key in [
                     "time", "hh", "names", "year", "label", "name", "version", "first", "second",
-                    "place", "down", "slow", "date", "from", "to", "high", "low",
+                    "place", "down", "slow", "date", "from", "to", "high", "low", "sign",
                 ] {
                     args.set(key, texts[k]);
                 }

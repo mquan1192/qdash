@@ -83,6 +83,8 @@ One Tokio runtime (2 worker threads, to be confirmed by the RSS test), Axum, HTT
 | `GET /api/sources` | JSON: `ok`, `disk_ok`, and per source its state, age and failures | `no-store` | for a monitor; no value and no address ([HOST.md](../ops/HOST.md)) |
 | `GET /api/calendar/{yyyy-mm}` | JSON month grid | `public, max-age=3600` | years 1900–2100, else 404; new in this document (RQ-03 asked for "a small JSON endpoint") |
 | `POST /api/csp-report` | 204 | `no-store` | 16 KB limit, rate-limited per client, one log line per distinct (directive, origin) (RQ-06 D7) |
+| `/auth/login`, `/auth/callback`, `POST /auth/logout`, `/auth/qid.js`, `GET /api/me` | sign-in, from `vendor/qid-client` | `no-store`; `/auth/qid.js`: 1 h | only while `[account] enabled = true` and the environment is complete, else 404 (1.9.0) |
+| `GET`, `PUT`, `DELETE /api/pet`, `GET /api/pet/export` | JSON: the signed-in visitor's con giáp, the pet's name, the drawing's address | `no-store` | session checked on the server, writes from this origin only, 1 KB body; 401 without a session; same condition as above |
 | `GET /healthz` | `200 ok` once config is valid and the listener is up | `no-store` | independent of every upstream |
 | `GET /version` | JSON: name, version, commit, config load time | `no-store` | |
 | `GET /assets/*` | embedded file | `public, max-age=31536000, immutable` | hashed names only; unknown name → 404 |

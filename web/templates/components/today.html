@@ -22,7 +22,7 @@
 <div class="today-wrap">
 <section class="today{% if !page.mascot_show %} today--solo{% endif %}" data-qd="today" aria-label="{{ i18n.t(lang, "today-label") }}">
 {% include "components/today-glyphs.html" %}
-{%- if page.mascot_show %}{% include "components/mascot.html" %}{% endif %}
+{%- if page.mascot_show %}{% include "components/mascot.html" %}{% else if page.account.is_some() %}{% include "components/pet.html" %}{% endif %}
 <div class="today__top">
 <div class="today__time">
 <div class="today__clock"><p class="clock tnum" data-qd="clock" data-offset="{{ today.offset_s }}"><time datetime="{{ today.iso }}"><span data-qd-part="hm">{{ today.hm }}</span><span class="clock__s" data-qd-part="s">{{ today.s }}</span></time></p>

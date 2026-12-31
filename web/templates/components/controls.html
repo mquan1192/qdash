@@ -8,6 +8,12 @@
     R1-17), with or without script. View: views/chrome.rs. -#}
 <div class="pop sheet" id="qd-controls" popover role="dialog" aria-labelledby="qd-controls-h" data-qd="controls">
 <div class="sheet__head"><h2 class="sheet__h" id="qd-controls-h">{{ i18n.t(lang, "controls") }}</h2><button class="sheet__x" type="button" popovertarget="qd-controls" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
+{%- if let Some(a) = page.account %}
+<button class="row row--act row--me" type="button" popovertarget="qd-me"><svg class="ico" aria-hidden="true"><use href="#g-user"/></svg><span class="row__t">{{ i18n.t(lang, "account") }}</span></button>
+{%- if a.button %}
+<a class="row row--act row--in" href="/auth/login?next={{ page.home }}"><svg class="ico" aria-hidden="true"><use href="#g-user"/></svg><span class="row__t">{{ i18n.t(lang, "sign-in") }}</span></a>
+{%- endif %}
+{%- endif %}
 <p class="sheet__lbl" id="qd-theme-l">{{ i18n.t(lang, "theme-menu") }}</p>
 <div class="seg" role="group" aria-labelledby="qd-theme-l" data-qd="theme">
 {%- for opt in page.chrome.themes %}
@@ -21,6 +27,9 @@
 <button class="row row--big" type="button" role="switch" aria-checked="false" data-big-switch><svg class="ico" aria-hidden="true"><use href="#g-text"/></svg><span class="row__t">{{ i18n.t(lang, "big-text") }}<small>{{ i18n.t(lang, "big-text-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
 {%- if page.mascot_show %}
 <button class="row" type="button" aria-pressed="true" data-qd="mascot"><svg class="ico" aria-hidden="true"><use href="#g-paw"/></svg><span class="row__t">{{ i18n.t(lang, "mascot") }}<small>{{ i18n.t(lang, "mascot-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
+{%- endif %}
+{%- if page.account.is_some() %}
+<button class="row row--me row--pet" type="button" aria-pressed="true" data-qd="mascot"><svg class="ico" aria-hidden="true"><use href="#g-paw"/></svg><span class="row__t">{{ i18n.t(lang, "pet") }}<small>{{ i18n.t(lang, "pet-switch-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
 {%- endif %}
 <div class="sheet__acts">
 {%- if page.chrome.search.is_some() %}

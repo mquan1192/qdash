@@ -393,6 +393,10 @@ fn import_problems(name: &str, path: &Path, text: &str) -> Vec<String> {
                 ));
                 continue;
             };
+            // the sign-in library's own route (vendor/qid-client), not a file
+            if name.ends_with("features/account.js") && spec == "/auth/qid.js" {
+                continue;
+            }
             if !(spec.starts_with("./") || spec.starts_with("../")) {
                 problems.push(format!("{at_line}: import {spec:?} is not a relative path"));
             } else if !dir.join(spec).is_file() {

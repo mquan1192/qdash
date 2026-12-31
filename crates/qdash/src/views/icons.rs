@@ -135,6 +135,26 @@ pub fn mascot(branch: Branch) -> Option<&'static str> {
     }
 }
 
+/// The drawing of a signed-in visitor's pet, by `Branch::key`; `None` for an
+/// unknown key. Loaded by the browser for its owner only, never inlined.
+pub fn pet(sign: &str) -> Option<&'static str> {
+    Some(match sign {
+        "ty" => "art/mascot-ty.svg",
+        "suu" => "art/mascot-suu.svg",
+        "dan" => "art/mascot-dan.svg",
+        "mao" => "art/mascot-mao.svg",
+        "thin" => "art/mascot-thin.svg",
+        "ti" => "art/mascot-ti.svg",
+        "ngo" => "art/mascot-ngo.svg",
+        "mui" => "art/mascot-mui.svg",
+        "than" => "art/mascot-than.svg",
+        "dau" => "art/mascot-dau.svg",
+        "tuat" => "art/mascot-tuat.svg",
+        "hoi" => "art/mascot-hoi.svg",
+        _ => return None,
+    })
+}
+
 /// A file's stem: `art/mascot-ngo.svg` → `mascot-ngo`.
 pub fn stem(path: &'static str) -> &'static str {
     let name = path.rsplit('/').next().unwrap_or(path);

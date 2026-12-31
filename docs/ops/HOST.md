@@ -13,9 +13,9 @@ is for the host owner. Release files and their verification:
 | `/opt/dashboard/releases/<tag>/` | one unpacked release (`qdash-vX.Y.Z/` of the archive), e.g. `/opt/dashboard/releases/v1.0.0/qdash` | read-only |
 | `/opt/dashboard/current` | symlink to the running release folder | read-only |
 | `/etc/qdash/qdash.toml` | the config (`qdash check-config` before every change) | read-only |
-| `/var/lib/dashboard/` | `data_dir`: the last good copy of every data source | the only writable path |
+| `/var/lib/dashboard/` | `data_dir`: the last good copy of every data source; with sign-in on also `accounts/` and `accounts-copy/`, people's own data that nobody can fetch again: back them up | the only writable path |
 | `/etc/qhome/sites.env` | site addresses for every site on the host (`EnvironmentFile`) | read-only |
-| `/etc/qhome/dashboard.env` | optional, qdash's own variables (`EnvironmentFile=-`); qdash needs no secret today | read-only, `chmod 600` |
+| `/etc/qhome/dashboard.env` | optional, qdash's own variables (`EnvironmentFile=-`); a secret is needed only for sign-in (below) | read-only, `chmod 600` |
 | `/etc/qhome/sites.json` | the site list (`sites_file`); **path to be confirmed by the host owner** | read-only |
 
 The release folder holds no state and works from any path: the binary has its
@@ -110,6 +110,7 @@ Outgoing HTTPS from the host, all on port 443:
 | news | `news.google.com`, `vnexpress.net`, `thanhnien.vn`, `tuoitre.vn`, `dantri.com.vn` |
 | Đu đỉnh | `www.youtube.com` |
 | lunar day | the address of `sources.almanac` |
+| sign-in (only when on) | the host of `QID_ISSUER`, by default `id.qhome.cloud` |
 
 Before switching to a new release or config, ask each source once. It writes
 nothing and does not need the server to stop:
@@ -197,6 +198,35 @@ WantedBy=multi-user.target
 `/var/lib/dashboard`. The listen address comes from the config
 (`127.0.0.1:8080`).
 
+## Sign-in (1.9.0, off by default)
+
+`[account] enabled = true` plus three variables in `/etc/qhome/dashboard.env`;
+a change needs a restart. Without the variables qdash logs which one is
+missing and serves everyone as a guest.
+
+| Variable | Value |
+|---|---|
+| `QID_CLIENT_ID` | `dashboard` |
+| `QID_CLIENT_SECRET` | from the sign-in service, copied on the host, never through a chat |
+| `QID_REDIRECT_URL` | `https://qhome.cloud/auth/callback`, exactly as registered |
+
+Sign-in works at the address in `QID_REDIRECT_URL` only. Any other name that
+reaches this server, such as a test host under `qhome.cloud`, has to go first:
+somebody already signed in at another QHome site would be sent from there to
+the sign-in service and end at "Đăng nhập chưa xong" on every visit.
+
+`button = true` shows guests the sign-in button; until then sign-in works at
+`/auth/login`. What is stored, per account and without an e-mail address:
+
+- `accounts/<id>.json`: the zodiac animal and the pet's name;
+- `accounts-copy/<yyyy-mm-dd>/`: one copy a day, seven kept. "Delete my data"
+  removes the copies too.
+
+Sessions live in memory: a restart signs people in again by itself on their
+next visit. To turn sign-in off, set `enabled = false` and restart; the files
+stay. `vendor/qid-client` is copied from the `qid` repository and never edited
+here (`vendor/qid-client/NGUON.txt` names the commit).
+
 ## Contract check
 
 | Contract item | qdash |
@@ -211,8 +241,8 @@ WantedBy=multi-user.target
 | writes only `/var/lib/dashboard` | `data_dir`; nothing else is written |
 | addresses from `sites.env`, no fixed IP or host name | `QHOME_URL_<ID>`, `QHOME_LOCAL_<ID>` above |
 | one page for a monitor | `GET /api/sources` above |
-| secrets in `/etc/qhome/dashboard.env` | none needed today |
+| secrets in `/etc/qhome/dashboard.env` | `QID_CLIENT_SECRET`, only with sign-in on |
 | own security headers | CSP with a script hash, `nosniff`, `Referrer-Policy`, and the rest, on every answer |
-| cookies without `Domain=` | the only cookie, `qdash_lang`, is set by the page script with `Path=/` and no `Domain` |
+| cookies without `Domain=` | the only cookie, `qdash_lang`, is set by the page script with `Path=/` and no `Domain`; with sign-in on, `qid_sso` alone has `Domain=qhome.cloud` (it holds `1`, no identity) |
 | client IP from `X-Forwarded-For` | read only when the TCP peer is in `trusted_proxies` (loopback above); used only to rate-limit CSP reports |
 | releases from a `vX.Y.Z` tag, `.sha256`, `.minisig` | release/README.md |

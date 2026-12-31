@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<g id="body" stroke="var(--m-line, #6E4630)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<g id="tail"><path fill="none" stroke="#6E4630" stroke-width="5.6" d="M81 97c6 2 11-1 10-6c-1-4-7-3-6 1c1 5 10 5 14-2"/><path fill="none" stroke="#EF9FA6" stroke-width="2.4" d="M81 97c6 2 11-1 10-6c-1-4-7-3-6 1c1 5 10 5 14-2"/></g>
+<g id="leg-l"><path fill="#F8C3C6" d="M47 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="#C98088" stroke="none" d="M47.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0z"/></g>
+<g id="leg-r"><path fill="#F8C3C6" d="M62 100h11v12.5a5.5 5.5 0 0 1-11 0z"/><path fill="#C98088" stroke="none" d="M62.6 111h9.8v1.8a4.9 4.9 0 0 1-9.8 0z"/></g>
+<path fill="#F8C3C6" d="M38 98c0-11 10-18 22-18s22 7 22 18c0 6-9 9-22 9s-22-3-22-9z"/><ellipse fill="#FDE3E2" stroke="none" cx="60" cy="97" rx="12.5" ry="8.5"/>
+<g id="ear-l"><path fill="#F8C3C6" d="M50 25C42 15 31 12 24 15c-1 10 2 19 10 27z"/><path fill="#EF9FA6" stroke="none" d="M41 26c-4-4-8-6-12-6.5c0 6 2 10 6 14z"/></g>
+<g id="ear-r"><path fill="#F8C3C6" d="M70 25c8-10 19-13 26-10c1 10-2 19-10 27z"/><path fill="#EF9FA6" stroke="none" d="M79 26c4-4 8-6 12-6.5c0 6-2 10-6 14z"/></g>
+<ellipse fill="#F8C3C6" cx="60" cy="50" rx="30" ry="28"/>
+<g fill="var(--m-blush, #F59A8F)" stroke="none" opacity=".6"><ellipse cx="38" cy="61" rx="5.2" ry="3.2"/><ellipse cx="82" cy="61" rx="5.2" ry="3.2"/></g>
+<ellipse fill="#F3A5AB" cx="60" cy="62.5" rx="12.5" ry="8.2"/><path fill="#A9565F" stroke="none" d="M57.6 62.5a2 2.6 0 1 0 0 .1zM66.4 62.5a2 2.6 0 1 0 0 .1z"/><g id="mouth"><path fill="none" stroke-width="1.8" d="M55.5 73q4.5 2.6 9 0"/></g>
+</g>
+<g id="eyes">
+<ellipse fill="var(--m-eye, #3A2620)" cx="46.5" cy="52" rx="5.2" ry="6.2"/><ellipse fill="var(--m-eye, #3A2620)" cx="73.5" cy="52" rx="5.2" ry="6.2"/>
+<g fill="#FFFDF8"><circle cx="48.2" cy="49.4" r="2.1"/><circle cx="75.2" cy="49.4" r="2.1"/><circle cx="44.8" cy="55" r="1"/><circle cx="71.8" cy="55" r="1"/></g>
+</g>
+</svg>

@@ -28,6 +28,7 @@ rain.css
 news.css
 overlays.css
 palette.css
+account.css
 footer.css
 not-found.css
 motion.css

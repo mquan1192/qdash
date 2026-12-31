@@ -2,7 +2,7 @@
 //! (swapped whole on reload), the UI strings, the assets, the data hub with
 //! its health checker, the clock and the security policy.
 
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 use qdash_config::Config;
 use qdash_config::sites::{self, LocalProbe};
@@ -14,10 +14,12 @@ use qplat_web::assets::Assets;
 use qplat_web::i18n::I18n;
 use qplat_web::security::{Policy, PolicyHandle, Sources};
 
+use crate::account::Account;
+
 /// Names of the Fluent files of each language, one per card slice
 /// (R1-PLAN § 1): `locales/<lang>/<name>.ftl`. A test checks that every
 /// file on disk is embedded.
-pub const LOCALE_FILES: [&str; 11] = [
+pub const LOCALE_FILES: [&str; 12] = [
     "main",
     "chrome",
     "today",
@@ -29,11 +31,12 @@ pub const LOCALE_FILES: [&str; 11] = [
     "bookmarks",
     "footer",
     "states",
+    "account",
 ];
 
 /// The Fluent files, embedded (ARCHITECTURE-D0 § 6), in [`LOCALE_FILES`]
 /// order, Vietnamese first.
-pub const LOCALES: [(&str, &str); 22] = [
+pub const LOCALES: [(&str, &str); 24] = [
     (
         "vi",
         include_str!(concat!(
@@ -112,6 +115,13 @@ pub const LOCALES: [(&str, &str); 22] = [
         )),
     ),
     (
+        "vi",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/vi/account.ftl"
+        )),
+    ),
+    (
         "en",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -186,6 +196,13 @@ pub const LOCALES: [(&str, &str); 22] = [
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../locales/en/states.ftl"
+        )),
+    ),
+    (
+        "en",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../locales/en/account.ftl"
         )),
     ),
 ];
@@ -268,6 +285,8 @@ pub struct Shared {
     /// Apps whose check asks a local address; swapped on reload. Read by the
     /// health targets only: never by a view, an answer or a log line.
     probes: RwLock<Vec<LocalProbe>>,
+    /// Sign-in, set once before the router is built; empty: off.
+    pub account: OnceLock<Account>,
 }
 
 /// Cheap to clone; one per router.
@@ -331,6 +350,7 @@ impl AppState {
             home: Default::default(),
             site_env,
             probes: RwLock::new(probes),
+            account: OnceLock::new(),
         }));
         state.apply_health(&config, check);
         state.apply_sources(&config);

@@ -20,6 +20,7 @@ use qplat_web::fmt::Locale;
 use qplat_web::i18n::{FluentArgs, I18n};
 use serde_json::json;
 
+pub mod account;
 pub mod bookmarks;
 pub mod calendar;
 pub mod chrome;
@@ -133,13 +134,25 @@ pub struct Page {
     pub life_gap: Option<(u32, u32)>,
     /// `[pwa] enabled` (`data-pwa`).
     pub pwa: bool,
-    /// `[mascot] show`: print the mascot and its switch.
+    /// `[mascot] show`: print the mascot of the year and its switch.
     pub mascot_show: bool,
+    /// The account button, its panel and the egg; `None` while sign-in is off.
+    pub account: Option<account::Account>,
     /// `[mascot] hints` (`data-hints="off"` when false).
     pub hints: bool,
     /// The fixed life sequence of `QDASH_TEST_LIFE` (`data-test-life`);
     /// only the test-hook build ever sets it.
     pub test_life: Option<String>,
+}
+
+impl Page {
+    /// Sign-in is on: print its markup, the same for every visitor. The
+    /// corner of the Today card is then for the visitor's own pet, so the
+    /// mascot of the year gives way.
+    pub fn sign_in(&mut self, inp: &Inputs<'_>, lang: Lang) {
+        self.account = Some(account::build(inp, lang));
+        self.mascot_show = false;
+    }
 }
 
 /// `/` and `/en/`.
@@ -350,6 +363,7 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         life_gap: inp.config.scene.life.then(|| inp.config.scene.life_gap()),
         pwa: inp.config.pwa.enabled,
         mascot_show: inp.config.mascot.show,
+        account: None,
         hints: inp.config.mascot.hints,
         test_life: None,
     }

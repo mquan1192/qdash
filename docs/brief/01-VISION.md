@@ -43,5 +43,5 @@ Layout, card shapes, fonts, colours, motion, grouping and order. The old page is
 ## Not in scope (for v1.0)
 
 - Family photos from Immich on the home page (the page is public; needs login first).
-- Logins, per-user settings, editing config from the browser.
+- Logins, per-user settings, editing config from the browser. Changed by the owner on 28/12/2026: from 1.9.0 a visitor can sign in through QHome ID to keep a personal zodiac pet (04, release 1.9.0). Nothing else on the page depends on it.
 - Rewriting QMystic, QLaw, QTask or the stock report.

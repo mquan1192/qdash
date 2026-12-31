@@ -5,9 +5,8 @@ Updated: 2026-12-30, project thread.
 | Item | Now |
 |---|---|
 | On the host | 1.8.1 (`https://qhome.cloud/version`, seen 30/12/2026) |
-| In review | 1.8.2: every item of the audit of 1.8.1 (04-DESIGN-DIRECTIONS § release 1.8.2) |
-| Next | the owner looks at the pictures and merges 1.8.2; its deploy file goes to QHome-Network; then 1.9.0 |
-| Planned | 1.9.0: sign-in with QId, off by config; written in its own thread, merges after 1.8.2 |
+| Waiting to be installed | 1.9.0, which contains 1.8.2 (PR #32, #31): every item of the audit of 1.8.1; sign-in through QHome ID and the zodiac pet, off by default (04-DESIGN-DIRECTIONS § release 1.8.2, § Sign-in and the pet) |
+| Next | the owner calls the install (deploy file `dashboard-v1.9.0` at QHome-Network, after qid v0.5.1 or v0.5.2, sign-in off); later sign-in is turned on by the steps in ops/HOST.md § Sign-in |
 
 Values in force: [DESIGN.md](DESIGN.md). Tasks, decisions and model log up to 1.8.1: [STATUS-HISTORY.md](STATUS-HISTORY.md).
 
@@ -24,12 +23,15 @@ A line stays here until its release runs on the host, then it moves to the histo
 
 | ID | Task | Files | State |
 |---|---|---|---|
-| T-137 | 1.8.2, owner 30/12 21:31 and 21:37 VN: the whole audit of 1.8.1, card edges without the colour bands, the new Today card on a desktop | web/css, web/js/features, views, news and calendar data, locales, config sample, docs, specs | in PR |
+| T-137 | 1.8.2, owner 30/12 21:31 and 21:37 VN: the whole audit of 1.8.1, card edges without the colour bands, the new Today card on a desktop | web/css, web/js/features, views, news and calendar data, locales, config sample, docs, specs | merged, not installed |
+| T-138 | 1.9.0, owner 28/12 and 30/12: sign-in through QHome ID (`vendor/qid-client`), account panel, zodiac pet with hatching and four tricks, off by default | crates/qdash account, crates/qdash-data pets, web/js/account, web/css/account.css, web/art, vendor, docs, specs | merged, not installed |
 
 ## Decisions and assumptions
 
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2026-12-30 | 1.9.0: sign-in off by default; the birth year is turned into a con giáp in the browser (Tết table from qplat-astro in the HTML) and never sent; one HTML for everyone; pets as one file per account plus seven daily copies; the yearly mascot is not printed while sign-in is on | Owner 28/12 (sign-in, pet), site contract 15b | `[account] enabled = false` |
+| 2026-12-30 | `qid-client` 0.2.2 (`vendor/qid-client/NGUON.txt`) copied into `vendor/` instead of a git dependency: the `qid` repository is private and this one is public | Reproducible public build | Publish the crate |
 | 2026-12-30 | The calendar computes hoàng đạo, hắc đạo and Trực for any day; none on the 12 days a year when a solar month begins. Hợp and Kỵ stay QMystic's, for today only | the rule gives QMystic's own words on the five days compared (16, 17, 18, 30 and 31/12/2026); almanacs differ on the first day of a solar month | `text` in `/api/calendar`, `reading()` in `qdash-data/src/calendar.rs` |
 | 2026-12-30 | "Mở VnExpress" stays under the domestic list though it has five papers | it is the source link of the config, also shown when the feed fails; every headline opens its own paper | `credit` of `[sources.news]` |
 | 2026-12-30 | The tripwire on all scripts goes from 50 to 60 KB (owner, 30/12 22:09 VN: "Ok nâng trần, lên 60 chắc cũng đc"); 1.8.2 has 50.4 KB, 1.9.0 needs 55 | the first load stays at 8.5 KB of 60 | `js_total_bytes` in `tests/budgets.json`, two tests in `xtask` |

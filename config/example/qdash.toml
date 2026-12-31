@@ -538,6 +538,10 @@ rain = true              # light rain and the mascot's nón lá while it rains (
 show = false             # true: the animal of the year on the Today card, with its switch
 hints = true             # the occasion greeting in the tooltip a tap opens
 
+[account]
+enabled = false          # sign-in through QHome ID; needs QID_CLIENT_ID, QID_CLIENT_SECRET, QID_REDIRECT_URL in the environment
+button = false           # show guests the sign-in button; signed-in visitors always see their own
+
 [idle]
 after_min = 5            # minutes without input before the page rests; 0 = never
 

@@ -29,6 +29,7 @@ use qplat_web::ops::LoadTime;
 use qplat_web::proxy::TrustedProxies;
 use qplat_web::security::CspReports;
 
+use crate::account::{Account, copy_daily};
 use crate::state::{AppState, Hooks};
 
 /// Why `serve` stopped; the CLI maps it to an exit code.
@@ -162,13 +163,27 @@ async fn serve(reloader: Reloader) -> Result<(), Error> {
         ..HttpOptions::default()
     });
     let zone = Zone::from_minutes(config.utc_offset_minutes());
-    let data_dir = hooks.data_dir.as_ref().unwrap_or(&config.data_dir);
+    let data_dir = &hooks
+        .data_dir
+        .clone()
+        .unwrap_or_else(|| config.data_dir.clone());
     let hub = Hub::new(clock, http, Store::new(data_dir), zone);
     let assets = crate::assets::load().map_err(|e| Error::Runtime(format!("assets: {e}")))?;
     let site_env = qdash_config::sites::Env::from_process();
     let state = AppState::with_sites(config.clone(), assets, hub.clone(), hooks, true, site_env)
         .map_err(Error::Runtime)?;
     log::info!("page CSP: {}", state.policy.current().page_csp());
+    if config.account.enabled {
+        match Account::from_env(data_dir) {
+            Ok(account) => {
+                tokio::spawn(copy_daily(state.clone(), account.pets.clone()));
+                let _ = state.account.set(account);
+                log::info!("sign-in: on");
+            }
+            // The home page matters more than sign-in: serve guests.
+            Err(e) => log::error!("sign-in: off, everyone is a guest: {e}"),
+        }
+    }
 
     let load_time = LoadTime::default();
     load_time.set(unix(reloader.loaded_at()));

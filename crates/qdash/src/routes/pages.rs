@@ -95,6 +95,9 @@ async fn home(state: &AppState, lang: Lang, headers: &HeaderMap) -> Response {
     };
     let mut view = views::index(&inputs, lang);
     view.page.test_life.clone_from(&state.hooks.life);
+    if state.account.get().is_some() {
+        view.page.sign_in(&inputs, lang);
+    }
     match view.render() {
         Ok(body) => {
             state
@@ -164,7 +167,11 @@ pub async fn not_found(State(state): State<AppState>, request: Request) -> Respo
         sources: &sources,
         now: key.second,
     };
-    match views::not_found(&inputs, lang).render() {
+    let mut view = views::not_found(&inputs, lang);
+    if state.account.get().is_some() {
+        view.page.sign_in(&inputs, lang);
+    }
+    match view.render() {
         Ok(body) => {
             let response = assets::compressed(body, HTML_TYPE, NO_STORE, request.headers());
             let (mut parts, body) = response.into_parts();
