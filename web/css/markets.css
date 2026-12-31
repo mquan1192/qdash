@@ -10,6 +10,8 @@
 /* ---- the price strip (B8; layout v3): three equal centred cells under
    the Today card, each its symbol, short name, value and change arrow ---- */
 .pstrip {
+  /* its bright edge under the mouse (css/glass.css) is measured from it */
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
@@ -25,7 +27,6 @@
   font-size: var(--fs-s);
   line-height: 1.4;
   white-space: nowrap;
-  overflow: hidden;
 }
 /* a cell: the symbol, the short name over the value, the arrow */
 .pstrip__i {
@@ -36,9 +37,9 @@
     "sym v d";
   justify-content: center;
   align-items: center;
+  align-content: center;
   column-gap: 7px;
   min-width: 0;
-  height: 34px;
 }
 .pstrip__i + .pstrip__i {
   border-left: 1px solid var(--line);
@@ -116,30 +117,53 @@
 .pstrip__i:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) .pstrip__v {
   display: none;
 }
-/* the change arrow: a triangle up (green) or down (red), a short bar when
-   unchanged, nothing without a change value or without a fresh value */
+/* the change arrow (owner, 01/01/2027): two chevrons, bright at the tip and
+   fading towards the tail, over a soft glow, up (green) or down (red); a
+   short bar when unchanged, nothing without a change value or without a
+   fresh value. The glow is a shadow, so it adds no width to the cell. */
 .pstrip__d {
   grid-area: d;
+  position: relative;
   display: none;
-  width: 9px;
-  height: 8px;
-  background: currentColor;
+  width: 14px;
+  height: 14px;
+}
+.pstrip__d::before {
+  content: "";
+  position: absolute;
+  inset: 40% 36%;
+  border-radius: 50%;
+  box-shadow: 0 0 0.75em 0.4em var(--glow);
+}
+.pstrip__d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--lit), var(--shade) 60%, color-mix(in srgb, var(--shade) 50%, transparent));
+  clip-path: polygon(0 44%, 50% 0, 100% 44%, 100% 66%, 50% 22%, 0 66%, 0 78%, 50% 34%, 100% 78%, 100% 100%, 50% 56%, 0 100%);
 }
 .pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="up"]:not(:empty)) .pstrip__d {
+  --lit: var(--up-lit);
+  --shade: var(--up-shade);
+  --glow: var(--up-glow);
   display: block;
-  color: var(--up);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="down"]:not(:empty)) .pstrip__d {
+  --lit: var(--down-lit);
+  --shade: var(--down-shade);
+  --glow: var(--down-glow);
   display: block;
-  color: var(--down);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  scale: 1 -1;
 }
 .pstrip__i:is([data-state="fresh"], [data-state="stale"]):has([data-qd-text="flat"]:not(:empty)) .pstrip__d {
   display: block;
-  height: 2.5px;
+  height: 3px;
   border-radius: 2px;
-  color: var(--muted);
+  background: var(--muted);
+}
+.pstrip__i:has([data-qd-text="flat"]:not(:empty)) .pstrip__d::before,
+.pstrip__i:has([data-qd-text="flat"]:not(:empty)) .pstrip__d::after {
+  content: none;
 }
 /* stale: muted value and the "slow" diamond; the words for screen readers */
 .pstrip__age .live__badge {
@@ -187,7 +211,9 @@
 @media (forced-colors: active) {
   .pstrip__d {
     forced-color-adjust: none;
-    background: CanvasText;
+    --lit: CanvasText;
+    --shade: CanvasText;
+    --glow: transparent;
   }
 }
 @media (max-width: 379.98px) {
@@ -198,6 +224,10 @@
     width: 24px;
     height: 24px;
     padding: 4px;
+  }
+  .pstrip__d {
+    width: 12px;
+    height: 12px;
   }
 }
 

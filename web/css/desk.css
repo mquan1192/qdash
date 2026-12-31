@@ -218,11 +218,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 2px 4px;
-    padding: 3px 10px;
+    padding: 14px 10px;
+  }
+  /* several categories, one over the other: only the room the lens needs */
+  .sc--tools:has(> .sc__icons + .sc__icons) .sc__list {
+    padding-block: 9px;
   }
   .sc--tools .sc__a:not(.sc__a--wide) {
-    width: 40px;
-    height: 40px;
+    width: 46px;
+    height: 46px;
     background: none;
     box-shadow: none;
   }
@@ -230,27 +234,40 @@
     background: color-mix(in oklab, var(--accent) 15%, var(--surface-2));
   }
   .sc--tools .sc__a:not(.sc__a--wide) img {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
   }
   .sc--tools .sc__a--wide {
-    height: 40px;
+    height: 46px;
     font-size: var(--fs-b);
     font-weight: 750;
   }
-  /* the price strip: larger symbols and arrows, same bar */
+  /* the price strip and the tools have room above and under their content:
+     the lens over a tool stays inside the card (owner, 01/01/2027) */
+  .sc--tools .lz__h {
+    min-height: 32px;
+  }
   .hero__body > .pstrip {
-    height: 52px;
+    height: 76px;
   }
   .hero__body .pstrip__sym {
-    width: 40px;
-    height: 40px;
-    padding: 7px;
+    width: 46px;
+    height: 46px;
+    padding: 8px;
+  }
+  .hero__body .pstrip__k {
+    font-size: var(--fs-s);
+  }
+  .hero__body .pstrip__v {
+    font-size: 1.125rem;
   }
   .hero__body .pstrip__d {
-    margin-right: 8px;
-    scale: 1.8;
-    transform-origin: left center;
+    width: 22px;
+    margin-left: 3px;
+    font-size: 1rem;
+  }
+  .hero__body .pstrip__i:not(:has([data-qd-text="flat"]:not(:empty))) .pstrip__d {
+    height: 22px;
   }
 
   :root[data-big] .chip--big {
@@ -382,16 +399,6 @@
     clip-path: inset(50%);
   }
 }
-/* tools keep a finger's size on a touch screen */
-@media (min-width: 1000px) and (pointer: coarse) {
-  .sc--tools .sc__a:not(.sc__a--wide) {
-    width: 44px;
-    height: 44px;
-  }
-  .sc--tools .sc__a--wide {
-    height: 44px;
-  }
-}
 @media (min-width: 1000px) and (min-height: 900px) {
   .hcol .lz {
     min-height: 150px;
@@ -500,9 +507,25 @@
   .hcol .lz--brokers .tile__link {
     min-height: 58px;
   }
+  .hero__body > .pstrip {
+    height: 58px;
+  }
   .hero__body .pstrip__sym {
     width: 38px;
     height: 38px;
+    padding: 7px;
+  }
+  .hero__body .pstrip__i:not(:has([data-qd-text="flat"]:not(:empty))) .pstrip__d {
+    width: 18px;
+    height: 18px;
+    margin-left: 0;
+  }
+  .sc--tools .sc__list {
+    padding-block: 10px;
+  }
+  /* no lens with "Chữ to" */
+  :root[data-big="on"] .sc--tools .sc__list {
+    padding-block: 6px;
   }
   .hero__body .ddc--zone {
     row-gap: 2px;
