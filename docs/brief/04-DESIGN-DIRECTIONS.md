@@ -296,3 +296,11 @@ The owner approved sign-in on every QHome site and, for this page, a personal zo
 3. Twelve drawings in the style of the two mascots, one per con giáp. The pet keeps the mascot's behaviour: it speaks on a tap only, wears the holiday outfits and has the same switch.
 4. The panel also downloads the stored data, deletes it (asked twice) and signs out.
 5. The owner accepted the twelve drawings on 30/12/2026. The egg hatches once, then the pet does one of four short tricks now and then: it waves, turns round, yawns and dozes off, or watches a butterfly. The first comes after 15 s, the next ones 1 to 2 minutes apart, at most three per page view; a tap plays one at once. None while somebody types, scrolls or reads its words, and none under reduced motion. From 23:00 to 5:00 it sleeps.
+
+## Owner changes, 01/01/2027 00:00 to 00:10 VN (release 1.9.2)
+
+The owner found the price strip and the tools card too low, and chose the taller of two mock-ups ("cho B").
+
+1. From 1000 px the price strip is 76 px high (it was 52) and the tools card 108 px (72), with larger symbols, prices and tool icons. This replaces "same bar, larger symbols only" of 1.6.0. On a window 780 to 859 px high they are 62 px and about 94 px, from 700 px 56 px and about 84 px, so that the overview stays one page. On a short window (1080p at 150 %) they are 58 px and about 90 px, 85 px with "Chữ to", and the overview still fits one screen. The Today card gives up its spare height first, so at 2194 × 1080 the page is as high as before; at 1920 × 950 it is 32 px higher. Narrower than 1200 px the parts of a price cell are smaller, so that the arrow stays clear of the price.
+2. The change arrows are "nicer, futuristic, standing out more": of three drawings the owner chose the double chevron, bright at the tip and fading towards the tail, over a soft glow. It does not move at rest.
+3. Fault found on the way: the bright edge of the strip under the mouse was drawn round the whole overview, a line at the left and at the foot. It is round the strip again.
