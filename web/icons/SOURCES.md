@@ -8,12 +8,12 @@ Copied from the mockup kit (`docs/mockups/shared/icons/SOURCES.md`, `docs/mockup
 | vaultwarden.svg | homarr-labs/dashboard-icons `svg/bitwarden.svg` (the Bitwarden shield; upstream also has its own `vaultwarden.svg`), fetched 2026-12-17; byte-identical to upstream (SHA-256 compared 2026-12-18) | Apache-2.0 |
 | navidrome.svg | homarr-labs/dashboard-icons `svg/navidrome.svg`, fetched 2026-12-17. **Modified:** the `<animateTransform>` spin animation removed (no motion at rest) | Apache-2.0 |
 | sftpgo.svg | homarr-labs/dashboard-icons `png/sftpgo.png`, fetched 2026-12-17. **Modified:** scaled from 448×464 to 124×128 px, then (R2-20b) re-encoded as WebP (quality 90, Pillow `method=6`) and wrapped in an SVG as a data URI, so the tile sprite can hold it | Apache-2.0 |
-| qstock.svg | owner's mquan1192/qhome-network `logo/qstock/favicon.svg` (small-size drawing, commit d27c051, 29/12/2026). **Modified:** the embedded C2PA metadata removed (not drawn). The old icon name `chung-khoan` still draws it | owner's |
-| qhealth.svg | owner's mquan1192/qhome-network `logo/health/favicon.svg` (small-size drawing, commit d27c051, 29/12/2026) | owner's |
-| qmystic.svg | owner's mquan1192/qhome-network `logo/khk/favicon.svg` (small-size drawing, commit d27c051, 29/12/2026) | owner's |
+| qstock.svg | owner's mquan1192/qhome-network `logo/qstock/favicon.svg` (small-size drawing, commit 9145d9c, 1/1/2027). The old icon name `chung-khoan` still draws it | owner's |
+| qhealth.svg | owner's mquan1192/qhome-network `logo/health/favicon.svg` (small-size drawing, commit 9145d9c, 1/1/2027) | owner's |
+| qmystic.svg | owner's mquan1192/qhome-network `logo/khk/favicon.svg` (small-size drawing, commit 9145d9c, 1/1/2027) | owner's |
 | qkit.svg | owner's Q Kit app icon, `docs/img/brand/qkit-app.svg` of the owner's repository mquan1192/ai-skills (commit 9c41121). **Modified:** the ids of the four `<g>` groups removed (`qtail` was also a gradient id); the drawing is unchanged | Apache-2.0 (owner's) |
-| qlaw.svg | owner's mquan1192/qhome-network `logo/qlaw/favicon.svg` (small-size drawing, commit d27c051, 29/12/2026) | owner's |
-| qhome.svg, qtask.svg | owner's mquan1192/qhome-network `logo/dashboard/favicon.svg` (small-size drawing, commit d27c051, 29/12/2026) and `logo/qtask/favicon.svg`. `qhome.svg` is the mark of the header, the footer and the share picture; the old icon name `qtask-dark` still draws `qtask.svg` | owner's |
+| qlaw.svg | owner's mquan1192/qhome-network `logo/qlaw/favicon.svg` (small-size drawing, commit 9145d9c, 1/1/2027) | owner's |
+| qhome.svg, qtask.svg | owner's mquan1192/qhome-network `logo/dashboard/favicon.svg` (small-size drawing, commit 9145d9c, 1/1/2027) and `logo/qtask/favicon.svg`. `qhome.svg` is the mark of the header, the footer and the share picture; the old icon name `qtask-dark` still draws `qtask.svg` | owner's |
 | vpbs.svg, vcbs.svg, vps.svg | the brokers' logos (VPBank Securities, Vietcombank Securities, VPS) from [RinNguyens/vnlogos](https://github.com/RinNguyens/vnlogos) `extra/logos/tai-chinh/vpbanks.svg`, `vcbs.svg`, `vps.svg`, commit `55e9b2f98a0ee9aadda552b79d4a843ac366e547` (18/12/2026), the source the owner named on 19/12/2026 (also shown on https://vnlogos.com/logos/). **Modified** without changing the drawing: whitespace between path numbers and the `<title>` of `vps.svg` removed; colours, shapes and `viewBox` as upstream (a render at 600 px of each file and its copy is pixel-identical, 19/12/2026). They replace the letter badges drawn for the mockups | trademarks of each company, no licence (below) |
 | bookmarks/perplexity.svg, bookmarks/google-news.svg, bookmarks/google-translate.svg, bookmarks/google-maps.svg, bookmarks/gmail.svg, bookmarks/google-drive.svg, bookmarks/github.svg | homarr-labs/dashboard-icons `svg/<same name>` (`https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/<name>.svg`), fetched 2026-12-18 for R1-16; byte-identical to upstream; licence read in the repository's `LICENSE` file on 2026-12-18 | Apache-2.0 |
 
@@ -25,7 +25,7 @@ Broker logos (`vpbs.svg`, `vcbs.svg`, `vps.svg`): vnlogos's MIT licence covers i
 
 `web/icons/app.svg` (the generic tile of a site from the host's site list whose `icon` has no drawing here, T-102) is drawn for qdash, Apache-2.0.
 
-`web/static/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` are the owner's files of `logo/dashboard/` in mquan1192/qhome-network (commit d27c051), copied unchanged: when the logo changes there, copy them again and run `tools/og/render.mjs`. `web/static/manifest.webmanifest` is written by hand.
+`web/static/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` are the owner's files of `logo/dashboard/` in mquan1192/qhome-network (commit 9145d9c), copied unchanged: when the logo changes there, copy them again and run `tools/og/render.mjs`. `web/static/manifest.webmanifest` is written by hand.
 
 `web/art/mascot-ngo.svg` and `mascot-mui.svg` are drawn for qdash (docs/mockups/h1v2/art), Apache-2.0.
 

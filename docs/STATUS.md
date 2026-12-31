@@ -4,9 +4,9 @@ Updated: 2026-12-30, project thread.
 
 | Item | Now |
 |---|---|
-| On the host | 1.8.1 (`https://qhome.cloud/version`, seen 30/12/2026) |
-| Waiting to be installed | 1.9.1 (icon addresses carry the content hash), which contains 1.9.0 and 1.8.2 (PR #32, #31): every item of the audit of 1.8.1; sign-in through QHome ID and the zodiac pet, off by default (04-DESIGN-DIRECTIONS § release 1.8.2, § Sign-in and the pet) |
-| Next | the owner calls the install (deploy file `dashboard-v1.9.1` at QHome-Network, after qid v0.5.1 or v0.5.2, sign-in off); later sign-in is turned on by the steps in ops/HOST.md § Sign-in |
+| On the host | 1.9.1 (`https://qhome.cloud/version`, seen 01/01/2027); sign-in on since 01/01/2027 00:02 (reported by QHome-Network) |
+| Waiting to be installed | 1.9.2 (the one-piece Q logo set) |
+| Next | the owner calls the install of 1.9.2 (deploy file `dashboard-v1.9.2` at QHome-Network, sign-in config unchanged) |
 
 Values in force: [DESIGN.md](DESIGN.md). Tasks, decisions and model log up to 1.8.1: [STATUS-HISTORY.md](STATUS-HISTORY.md).
 
@@ -26,6 +26,7 @@ A line stays here until its release runs on the host, then it moves to the histo
 | T-137 | 1.8.2, owner 30/12 21:31 and 21:37 VN: the whole audit of 1.8.1, card edges without the colour bands, the new Today card on a desktop | web/css, web/js/features, views, news and calendar data, locales, config sample, docs, specs | merged, not installed |
 | T-138 | 1.9.0, owner 28/12 and 30/12: sign-in through QHome ID (`vendor/qid-client`), account panel, zodiac pet with hatching and four tricks, off by default | crates/qdash account, crates/qdash-data pets, web/js/account, web/css/account.css, web/art, vendor, docs, specs | merged, not installed |
 | T-139 | 1.9.1, owner 31/12: an old logo still shows somewhere; `?v=<content hash>` on the head icons, the manifest icons and og.png | qplat-web assets, xtask assets, views, base.html | done; review by Sonnet, fresh context |
+| T-141 | 1.9.2, owner 01/01/2027 (relayed by QHome-Network): the one-piece Q logo set of qhome-network `logo/` on the head icons, the header, the five QHome tiles, og.png and the README pictures | web/static, web/icons, docs/anh | done; review by Sonnet, fresh context |
 
 ## Decisions and assumptions
 
