@@ -260,10 +260,11 @@ for (const p of PAGES) {
       description: document.querySelector('meta[name="description"]')?.content,
       robots: document.querySelector('meta[name="robots"]')?.content,
     }));
-    expect(head.icons[0]).toEqual(["/favicon.ico", null, "32x32"]);
-    expect(head.icons[1]).toEqual(["/favicon.svg", "image/svg+xml", null]);
+    const versioned = (name) => new RegExp(`^/${name.replaceAll(".", "\\.")}\\?v=[0-9a-f]{8}$`);
+    expect(head.icons[0]).toEqual([expect.stringMatching(versioned("favicon.ico")), null, "32x32"]);
+    expect(head.icons[1]).toEqual([expect.stringMatching(versioned("favicon.svg")), "image/svg+xml", null]);
     expect(await page.locator('meta[name="darkreader-lock"]').count()).toBe(1);
-    expect(head.touch).toBe("/apple-touch-icon.png");
+    expect(head.touch).toMatch(versioned("apple-touch-icon.png"));
     expect(head.manifest).toBe("/manifest.webmanifest");
     expect(head.description).toBe(words(p.lang, "main")["site-description"]);
     expect(head.robots).toBe("noindex, nofollow");

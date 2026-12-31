@@ -161,6 +161,22 @@ impl Assets {
         }
     }
 
+    /// [`Self::url`] with `?v=<first 8 hex digits of the file's hash>`, for
+    /// the fixed names (`favicon.ico`, …): their path never changes, so
+    /// browsers keep an old icon long after a release. Disk mode and
+    /// unknown names: the plain URL.
+    pub fn versioned(&self, logical: &str) -> String {
+        if let Mode::Embedded {
+            table, by_logical, ..
+        } = &*self.0
+            && let Some(&i) = by_logical.get(logical)
+            && let Some(v) = table.files[i].hash.get(..8)
+        {
+            return format!("{}?v={v}", table.files[i].url);
+        }
+        self.url(logical)
+    }
+
     /// Every embedded file (empty in disk mode), for budget checks and
     /// `modulepreload` lists.
     pub fn files(&self) -> &[EmbeddedFile] {
@@ -602,6 +618,9 @@ mod tests {
             "/assets/css/app.aaaaaaaaaaaaaaaa.css"
         );
         assert_eq!(embedded.url("favicon.ico"), "/favicon.ico");
+        let versioned = embedded.versioned("favicon.ico");
+        assert!(versioned.starts_with("/favicon.ico?v="), "{versioned}");
+        assert_eq!(versioned.len(), "/favicon.ico?v=".len() + 8);
         assert_eq!(embedded.url("js/missing.js"), "/assets/js/missing.js");
         assert_eq!(embedded.files().len(), 3);
 

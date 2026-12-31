@@ -139,6 +139,11 @@ async fn fixed_name_icons_and_the_manifest_are_served_for_a_day() {
     assert_eq!(manifest.content_type, "application/manifest+json");
     assert_eq!(manifest.cache, fixed_cache());
 
+    // the server ignores the version in the query
+    let versioned = call(&app, Method::GET, "/favicon.ico?v=0123abcd").await;
+    assert_eq!(versioned.status, StatusCode::OK);
+    assert_eq!(versioned.body, ico.body);
+
     // the SVG favicon: small, a tile with its own background so that it
     // reads on a light and a dark tab bar, served like the other fixed names
     let svg = call(&app, Method::GET, "/favicon.svg").await;
@@ -225,12 +230,23 @@ async fn the_head_has_icons_manifest_description_and_robots() {
         let reply = call(&app, Method::GET, path).await;
         let body = reply.text();
         let head = &body[..body.find("</head>").expect("head")];
+        // the icons carry their content hash (no query in disk mode)
+        let icon = |name: &str| state.assets.versioned(name);
         for line in [
-            r#"<link rel="icon" href="/favicon.ico" sizes="32x32">"#,
-            r#"<link rel="apple-touch-icon" href="/apple-touch-icon.png">"#,
+            &format!(
+                r#"<link rel="icon" href="{}" sizes="32x32">"#,
+                icon("favicon.ico")
+            ),
+            &format!(
+                r#"<link rel="apple-touch-icon" href="{}">"#,
+                icon("apple-touch-icon.png")
+            ),
             r#"<link rel="manifest" href="/manifest.webmanifest">"#,
             r#"<meta name="robots" content="noindex, nofollow">"#,
-            r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
+            &format!(
+                r#"<link rel="icon" type="image/svg+xml" href="{}">"#,
+                icon("favicon.svg")
+            ),
             // Dark Reader and similar extensions leave the page alone (1.1.0
             // item 1); the colour-scheme meta stays so Chrome's auto dark
             // mode stays off
@@ -263,7 +279,10 @@ async fn the_head_has_icons_manifest_description_and_robots() {
             ("vi_VN", "en_US")
         };
         for line in [
-            format!(r#"<meta property="og:image" content="{origin}/og.png">"#),
+            format!(
+                r#"<meta property="og:image" content="{origin}{}">"#,
+                state.assets.versioned("og.png")
+            ),
             format!(r#"<meta property="og:locale" content="{locale}">"#),
             format!(r#"<meta property="og:locale:alternate" content="{other}">"#),
             r#"<meta property="og:image:width" content="1200">"#.to_owned(),

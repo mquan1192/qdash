@@ -642,13 +642,13 @@
    "also": "R: footer.rs",
    "checks": [
     {
-     "sel": "link[rel=\"icon\"][href=\"/favicon.ico\"]",
+     "sel": "link[rel=\"icon\"][href^=\"/favicon.ico?v=\"]",
      "count": 1
     },
     {
      "sel": "link[rel=\"icon\"][type=\"image/svg+xml\"]",
      "attr": "href",
-     "eq": "/favicon.svg"
+     "re": "^/favicon\\.svg\\?v=[0-9a-f]{8}$"
     },
     {
      "sel": "meta[name=\"darkreader-lock\"]",
@@ -657,7 +657,7 @@
     {
      "sel": "link[rel=\"apple-touch-icon\"]",
      "attr": "href",
-     "eq": "/apple-touch-icon.png"
+     "re": "^/apple-touch-icon\\.png\\?v=[0-9a-f]{8}$"
     },
     {
      "sel": "link[rel=\"manifest\"]",

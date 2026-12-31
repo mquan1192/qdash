@@ -145,7 +145,8 @@ struct Ref {
 /// Builds `out` from `web`. `out` is replaced only when it is empty or an
 /// earlier output (holds `manifest.json`).
 pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
-    let (mut sources, fixed, boot, template) = collect(web)?;
+    let (mut sources, mut fixed, boot, template) = collect(web)?;
+    stamp_manifest(&mut fixed)?;
 
     // Leaf-first: each file's references are final before its hash.
     let mut done: BTreeMap<String, (String, Vec<u8>)> = BTreeMap::new();
@@ -205,6 +206,27 @@ pub fn build(web: &Path, out: &Path) -> Result<Summary, String> {
     text.push('\n');
     write(&out.join("manifest.json"), text.as_bytes())?;
     Ok(summary)
+}
+
+/// Puts `?v=<first 8 hex digits of the file's SHA-256>` after every fixed
+/// name that `manifest.webmanifest` names, so a changed icon has a new
+/// address and no browser keeps the old picture. The server ignores the
+/// query. The page does the same (`Assets::versioned`).
+fn stamp_manifest(fixed: &mut BTreeMap<String, Vec<u8>>) -> Result<(), String> {
+    const NAME: &str = "manifest.webmanifest";
+    let Some(bytes) = fixed.get(NAME) else {
+        return Ok(());
+    };
+    let mut text = String::from_utf8(bytes.clone()).map_err(|_| format!("{NAME}: not UTF-8"))?;
+    for (name, bytes) in fixed.iter().filter(|(name, _)| *name != NAME) {
+        let v = hex(&Sha256::digest(bytes));
+        text = text.replace(
+            &format!("\"/{name}\""),
+            &format!("\"/{name}?v={}\"", &v[..8]),
+        );
+    }
+    fixed.insert(NAME.to_owned(), text.into_bytes());
+    Ok(())
 }
 
 type Collected = (
@@ -946,6 +968,23 @@ mod tests {
             return false;
         };
         hash.len() == 8 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+    }
+
+    #[test]
+    fn the_manifest_names_each_icon_with_its_content_hash() {
+        let mut fixed = BTreeMap::from([
+            ("favicon.ico".to_owned(), b"ico".to_vec()),
+            (
+                "manifest.webmanifest".to_owned(),
+                b"{\"src\": \"/favicon.ico\"}".to_vec(),
+            ),
+        ]);
+        stamp_manifest(&mut fixed).unwrap();
+        let v = hex(&Sha256::digest(b"ico"));
+        assert_eq!(
+            fixed["manifest.webmanifest"],
+            format!("{{\"src\": \"/favicon.ico?v={}\"}}", &v[..8]).into_bytes()
+        );
     }
 
     #[test]

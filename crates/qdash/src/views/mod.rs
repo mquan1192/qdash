@@ -111,6 +111,10 @@ pub struct Page {
     /// locale and the other one.
     pub og_url: String,
     pub og_image: String,
+    /// The head icons, each with its content hash ([`Assets::versioned`]).
+    pub favicon_ico: String,
+    pub favicon_svg: String,
+    pub touch_icon: String,
     pub og_locale: &'static str,
     pub og_locale_alt: &'static str,
     pub home: &'static str,
@@ -350,7 +354,10 @@ pub fn page(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Page {
         } else {
             format!("{origin}/")
         },
-        og_image: format!("{origin}/og.png"),
+        og_image: format!("{origin}{}", a.versioned("og.png")),
+        favicon_ico: a.versioned("favicon.ico"),
+        favicon_svg: a.versioned("favicon.svg"),
+        touch_icon: a.versioned("apple-touch-icon.png"),
         og_locale: if tag(lang) == "en" { "en_US" } else { "vi_VN" },
         og_locale_alt: if tag(lang) == "en" { "vi_VN" } else { "en_US" },
         home: home(lang),

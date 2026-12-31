@@ -54,7 +54,7 @@ flowchart LR
 
 | | As of 30/12/2026 |
 |---|---|
-| Stage | [`v1.8.1`](https://github.com/mquan1192/qdash/releases/tag/v1.8.1) is running at [qhome.cloud](https://qhome.cloud/), 1.9.0 (with 1.8.2) is waiting to be installed |
+| Stage | [`v1.8.1`](https://github.com/mquan1192/qdash/releases/tag/v1.8.1) is running at [qhome.cloud](https://qhome.cloud/), 1.9.1 (with 1.9.0 and 1.8.2) is waiting to be installed |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | In the code, not switched on | QHome sign-in and the zodiac pet |
 | Missing | Speed measurements on a real phone |
