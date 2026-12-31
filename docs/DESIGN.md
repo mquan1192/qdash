@@ -36,7 +36,7 @@ One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 
 | Page width, from 1000 px | 78 % of the window, 1360 to 2400 px (`--page-w`) |
 | Card height, from 1000 px | 72 % of the window, 675 to 780 px, to 930 px from 2200 px (`--body-h`) |
 | Logos | 52 px on a desktop; 60 to 72 px with "Chữ to"; 46 px when a group has more than eight apps and the window is under 1000 px high |
-| Price strip, tools card, from 1000 px | 76 px and 108 px high; 58 px and about 90 px on a short window. The lens over a tool stays inside its card |
+| Price strip, tools card, from 1000 px | 76 px and 108 px high; 62 px and about 94 px on a window 780 to 859 px high, 56 px and about 84 px from 700 px; 58 px and about 90 px on a short window. The lens over a tool stays inside its card |
 | Change arrow of the price strip | two chevrons, bright at the tip and fading towards the tail, over a soft glow (`--up-lit`, `--up-shade`, `--up-glow`, the same for `--down-*`), 22 px, 14 px on a phone |
 | Tap target on touch | 44 px |
 

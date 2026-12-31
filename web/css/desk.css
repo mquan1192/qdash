@@ -480,6 +480,52 @@
     flex: 1 1 auto;
   }
 }
+/* a window under 860 px high: the strip and the tools give back some of
+   their room, so that the overview is still one page (motion.spec) */
+@media (min-width: 1000px) and (min-height: 700px) and (max-height: 859.98px) {
+  .hero__body > .pstrip {
+    height: 62px;
+  }
+  .sc--tools .lz__h {
+    min-height: 28px;
+  }
+  .sc--tools .sc__list {
+    padding-block: 9px;
+  }
+  /* no lens with "Chữ to", and its text needs the height */
+  :root[data-big="on"] .hero__body > .pstrip {
+    height: 56px;
+  }
+  :root[data-big="on"] .sc--tools .sc__list {
+    padding-block: 4px;
+  }
+}
+/* and under 780 px (1536 × 864 with the browser's bars); a touch screen
+   keeps tools of a finger's size */
+@media (min-width: 1000px) and (min-height: 700px) and (max-height: 779.98px) and (hover: hover) and (pointer: fine) {
+  .hero__body > .pstrip {
+    height: 56px;
+  }
+  .hero__body .pstrip__sym {
+    width: 40px;
+    height: 40px;
+    padding: 7px;
+  }
+  .sc--tools .lz__h {
+    min-height: 24px;
+  }
+  .sc--tools .sc__a:not(.sc__a--wide) {
+    width: 40px;
+    height: 40px;
+  }
+  .sc--tools .sc__a:not(.sc__a--wide) img {
+    width: 34px;
+    height: 34px;
+  }
+  .sc--tools .sc__a--wide {
+    height: 40px;
+  }
+}
 /* a very wide window: the same two columns, drawn larger (tokens.css --z) */
 @media (min-width: 2200px) {
   .hero__body {
