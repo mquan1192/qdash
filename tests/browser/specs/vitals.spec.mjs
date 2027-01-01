@@ -268,11 +268,10 @@ for (const { profile, path: pagePath, theme, day } of ROWS) {
           await frames(page);
         }
 
-        // INP: theme switch (menu from 760 px, sheet on a phone), then a card press.
+        // INP: theme switch (the header's steps, the sheet on a phone), then a card press.
         const other = theme === "light" ? "dark" : "light";
-        const opener = page.locator(phone ? '[popovertarget="qd-controls"]' : '[popovertarget="qd-theme"]').first();
-        await interact(page, phone, opener);
-        const choice = page.locator(`${phone ? "#qd-controls" : "#qd-theme"} [data-theme-set="${other}"]`);
+        if (phone) await interact(page, phone, page.locator('.hdr__end [popovertarget="qd-controls"]'));
+        const choice = page.locator(`${phone ? "#qd-controls" : ".hdr"} [data-theme-set="${other}"]`);
         const t = await interact(page, phone, choice);
         inp.theme.push(t.duration);
         procs.theme.push(t.processing);

@@ -1,0 +1,9 @@
+Header chung của các trang QHome, chép nguyên từ contracts/header/ của repo qhome-network (riêng tư),
+commit e974bfa3f861 (01/01/2027); riêng menu.js là bản 2 ở commit cfb6b55d3cc0 (bảng mở bằng
+chạm đóng được trên WebKit điện thoại).
+
+- qhome-ui.js: nằm nguyên văn ở đầu web/js/boot.js (đoạn script duy nhất trong trang), để lần vẽ đầu
+  đã đúng màu và không tốn thêm yêu cầu.
+- menu.js: bản được phục vụ là web/js/vendor/menu.js.
+
+Không sửa tay ở đây. crates/qdash/tests/assets.rs kiểm hai bản còn khớp.

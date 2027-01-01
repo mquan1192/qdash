@@ -579,10 +579,9 @@ test.describe("ticker (B4) and brokers (B6, in Shortcut since layout v3)", () =>
     // a switch to light loads the frame again with the new theme
     const loads = [];
     page.on("request", (r) => r.url().startsWith(TV) && loads.push(r.url()));
-    const invoker = page.locator('[popovertarget="qd-theme"]').filter({ visible: true }).first();
-    if (await invoker.count()) {
-      await invoker.click();
-      await page.locator('#qd-theme [data-theme-set="light"]').click();
+    const step = page.locator('.hdr [data-theme-set="light"]');
+    if (await step.isVisible()) {
+      await step.click();
     } else {
       await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
     }

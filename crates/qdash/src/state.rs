@@ -218,10 +218,34 @@ pub fn policy(assets: &Assets, config: &Config) -> Result<Policy, String> {
     Policy::new(assets.boot_script(), &sources(config)).map_err(|e| e.join("; "))
 }
 
+/// Where the sign-in service lives unless `QID_ISSUER` says otherwise (the
+/// default of `vendor/qid-client`).
+const SIGN_IN: &str = "https://id.qhome.cloud";
+
+/// The frames of the config, plus, with sign-in on, the page itself and the
+/// sign-in service: the library asks there in a hidden frame, so that a
+/// visitor signed in on another QHome site is signed in here without the page
+/// changing.
+fn frames(config: &Config) -> Vec<String> {
+    let mut frames = config.frame_origins();
+    if config.account.enabled {
+        let issuer = std::env::var("QID_ISSUER")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .unwrap_or_else(|| SIGN_IN.to_owned());
+        // an http issuer is a test server; the policy lists https only
+        if qplat_web::security::origin(&issuer).is_ok() {
+            frames.push(issuer);
+        }
+    }
+    frames
+}
+
 fn sources(config: &Config) -> Sources {
     Sources {
         img_src: config.image_origins(),
-        frame_src: config.frame_origins(),
+        frame_src: frames(config),
+        frame_self: config.account.enabled,
         form_action: config.form_origins(),
         trusted_types: vec!["qdash-sw".to_owned()],
         hsts_max_age_s: config.hsts_max_age_s.as_ref().map(|s| *s.get_ref()),

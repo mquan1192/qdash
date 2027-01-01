@@ -42,7 +42,7 @@ test("a page collapses under 1000 px only", async ({ page }, info) => {
 });
 
 test("Chữ to is a switch of the control sheet on a phone", async ({ page }, info) => {
-  test.skip(desktop(info), "the header has it from 1000 px");
+  test.skip(desktop(info), "the header has it from 820 px");
   await guard(page);
   await open(page, "/");
   await settle(page);

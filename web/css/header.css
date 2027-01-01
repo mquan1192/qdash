@@ -2,6 +2,10 @@
    capsules that stay at the top (their lens in glass.css): the brand and
    the pages, then the controls; between them the page shows (owner,
    28/12/2026).
+   Right end (the cluster shared by the QHome sites, 01/01/2027): the page's
+   own buttons, then "Chữ to", the theme segment, the language menu and the
+   account, always last. Where they have no room (.qh-rong) they are in the
+   control sheet together (.qh-hep), never one by one.
    The section links are the phone's bottom glass bar, with "Mở tìm kiếm" as
    its last button; from 760 px search is a header chip (Ctrl K). */
 .hdr {
@@ -78,9 +82,97 @@
   font-size: var(--fs-s);
 }
 .chip__long,
-.chip--theme,
 .chip--search {
   display: none;
+}
+/* "A+" (pressed is filled) and the theme need script (boot.js sets data-big) */
+:root:not([data-big]) :is(.chip--big, .hseg) {
+  display: none;
+}
+.chip--big {
+  font-weight: 800;
+}
+.chip--big[aria-pressed="true"] {
+  background: var(--accent-ink);
+  color: var(--surface);
+}
+/* the theme: three steps, drawings only, their names for screen readers */
+.hseg {
+  display: flex;
+  padding: 0 2px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--rim-2);
+}
+.hseg__b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border-radius: 999px;
+}
+.hseg__b .ico {
+  width: 19px;
+  height: 19px;
+}
+.hseg__b[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+/* the drop-down menu (web/js/vendor/menu.js; without script hover and focus
+   open it). The strip under the button keeps the pointer in the menu while it
+   crosses the gap. */
+.qh-m {
+  position: relative;
+  display: inline-flex;
+}
+.qh-bang {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  min-width: 180px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--card-shadow), 0 24px 48px -20px rgb(var(--shade) / 0.35);
+}
+.qh-m.qh-mo::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -10px;
+}
+.qh-m.qh-mo > .qh-bang,
+html:not(.qh-js) .qh-m:is(:hover, :focus-within) > .qh-bang {
+  display: grid;
+}
+.qh-bang a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-xs);
+  color: var(--text);
+  font-size: var(--fs-m);
+  white-space: nowrap;
+}
+.qh-bang a[aria-current] {
+  font-weight: 700;
+}
+.qh-bang a:not([aria-current]) .ck {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .qh-bang a:hover {
+    background: var(--surface-2);
+  }
 }
 /* the key hint is drawn, not text: the chip's name stays "Mở tìm kiếm";
    on Apple platforms (data-keys="mac", set by the bootstrap before the
@@ -110,17 +202,6 @@ kbd[data-k]::after {
 .chip--search kbd {
   display: none;
 }
-[data-theme="dark"] .chip--theme .ico--light,
-:root:not([data-theme="dark"]) .chip--theme .ico--dark {
-  display: none;
-}
-
-/* the frame that draws a new theme: the mark rolls in after it (features/
-   theme.js) */
-[data-theme-switch][data-motion="full"]:not([data-big="on"]) .chip--theme .ico {
-  opacity: 0;
-}
-
 /* a phone: the header scrolls away with the page and slides back over it as
    soon as the page goes up (<html data-bar>, features/cardfx.js; owner,
    28/12/2026). Its parts move, never the header itself: a transform or a
@@ -322,22 +403,30 @@ kbd[data-k]::after {
   .chip--icon {
     width: 40px;
   }
-  .chip--lang,
-  .chip--theme,
   .chip--search {
     display: inline-flex;
+  }
+  /* drawn 40 px high, pressed on 44 */
+  .chip::after,
+  .hseg__b::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
   }
   .chip--search {
     width: 40px;
     padding: 0;
   }
 }
-@media (min-width: 900px) {
+/* The words of the header come back one group at a time, measured with the
+   longest language, "Chữ to" on and a guest's sign-in button: the brand,
+   then the pages' names, the search label, the long service line. */
+@media (min-width: 1000px) {
   .brand span {
     display: inline;
   }
 }
-@media (min-width: 1000px) {
+@media (min-width: 1180px) {
   .jump a {
     width: auto;
     padding: 0 13px;
@@ -352,7 +441,12 @@ kbd[data-k]::after {
     clip-path: none;
   }
 }
-@media (min-width: 1100px) {
+@media (min-width: 1180px) and (max-width: 1439.98px) {
+  .jump a {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 1280px) {
   .chip--search {
     width: auto;
     padding: 0 12px 0 11px;
@@ -362,7 +456,7 @@ kbd[data-k]::after {
     display: inline;
   }
 }
-@media (min-width: 1240px) {
+@media (min-width: 1440px) {
   .chip__long,
   .chip--search kbd {
     display: inline;
@@ -378,6 +472,19 @@ kbd[data-k]::after {
   .chip--icon,
   .chip--search {
     min-width: 44px;
+  }
+}
+/* the measured width from which the whole cluster fits: the longest
+   language, "Chữ to" on, a guest's sign-in button */
+@media (min-width: 820px) {
+  .hdr .qh-hep,
+  .sheet .qh-hep {
+    display: none;
+  }
+}
+@media (max-width: 819.98px) {
+  .hdr .qh-rong {
+    display: none;
   }
 }
 @media (max-width: 359.98px) {
@@ -397,6 +504,6 @@ kbd[data-k]::after {
     font-size: var(--fs-l);
   }
   .hdr__end {
-    gap: 6px;
+    gap: 4px;
   }
 }

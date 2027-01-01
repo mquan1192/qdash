@@ -149,24 +149,29 @@ for (const p of PAGES) {
         expect(await invoker.evaluate((el) => el === document.activeElement), `focus back on the invoker of #${id}`).toBe(true);
       }
 
-      // 4. Theme by keyboard: the header menu from 760 px, the controls sheet on a phone.
+      // 4. Theme by keyboard: the header's three steps, the controls sheet
+      // where the header has no room for them.
       const other = theme === "light" ? "dark" : "light";
-      const menuButton = page.locator('[popovertarget="qd-theme"]');
-      const sheetButton = page.locator('[popovertarget="qd-controls"]').first();
-      const via = (await menuButton.isVisible()) ? { button: menuButton, box: "#qd-theme" } : { button: sheetButton, box: "#qd-controls" };
-      await via.button.focus();
-      await page.keyboard.press("Enter");
-      await expect(page.locator(via.box)).toBeVisible();
+      const step = page.locator(`.hdr [data-theme-set="${other}"]`);
+      const sheetButton = page.locator('.hdr__end [popovertarget="qd-controls"]');
+      const inHeader = await step.isVisible();
       let found = false;
-      for (let i = 0; i < 20 && !found; i++) {
-        await page.keyboard.press("Tab");
-        const f = await focused(page);
-        found = f?.theme === other && (await page.evaluate((box) => Boolean(document.activeElement.closest(box)), via.box));
+      if (inHeader) {
+        await step.focus();
+      } else {
+        await sheetButton.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.locator("#qd-controls")).toBeVisible();
+        for (let i = 0; i < 20 && !found; i++) {
+          await page.keyboard.press("Tab");
+          const f = await focused(page);
+          found = f?.theme === other && (await page.evaluate(() => Boolean(document.activeElement.closest("#qd-controls"))));
+        }
+        expect(found, `Tab reaches the "${other}" choice in the sheet`).toBe(true);
       }
-      expect(found, `Tab reaches the "${other}" choice in ${via.box}`).toBe(true);
       await page.keyboard.press("Enter");
       await expect(page.locator("html")).toHaveAttribute("data-theme", other);
-      await page.keyboard.press("Escape");
+      if (!inHeader) await page.keyboard.press("Escape");
 
       // 5. Effects switch: Space toggles it and the motion state.
       await sheetButton.focus();
@@ -194,8 +199,15 @@ for (const p of PAGES) {
       await page.keyboard.press("Enter");
       await expect.poll(() => page.evaluate(() => location.hash)).toBe(target);
 
-      // 7. The language link opens the other page.
-      const lang = page.locator('[data-qd="lang"]');
+      // 7. The language link opens the other page: from the header's menu, or
+      // from the sheet where the header has no room for it.
+      await barBack(page);
+      const menu = page.locator(".chip--lang");
+      const inMenu = await menu.isVisible();
+      await (inMenu ? menu : sheetButton).focus();
+      await page.keyboard.press("Enter");
+      const lang = page.locator(`${inMenu ? "#qd-lang" : "#qd-controls"} [data-qd="lang"]:not([aria-current])`);
+      await expect(lang).toBeVisible();
       const otherPath = await lang.getAttribute("href");
       await lang.focus();
       await page.keyboard.press("Enter");

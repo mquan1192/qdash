@@ -181,7 +181,7 @@ for (const p of PAGES.filter((p) => p.lang === "vi")) {
     expect(await page.evaluate(animationsNow), "animations the moment effects went off").toEqual([]);
     expect(await interact(page, 0), "animations running right after an interaction with effects off").toEqual([]);
     // and it holds through a theme change
-    await page.evaluate(() => document.querySelector('#qd-theme [data-theme-set="light"], #qd-controls [data-theme-set="light"]')?.click());
+    await page.evaluate(() => document.querySelector('.hdr [data-theme-set="light"]')?.click());
     await nextFrames(page);
     expect(await page.evaluate(animationsNow), "animations after a theme change with effects off").toEqual([]);
   });

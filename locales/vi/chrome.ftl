@@ -14,12 +14,9 @@ nav-calendar = Lịch & Thời tiết
 nav-news = Tin tức
     .words = báo, trong nước, thế giới
 
-lang-switch = English
-    .aria-label = Xem trang bằng tiếng Anh
-lang-switch-short = EN
+lang-menu = Ngôn ngữ
 
 theme-menu = Giao diện
-    .aria-label = Chọn giao diện sáng, tối hoặc tự động
 theme-light = Sáng
 theme-dark = Tối
 theme-auto = Tự động

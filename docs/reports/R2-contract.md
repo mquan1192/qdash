@@ -11,7 +11,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | A1 | Clock with seconds, <time datetime>, date (long from 640 px, short weekday and date on a phone) | R1-09 | pass (5) | pass (5) | pass (5) | pass (5) | R: date formatter |
 | A2 | Brand link with the QHome mark, greeting by hour (in the mascot's tooltip, owner 20/12/2026) | R1-09, R1-15 | pass (5) | pass (5) | pass (5) | pass (5) |  |
 | A3 | Search: one Google form (GET, new tab), no engine picker, opens from the header | R1-15 | pass (10) | pass (10) | pass (10) | pass (10) | C card-chrome; R: form-action golden string |
-| A4 | Theme menu with the label "Tự động, theo mặt trời ở TP.HCM" | R1-15 | pass (4) | pass (4) | pass (5) | pass (5) | theme.spec |
+| A4 | Theme segment of the header with the label "Tự động, theo mặt trời ở TP.HCM" | R1-15 | pass (4) | pass (4) | pass (5) | pass (5) | theme.spec |
 | A5 | Effects switch, state survives reload; the palette runs the same command | R1-15, R2-07 | pass (5) | pass (5) | pass (5) | pass (5) | motion.spec; card-palette.spec |
 | A6 | Idle mode: after the idle minutes motion stops, the page dims, polling pauses, any key wakes it | R1-15, R2-14 | pass (4) | pass (4) | pass (4) | pass (4) | C card-chrome, motion.spec (idle windows at top, middle and bottom) |
 | A7 | Every live card shows an age or update time; a stale value shows the "cũ · N" badge | R1-02 | pass (2) | pass (2) | pass (2) | pass (2) |  |

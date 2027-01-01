@@ -3,7 +3,7 @@
 [package]
 name = "qid-client"
 description = "Thư viện nối một trang axum vào id.qhome.cloud"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"

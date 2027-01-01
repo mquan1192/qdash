@@ -1,9 +1,12 @@
 // Sign-in (1.9.0; owner, 28/12/2026). The page is the same for every visitor;
 // /auth/qid.js (the sign-in library) asks /api/me and leaves the answer in
-// window.qid. It is fetched here and not by the page's head, where a server
-// that does not answer would hold back every other script. A guest costs
-// nothing more than these two files; for a signed-in visitor the panel and the pet are loaded
-// (account/panel.js). <html data-me> marks a signed-in visitor; the mark is
+// window.qid. A visitor signed in on another QHome site is asked about in a
+// hidden frame first (`try_sso`), so the page stands still and window.qid
+// resolves with the final answer; until then the button's place is held
+// (css/account.css). It is fetched here and not by the page's head, where a
+// server that does not answer would hold back every other script. A guest costs
+// nothing more than these two files; for a signed-in visitor the panel and the
+// pet are loaded (account/panel.js). <html data-me> marks a signed-in visitor; the mark is
 // kept as qdash:me = "1" so that boot.js can keep the places of the button and
 // the pet free before the first frame of the next visit. It proves nothing
 // and unlocks nothing: every /api/pet answer needs the session.

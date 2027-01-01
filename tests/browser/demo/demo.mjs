@@ -203,9 +203,11 @@ const CLIPS = [
       await page.keyboard.press("Enter");
       await c.hold(1600);
       await page.keyboard.press("Escape");
-      c.cue("Đổi sang tiếng Anh bằng nút EN: cả trang có đủ bản tiếng Anh");
+      c.cue("Đổi sang tiếng Anh trong bảng điều khiển: cả trang có đủ bản tiếng Anh");
       await c.keepLife();
-      await c.tap(".chip--lang");
+      await c.tap('.hdr__end [popovertarget="qd-controls"]');
+      await c.hold(700);
+      await c.tap('#qd-controls [data-qd="lang"][data-lang="en"]');
       await page.waitForURL(/\/en\/$/);
       await ready(page, "theme", "effects", "lang", "clock", "status");
       await c.hold(3200);

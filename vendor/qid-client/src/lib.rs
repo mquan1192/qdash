@@ -14,7 +14,8 @@
 //! # Ok(()) }
 //! ```
 //!
-//! `Qid::routes` thêm `/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/qid.js`, `/api/me`.
+//! `Qid::routes` thêm `/auth/login`, `/auth/callback`, `/auth/silent-done`, `/auth/logout`, `/auth/qid.js`,
+//! `/api/me`.
 //! Lấy [`User`] trong handler là đã kiểm phiên; với POST, PUT, DELETE còn kiểm yêu cầu đến từ chính
 //! trang này. Trang có `State` riêng thì cài `FromRef` để lấy [`Qid`] ra.
 //!
@@ -26,9 +27,9 @@ mod config;
 mod session;
 mod web;
 
-pub use config::Config;
-pub use session::{Ask, Qid, Refused, SESSIONS_PER_PERSON, Started, User};
-pub use web::{login_url, sso_cookie};
+pub use config::{Config, station_on};
+pub use session::{Ask, Qid, Refused, SESSIONS_PER_PERSON, Started, User, Way};
+pub use web::{login_url, silent_login_url, sso_cookie};
 
 /// Loại trang theo `docs/02-KIEN-TRUC.md`, mục "Nhóm quyền".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

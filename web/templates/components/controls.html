@@ -1,4 +1,6 @@
-{#- The control sheet (A12; owner task R1-15): theme, effects, mascot (A13),
+{#- The control sheet (A12; owner task R1-15). Its head holds what the
+    header shows where it has room: "Chữ to", theme and language (shared
+    header, 01/01/2027). Then: effects, mascot (A13),
     search (Ctrl K), "Làm mới dữ liệu" (re-reads every /api/* the page
     polls, never an upstream; without script it reloads the page), "Lên đầu trang". Opened by the header's
     sliders button; closing it is the collapse. Without script the theme and
@@ -8,12 +10,8 @@
     R1-17), with or without script. View: views/chrome.rs. -#}
 <div class="pop sheet" id="qd-controls" popover role="dialog" aria-labelledby="qd-controls-h" data-qd="controls">
 <div class="sheet__head"><h2 class="sheet__h" id="qd-controls-h">{{ i18n.t(lang, "controls") }}</h2><button class="sheet__x" type="button" popovertarget="qd-controls" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
-{%- if let Some(a) = page.account %}
-<button class="row row--act row--me" type="button" popovertarget="qd-me"><svg class="ico" aria-hidden="true"><use href="#g-user"/></svg><span class="row__t">{{ i18n.t(lang, "account") }}</span></button>
-{%- if a.button %}
-<a class="row row--act row--in" href="/auth/login?next={{ page.home }}"><svg class="ico" aria-hidden="true"><use href="#g-user"/></svg><span class="row__t">{{ i18n.t(lang, "sign-in") }}</span></a>
-{%- endif %}
-{%- endif %}
+<div class="sheet__common qh-hep">
+<button class="row row--big" type="button" role="switch" aria-checked="false" data-big-switch><svg class="ico" aria-hidden="true"><use href="#g-text"/></svg><span class="row__t">{{ i18n.t(lang, "big-text") }}<small>{{ i18n.t(lang, "big-text-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
 <p class="sheet__lbl" id="qd-theme-l">{{ i18n.t(lang, "theme-menu") }}</p>
 <div class="seg" role="group" aria-labelledby="qd-theme-l" data-qd="theme">
 {%- for opt in page.chrome.themes %}
@@ -23,8 +21,14 @@
 {%- for opt in page.chrome.themes %}{% if let Some(note) = opt.note %}
 <p class="sheet__note" aria-hidden="true">{{ opt.label }}{{ i18n.t(lang, "theme-auto-join") }} {{ note }}</p>
 {%- endif %}{% endfor %}
+<p class="sheet__lbl" id="qd-lang-l">{{ i18n.t(lang, "lang-menu") }}</p>
+<div class="seg seg--2" role="group" aria-labelledby="qd-lang-l">
+{%- for opt in page.chrome.langs %}
+<a class="seg__b" href="{{ opt.href }}" hreflang="{{ opt.code }}" lang="{{ opt.code }}" data-qd="lang" data-lang="{{ opt.code }}"{% if opt.current %} aria-current="true"{% endif %}>{{ opt.name }}</a>
+{%- endfor %}
+</div>
+</div>
 <button class="row" type="button" aria-pressed="true" data-qd="effects"><svg class="ico" aria-hidden="true"><use href="#g-spark"/></svg><span class="row__t">{{ i18n.t(lang, "effects") }}<small>{{ i18n.t(lang, "effects-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
-<button class="row row--big" type="button" role="switch" aria-checked="false" data-big-switch><svg class="ico" aria-hidden="true"><use href="#g-text"/></svg><span class="row__t">{{ i18n.t(lang, "big-text") }}<small>{{ i18n.t(lang, "big-text-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
 {%- if page.mascot_show %}
 <button class="row" type="button" aria-pressed="true" data-qd="mascot"><svg class="ico" aria-hidden="true"><use href="#g-paw"/></svg><span class="row__t">{{ i18n.t(lang, "mascot") }}<small>{{ i18n.t(lang, "mascot-note") }}</small></span><span class="sw" aria-hidden="true"></span></button>
 {%- endif %}

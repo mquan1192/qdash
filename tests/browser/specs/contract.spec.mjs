@@ -273,9 +273,13 @@ const CUSTOM = {
     const button = invoker(page, "qd-controls");
     await press(ctx, button);
     await popoverOpen(page, "qd-controls");
-    for (const sel of ['[data-qd="effects"]', '[data-qd="mascot"]', '[data-act="search"]', '[data-act="refresh"] button', '[data-act="top"]', '[data-act="donate"]', "[data-theme-set]"]) {
+    for (const sel of ['[data-qd="effects"]', '[data-qd="mascot"]', '[data-act="search"]', '[data-act="refresh"] button', '[data-act="top"]', '[data-act="donate"]']) {
       if (!(await page.locator(`#qd-controls ${sel}`).first().isVisible())) out.push(`#qd-controls ${sel} is not visible`);
     }
+    // the theme is in one place: the header where it has room, else the sheet
+    const wide = await page.locator(".hdr .hseg").isVisible();
+    const inSheet = await page.locator("#qd-controls [data-theme-set]").first().isVisible();
+    if (inSheet === wide) out.push(`theme choice in the sheet: expected ${wide ? "hidden" : "shown"}`);
     // the donate row opens the donate popover; Escape closes it, then the sheet
     await press(ctx, page.locator('#qd-controls [data-act="donate"]'));
     await popoverOpen(page, "qd-donate");

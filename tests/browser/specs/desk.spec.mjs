@@ -60,12 +60,12 @@ test("the header holds the switch from 1000 px", async ({ browser }) => {
 
 test("Chữ to makes the text bigger and is remembered", async ({ browser }) => {
   const { cx, page } = await open(browser, 1280, 600, false);
-  const button = page.getByRole("switch", { name: "Chữ to" });
+  const button = page.getByRole("button", { name: "Chữ to" });
   const size = () => page.locator("#apps .tile__name").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  await expect(button).toHaveAttribute("aria-checked", "false");
+  await expect(button).toHaveAttribute("aria-pressed", "false");
   const before = await size();
   await button.click();
-  await expect(button).toHaveAttribute("aria-checked", "true");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
   expect(await size()).toBeGreaterThan(before);
   await page.reload({ waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-big", "on");

@@ -2,7 +2,7 @@
 
 use crate::{
     Qid, Refused, User,
-    session::{Ask, Started},
+    session::{Ask, Started, Way},
 };
 use axum::{
     Json, Router,
@@ -27,15 +27,21 @@ const LOGIN_MAX_AGE: i64 = 600;
 const REST_MAX_AGE: i64 = 3600;
 /// Lượt tự hỏi chưa có kết quả thì nghỉ chừng này.
 const REST_SHORT: i64 = 600;
+/// Cả trang vừa hỏi xong và không có phiên. Thường thì xóa `SSO` là đủ, nhưng trang khác cùng tên miền gốc
+/// có thể đặt một `SSO` ở `Path` khác mà lệnh xóa không trúng; dấu nghỉ này không cho lặp.
+const REST_ASKED: i64 = 60;
 const NEXT_MAX: usize = 1500;
 const JS: &str = include_str!("qid.js");
+const SEC_FETCH_SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
+const REFRESH: HeaderName = HeaderName::from_static("refresh");
 
 impl Qid {
-    /// `/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/qid.js`, `/api/me`.
+    /// `/auth/login`, `/auth/callback`, `/auth/silent-done`, `/auth/logout`, `/auth/qid.js`, `/api/me`.
     pub fn routes<S>(&self) -> Router<S> {
         Router::new()
             .route("/auth/login", get(login))
             .route("/auth/callback", get(callback))
+            .route("/auth/silent-done", get(async || silent_done(Vec::new())))
             .route("/auth/logout", post(logout))
             .route("/auth/qid.js", get(script))
             .route("/api/me", get(me))
@@ -56,7 +62,7 @@ impl Qid {
         let get = |n: HeaderName| headers.get(n).and_then(|v| v.to_str().ok());
         match get(header::ORIGIN) {
             Some(o) => o == self.home().origin().ascii_serialization(),
-            None => get(HeaderName::from_static("sec-fetch-site")) == Some("same-origin"),
+            None => get(SEC_FETCH_SITE) == Some("same-origin"),
         }
     }
 
@@ -77,6 +83,13 @@ impl Qid {
             .unwrap_or_else(|| "/".to_owned())
     }
 
+    /// Người xem chưa vào trang này nhưng có thể còn phiên ở nơi đăng nhập, và chưa hỏi gần đây.
+    pub fn worth_asking(&self, headers: &HeaderMap) -> bool {
+        self.open_by_default()
+            && cookie(headers, SSO) == Some("1")
+            && cookie(headers, REST).is_none()
+    }
+
     async fn check(&self, parts: &Parts) -> Result<User, Refused> {
         let reads = matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS);
         if !reads && !self.same_origin(&parts.headers) {
@@ -90,6 +103,12 @@ impl Qid {
 pub fn login_url(next: &str) -> String {
     let next: String = form_urlencoded::byte_serialize(next.as_bytes()).collect();
     format!("/auth/login?next={next}")
+}
+
+/// Như [`login_url`] nhưng chỉ dùng phiên có sẵn ở nơi đăng nhập: không có thì về `next` mà không hỏi gì.
+/// Chỉ đưa người xem tới đây khi [`Qid::worth_asking`], không thì thành vòng lặp.
+pub fn silent_login_url(next: &str) -> String {
+    format!("{}&im=top", login_url(next))
 }
 
 /// Chưa đăng nhập: mở trang thì được đưa đi đăng nhập, gọi API thì nhận 401.
@@ -225,9 +244,94 @@ fn refused_page(why: &Refused, cookies: Vec<String>) -> Response {
     page(status, text, link, label, cookies)
 }
 
+/// Một lượt sang nơi đăng nhập.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Trip {
+    ask: Ask,
+    way: Way,
+    /// Chạy trong khung ẩn của `qid.js`, nên kết thúc ở trang rỗng thay vì `next`.
+    frame: bool,
+}
+
+impl Trip {
+    const PERSON: Self = Self::new(Ask::Person, Way::Direct, false);
+    /// Vị trí là số ghi trong cookie. Chỉ thêm ở cuối: lượt bắt đầu ở bản cũ có thể về ở bản mới.
+    const ALL: [Self; 6] = [
+        Self::PERSON,
+        Self::new(Ask::Silent, Way::Direct, false),
+        Self::new(Ask::Session, Way::Direct, false),
+        Self::new(Ask::Silent, Way::Station, false),
+        Self::new(Ask::Session, Way::Station, false),
+        Self::new(Ask::Silent, Way::Station, true),
+    ];
+
+    const fn new(ask: Ask, way: Way, frame: bool) -> Self {
+        Self { ask, way, frame }
+    }
+
+    fn code(self) -> usize {
+        Self::ALL.iter().position(|t| *t == self).unwrap_or(0)
+    }
+
+    fn silent(self) -> bool {
+        self.ask == Ask::Silent
+    }
+
+    /// Hỏi ngầm xong, dù được hay không.
+    fn done(self, next: &str, cookies: Vec<String>) -> Response {
+        if self.frame {
+            silent_done(cookies)
+        } else {
+            reply(Redirect::to(next), cookies)
+        }
+    }
+}
+
+/// Nơi khung ẩn dừng lại. Không nói kết quả ở đây: `qid.js` hỏi lại `/api/me`.
+fn silent_done(cookies: Vec<String>) -> Response {
+    let h = [
+        (
+            header::CONTENT_SECURITY_POLICY,
+            "default-src 'none'; frame-ancestors 'self'",
+        ),
+        (header::X_FRAME_OPTIONS, "SAMEORIGIN"),
+    ];
+    reply((h, Html("<!doctype html><title>QHome</title>")), cookies)
+}
+
+/// Sang `url` từ một trang của chính mình. `Sec-Fetch-Site` tính cả chuỗi chuyển hướng, nên người đến từ
+/// dấu trang hay trang ngoài mà được chuyển thẳng thì trạm sẽ thấy là người lạ và từ chối.
+fn hop(url: &str, cookies: Vec<String>) -> Response {
+    let link = escape(url);
+    // Chữ chỉ hiện khi trình duyệt không tự đi.
+    let html = format!(
+        "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><meta name=\"viewport\" \
+         content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\">\
+         <title>Đăng nhập</title><style>p{{opacity:0;animation:a 0s 2s forwards}}\
+         @keyframes a{{to{{opacity:1}}}}</style><p><a href=\"{link}\">Tiếp tục đăng nhập</a></p></html>"
+    );
+    let csp = [(
+        header::CONTENT_SECURITY_POLICY,
+        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+    )];
+    let mut res = reply((csp, Html(html)), cookies);
+    refresh(&mut res, url);
+    res
+}
+
+fn escape(url: &str) -> String {
+    url.replace('&', "&amp;").replace('"', "&quot;")
+}
+
+fn refresh(res: &mut Response, to: &str) {
+    if let Ok(v) = HeaderValue::from_str(&format!("0; url={to}")) {
+        res.headers_mut().insert(REFRESH, v);
+    }
+}
+
 /// Lượt đăng nhập đang dở. Tên cookie theo `state`, để hai tab cùng đăng nhập không đè nhau.
 struct Pending {
-    ask: Ask,
+    trip: Trip,
     nonce: String,
     verifier: String,
     next: String,
@@ -242,23 +346,16 @@ fn login_cookie(state: &str) -> Option<String> {
 }
 
 impl Pending {
-    fn write(s: &Started, ask: Ask, next: &str) -> String {
+    fn write(s: &Started, trip: Trip, next: &str) -> String {
         let next: String = form_urlencoded::byte_serialize(next.as_bytes()).collect();
-        let ask = match ask {
-            Ask::Person => 0,
-            Ask::Silent => 1,
-            Ask::Session => 2,
-        };
-        format!("{ask}.{}.{}.{}.{next}", s.state, s.nonce, s.verifier)
+        let code = trip.code();
+        format!("{code}.{}.{}.{}.{next}", s.state, s.nonce, s.verifier)
     }
 
     fn read(headers: &HeaderMap, state: &str) -> Option<Self> {
         let mut parts = cookie(headers, &login_cookie(state)?)?.splitn(5, '.');
-        let ask = match parts.next()? {
-            "1" => Ask::Silent,
-            "2" => Ask::Session,
-            _ => Ask::Person,
-        };
+        let code = parts.next()?.parse::<usize>().unwrap_or(0);
+        let trip = Trip::ALL.get(code).copied().unwrap_or(Trip::PERSON);
         if parts.next()? != state {
             return None;
         }
@@ -269,7 +366,7 @@ impl Pending {
             .1
             .into_owned();
         Some(Self {
-            ask,
+            trip,
             nonce,
             verifier,
             next,
@@ -283,42 +380,70 @@ struct LoginQuery {
     im: Option<String>,
 }
 
+/// `im`: hỏi ngầm, không được thì thôi. `frame` là trong khung ẩn của `qid.js`, `top` là cả trang qua
+/// trạm, `1` là cả trang và đi thẳng như các bản trước khi có trạm.
 async fn login(
     State(qid): State<Qid>,
     headers: HeaderMap,
     Query(q): Query<LoginQuery>,
 ) -> Response {
     let next = qid.safe_next(q.next.as_deref().unwrap_or("/"));
-    let silent = qid.open_by_default() && q.im.as_deref() == Some("1");
-    if silent && qid.user(&headers).await.is_ok() {
-        return reply(Redirect::to(&next), Vec::new());
-    }
-    let ask = if silent {
-        Ask::Silent
-    } else if qid.has_hint() {
-        Ask::Session
-    } else {
-        Ask::Person
+    let im = q.im.as_deref().filter(|_| qid.open_by_default());
+    let silent = matches!(im, Some("1" | "top" | "frame"));
+    // Trình duyệt quá cũ không gửi header này, và trạm chỉ nhận yêu cầu có nó.
+    let from = headers.get(SEC_FETCH_SITE).map(HeaderValue::as_bytes);
+    let trip = Trip {
+        ask: if silent {
+            Ask::Silent
+        } else if qid.has_hint() {
+            Ask::Session
+        } else {
+            Ask::Person
+        },
+        way: if im == Some("1") || from.is_none() {
+            Way::Direct
+        } else {
+            Way::Station
+        },
+        frame: im == Some("frame"),
     };
-    start(&qid, ask, &next, Vec::new()).await
+    let ours = matches!(from, Some(b"same-origin" | b"same-site"));
+    if silent && (qid.user(&headers).await.is_ok() || (trip.frame && !ours)) {
+        return trip.done(&next, Vec::new());
+    }
+    start(&qid, trip, ours, &next, Vec::new()).await
 }
 
-async fn start(qid: &Qid, ask: Ask, next: &str, mut cookies: Vec<String>) -> Response {
-    match qid.begin(ask).await {
+/// `ours`: cả chuỗi đưa tới đây đều ở trong QHome.
+async fn start(
+    qid: &Qid,
+    trip: Trip,
+    ours: bool,
+    next: &str,
+    mut cookies: Vec<String>,
+) -> Response {
+    match qid.begin(trip.ask, trip.way).await {
+        // Trang của Rauthy không hiện được trong khung. Không đánh dấu gì, `qid.js` sẽ đi cả trang.
+        Ok(s) if trip.frame && s.way == Way::Direct => silent_done(cookies),
         Ok(s) => {
+            let trip = Trip { way: s.way, ..trip };
             let name = login_cookie(&s.state).unwrap_or_default();
-            let value = Pending::write(&s, ask, next);
+            let value = Pending::write(&s, trip, next);
             cookies.push(set(&name, &value, LOGIN_MAX_AGE));
             // Đặt trước khi đi: nơi đăng nhập hỏng giữa chừng thì không có lượt về để đặt. Về được thì
-            // `callback` xóa hoặc đặt lại.
-            if ask == Ask::Silent {
+            // `callback` xóa hoặc đặt lại. Trong khung thì không đặt: trang vẫn còn đó, mà đặt thì tab
+            // khác mở cùng lúc không tự vào được.
+            if trip.silent() && !trip.frame {
                 cookies.push(set(REST, "1", REST_SHORT));
+            }
+            if s.way == Way::Station && !ours {
+                return hop(&s.url, cookies);
             }
             reply(Redirect::to(&s.url), cookies)
         }
-        Err(_) if ask == Ask::Silent => {
+        Err(_) if trip.silent() => {
             cookies.push(set(REST, "1", REST_SHORT));
-            reply(Redirect::to(next), cookies)
+            trip.done(next, cookies)
         }
         Err(e) => refused_page(&e, cookies),
     }
@@ -331,7 +456,8 @@ struct CallbackQuery {
     error: Option<String>,
 }
 
-/// Mọi lối ra không tạo phiên đều đặt `REST` hoặc xóa `SSO`, để trang không tự hỏi vòng lặp.
+/// Mọi lối ra không tạo phiên đều đặt `REST` hoặc xóa `SSO`, để trang không tự hỏi vòng lặp. Trừ lúc trạm
+/// trục trặc trong khung: `qid.js` đi cả trang đúng một lần, và lượt đó đặt `REST`.
 async fn callback(
     State(qid): State<Qid>,
     headers: HeaderMap,
@@ -345,15 +471,31 @@ async fn callback(
         }
         return refused_page(&Refused::SignedOut, vec![set(REST, "1", REST_MAX_AGE)]);
     };
+    let trip = p.trip;
     let next = qid.safe_next(&p.next);
     let mut cookies: Vec<String> = login_cookie(&state)
         .map(|n| set(&n, "", 0))
         .into_iter()
         .collect();
-    if p.ask == Ask::Session && q.error.is_some() {
-        return start(&qid, Ask::Person, &next, cookies).await;
+    // Tab khác vừa vào xong: giữ phiên đó.
+    if trip.silent() && qid.user(&headers).await.is_ok() {
+        return trip.done(&next, cookies);
     }
-    let silent = p.ask == Ask::Silent;
+    if let Some(error) = q.error.as_deref() {
+        if trip.way.failed(trip.ask, error) {
+            if trip.frame {
+                return silent_done(cookies);
+            }
+            let direct = Trip {
+                way: Way::Direct,
+                ..trip
+            };
+            return start(&qid, direct, true, &next, cookies).await;
+        }
+        if trip.ask == Ask::Session {
+            return start(&qid, Trip::PERSON, true, &next, cookies).await;
+        }
+    }
     let result = match q.code {
         Some(code) => qid.finish(code, p.nonce, p.verifier).await,
         None => Err(Refused::SignedOut),
@@ -368,17 +510,23 @@ async fn callback(
                 cookies.push(sso_cookie(true));
                 cookies.push(set(REST, "", 0));
             }
-            reply(Redirect::to(&next), cookies)
+            trip.done(&next, cookies)
         }
         Err(why) => {
-            if silent && q.error.as_deref() == Some("login_required") {
+            if trip.silent() && q.error.as_deref() == Some("login_required") {
                 cookies.push(sso_cookie(false));
-                cookies.push(set(REST, "", 0));
+                // Khung ẩn thì không đặt: trang đứng yên nên không lặp, và đăng nhập ở trang khác xong là
+                // quay lại đây vào được ngay.
+                cookies.push(if trip.frame {
+                    set(REST, "", 0)
+                } else {
+                    set(REST, "1", REST_ASKED)
+                });
             } else {
                 cookies.push(set(REST, "1", REST_MAX_AGE));
             }
-            if silent {
-                reply(Redirect::to(&next), cookies)
+            if trip.silent() {
+                trip.done(&next, cookies)
             } else {
                 refused_page(&why, cookies)
             }
@@ -402,7 +550,7 @@ async fn logout(State(qid): State<Qid>, headers: HeaderMap) -> Response {
         sso_cookie(false),
         set(REST, "1", REST_MAX_AGE),
     ];
-    let link = to.replace('&', "&amp;").replace('"', "&quot;");
+    let link = escape(&to);
     let mut res = page(
         StatusCode::OK,
         "Đang đăng xuất.",
@@ -410,10 +558,7 @@ async fn logout(State(qid): State<Qid>, headers: HeaderMap) -> Response {
         "Tiếp tục",
         cookies,
     );
-    if let Ok(v) = HeaderValue::from_str(&format!("0; url={to}")) {
-        res.headers_mut()
-            .insert(HeaderName::from_static("refresh"), v);
-    }
+    refresh(&mut res, &to);
     res
 }
 
@@ -424,12 +569,15 @@ async fn me(State(qid): State<Qid>, headers: HeaderMap) -> Response {
             "sections": qid.open_sections(&u),
         }),
         Err(why) => {
-            let try_sso = why == Refused::SignedOut
-                && qid.open_by_default()
-                && cookie(&headers, SSO) == Some("1")
-                && cookie(&headers, REST).is_none()
-                && qid.answers().await;
-            json!({ "signed_in": false, "try_sso": try_sso })
+            let ask = why == Refused::SignedOut && qid.worth_asking(&headers);
+            let (try_sso, station) = if ask {
+                qid.ready().await
+            } else {
+                (false, false)
+            };
+            // `frame`: hỏi được trong khung ẩn, trang không phải rời đi.
+            let frame = try_sso && station && headers.contains_key(SEC_FETCH_SITE);
+            json!({ "signed_in": false, "try_sso": try_sso, "frame": frame })
         }
     };
     reply(Json(body), Vec::new())
