@@ -186,6 +186,92 @@ test("nothing runs over at any width, in both languages, with Chữ to", async (
   }
 });
 
+async function signedIn(page, { width = 1440 } = {}) {
+  await guardOrigin(page, q.base);
+  await page.route("**/api/me", (r) => r.fulfill({ json: { signed_in: true, sections: [], email: "ana@example.com", name: "Ana" } }));
+  await page.route("**/api/pet", (r) => r.fulfill({ json: { schema: 1, pet: null, art: null, wears: null } }));
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`${q.base}/`);
+  await settle(page);
+  // the panel's script is ready once its first answer is on screen
+  await expect(page.locator('#qd-me [data-me="form"]')).not.toHaveAttribute("hidden", "");
+}
+
+const me = (page) => page.locator(".chip--me");
+const panel = (page) => page.locator("#qd-me");
+
+test("the account panel opens under the mouse, stays on the way in, closes after leaving", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "a mouse");
+  await signedIn(page);
+  await me(page).hover();
+  await expect(panel(page)).toBeVisible();
+  // the header is still under the mouse: no scrim takes the pointer
+  expect(await page.evaluate(() => document.elementFromPoint(20, 400)?.closest("#qd-me") === null)).toBe(true);
+  // slowly down to the last row, across the gap
+  const out = panel(page).getByRole("button", { name: "Đăng xuất" });
+  const box = await out.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 });
+  await page.waitForTimeout(500);
+  await expect(panel(page)).toBeVisible();
+  await page.mouse.move(100, 600, { steps: 4 });
+  await expect(panel(page)).toBeHidden();
+});
+
+test("a click or typing keeps the account panel open", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "a mouse");
+  await signedIn(page);
+  await me(page).click();
+  await expect(panel(page)).toBeVisible();
+  await page.mouse.move(100, 600, { steps: 4 });
+  await page.waitForTimeout(500);
+  await expect(panel(page)).toBeVisible();
+  await page.mouse.click(100, 600);
+  await expect(panel(page)).toBeHidden();
+  // opened by hover, then typed in: it stays while the mouse is away
+  await me(page).hover();
+  await expect(panel(page)).toBeVisible();
+  await panel(page).locator('input[name="year"]').click();
+  await page.keyboard.type("1990");
+  await page.mouse.move(100, 600, { steps: 4 });
+  await page.waitForTimeout(500);
+  await expect(panel(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+});
+
+test("the account panel from the keyboard, and one menu at a time", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "a keyboard and a mouse");
+  await signedIn(page);
+  await me(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+  await expect(me(page)).toBeFocused();
+  await langButton(page).click();
+  await expect(langMenu(page)).toBeVisible();
+  await me(page).hover();
+  await expect(panel(page)).toBeVisible();
+  await expect(langMenu(page)).toBeHidden();
+  await langButton(page).hover();
+  await expect(langMenu(page)).toBeVisible();
+  await expect(panel(page)).toBeHidden();
+});
+
+test("a tap opens the account panel, which the mouse rules leave alone", async ({ browser }, info) => {
+  test.skip(info.project.name !== "1440", "touch is set here");
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  await signedIn(page, { width: 1024 });
+  await me(page).tap();
+  await expect(panel(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(panel(page)).toBeVisible();
+  await page.touchscreen.tap(100, 600);
+  await expect(panel(page)).toBeHidden();
+  await context.close();
+});
+
 test("a narrow window fetches the menu's script only when it gets wide", async ({ page }) => {
   const asked = [];
   page.on("request", (r) => /\/menu\.[^/]*js$/.test(new URL(r.url()).pathname) && asked.push(r.url()));

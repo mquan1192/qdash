@@ -14,6 +14,7 @@
 import { all, fill, one, root, text } from "../core/dom.js";
 import { remove } from "../core/store.js";
 import { behaviour } from "../features/mascot.js";
+import { hoverMenu } from "./hover.js";
 import { hatch, tricks } from "./tricks.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -66,6 +67,8 @@ export function tetOf(table, first, year) {
 }
 
 export async function start(panel, me) {
+  const button = one(".chip--me");
+  if (button) hoverMenu(button, panel);
   const words = panel.dataset;
   const part = (name) => one(`[data-me="${name}"]`, panel);
   const signs = words.signs.split("|").map((s) => s.split(":"));
