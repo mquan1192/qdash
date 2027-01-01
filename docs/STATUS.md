@@ -25,7 +25,7 @@ A line stays here until its release runs on the host, then it moves to the histo
 |---|---|---|---|
 | T-140 | 1.9.2, owner 01/01/2027 00:10 VN: taller price strip and tools card, new change arrows, the strip's bright edge round the strip only (04 § release 1.9.2) | web/css desk, markets, tokens; specs, docs | merged (PR #35), not installed |
 | T-141 | 1.9.3, owner 01/01/2027 (relayed by QHome-Network): the one-piece Q logo set of qhome-network `logo/` on the head icons, the header, the five QHome tiles, og.png and the README pictures | web/static, web/icons, docs/anh | merged (PR #36), not installed |
-| T-143 | 1.10.0, owner 01/01/2027 (relayed by QHome-Network): the header shared by the QHome sites, and a sign-in from another site taken over in a hidden frame (`qid-client` 0.3.0) | web/templates, web/css, web/js, vendor, qplat-web/security | done, not installed |
+| T-143 | 1.10.0, owner 01/01/2027 (relayed by QHome-Network): the header shared by the QHome sites, and a sign-in from another site taken over in a hidden frame (`qid-client` 0.3.0), the account panel opening under the mouse | web/templates, web/css, web/js, vendor, qplat-web/security | done, not installed |
 | T-142 | 1.9.4, owner 01/01/2027 ("every icon new, then one install"): the new QKit logo | web/icons, docs/anh | done |
 
 ## Decisions and assumptions

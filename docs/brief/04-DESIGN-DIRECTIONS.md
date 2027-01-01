@@ -314,5 +314,6 @@ The owner fixed one header for every QHome site: "show the buttons when there is
 3. The language button shows the page's language and opens a menu with Tiếng Việt and English.
 4. The account button is shown on every width; a guest's is a person on a phone.
 5. The control sheet stays and opens on a press. On a narrow window its head holds the three choices; there is no second settings button.
-6. The page no longer goes away and comes back to take over a sign-in from another site (`qid-client` 0.3.0): it asks in a hidden frame.
+6. The account panel opens under the mouse like the other header menus (the contract); a click or typing in it keeps it open.
+7. The page no longer goes away and comes back to take over a sign-in from another site (`qid-client` 0.3.0): it asks in a hidden frame.
 

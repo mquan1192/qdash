@@ -65,6 +65,13 @@
   }
 }
 
+/* opened under the mouse (account/hover.js): a header menu, not a sheet over
+   the page, so no scrim and the pointer reaches the header and the page */
+.me[data-hover]::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
 .me [hidden] {
   display: none;
 }
