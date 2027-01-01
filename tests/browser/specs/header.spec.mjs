@@ -33,8 +33,8 @@ async function visit(page, { path = "/", width = 1440 } = {}) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(q.base + path);
   await settle(page);
-  // the menu's script comes with the language feature
-  await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("qh-js"))).toBe(true);
+  // the menu's script comes with the language feature, where the menu shows
+  if (width >= 820) await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("qh-js"))).toBe(true);
 }
 
 const root = (page) => page.locator("html");
@@ -184,6 +184,18 @@ test("nothing runs over at any width, in both languages, with Chữ to", async (
       expect(out, `${path} ${width} px`).toEqual({ page: 0, over: false, overlap: false, account: true });
     }
   }
+});
+
+test("a narrow window fetches the menu's script only when it gets wide", async ({ page }) => {
+  const asked = [];
+  page.on("request", (r) => /\/menu\.[^/]*js$/.test(new URL(r.url()).pathname) && asked.push(r.url()));
+  await visit(page, { width: 390 });
+  await expect.poll(() => page.evaluate(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("lang"))).toBe(true);
+  await nextFrames(page);
+  expect(asked).toEqual([]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("qh-js"))).toBe(true);
+  expect(asked).toHaveLength(1);
 });
 
 test("the sign-in button is a finger wide on a phone", async ({ page }) => {
