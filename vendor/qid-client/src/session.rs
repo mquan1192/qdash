@@ -36,7 +36,8 @@ const META_MAX_AGE: i64 = 3600;
 const META_MIN_AGE: i64 = 30;
 /// Nơi đăng nhập vừa không trả lời thì chờ chừng này giây mới hỏi lại, để trang không bị chậm theo.
 const RETRY_AFTER: i64 = 15;
-/// Trước khi đưa người xem sang nơi đăng nhập, hỏi xem nó còn trả lời không, chờ tối đa chừng này.
+/// Trước khi đưa người xem sang nơi đăng nhập hoặc xin mã mới, hỏi xem nó còn trả lời không, chờ tối đa
+/// chừng này.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 /// Vừa thấy nơi đăng nhập trả lời thì chừng này sau mới hỏi lại. Đủ cho `/api/me` rồi `/auth/login` liền
 /// sau dùng chung một lần hỏi; dài hơn thì nơi đăng nhập vừa dừng vẫn có người bị đưa sang.
@@ -138,6 +139,29 @@ pub enum Ask {
     Person,
 }
 
+/// Đường đưa trình duyệt tới nơi đăng nhập.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    /// Thẳng tới Rauthy. Còn phiên thì trang của nó hiện ra khoảng nửa giây.
+    Direct,
+    /// Qua trạm `/silent` cùng tên miền với Rauthy: chỉ có chuyển hướng, không hiện trang nào.
+    Station,
+}
+
+impl Way {
+    /// Lượt qua trạm hỏng theo cách mà đi thẳng tới Rauthy một lần thì gỡ được: trạm không hỏi được tới
+    /// nơi, hoặc người bấm Đăng nhập đang mang phiên của tài khoản không được vào. Trang của Rauthy có nút
+    /// Google để đổi tài khoản, trạm thì không.
+    pub fn failed(self, ask: Ask, error: &str) -> bool {
+        self == Self::Station
+            && (error == "temporarily_unavailable"
+                || ask == Ask::Session && error == "access_denied")
+    }
+}
+
+/// Header trạm gắn vào mọi câu trả lời khi được hỏi không kèm tham số nào.
+const STATION_HEADER: &str = "x-qid-silent";
+
 /// Đường gọi tới nơi đăng nhập. Máy chủ hỏng (5xx) hoặc bảo gọi thưa đi (429) thì chưa nói gì về người
 /// dùng, nên tính là không trả lời, không lẫn với bị từ chối, kể cả khi nội dung là JSON có `error`.
 struct Http(reqwest::Client);
@@ -187,15 +211,20 @@ struct Cache {
     failed_at: i64,
 }
 
+/// Lần hỏi gần nhất: lúc nào, có trả lời không.
+type Probe = tokio::sync::Mutex<Option<(Instant, bool)>>;
+
 struct Inner {
     config: Config,
     http: Http,
     issuer: IssuerUrl,
     redirect: RedirectUrl,
     home: Url,
+    /// Địa chỉ trạm, cùng gốc với nơi đăng nhập. `None`: không dùng.
+    station: Option<Url>,
     oidc: tokio::sync::Mutex<Cache>,
-    /// Lần hỏi gần nhất: lúc nào, có trả lời không.
-    probe: tokio::sync::Mutex<Option<(Instant, bool)>>,
+    probe: Probe,
+    station_probe: Probe,
     sessions: Mutex<HashMap<String, Entry>>,
 }
 
@@ -206,6 +235,8 @@ pub struct Qid(Arc<Inner>);
 /// Một lượt đăng nhập đang dở, nằm trong cookie của trình duyệt đã bắt đầu nó.
 pub struct Started {
     pub url: String,
+    /// Đường thật sự đi: trạm không trả lời thì là `Direct`.
+    pub way: Way,
     pub state: String,
     pub nonce: String,
     pub verifier: String,
@@ -249,6 +280,11 @@ impl Qid {
             return Err(format!("QID_REDIRECT_URL phải kết thúc bằng {callback}"));
         }
         let home = redirect.url().join(home).map_err(|e| e.to_string())?;
+        let station = if config.silent {
+            Some(issuer.url().join("/silent").map_err(|e| e.to_string())?)
+        } else {
+            None
+        };
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(8))
@@ -260,8 +296,10 @@ impl Qid {
             issuer,
             redirect,
             home,
+            station,
             oidc: tokio::sync::Mutex::default(),
-            probe: tokio::sync::Mutex::default(),
+            probe: Probe::default(),
+            station_probe: Probe::default(),
             sessions: Mutex::default(),
         })))
     }
@@ -317,20 +355,35 @@ impl Qid {
     /// Nơi đăng nhập có đang trả lời không. Trình duyệt đã sang đó rồi thì trang không cứu được nữa,
     /// nên phải hỏi trước. Nhiều người cùng chờ thì dùng chung một lần hỏi.
     pub(crate) async fn answers(&self) -> bool {
-        let mut last = self.0.probe.lock().await;
-        if let Some((at, ok)) = *last {
-            let keep = if ok {
-                PROBE_KEEP
-            } else {
-                Duration::from_secs(RETRY_AFTER.unsigned_abs())
-            };
-            if at.elapsed() < keep {
-                return ok;
-            }
+        remembered(&self.0.probe, self.probe()).await
+    }
+
+    /// Trạm có ở đó và nhận thêm lượt không. Nơi đăng nhập bản cũ chưa có trạm, mà trình duyệt đã sang rồi
+    /// thì trang không cứu được, nên cũng phải hỏi trước.
+    async fn station_answers(&self) -> bool {
+        let Some(station) = &self.0.station else {
+            return false;
+        };
+        let ask = async {
+            let http = &self.0.http.0;
+            let answer = http.get(station.clone()).timeout(PROBE_TIMEOUT).send();
+            answer
+                .await
+                .is_ok_and(|a| a.status().is_success() && a.headers().contains_key(STATION_HEADER))
+        };
+        remembered(&self.0.station_probe, ask).await
+    }
+
+    /// Nơi đăng nhập có trả lời không, và trạm có dùng được không. Hỏi song song, để người bấm không phải
+    /// chờ hai lượt đi về.
+    pub(crate) async fn ready(&self) -> (bool, bool) {
+        let qid = self.clone();
+        let station = tokio::spawn(async move { qid.station_answers().await });
+        if self.answers().await {
+            (true, station.await.unwrap_or(false))
+        } else {
+            (false, false)
         }
-        let ok = self.probe().await;
-        *last = Some((Instant::now(), ok));
-        ok
     }
 
     /// Chỉ tính là trả lời khi nhận đúng cấu hình của nơi đăng nhập: Caddy và Cloudflare vẫn trả
@@ -364,9 +417,14 @@ impl Qid {
     }
 
     /// Địa chỉ để đưa người xem sang nơi đăng nhập. Nơi đó không trả lời thì `Unavailable`, và người
-    /// xem ở lại trang này.
-    pub async fn begin(&self, ask: Ask) -> Result<Started, Refused> {
-        if !self.answers().await {
+    /// xem ở lại trang này. `Person` luôn đi thẳng; `Station` mà trạm không trả lời thì cũng đi thẳng.
+    pub async fn begin(&self, ask: Ask, way: Way) -> Result<Started, Refused> {
+        let (answers, station) = if way == Way::Station && ask != Ask::Person {
+            self.ready().await
+        } else {
+            (self.answers().await, false)
+        };
+        if !answers {
             return Err(Refused::Unavailable);
         }
         let oidc = self.oidc(META_MAX_AGE).await?;
@@ -386,8 +444,16 @@ impl Qid {
             req = req.add_extra_param("idp_hint", hint.clone());
         }
         let (url, state, nonce) = req.url();
+        let (url, way) = match self.0.station.clone().filter(|_| station) {
+            Some(mut station) => {
+                station.set_query(url.query());
+                (station, Way::Station)
+            }
+            None => (url, Way::Direct),
+        };
         Ok(Started {
             url: url.to_string(),
+            way,
             state: state.into_secret(),
             nonce: nonce.secret().clone(),
             verifier: verifier.into_secret(),
@@ -557,6 +623,11 @@ impl Qid {
 
     async fn recheck(&self, s: &mut Session) -> Result<(), Refused> {
         let refresh = s.refresh.clone().ok_or(Refused::SignedOut)?;
+        // Hỏi trước bằng lần hỏi dùng chung: nơi đăng nhập treo thì cả trang chờ một lần, không phải mỗi
+        // người chờ hết hạn của hai yêu cầu dưới đây.
+        if !self.answers().await {
+            return Err(Refused::Unavailable);
+        }
         let oidc = self.oidc(META_MAX_AGE).await?;
         let tokens = oidc
             .client
@@ -594,6 +665,24 @@ impl Qid {
             .set_post_logout_redirect_uri(PostLogoutRedirectUrl::from_url(self.0.home.clone()));
         Some(request.http_get_url().to_string())
     }
+}
+
+/// Kết quả hỏi gần nhất nếu còn mới, không thì hỏi lại. Nhiều người cùng chờ thì dùng chung một lần hỏi.
+async fn remembered(last: &Probe, ask: impl Future<Output = bool>) -> bool {
+    let mut last = last.lock().await;
+    if let Some((at, ok)) = *last {
+        let keep = if ok {
+            PROBE_KEEP
+        } else {
+            Duration::from_secs(RETRY_AFTER.unsigned_abs())
+        };
+        if at.elapsed() < keep {
+            return ok;
+        }
+    }
+    let ok = ask.await;
+    *last = Some((Instant::now(), ok));
+    ok
 }
 
 /// Bỏ phiên mở lâu nhất trong các phiên `of` chọn.

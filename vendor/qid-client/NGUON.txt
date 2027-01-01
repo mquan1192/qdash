@@ -1,4 +1,4 @@
 Chép từ repo qid bằng tools/chep-client.sh. Không sửa ở đây: sửa ở repo qid rồi chép lại.
-bản: 0.2.2
-commit: 926f5ab053f7
-sha256: 2996e7d6d2a6cbd16cabc39c1116c8a6097e9c2dd64e8f2ebcab0789dff4e640
+bản: 0.3.0
+commit: f1af28d0c4fa
+sha256: 7fb609a3c78a6e2aa85e61c2021c49aa3be354031b21e23b56cdcbd284976f82

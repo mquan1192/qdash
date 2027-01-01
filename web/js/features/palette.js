@@ -145,7 +145,7 @@ function build(words, cal) {
       add(4, t?.firstChild?.textContent, one("small", t)?.textContent, () => b.click(), one("svg", b));
     }
   }
-  const lang = one(".chip--lang");
+  const lang = one('[data-qd="lang"]:not([aria-current])');
   if (lang) add(4, words.lang, lang.textContent, () => lang.click(), "home");
   return out;
 }

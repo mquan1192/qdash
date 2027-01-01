@@ -1,6 +1,6 @@
 //! Header and global controls (A2–A6, A8, A10, A12–A14; owner task R1-15):
-//! brand, jump bar, service chip, language switch, theme menu, search dialog
-//! and control sheet. Templates: `components/{header,search,controls}.html`;
+//! brand, jump bar, service chip, "Chữ to", theme segment, language menu,
+//! search dialog and control sheet. Templates: `components/{header,search,controls}.html`;
 //! strings: `chrome.ftl`; scripts: `features/{search,palette,controls,jump,mascot,idle}.js`.
 //!
 //! Search is Google only (owner, 18/12/2026): the page prints one form, to the
@@ -12,12 +12,15 @@ use serde_json::json;
 
 use super::{Inputs, Num, Text, args, home, placeholders, tag, worst};
 
-/// Everything the header, the theme menu, the search dialog and the control
+/// Everything the header, the language menu, the search dialog and the control
 /// sheet print.
 pub struct Chrome {
     pub apps_href: String,
-    pub other_lang: &'static str,
-    pub other_lang_href: &'static str,
+    /// The language menu, Vietnamese first; one entry is the page's own.
+    pub langs: [LangOption; 2],
+    /// Code and name of the page's language, as the menu button prints them.
+    pub lang_code: &'static str,
+    pub lang_name: &'static str,
     pub nav: Vec<NavItem>,
     pub themes: Vec<ThemeOption>,
     pub chip: Chip,
@@ -31,6 +34,14 @@ pub struct NavItem {
     pub glyph: &'static str,
     /// What else a reader types to find the page (features/palette.js).
     pub words: String,
+}
+
+/// One language: its own name is never translated.
+pub struct LangOption {
+    pub code: &'static str,
+    pub name: &'static str,
+    pub href: &'static str,
+    pub current: bool,
 }
 
 pub struct ThemeOption {
@@ -114,6 +125,12 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
     let place = inp.config.place.name.get_ref().get(lang).to_owned();
     let themes = vec![
         ThemeOption {
+            key: "auto",
+            label: i18n.t(l, "theme-auto"),
+            note: Some(i18n.t_args(l, "theme-auto-note", &args(&[("place", Text(&place))]))),
+            glyph: "auto",
+        },
+        ThemeOption {
             key: "light",
             label: i18n.t(l, "theme-light"),
             note: None,
@@ -125,12 +142,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
             note: None,
             glyph: "moon",
         },
-        ThemeOption {
-            key: "auto",
-            label: i18n.t(l, "theme-auto"),
-            note: Some(i18n.t_args(l, "theme-auto-note", &args(&[("place", Text(&place))]))),
-            glyph: "auto",
-        },
     ];
     let s = &inp.status.summary;
     let running = (s.up + s.slow) as f64;
@@ -138,9 +149,25 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
     // before every app has had its first check a count would read as
     // failures ("1/9"): say that checking is under way instead
     let checking = inp.status.checker.state == "starting";
-    let (other_lang, other_lang_href) = match lang {
-        Lang::Vi => ("en", "/en/"),
-        Lang::En => ("vi", "/"),
+    let vi = matches!(lang, Lang::Vi);
+    let langs = [
+        LangOption {
+            code: "vi",
+            name: "Tiếng Việt",
+            href: "/",
+            current: vi,
+        },
+        LangOption {
+            code: "en",
+            name: "English",
+            href: "/en/",
+            current: !vi,
+        },
+    ];
+    let (lang_code, lang_name) = if vi {
+        ("VI", "Tiếng Việt")
+    } else {
+        ("EN", "English")
     };
     let search = inp.config.site.search.first().map(|engine| {
         let name = engine.name.get_ref().get(lang).to_owned();
@@ -153,8 +180,9 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
     });
     Chrome {
         apps_href: format!("{home}#apps"),
-        other_lang,
-        other_lang_href,
+        langs,
+        lang_code,
+        lang_name,
         nav: nav(inp, lang),
         themes,
         chip: Chip {
@@ -191,7 +219,7 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
         "count": i18n.t_args(l, "search-count", &placeholders(&[("n", "{n}")])),
         "one": i18n.t_args(l, "search-count", &args(&[("n", Num(1.0))])),
         "day": i18n.t(l, "search-day"),
-        "lang": i18n.attr(l, "lang-switch", "aria-label"),
+        "lang": i18n.t(l, "lang-menu"),
         "refreshed": i18n.t(l, "refresh-done"),
     }))
 }

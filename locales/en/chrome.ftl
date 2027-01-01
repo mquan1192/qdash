@@ -14,12 +14,9 @@ nav-calendar = Calendar & Weather
 nav-news = News
     .words = headlines, domestic, world, báo
 
-lang-switch = Tiếng Việt
-    .aria-label = View this page in Vietnamese
-lang-switch-short = VI
+lang-menu = Language
 
 theme-menu = Theme
-    .aria-label = Choose a light, dark or automatic theme
 theme-light = Light
 theme-dark = Dark
 theme-auto = Auto

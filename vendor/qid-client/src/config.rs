@@ -20,6 +20,9 @@ pub struct Config {
     pub redirect_url: String,
     /// Mã nhà cung cấp Google, để đi thẳng tới Google.
     pub idp_hint: Option<String>,
+    /// Hỏi ngầm qua trạm `/silent` của nơi đăng nhập, để trang của nó không hiện ra. Tắt, hoặc trạm không
+    /// trả lời, thì đi thẳng tới nơi đăng nhập như trước.
+    pub silent: bool,
     /// Trang bật sẵn giữ phiên bao lâu khi nơi đăng nhập không trả lời. Trang tắt sẵn chặn ngay.
     pub offline_grace: Duration,
     /// Phiên của trang sống bao lâu. Không quá tuổi của phiên ở nơi đăng nhập (14 ngày).
@@ -28,7 +31,7 @@ pub struct Config {
 
 impl Config {
     /// Đọc `QID_CLIENT_ID`, `QID_CLIENT_SECRET`, `QID_REDIRECT_URL`; tùy chọn `QID_IDP_HINT`,
-    /// `QID_ISSUER`.
+    /// `QID_ISSUER`, `QID_SILENT` ([`station_on`]).
     pub fn from_env(site: &str, access: Access) -> Result<Self, String> {
         Self::from_lookup(site, access, |k| std::env::var(k).ok())
     }
@@ -49,8 +52,31 @@ impl Config {
             client_secret: need("QID_CLIENT_SECRET")?,
             redirect_url: need("QID_REDIRECT_URL")?,
             idp_hint: get("QID_IDP_HINT"),
+            silent: station_on(get("QID_SILENT").as_deref()),
             offline_grace: Duration::from_secs(24 * 3600),
             session_max_age: Duration::from_secs(14 * 24 * 3600),
         })
+    }
+}
+
+/// Đọc `QID_SILENT`: bỏ trống hoặc `on` là dùng trạm, **mọi chữ khác đều là tắt**. Đây là công tắc bấm lúc
+/// gấp, nên gõ `OFF`, `0` hay gõ sai thì phải tắt, và không được làm trang ngừng khởi động.
+pub fn station_on(value: Option<&str>) -> bool {
+    let v = value.unwrap_or_default().trim();
+    v.is_empty() || v.eq_ignore_ascii_case("on")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::station_on;
+
+    #[test]
+    fn only_on_or_nothing_uses_the_station() {
+        for on in [None, Some(""), Some(" on "), Some("ON")] {
+            assert!(station_on(on), "{on:?}");
+        }
+        for off in ["off", "OFF", "0", "false", "no", "of"] {
+            assert!(!station_on(Some(off)), "{off}");
+        }
     }
 }

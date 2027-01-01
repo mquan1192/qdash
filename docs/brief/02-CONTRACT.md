@@ -15,7 +15,7 @@ Names in quotes are the current Vietnamese labels; the English label comes from 
 | A1 | Clock (seconds) and full date, Vietnamese locale | two datetime widgets |
 | A2 | Greeting / brand "QHome" with the QN logo (gold and silver). Owner change 20/12/2026: the greeting leaves the Today card for the mascot's tooltip. Since 1.8.0 the mascot is off (`[mascot] show = false`), so no greeting shows | greeting widget + brand layer |
 | A3 | Web search (Google, new tab); the live widget also has a search-engine picker ("Công cụ tìm kiếm") | search widget |
-| A4 | Theme: Light / Dark / Auto, remembered. Clarification: on the live page Auto is labelled "Tự động, theo mặt trời" and follows sunrise/sunset in Ho Chi Minh City, not the system setting (see STATUS § Owner decisions) | control dock |
+| A4 | Theme: Light / Dark / Auto, remembered. Clarification: on the live page Auto is labelled "Tự động, theo mặt trời" and follows sunrise/sunset in Ho Chi Minh City, not the system setting (see STATUS § Owner decisions). Owner change 01/01/2027 (shared header of the QHome sites): the header shows the three steps side by side, Auto, Light, Dark, in place of the menu; a narrow header keeps them in the control sheet. The choice, and "Chữ to", is shared with the other sites in the cookie `qhome_ui` | control dock |
 | A5 | "Hiệu ứng" switch: all decorative motion on/off, remembered | control dock |
 | A6 | Idle mode: after inactivity, motion stops and the page dims; any input wakes it | `initIdle` |
 | A7 | Freshness: every live number shows its age; stale data is marked | `initFreshness` |

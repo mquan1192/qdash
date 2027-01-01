@@ -62,13 +62,15 @@ for (const p of PAGES) {
       for (const id of await popoverIds(page)) {
         if (await openPopover(page, id)) await closePopovers(page);
       }
-      // Theme menu: pick the other theme, then the stored one again.
+      // The header's theme steps (the sheet's on a phone): the other theme,
+      // then the stored one again.
       const other = theme === "light" ? "dark" : "light";
       for (const choice of [other, theme]) {
-        if (await openPopover(page, "qd-theme")) {
-          await page.locator(`#qd-theme [data-theme-set="${choice}"]`).click();
-          await expect(page.locator("html")).toHaveAttribute("data-theme", choice);
-        }
+        const step = page.locator(`.hdr [data-theme-set="${choice}"]`);
+        if (!(await step.isVisible())) await openPopover(page, "qd-controls");
+        await page.locator(`${(await step.isVisible()) ? ".hdr" : "#qd-controls"} [data-theme-set="${choice}"]`).click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", choice);
+        await closePopovers(page);
       }
       // Effects switch off and on again.
       await openPopover(page, "qd-controls");
@@ -82,8 +84,13 @@ for (const p of PAGES) {
       expect(failed, "features that failed to start").toBe("");
       expect(await violations(page), "securitypolicyviolation events").toEqual([]);
 
-      // The language link leads to the other page, which must be clean too.
-      await page.locator('[data-qd="lang"]').click();
+      // The language link leads to the other page, which must be clean too: from
+      // the header's menu, or from the sheet where the header has no room.
+      const menu = page.locator(".chip--lang");
+      const inMenu = await menu.isVisible();
+      if (inMenu) await menu.click();
+      else await openPopover(page, "qd-controls");
+      await page.locator(`${inMenu ? "#qd-lang" : "#qd-controls"} [data-qd="lang"]:not([aria-current])`).click();
       await page.waitForLoadState("load");
       await settle(page);
       expect(await violations(page), "securitypolicyviolation events after the language switch").toEqual([]);

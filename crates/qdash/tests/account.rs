@@ -163,3 +163,41 @@ async fn a_pet_needs_a_session() {
     assert_eq!(cache.as_deref(), Some("no-store"));
     assert!(body.contains("\"signed_in\":false"));
 }
+
+#[tokio::test]
+async fn the_silent_sign_in_may_use_a_frame() {
+    let csp = async |app: &Router, path: &str, cookie: &str| {
+        let request = Request::builder()
+            .uri(path)
+            .header("cookie", cookie)
+            .body(Body::empty())
+            .unwrap();
+        let response = app.clone().oneshot(request).await.unwrap();
+        let header = |name: &str| {
+            response
+                .headers()
+                .get(name)
+                .map(|v| v.to_str().unwrap().to_owned())
+                .unwrap_or_default()
+        };
+        (header("content-security-policy"), header("x-frame-options"))
+    };
+    let on = app(Some(""));
+    let (page, frame_options) = csp(&on, "/", "").await;
+    let frames = page
+        .split("; ")
+        .find(|d| d.starts_with("frame-src "))
+        .unwrap();
+    assert!(frames.starts_with("frame-src 'self' "), "{frames}");
+    assert!(frames.contains(" https://id.qhome.cloud"), "{frames}");
+    assert_eq!(frame_options, "DENY");
+    // the page that ends the frame may be framed by this origin, and only it
+    let (done, frame_options) = csp(&on, "/auth/silent-done", "").await;
+    assert_eq!(done, "default-src 'none'; frame-ancestors 'self'");
+    assert_eq!(frame_options, "SAMEORIGIN");
+
+    let off = app(None);
+    let (page, _) = csp(&off, "/", "").await;
+    assert!(!page.contains("id.qhome.cloud"), "{page}");
+    assert!(!page.contains("frame-src 'self'"), "{page}");
+}

@@ -215,6 +215,12 @@ reaches this server, such as a test host under `qhome.cloud`, has to go first:
 somebody already signed in at another QHome site would be sent from there to
 the sign-in service and end at "Đăng nhập chưa xong" on every visit.
 
+A sign-in from another QHome site is asked about in a hidden frame of the
+sign-in service (`qid-client` 0.3.0), so the page stays; qdash's policy lets
+that frame through. `QID_SILENT=off` in the same file turns the frame off, and
+the page goes there and back as before 1.10.0. A reverse proxy must not add or
+replace `Content-Security-Policy` or `X-Frame-Options` on `/auth/silent-done`.
+
 `button = true` shows guests the sign-in button; until then sign-in works at
 `/auth/login`. What is stored, per account and without an e-mail address:
 

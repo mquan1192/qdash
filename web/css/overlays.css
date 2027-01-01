@@ -275,6 +275,9 @@
   border-radius: var(--r-tile);
   background: var(--glass-press);
 }
+.seg--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .seg__b {
   display: flex;
   align-items: center;
@@ -291,7 +294,8 @@
   width: 18px;
   height: 18px;
 }
-.seg__b[aria-pressed="true"] {
+.seg__b[aria-pressed="true"],
+.seg__b[aria-current] {
   background: var(--surface);
   font-weight: 600;
   box-shadow: 0 1px 3px rgb(var(--shade) / 0.18), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
@@ -309,15 +313,13 @@
   font-weight: 500;
   line-height: 1.35;
 }
-/* "Chữ to" (G15): the header has its switch from 1000 px (desk.css); it
-   needs script (boot.js sets data-big) */
+/* the head of the sheet: what the header has no room for (header.css) */
+.sheet__common {
+  display: contents;
+}
+/* "Chữ to" (G15): needs script (boot.js sets data-big) */
 :root:not([data-big]) .row--big {
   display: none;
-}
-@media (min-width: 1000px) {
-  .row--big {
-    display: none;
-  }
 }
 .row > .ico {
   color: var(--glass-muted);

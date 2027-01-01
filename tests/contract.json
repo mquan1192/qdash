@@ -197,17 +197,17 @@
   },
   {
    "id": "A4",
-   "title": "Theme menu with the label \"Tự động, theo mặt trời ở TP.HCM\"",
+   "title": "Theme segment of the header with the label \"Tự động, theo mặt trời ở TP.HCM\"",
    "ships": "R1-15",
    "by": "B",
    "also": "theme.spec",
    "checks": [
     {
-     "sel": "#qd-theme [data-theme-set]",
+     "sel": ".hdr [data-theme-set]",
      "count": 3
     },
     {
-     "sel": "#qd-theme [data-theme-set=\"auto\"]",
+     "sel": ".hdr [data-theme-set=\"auto\"]",
      "attr": "aria-label",
      "eq": {
       "vi": "Tự động, theo mặt trời ở TP.HCM",
@@ -224,7 +224,7 @@
      "re": "^(light|dark)$"
     },
     {
-     "sel": ".chip--theme",
+     "sel": ".hdr .hseg",
      "visible": true,
      "widths": [
       1440

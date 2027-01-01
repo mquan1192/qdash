@@ -1,8 +1,12 @@
 // Theme: Light / Dark / Auto (A4), remembered as qdash:theme ("light",
-// "dark"; no key = Auto). Auto follows the sun at the configured place
+// "dark"; no key = Auto). The choice of theme and of "Chữ to" is shared with
+// the other QHome sites through the cookie qhome_ui (window.qhomeUi, from the
+// bootstrap): a valid cookie wins over the page's own keys, and it is written
+// only when the visitor changes something. Auto follows the sun at the
+// configured place
 // (STATUS-HISTORY assumption A): light from sunrise to sunset, from the instants the
 // server wrote on <html>, the system setting when they are missing. boot.js
-// chose the first theme before paint; this module handles the menu, keeps
+// chose the first theme before paint; this module handles the three steps, keeps
 // Auto and the sky slot right on an open page, and follows other tabs.
 
 import { all, root } from "../core/dom.js";
@@ -49,10 +53,14 @@ export function slot(now = Date.now() / 1000) {
   return "night";
 }
 
+const shared = () => window.qhomeUi?.read() || null;
+
 function preference() {
-  const p = get("theme");
+  const p = shared()?.theme ?? get("theme");
   return p === "light" || p === "dark" ? p : "auto";
 }
+
+const bigChosen = () => shared()?.big ?? get("big") === "on";
 
 // The first HTML draws the sky of the server's theme only (data-theme-auto);
 // the other drawing waits in <template id="qd-scene-alt"> (components/
@@ -72,17 +80,7 @@ function paint(theme) {
     // rastered for 0.2 s after the switch. data-theme-switch holds that
     // transition off for the frame that draws the new theme.
     root.dataset.themeSwitch = "";
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        delete root.dataset.themeSwitch;
-        // The sun rolls out of its button and the moon in, or back (owner,
-        // 28/12/2026), after that frame, the page's dearest; css/header.css
-        // keeps the mark out of it.
-        if (root.dataset.motion !== "full" || root.dataset.big === "on") return;
-        const side = theme === "dark" ? "" : "-";
-        for (const ico of all(".chip--theme .ico")) ico.animate({ opacity: [0, 1], transform: [`translateX(${side}14px) rotate(${side}160deg)`, "none"] }, { duration: 420, easing: "ease-out" });
-      }),
-    );
+    requestAnimationFrame(() => setTimeout(() => delete root.dataset.themeSwitch));
   }
   root.dataset.theme = theme;
   root.dataset.themePref = preference();
@@ -100,8 +98,7 @@ function sync(nodes) {
   for (const node of nodes) {
     for (const b of all("[data-theme-set]", node)) {
       const on = b.dataset.themeSet === p;
-      if (b.getAttribute("role") === "menuitemradio") b.setAttribute("aria-checked", String(on));
-      else b.setAttribute("aria-pressed", String(on));
+      b.setAttribute("aria-pressed", String(on));
     }
   }
 }
@@ -150,34 +147,51 @@ function paper() {
   };
 }
 
-// The "Chữ to" switch of the header (owner, 25/12/2026): bigger text on this
-// device only, remembered as qdash:big. boot.js sets <html data-big> before
-// the first paint; the sizes are in css/desk.css. It lives in this module, not
-// in one of its own, to stay inside the request budget of the first load.
+// "Chữ to" (owner, 25/12/2026; the A+ button of the shared header since
+// 01/01/2027, and a row of the control sheet where the header has no room):
+// bigger text, remembered as qdash:big and in qhome_ui. boot.js sets <html
+// data-big> before the first paint; the sizes are in css/desk.css. It lives
+// in this module, not in one of its own, to stay inside the request budget of
+// the first load.
 function bigText() {
   const switches = all("[data-big-switch]", document);
   const show = (on) => {
     root.dataset.big = on ? "on" : "off";
-    for (const b of switches) b.setAttribute("aria-checked", String(on));
+    for (const b of switches) b.setAttribute(b.getAttribute("role") === "switch" ? "aria-checked" : "aria-pressed", String(on));
   };
   for (const b of switches) {
     b.addEventListener("click", () => {
-      const on = b.getAttribute("aria-checked") !== "true";
+      const on = root.dataset.big !== "on";
       if (on) set("big", "on");
       else remove("big");
+      window.qhomeUi?.write({ theme: preference(), big: on });
       // without storage the choice still holds for this page
       show(on);
     });
   }
   window.addEventListener("storage", (event) => {
-    if (event.key === "qdash:big") show(get("big") === "on");
+    if (event.key === "qdash:big") show(bigChosen());
   });
-  show(get("big") === "on");
+  show(bigChosen());
+  // On the way back to the tab only a shared choice is taken: without cookie
+  // and storage the press made on this page stays.
+  return () => {
+    const s = shared();
+    if (s) show(s.big);
+  };
 }
 
 export function init({ nodes }) {
-  bigText();
+  const big = bigText();
   apply(nodes);
+  // another QHome site may have changed the shared choice meanwhile
+  const back = () => {
+    if (document.hidden) return;
+    big();
+    apply(nodes);
+  };
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("pageshow", back);
   const unpaper = paper();
   for (const node of nodes) {
     node.addEventListener("click", (event) => {
@@ -186,13 +200,13 @@ export function init({ nodes }) {
       const choice = b.dataset.themeSet;
       if (choice === "auto") remove("theme");
       else set("theme", choice);
-      // The press is answered in the next frame (the menu closes, the
-      // buttons show the choice); the theme changes in the task after it.
+      window.qhomeUi?.write({ theme: choice, big: root.dataset.big === "on" });
+      // The press is answered in the next frame (the buttons show the
+      // choice); the theme changes in the task after it.
       // A theme change repaints the whole screen (without a GPU that frame
       // costs 50 to 90 ms to draw), so it must not be the frame that
       // answers the press (INP).
       sync(nodes);
-      if (node.matches("[popover]") && node.hidePopover) node.hidePopover();
       requestAnimationFrame(() => setTimeout(() => apply(nodes)));
     });
   }
@@ -206,6 +220,8 @@ export function init({ nodes }) {
   }, 60000);
   return () => {
     clearInterval(timer);
+    document.removeEventListener("visibilitychange", back);
+    window.removeEventListener("pageshow", back);
     unpaper();
   };
 }

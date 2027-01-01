@@ -5,8 +5,6 @@
    data-qid="out" (known to be a guest). data-pet says "egg" or "on". */
 .chip--me,
 .chip--in,
-.row--me,
-.row--in,
 .pet,
 .pet-egg {
   display: none;
@@ -15,8 +13,16 @@
   display: inline-flex;
   font-weight: 700;
 }
-[data-qid="out"]:not([data-me]) .chip--in {
+/* the account button is never hidden (shared header, 01/01/2027): a known
+   guest, and a browser without script, get the sign-in link; while the
+   answer is on its way its place is held, so the header does not move */
+[data-qid="out"]:not([data-me]) .chip--in,
+:root:not([data-big]) .chip--in {
   display: inline-flex;
+}
+:root[data-big]:not([data-qid], [data-me]) .chip--in {
+  display: inline-flex;
+  visibility: hidden;
 }
 [data-pet="egg"] .pet-egg,
 [data-pet="on"] .pet {
@@ -26,12 +32,15 @@
   display: none;
 }
 /* the pet's switch in the control sheet, on every width */
+.row--pet {
+  display: none;
+}
 [data-me] .row--pet {
   display: flex;
 }
-/* an icon on a phone and where the pages' names have just come back into the
-   header (1000 px, header.css) and leave the least room */
-@media (max-width: 759.98px), (min-width: 1000px) and (max-width: 1139.98px) {
+/* a person on a phone and where the header has the least room: just under
+   900 px, and where the pages' names have just come back (header.css) */
+@media (max-width: 899.98px), (min-width: 1180px) and (max-width: 1279.98px) {
   .chip--in .chip__in {
     position: absolute;
     width: 1px;
@@ -44,20 +53,15 @@
     padding: 0;
   }
 }
-@media (min-width: 760px) and (max-width: 999.98px), (min-width: 1140px) {
-  .chip--in .ico {
-    display: none;
+/* a finger's size where the chips are not drawn with a wider press area */
+@media (max-width: 759.98px), (pointer: coarse) {
+  .chip--in {
+    min-width: 44px;
   }
 }
-/* no room in the header of a narrow phone: the first row of the sheet */
-@media (max-width: 379.98px) {
-  [data-me] .chip--me,
-  [data-qid="out"]:not([data-me]) .chip--in {
+@media (min-width: 900px) and (max-width: 1179.98px), (min-width: 1280px) {
+  .chip--in .ico {
     display: none;
-  }
-  [data-me] .row--me:not(.row--pet),
-  [data-qid="out"]:not([data-me]) .row--in {
-    display: flex;
   }
 }
 

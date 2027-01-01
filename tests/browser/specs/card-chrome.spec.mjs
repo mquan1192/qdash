@@ -250,19 +250,18 @@ for (const p of PAGES) {
       const sliders = page.locator('.hdr__end [popovertarget="qd-controls"]');
       const sheet = page.locator("#qd-controls");
 
-      // theme: the Auto choice reads as the owner's label, in the menu and the sheet
+      // theme: the Auto choice reads as the owner's label, in the header and in
+      // the sheet of a narrow window
       if (wide(page)) {
-        await page.locator('[popovertarget="qd-theme"]').click();
-        await expect(page.locator('#qd-theme [data-theme-set="auto"]')).toHaveAccessibleName(w.auto);
+        await expect(page.locator('.hdr [data-theme-set="auto"]')).toHaveAccessibleName(w.auto);
         // the switch: the handler's own time gates here (median of four);
         // the full event time includes the theme's repaint, which
         // vitals.spec gates on the release build without parallel tests
         const times = [];
         const full = [];
         for (const t of ["light", "dark", "light", "dark"]) {
-          if (t !== "light" || times.length) await page.locator('[popovertarget="qd-theme"]').click();
           await recordEvents(page);
-          await page.locator(`#qd-theme [data-theme-set="${t}"]`).click();
+          await page.locator(`.hdr [data-theme-set="${t}"]`).click();
           await expect(page.locator("html")).toHaveAttribute("data-theme", t);
           times.push(await slowestEvent(page, "processing"));
           full.push(await slowestEvent(page));
@@ -273,7 +272,7 @@ for (const p of PAGES) {
       }
       await sliders.click();
       await expect(sheet).toBeVisible();
-      await expect(sheet.locator('[data-theme-set="auto"]')).toHaveAccessibleName(w.auto);
+      if (!wide(page)) await expect(sheet.locator('[data-theme-set="auto"]')).toHaveAccessibleName(w.auto);
       await expect(sheet.getByRole("button", { name: w.refresh })).toBeVisible();
       await expect(sheet.getByRole("link", { name: w.top })).toBeVisible();
       await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
@@ -352,7 +351,8 @@ for (const p of PAGES) {
         seen.push(name);
         if (name === "top") break;
       }
-      for (const want of ["light", "dark", "auto", "effects", "mascot", "search", "row row--act", "top"]) {
+      // the theme is in the sheet only where the header has no room for it
+      for (const want of [...(wide(page) ? [] : ["light", "dark", "auto"]), "effects", "mascot", "search", "row row--act", "top"]) {
         expect(seen, `Tab reaches ${want} in the sheet`).toContain(want);
       }
       await page.keyboard.press("Escape");

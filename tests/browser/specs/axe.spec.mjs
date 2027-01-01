@@ -61,7 +61,7 @@ for (const p of PAGES) {
       const firstAbout = await page.evaluate(
         () => document.querySelector('.tile [popover], [id^="about-"][popover]')?.id,
       );
-      for (const id of ["qd-theme", "qd-controls", "about-door", firstAbout]) {
+      for (const id of ["qd-controls", "about-door", firstAbout]) {
         if (!id || !(await openPopover(page, id))) continue;
         expect(await audit(page, testInfo, null), `serious or critical axe violations with #${id} open`).toEqual([]);
         await closePopovers(page);

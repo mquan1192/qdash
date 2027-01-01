@@ -2,7 +2,14 @@
     from 760 px. The section links become the phone's bottom glass bar, with
     "Mở tìm kiếm" as its last button. The search dialog (A3) is
     components/search.html, the control sheet (A12) components/controls.html.
-    Every popover opens without script (popovertarget). View: views/chrome.rs.
+    Right of the page's own buttons (search, services, controls) stands the
+    cluster shared by the QHome sites: "Chữ to", the theme (auto, light,
+    dark), the language menu, the account, always last. Where the header has
+    no room (css/header.css) the first three move together to the head of the
+    control sheet, and the sliders button, just before the account then,
+    opens it.
+    Every popover opens without script (popovertarget); the language menu
+    then opens on hover and focus (CSS). View: views/chrome.rs.
     The QHome mark is
     lazy (R2-20b: first-load requests ≤ 30). -#}
 <svg class="glyphs" aria-hidden="true" focusable="false">
@@ -38,25 +45,31 @@
 <button class="chip chip--search" type="button" popovertarget="qd-search" aria-keyshortcuts="Control+K Meta+K" aria-label="{{ i18n.t(lang, "search-open") }}"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span class="chip__t">{{ i18n.t(lang, "search") }}</span><kbd aria-hidden="true" data-k="Ctrl K"></kbd></button>
 {%- endif %}
 <a class="chip chip--svc" href="{{ page.chrome.apps_href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chrome.chip.state }}" aria-label="{{ page.chrome.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chrome.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chrome.chip.short }}</span></a>
-<button class="chip chip--big" type="button" role="switch" aria-checked="false" data-big-switch>{{ i18n.t(lang, "big-text") }}<span class="sw" aria-hidden="true"></span></button>
-<a class="chip chip--lang" href="{{ page.chrome.other_lang_href }}" hreflang="{{ page.chrome.other_lang }}" lang="{{ page.chrome.other_lang }}" data-qd="lang" data-lang="{{ page.chrome.other_lang }}" aria-label="{{ i18n.t(lang, "lang-switch-short") }}, {{ i18n.attr(lang, "lang-switch", "aria-label") }}">{{ i18n.t(lang, "lang-switch-short") }}</a>
-<button class="chip chip--icon chip--theme" type="button" popovertarget="qd-theme" aria-label="{{ i18n.attr(lang, "theme-menu", "aria-label") }}"><svg class="ico ico--light" aria-hidden="true"><use href="#g-sun"/></svg><svg class="ico ico--dark" aria-hidden="true"><use href="#g-moon"/></svg></button>
 <button class="chip chip--icon" type="button" popovertarget="qd-controls" aria-label="{{ i18n.attr(lang, "controls", "aria-label") }}"><svg class="ico" aria-hidden="true"><use href="#g-sliders"/></svg></button>
+<button class="chip chip--icon chip--big qh-rong" type="button" aria-pressed="false" data-big-switch aria-label="A+, {{ i18n.t(lang, "big-text") }}" title="{{ i18n.t(lang, "big-text") }}">A+</button>
+<div class="hseg qh-rong" role="group" aria-label="{{ i18n.t(lang, "theme-menu") }}" data-qd="theme">
+{%- for opt in page.chrome.themes %}
+<button class="hseg__b" type="button" aria-pressed="false" data-theme-set="{{ opt.key }}" aria-label="{{ opt.label }}{% if let Some(note) = opt.note %}{{ i18n.t(lang, "theme-auto-join") }} {{ note }}{% endif %}" title="{{ opt.label }}{% if let Some(note) = opt.note %}{{ i18n.t(lang, "theme-auto-join") }} {{ note }}{% endif %}"><svg class="ico" aria-hidden="true"><use href="#g-{{ opt.glyph }}"/></svg></button>
+{%- endfor %}
+</div>
+<div class="qh-m qh-rong">
+<button class="chip chip--lang" type="button" aria-expanded="false" aria-controls="qd-lang" aria-label="{{ page.chrome.lang_code }}, {{ i18n.t(lang, "lang-menu") }}: {{ page.chrome.lang_name }}">{{ page.chrome.lang_code }}</button>
+<div class="qh-bang" id="qd-lang">
+{%- for opt in page.chrome.langs %}
+<a href="{{ opt.href }}" hreflang="{{ opt.code }}" lang="{{ opt.code }}" data-qd="lang" data-lang="{{ opt.code }}"{% if opt.current %} aria-current="true"{% endif %}><span>{{ opt.name }}</span><svg class="ico ck" aria-hidden="true"><use href="#g-check"/></svg></a>
+{%- endfor %}
+</div>
+</div>
 {%- if let Some(a) = page.account %}
 <button class="chip chip--icon chip--me" type="button" popovertarget="qd-me" aria-label="{{ i18n.attr(lang, "account", "aria-label") }}"><span aria-hidden="true" data-me="initial"></span></button>
 {%- if a.button %}
-<a class="chip chip--in" href="/auth/login?next={{ page.home }}"><svg class="ico" aria-hidden="true"><use href="#g-user"/></svg><span class="chip__in">{{ i18n.t(lang, "sign-in") }}</span></a>
+<a class="chip chip--in" href="/auth/login?next={{ page.home }}" rel="nofollow"><svg class="ico" aria-hidden="true"><use href="#g-user"/></svg><span class="chip__in">{{ i18n.t(lang, "sign-in") }}</span></a>
 {%- endif %}
 {%- endif %}
 </div>
 </div>
 </div>
 </header>
-<div class="pop menu" id="qd-theme" popover data-qd="theme" role="menu" aria-label="{{ i18n.t(lang, "theme-menu") }}">
-{%- for opt in page.chrome.themes %}
-<button type="button" role="menuitemradio" aria-checked="false" data-theme-set="{{ opt.key }}"{% if let Some(note) = opt.note %} aria-label="{{ opt.label }}{{ i18n.t(lang, "theme-auto-join") }} {{ note }}"{% endif %}><svg class="ico" aria-hidden="true"><use href="#g-{{ opt.glyph }}"/></svg><span class="menu__t">{{ opt.label }}{% if let Some(note) = opt.note %}<small>{{ note }}</small>{% endif %}</span><svg class="ico ck" aria-hidden="true"><use href="#g-check"/></svg></button>
-{%- endfor %}
-</div>
 {%- include "components/search.html" %}
 {% include "components/controls.html" %}
 {%- include "components/account.html" %}

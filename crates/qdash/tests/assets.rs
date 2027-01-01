@@ -73,3 +73,17 @@ fn every_embedded_file_matches_its_name_and_its_copies() {
         }
     }
 }
+
+/// The shared header of the QHome sites is copied as it is
+/// (vendor/qhome-header/NGUON.txt): the bootstrap starts with the shared
+/// choice's reader, and the served menu is the vendored file.
+#[test]
+fn the_shared_header_files_are_unchanged_copies() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+    assert!(read("web/js/boot.js").starts_with(&read("vendor/qhome-header/qhome-ui.js")));
+    assert_eq!(
+        read("web/js/vendor/menu.js"),
+        read("vendor/qhome-header/menu.js")
+    );
+}

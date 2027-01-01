@@ -53,6 +53,8 @@ pub const REPORT_BODY_LIMIT: usize = 16 * 1024;
 /// other answer the set of everything else.
 pub const SERVICE_WORKER_PATH: &str = "/sw.js";
 
+/// The routes of the sign-in library.
+const SIGN_IN_PREFIX: &str = "/auth/";
 const SW_CSP: &str = "default-src 'none'; connect-src 'self'; frame-ancestors 'none'";
 const OTHER_CSP: &str = "default-src 'none'; frame-ancestors 'none'";
 const PERMISSIONS_POLICY: &str = "accelerometer=(), autoplay=(), camera=(), display-capture=(), \
@@ -69,8 +71,11 @@ const PERMISSIONS_POLICY: &str = "accelerometer=(), autoplay=(), camera=(), disp
 pub struct Sources {
     /// Remote images and icons; `'self'` is always first.
     pub img_src: Vec<String>,
-    /// Embedded frames; empty → `frame-src 'none'`.
+    /// Embedded frames; empty and no `frame_self` → `frame-src 'none'`.
     pub frame_src: Vec<String>,
+    /// `'self'` in `frame-src`: the hidden frame in which the sign-in library
+    /// asks whether the visitor is signed in already.
+    pub frame_self: bool,
     /// Form targets (the search engine); `'self'` is always first.
     pub form_action: Vec<String>,
     /// Trusted Types policy names the page creates (`qdash-sw`); empty →
@@ -151,7 +156,14 @@ impl Policy {
             format!("img-src {}", with_self(&img)),
             "font-src 'self'".to_owned(),
             "connect-src 'self'".to_owned(),
-            format!("frame-src {}", or_none(&frame)),
+            format!(
+                "frame-src {}",
+                if sources.frame_self {
+                    with_self(&frame)
+                } else {
+                    or_none(&frame)
+                }
+            ),
             "worker-src 'self'".to_owned(),
             "manifest-src 'self'".to_owned(),
             format!("form-action {}", with_self(&form)),
@@ -222,7 +234,7 @@ impl Policy {
         &self.page
     }
 
-    fn apply(&self, service_worker_path: bool, response: &mut Response) {
+    fn apply(&self, service_worker_path: bool, sign_in_path: bool, response: &mut Response) {
         // A 304 carries no Content-Type, and the browser merges its headers
         // into the copy it keeps: at the worker's path it must name the
         // worker's policy, or the next install from that copy is refused
@@ -242,8 +254,17 @@ impl Policy {
             && (media.starts_with("text/javascript")
                 || media.starts_with("application/javascript")
                 || (not_modified && media.is_empty()));
+        // The last page of the silent sign-in is shown in a frame of this
+        // origin: it says so itself, and keeps its own two framing headers.
+        let framed_by_self = sign_in_path
+            && headers
+                .get(X_FRAME_OPTIONS)
+                .is_some_and(|v| v.as_bytes() == b"SAMEORIGIN");
         if is_html {
             for (name, value) in &self.page {
+                if framed_by_self && (name == CONTENT_SECURITY_POLICY || name == X_FRAME_OPTIONS) {
+                    continue;
+                }
                 headers.insert(name.clone(), value.clone());
             }
         } else {
@@ -322,11 +343,12 @@ where
 
     fn call(&mut self, request: Request) -> Self::Future {
         let service_worker = request.uri().path() == SERVICE_WORKER_PATH;
+        let sign_in = request.uri().path().starts_with(SIGN_IN_PREFIX);
         let policy = self.policy.current();
         let future = self.inner.call(request);
         Box::pin(async move {
             let mut response = future.await?;
-            policy.apply(service_worker, &mut response);
+            policy.apply(service_worker, sign_in, &mut response);
             Ok(response)
         })
     }
@@ -796,6 +818,7 @@ mod tests {
             form_action: vec!["https://www.google.com/search".into()],
             trusted_types: vec!["qdash-sw".into()],
             hsts_max_age_s: None,
+            frame_self: false,
         }
     }
 
@@ -1041,6 +1064,7 @@ mod tests {
             form_action: vec!["https://www.google.com:0".into()],
             trusted_types: vec!["qdash-sw 'allow-duplicates'".into()],
             hsts_max_age_s: None,
+            frame_self: false,
         };
         let problems = Policy::new(BOOT, &bad).unwrap_err();
         assert_eq!(problems.len(), 6, "{problems:?}");

@@ -1,6 +1,6 @@
 # Design in force
 
-The look of qdash 1.9.2, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
+The look of qdash 1.10.0, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
 
 ## Character
 
@@ -47,6 +47,12 @@ One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 
 | from 1000 px | pages side by side, one screen each; groups do not fold |
 | from 1280 px and 700 px high | the Today card has the weather at its top right |
 | from 2200 px | the overview is drawn 1.2 times as large |
+
+## Header (`web/css/header.css`; shared by the QHome sites since 01/01/2027)
+
+The right end has one order on every QHome site: the page's own buttons (search, service chip, control sheet), "Chữ to" (`A+`, pressed is filled), the theme in three steps (auto, light, dark; drawings only), the language menu (its code, `VI`), the account, always last and never hidden. From 820 px all are in the header; narrower, "Chữ to", theme and language are at the head of the control sheet, all three together. The pages' names show from 1180 px, the search label from 1280, the long service line from 1440 (1920 with "Chữ to"). A menu opens after 80 ms under the mouse and closes 250 ms after it leaves; a click pins it; tap and keyboard open it too. The control sheet and the account panel open on a press only (both hold settings or a form that must not close when the mouse drifts off). Offline, a guest gets no sign-in button. The choice of theme and "Chữ to" is shared between the sites in the cookie `qhome_ui`, written only when the visitor changes something.
+
+A sign-in from another QHome site is taken over without leaving the page: `qid-client` asks the sign-in server in a hidden frame, and the button's place is held until the answer. The page's policy therefore lets it frame itself and the sign-in server, and nothing else beyond the configured embeds.
 
 ## Motion (`web/css/motion.css`, `web/js/features/cardfx.js`)
 

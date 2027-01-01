@@ -5,9 +5,6 @@
    card. Under 1000 px the cards are as before. After them: the "Chữ to"
    switch and its sizes, the very wide window, and the short one (1080p at
    150 %). */
-.chip--big {
-  display: none;
-}
 @media (min-width: 1000px) {
   /* the gap between cards grows a little with the window: 10 px at 1280,
      12 at 1440, 18 at 1920; the logos keep one size (owner, 28/12/2026:
@@ -270,23 +267,6 @@
     height: 22px;
   }
 
-  :root[data-big] .chip--big {
-    display: inline-flex;
-    gap: 8px;
-    font-weight: 750;
-    border: 2px solid var(--accent);
-  }
-  .chip--big[aria-checked="true"] {
-    background: var(--accent-ink);
-    color: var(--surface);
-  }
-  .chip--big[aria-checked="true"] > .sw {
-    background: var(--surface);
-  }
-  .chip--big[aria-checked="true"] > .sw::after {
-    background: var(--accent-ink);
-    transform: translateX(16px);
-  }
   :root[data-big="on"] :is(.hdr, .today-wrap, .pstrip, .hcol, .sc--tools, .ddc--zone) {
     --fs-xs: 0.875rem;
     --fs-s: 0.9375rem;
@@ -366,37 +346,15 @@
     line-height: 20px;
   }
 }
-/* the switch takes its room in the header: under 1440 px the status chip
-   is short and the key hint goes, under 1240 px the search label too, and
-   under 1100 px the brand is its mark alone (data-big: script runs) */
-@media (min-width: 1000px) and (max-width: 1439.98px) {
-  :root[data-big] .hdr .chip__long,
-  :root[data-big] .hdr .chip--search kbd {
+/* "Chữ to" takes its room in the header: the long service line and the key
+   hint wait for a very wide window (header.css has the other widths) */
+@media (min-width: 1440px) and (max-width: 1919.98px) {
+  :root[data-big="on"] .hdr .chip__long,
+  :root[data-big="on"] .hdr .chip--search kbd {
     display: none;
   }
-  :root[data-big] .hdr .chip__short {
+  :root[data-big="on"] .hdr .chip__short {
     display: inline;
-  }
-  :root[data-big] .jump a {
-    padding-inline: 8px;
-  }
-}
-@media (min-width: 1000px) and (max-width: 1239.98px) {
-  :root[data-big] .hdr .chip--search {
-    width: 44px;
-    padding: 0;
-  }
-  :root[data-big] .hdr .chip--search .chip__t {
-    display: none;
-  }
-}
-@media (min-width: 1000px) and (max-width: 1099.98px) {
-  :root[data-big] .brand span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 @media (min-width: 1000px) and (min-height: 900px) {
@@ -645,17 +603,10 @@
   }
 }
 @media (forced-colors: active) {
-  .chip--big > .sw {
-    border: 1px solid ButtonText;
-  }
-  .chip--big > .sw::after {
-    background: ButtonText;
-  }
-  .chip--big[aria-checked="true"] > .sw {
+  .chip--big[aria-pressed="true"],
+  .hseg__b[aria-pressed="true"] {
     background: Highlight;
-  }
-  .chip--big[aria-checked="true"] > .sw::after {
-    background: HighlightText;
+    color: HighlightText;
   }
   .hcol .lz {
     background: Canvas;

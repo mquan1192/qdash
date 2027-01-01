@@ -304,3 +304,15 @@ The owner found the price strip and the tools card too low, and chose the taller
 1. From 1000 px the price strip is 76 px high (it was 52) and the tools card 108 px (72), with larger symbols, prices and tool icons. This replaces "same bar, larger symbols only" of 1.6.0. On a window 780 to 859 px high they are 62 px and about 94 px, from 700 px 56 px and about 84 px, so that the overview stays one page. On a short window (1080p at 150 %) they are 58 px and about 90 px, 85 px with "Chữ to", and the overview still fits one screen. The Today card gives up its spare height first, so at 2194 × 1080 the page is as high as before; at 1920 × 950 it is 32 px higher. Narrower than 1200 px the parts of a price cell are smaller, so that the arrow stays clear of the price.
 2. The change arrows are "nicer, futuristic, standing out more": of three drawings the owner chose the double chevron, bright at the tip and fading towards the tail, over a soft glow. It does not move at rest.
 3. Fault found on the way: the bright edge of the strip under the mouse was drawn round the whole overview, a line at the left and at the foot. It is round the strip again.
+
+## Shared header of the QHome sites (owner, 01/01/2027; release 1.10.0)
+
+The owner fixed one header for every QHome site: "show the buttons when there is room, fold them into a settings menu when the window gets small", menus that open on hover because a click would be one press more. The contract and the code copied from it are QHome-Network's (`vendor/qhome-header/NGUON.txt`).
+
+1. "Chữ to" is an `A+` button, on every width with room for the cluster.
+2. The theme menu behind the sun becomes three steps in the header, Auto, Light, Dark. This replaces the sun and moon rolling in the button (28/12/2026).
+3. The language button shows the page's language and opens a menu with Tiếng Việt and English.
+4. The account button is shown on every width; a guest's is a person on a phone.
+5. The control sheet stays and opens on a press. On a narrow window its head holds the three choices; there is no second settings button.
+6. The page no longer goes away and comes back to take over a sign-in from another site (`qid-client` 0.3.0): it asks in a hidden frame.
+

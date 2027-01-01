@@ -26,7 +26,7 @@
 | 📅 **Vietnamese calendar** | Lunar date, can chi, solar terms, holidays, auspicious hours; open any day to see how good it is. |
 | 📈 **At a glance** | Weather, exchange rates, gold and fuel prices, domestic and world news. |
 | 🫧 **Liquid glass** | The header, floating panels and the lens over an app are real glass whose edges bend the picture in Chrome and Edge; a slow machine falls back to painted glass. |
-| 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" switch, on phones too, enlarges text and icons and is kept per device. |
+| 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" (`A+`) button, on phones too, enlarges text and icons. That choice and the theme are shared with the other QHome sites. |
 | 🐐 **With some life** | Holiday decorations, day and night scenes. Visitors signed in to QHome get their own zodiac pet (since 1.9.0, off by default). |
 
 ## 🧠 Technical highlights
@@ -54,7 +54,7 @@ flowchart LR
 
 | | As of 01/01/2027 |
 |---|---|
-| Stage | [`v1.9.1`](https://github.com/mquan1192/qdash/releases/tag/v1.9.1) is running at [qhome.cloud](https://qhome.cloud/), 1.9.4 (with 1.9.2 and 1.9.3: taller price strip and tools card, the new Q logo set) is waiting to be installed |
+| Stage | [`v1.9.4`](https://github.com/mquan1192/qdash/releases/tag/v1.9.4) is running at [qhome.cloud](https://qhome.cloud/), 1.10.0 (the header shared by the QHome sites, sign-in taken over without leaving the page) is waiting to be installed |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | Switched on at qhome.cloud | QHome sign-in and the zodiac pet (since 01/01/2027; off by default in the code) |
 | Missing | Speed measurements on a real phone |
