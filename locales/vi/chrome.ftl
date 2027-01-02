@@ -37,6 +37,8 @@ search-open = Mở tìm kiếm
 search-short = Tìm
 search-title = Tìm trên { $name }
 search-hint = Kết quả mở ở tab mới.
+# In place of the line above while the page is offline.
+search-offline = Đang mất mạng, chưa tìm được trên Google.
 search-submit = Tìm
 search-group-apps = Ứng dụng
 search-group-links = Lối tắt
@@ -73,4 +75,6 @@ svc-chip-short = { $up }/{ $total }
 # Until every app has had its first check, a count would read as failures.
 svc-chip-checking = Dịch vụ: đang kiểm tra…
 svc-chip-checking-short = –/–
+# While the page cannot reach the server.
+svc-chip-offline = Dịch vụ: mất kết nối
 svc-chip-label = Xem trạng thái các ứng dụng

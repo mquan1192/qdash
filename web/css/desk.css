@@ -183,7 +183,7 @@
   }
   .hcol .lz--brokers .tile__icon > .wordmark {
     flex: none;
-    width: 80px;
+    width: min(80px, 100%);
     height: 80px;
   }
   /* logo only; the name stays the link's name for screen readers */
@@ -274,6 +274,21 @@
     --fs-b: 1.0625rem;
     --fs-l: 1.125rem;
   }
+  /* the three other pages (1.10.1): the steps of a phone */
+  :root[data-big="on"] .pg:not(.pg--home) {
+    --fs-xs: 0.875rem;
+    --fs-s: 0.9375rem;
+    --fs-m: 1.0625rem;
+    --fs-b: 1.125rem;
+    --fs-l: 1.1875rem;
+    --fs-t: 1.3125rem;
+    --fs-n: 1.625rem;
+  }
+  /* the note in one line where the two columns are wide: Đu đỉnh and the
+     prices keep to the height of the page (pages.css) */
+  :root[data-big="on"] .pg__grid--markets .ddc__warn {
+    font-size: var(--fs-s);
+  }
   :root[data-big="on"] .hdr :is(a, button) {
     font-size: 1.0625rem;
   }
@@ -336,15 +351,16 @@
     --fs-m: 0.9375rem;
     --fs-b: 1rem;
   }
-  :root[data-big="on"] .news {
-    --nrow: 80px;
-  }
-  :root[data-big="on"] .news__t {
-    line-height: 24px;
-  }
-  :root[data-big="on"] .news__m {
-    line-height: 20px;
-  }
+}
+/* "Chữ to" on every screen: a news row holds two of the larger lines */
+:root[data-big="on"] .news {
+  --nrow: 80px;
+}
+:root[data-big="on"] .news__t {
+  line-height: 24px;
+}
+:root[data-big="on"] .news__m {
+  line-height: 20px;
 }
 /* "Chữ to" takes its room in the header: the long service line and the key
    hint wait for a very wide window (header.css has the other widths) */
@@ -420,8 +436,25 @@
   :root[data-big="on"] .pstrip__v {
     font-size: 1.1875rem;
   }
+  /* AI over the brokers, each in one row (1.10.1): side by side the three
+     brokers stood two and one, or their logos were cut */
+  .hcol .sc__named:has(> .lz + .lz) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .hcol .door .lz__grid {
     grid-template-columns: repeat(min(var(--cols, 5), 6), minmax(0, 1fr));
+  }
+}
+/* the narrowest two columns: gold is the widest price, its arrow keeps off
+   the divider */
+@media (min-width: 1000px) and (max-width: 1099.98px) {
+  .hero__body .pstrip__sym {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+  }
+  :root[data-big="on"] .pstrip__v {
+    font-size: 1.125rem;
   }
 }
 /* the group cards share the column's spare height, so none stands tall

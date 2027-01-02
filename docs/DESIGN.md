@@ -1,6 +1,6 @@
 # Design in force
 
-The look of qdash 1.10.0, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
+The look of qdash 1.10.1, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
 
 ## Character
 
@@ -26,7 +26,9 @@ The look of qdash 1.10.0, in one page. The files named here are the source: when
 
 ## Type
 
-One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 24, 32 px (`--fs-xs` to `--fs-h`). The clock and the 404 figure have sizes of their own. "Chữ to" raises the scale on every width; 12 px is the floor.
+One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 24, 32 px (`--fs-xs` to `--fs-h`). The clock and the 404 figure have sizes of their own. "Chữ to" raises the scale on every width and every page; 12 px is the floor.
+
+In the month grid the day is 24 px and the lunar day 13 px, centred under it; a holiday has a red line at the foot of its cell.
 
 ## Shape and room
 
@@ -50,7 +52,7 @@ One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 
 
 ## Header (`web/css/header.css`; shared by the QHome sites since 01/01/2027)
 
-The right end has one order on every QHome site: the page's own buttons (search, service chip, control sheet), "Chữ to" (`A+`, pressed is filled), the theme in three steps (auto, light, dark; drawings only), the language menu (its code, `VI`), the account, always last and never hidden. From 820 px all are in the header; narrower, "Chữ to", theme and language are at the head of the control sheet, all three together. The pages' names show from 1180 px, the search label from 1280, the long service line from 1440 (1920 with "Chữ to"). A menu opens after 80 ms under the mouse and closes 250 ms after it leaves; a click pins it; tap and keyboard open it too. The account panel is one of those menus from 760 px (`web/js/account/hover.js`): a click, or anything done inside it, keeps it open until a click outside, Esc or its close button, and it has no scrim when the mouse opened it. The control sheet opens on a press only. Offline, a guest gets no sign-in button. The choice of theme and "Chữ to" is shared between the sites in the cookie `qhome_ui`, written only when the visitor changes something.
+The right end has one order on every QHome site: the page's own buttons (search, service chip, control sheet), "Chữ to" (`A+`, pressed is filled), the theme in three steps (auto, light, dark; drawings only), the language menu (its code, `VI`), the account, always last and never hidden. From 820 px all are in the header; narrower, "Chữ to", theme and language are at the head of the control sheet, all three together. The pages' names show from 1180 px, the search label from 1280, the long service line from 1440 (1920 with "Chữ to"). A menu opens after 80 ms under the mouse and closes 250 ms after it leaves; a click pins it; tap and keyboard open it too. The account panel is one of those menus from 760 px (`web/js/account/hover.js`): a click, or anything done inside it, keeps it open until a click outside, Esc or its close button, and it has no scrim when the mouse opened it. The control sheet opens on a press only. Offline, a guest gets no sign-in button. The service chip opens the about box of the apps, where every app stands with its state; while the page cannot reach the server it says so instead of a count. The choice of theme and "Chữ to" is shared between the sites in the cookie `qhome_ui`, written only when the visitor changes something.
 
 A sign-in from another QHome site is taken over without leaving the page: `qid-client` asks the sign-in server in a hidden frame, and the button's place is held until the answer. The page's policy therefore lets it frame itself and the sign-in server, and nothing else beyond the configured embeds.
 

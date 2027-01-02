@@ -8,10 +8,12 @@
     sections, dates, commands and "Tìm trên Google" (R2-PLAN § 2.7). The
     list gets its listbox role from the script, only while it shows rows.
     A frosted glass surface (css/glass.css, RQ-05); the backdrop is a plain
-    tint, so the page keeps at most three glass surfaces. View:
+    tint, so the page keeps at most three glass surfaces. Offline the hint
+    says that Google cannot be searched (html[data-offline],
+    features/offline.js); the page's own rows still come.
     The close button is there for touch screens, which have no Escape and
     whose keyboard leaves little room to tap outside (owner, 21/12/2026).
-    views/chrome.rs. -#}
+    View: views/chrome.rs. -#}
 {%- if let Some(s) = page.chrome.search %}
 <div class="pop srch lg" id="qd-search" popover role="dialog" aria-labelledby="qd-search-h" data-qd="search">
 <span class="lg__lens" aria-hidden="true"></span>
@@ -22,7 +24,7 @@
 <button class="srch__go" type="submit">{{ i18n.t(lang, "search-submit") }}</button>
 <button class="srch__x" type="button" popovertarget="qd-search" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button>
 </form>
-<p class="srch__hint" id="qd-search-hint">{{ s.hint }}</p>
+<p class="srch__hint" id="qd-search-hint"><span class="srch__on">{{ s.hint }}</span><span class="srch__off">{{ i18n.t(lang, "search-offline") }}</span></p>
 <div class="srch__hits pal" id="qd-pal" data-qd="palette" hidden></div>
 <p class="sr" id="qd-pal-n" aria-live="polite" data-pal-say></p>
 </div>

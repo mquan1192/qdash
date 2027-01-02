@@ -260,11 +260,21 @@ const CUSTOM = {
     return out;
   },
 
-  async "chip-jumps"(ctx) {
+  async "chip-opens"(ctx) {
     const { page } = ctx;
-    await press(ctx, page.locator('[data-qd-part="chip"]').first());
-    await page.waitForFunction(() => location.hash === "#apps", null, { timeout: 5000 });
-    return [];
+    const out = [];
+    const chip = page.locator('[data-qd-part="chip"]');
+    await press(ctx, chip);
+    await popoverOpen(page, "about-door");
+    // the apps come first, so a phone shows them without scrolling
+    const rows = page.locator("#about-door .pop__apps li");
+    if ((await rows.count()) !== 10) out.push(`${await rows.count()} apps in the list, expected 10`);
+    const seen = await rows.first().evaluate((li) => li.getBoundingClientRect().bottom <= innerHeight);
+    if (!seen) out.push("the first app of the list is below the screen");
+    await page.keyboard.press("Escape");
+    await popoverClosed(page, "about-door");
+    if (!(await chip.evaluate((c) => c === document.activeElement))) out.push("focus did not return to the chip");
+    return out;
   },
 
   async "controls-open"(ctx) {

@@ -24,7 +24,7 @@ use serde_json::json;
 
 use super::history::{self, Chart};
 use super::kit::{self, About, Cx, Embed, Group, Link, Live, Text};
-use super::{Inputs, Text as Arg, args, icons, locale, tag};
+use super::{Inputs, Text as Arg, args, icons, locale, placeholders, tag};
 
 /// How often the page re-reads `/api/markets` (the feed changes every
 /// 10 min at most; ages keep counting in between).
@@ -341,6 +341,14 @@ fn tile(inp: &Inputs<'_>, lang: Lang, wide: bool) -> Option<DuDinhTile> {
         .as_ref()
         .map(|t| t.get_ref().get(lang).to_owned())
         .unwrap_or_else(|| i18n.t(l, "dudinh-warning"));
+    let card = || {
+        Live::new(&cx, "dudinh", &env, Some(channel_link(&channel)))
+            .messages(i18n.t(l, "dudinh-empty"), i18n.t(l, "dudinh-empty"))
+    };
+    let live = card();
+    let unread = |time: &str| i18n.t_args(l, "dudinh-unread", &args(&[("time", Arg(time))]));
+    let mut read = card();
+    read.badge = unread(&kit::duration(i18n, lang, env.age_s.unwrap_or(0)));
     let about = About::new(
         &cx,
         if wide { "dudinh-card" } else { "dudinh-tile" },
@@ -350,7 +358,11 @@ fn tile(inp: &Inputs<'_>, lang: Lang, wide: bool) -> Option<DuDinhTile> {
     .source(Some(Link {
         href: channel.href.clone(),
         label: channel.label.clone(),
-    }));
+    }))
+    .read(
+        read,
+        i18n.t_args(l, "dudinh-unread", &placeholders(&[("time", "{time}")])),
+    );
     let text = match video {
         Some(v) if env.value.is_some() => dudinh_text(&cx, v),
         _ => Text::new(),
@@ -358,8 +370,6 @@ fn tile(inp: &Inputs<'_>, lang: Lang, wide: bool) -> Option<DuDinhTile> {
     let age = video
         .filter(|_| env.value.is_some())
         .map_or("", |v| age_key(dudinh::age_class(v.published_at, now)));
-    let live = Live::new(&cx, "dudinh", &env, Some(channel_link(&channel)))
-        .messages(i18n.t(l, "dudinh-empty"), i18n.t(l, "dudinh-empty"));
     Some(DuDinhTile {
         wide,
         live,

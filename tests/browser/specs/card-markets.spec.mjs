@@ -321,11 +321,30 @@ test.describe("states (R1-PLAN § 5)", () => {
       if (c.dd === "fresh" || c.dd === "stale") {
         await expect(dd.locator(".ddc__video")).toBeVisible();
         await expect(dd.locator(".ddc__latest")).not.toBeEmpty();
-        await expect(dd.locator(".dd__chip")).toBeVisible();
+        // past three days only "Mới nhất · N trước" tells the age
+        const chip = dd.locator(".dd__chip");
+        if (((await dd.getAttribute("data-age")) || "").startsWith("h")) await expect(chip).toBeVisible();
+        else await expect(chip).toBeHidden();
       } else if (c.dd === "empty") {
         await expect(dd.locator(".ddc__empty")).toBeVisible();
       }
-      if (c.dd === "stale") await expect(dd.locator(".live__badge")).toBeVisible();
+      // when the channel was last read is in the about box only (owner,
+      // 02/01/2027): "Cũ · 2 giờ" on the card was taken for the video's age
+      const read = dd.locator("#about-dudinh-card .pop__read");
+      await expect(read).toHaveCount(1);
+      await expect(read.locator(".live__badge")).toBeHidden();
+      await dd.locator('[popovertarget="about-dudinh-card"]').click();
+      await expect(page.locator("#about-dudinh-card")).toBeVisible();
+      if (c.dd === "stale") {
+        const age = Number(await read.getAttribute("data-age-s"));
+        const time = age < 172_800 ? fill(w.dur.h, { n: Math.floor(age / 3600) }) : fill(w.dur.d, { n: Math.floor(age / 86_400) });
+        await expect(read.locator(".live__badge")).toBeVisible();
+        await expect(read.locator(".live__badge")).toContainText(` ${time} `);
+      } else {
+        await expect(read.locator(".live__badge")).toBeHidden();
+      }
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#about-dudinh-card")).toBeHidden();
       // the overview's small card (R2-L4): the channel's name is its link,
       // one warning line, "Mới" only while the video is under 24 hours old
       const zone = ddZone(page);
@@ -334,11 +353,12 @@ test.describe("states (R1-PLAN § 5)", () => {
       const young = /^h(12|24)$/.test((await zone.getAttribute("data-age")) || "");
       if ((c.dd === "fresh" || c.dd === "stale") && young) await expect(zone.locator(".ddz__new")).toBeVisible();
       else await expect(zone.locator(".ddz__new")).toBeHidden();
-      // the zone's name is never cut (R2-art m6): the age gives way first,
-      // and a stale card shows its badge in place of the age
+      // the zone's name is never cut (R2-art m6): the age gives way first
       const name = await zone.locator("#ddz-h").evaluate((h) => ({ shown: h.getBoundingClientRect().width, full: h.firstElementChild.getBoundingClientRect().width }));
       expect(name.full, `the name whole in ${run.name}: ${JSON.stringify(name)}`).toBeLessThanOrEqual(name.shown + 0.5);
-      if (c.dd === "stale") await expect(zone.locator(".ddz__ago")).toBeHidden();
+      // the age is the video's in both states with a value
+      if (c.dd === "fresh" || c.dd === "stale") await expect(zone.locator(".ddz__ago")).toBeVisible();
+      await expect(zone.locator(".live__badge, .live__age")).toHaveCount(0);
       expect(await axe(page, [".pstrip", "#markets"]), "serious or critical axe violations").toEqual([]);
       if (run.name !== "loading") expect(await contrast(page), "rendered contrast").toEqual([]);
       await page.evaluate(() => window.scrollTo(0, 0));

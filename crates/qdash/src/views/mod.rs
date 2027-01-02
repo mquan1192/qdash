@@ -463,6 +463,7 @@ pub fn not_found<'a>(inp: &Inputs<'a>, lang: Lang) -> NotFoundPage<'a> {
         inp.i18n.t(tag(lang), "not-found-title"),
         page.title
     );
+    page.chrome.apps_href = Some(format!("{}#apps", home(lang)));
     NotFoundPage {
         i18n: inp.i18n,
         lang: tag(lang),

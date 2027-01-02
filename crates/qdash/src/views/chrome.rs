@@ -15,7 +15,9 @@ use super::{Inputs, Num, Text, args, home, placeholders, tag, worst};
 /// Everything the header, the language menu, the search dialog and the control
 /// sheet print.
 pub struct Chrome {
-    pub apps_href: String,
+    /// Where the service chip leads on a page without the apps card (404);
+    /// `None`: the chip opens that card's status box (A10).
+    pub apps_href: Option<String>,
     /// The language menu, Vietnamese first; one entry is the page's own.
     pub langs: [LangOption; 2],
     /// Code and name of the page's language, as the menu button prints them.
@@ -121,7 +123,6 @@ fn nav(inp: &Inputs<'_>, lang: Lang) -> Vec<NavItem> {
 pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
     let l = tag(lang);
     let i18n = inp.i18n;
-    let home = home(lang);
     let place = inp.config.place.name.get_ref().get(lang).to_owned();
     let themes = vec![
         ThemeOption {
@@ -179,7 +180,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Chrome {
         }
     });
     Chrome {
-        apps_href: format!("{home}#apps"),
+        apps_href: None,
         langs,
         lang_code,
         lang_name,

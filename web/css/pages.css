@@ -10,13 +10,18 @@
    collapsed page (A15) keeps only its header (still a snap point). The
    pages under the overview skip their rendering until they come near the
    screen (content-visibility), so the first paint lays out the overview
-   only. */
-html {
+   only. No snap while the document is still arriving (boot.js sets
+   data-landing and drops it once the page is whole): on a reload the browser
+   puts the scroll back first, and the snap then pulled it up to the only
+   page there was, the overview (1.10.1). */
+html:not([data-landing]) {
   scroll-snap-type: y proximity;
 }
 @media (min-width: 1360px) and (min-height: 820px) {
-  html {
+  html:not([data-landing]) {
     scroll-snap-type: y mandatory;
+  }
+  html {
     /* the snapport is the screen under the header, no breathing band at
        the foot: a page of 100svh - header fills it exactly. A page taller
        than the snapport is an overflowing snap area, where a wheel notch
@@ -183,6 +188,12 @@ main > .pg:not(.pg--home):last-child {
   .pg__grid--markets:has(> .ddc):has(> .prices) {
     height: min(100svh - var(--hdr-h) - 76px - var(--foot-band), var(--body-h) - 48px, 740px);
     grid-template-rows: minmax(min-content, 1fr) auto;
+  }
+  /* "Chữ to": closer cards, and taller than that where the words need it */
+  :root[data-big="on"] .pg__grid--markets:has(> .ddc):has(> .prices) {
+    height: auto;
+    min-height: min(100svh - var(--hdr-h) - 76px - var(--foot-band), var(--body-h) - 48px, 740px);
+    row-gap: 10px;
   }
 }
 /* Lịch & Thời tiết: the month and the rain, 7 : 5 */

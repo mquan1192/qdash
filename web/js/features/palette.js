@@ -212,7 +212,8 @@ export function init({ nodes }) {
       }
     }
     out.sort((a, b) => a.g - b.g);
-    if (q) out.push({ g: WEB, name: one("h2", dialog)?.textContent || "", sub: raw, run: () => form.requestSubmit(), ico: "search" });
+    // offline Google cannot answer (components/search.html says so)
+    if (q && !("offline" in root.dataset)) out.push({ g: WEB, name: one("h2", dialog)?.textContent || "", sub: raw, run: () => form.requestSubmit(), ico: "search" });
     return out;
   }
 

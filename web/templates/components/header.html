@@ -44,7 +44,11 @@
 {%- if page.chrome.search.is_some() %}
 <button class="chip chip--search" type="button" popovertarget="qd-search" aria-keyshortcuts="Control+K Meta+K" aria-label="{{ i18n.t(lang, "search-open") }}"><svg class="ico" aria-hidden="true"><use href="#g-search"/></svg><span class="chip__t">{{ i18n.t(lang, "search") }}</span><kbd aria-hidden="true" data-k="Ctrl K"></kbd></button>
 {%- endif %}
-<a class="chip chip--svc" href="{{ page.chrome.apps_href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chrome.chip.state }}" aria-label="{{ page.chrome.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chrome.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chrome.chip.short }}</span></a>
+{%- if let Some(href) = page.chrome.apps_href %}
+<a class="chip chip--svc" href="{{ href }}" data-qd="status" data-qd-part="chip" data-state="{{ page.chrome.chip.state }}" aria-label="{{ page.chrome.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chrome.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chrome.chip.short }}</span></a>
+{%- else %}
+<button class="chip chip--svc" type="button" popovertarget="about-door" data-qd="status" data-qd-part="chip" data-state="{{ page.chrome.chip.state }}" aria-label="{{ page.chrome.chip.long }}. {{ i18n.t(lang, "svc-chip-label") }}"><span class="mark" aria-hidden="true"></span><span class="chip__long" data-qd-text="chip">{{ page.chrome.chip.long }}</span><span class="chip__short" aria-hidden="true" data-qd-text="chip-short">{{ page.chrome.chip.short }}</span></button>
+{%- endif %}
 <button class="chip chip--icon" type="button" popovertarget="qd-controls" aria-label="{{ i18n.attr(lang, "controls", "aria-label") }}"><svg class="ico" aria-hidden="true"><use href="#g-sliders"/></svg></button>
 <button class="chip chip--icon chip--big qh-rong" type="button" aria-pressed="false" data-big-switch aria-label="A+, {{ i18n.t(lang, "big-text") }}" title="{{ i18n.t(lang, "big-text") }}">A+</button>
 <div class="hseg qh-rong" role="group" aria-label="{{ i18n.t(lang, "theme-menu") }}" data-qd="theme">

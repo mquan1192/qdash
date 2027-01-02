@@ -35,6 +35,8 @@ search-open = Open search
 search-short = Search
 search-title = Search { $name }
 search-hint = Results open in a new tab.
+# In place of the line above while the page is offline.
+search-offline = You are offline, so Google cannot be searched now.
 search-submit = Search
 search-group-apps = Apps
 search-group-links = Shortcuts
@@ -66,4 +68,6 @@ svc-chip = Services: { $up }/{ $total } up
 svc-chip-short = { $up }/{ $total }
 svc-chip-checking = Services: checking…
 svc-chip-checking-short = –/–
+# While the page cannot reach the server.
+svc-chip-offline = Services: offline
 svc-chip-label = See the status of the apps

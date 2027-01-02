@@ -52,9 +52,9 @@ flowchart LR
 
 ## 🚦 Status
 
-| | As of 01/01/2027 |
+| | As of 02/01/2027 |
 |---|---|
-| Stage | [`v1.9.4`](https://github.com/mquan1192/qdash/releases/tag/v1.9.4) is running at [qhome.cloud](https://qhome.cloud/), 1.10.0 (the header shared by the QHome sites, sign-in taken over without leaving the page) is waiting to be installed |
+| Stage | 1.10.0 (the header shared by the QHome sites) is running at [qhome.cloud](https://qhome.cloud/); 1.10.1 (interface defects found in a review of 1.10.0) is not installed yet |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | Switched on at qhome.cloud | QHome sign-in and the zodiac pet (since 01/01/2027; off by default in the code) |
 | Missing | Speed measurements on a real phone |

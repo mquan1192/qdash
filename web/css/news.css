@@ -219,6 +219,13 @@
   margin-left: auto;
   font-size: var(--fs-m);
 }
+/* a narrow card: most titles take two lines (20 + 20, a gap of 3, 16 for
+   the source), so the row keeps air over and under them */
+@media (max-width: 759.98px) {
+  .news {
+    --nrow: 72px;
+  }
+}
 @media (pointer: coarse), (max-width: 759.98px) {
   .news {
     --nmore: 44px;

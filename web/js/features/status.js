@@ -5,6 +5,8 @@
 // the checker's stale limit, every app reads "unknown". The server-rendered
 // states count as an answer received at page load (R0-1 m4): one failed
 // poll does not turn a fresh page to "unknown".
+// Offline, the chip says so at once (1.10.1: a count of apps running is not
+// known then); the tiles keep their last states until the stale limit.
 // Wording comes from the server (the JSON island, from Fluent); this module
 // only fills placeholders and formats numbers with the page's language.
 // The apps card has no summary line (layout v3, owner 18/12/2026): a tile's
@@ -14,7 +16,7 @@
 // rendered this page, the page reloads once, as soon as nobody uses it
 // (hidden or idle), no panel is open and no text is being typed.
 
-import { poll, readNow, secondsSince } from "../core/api.js";
+import { isReachable, onReach, poll, readNow, secondsSince } from "../core/api.js";
 import { all, change, fill, island, one, overlayOpen, root, text } from "../core/dom.js";
 import { isIdle, subscribe } from "../core/motion.js";
 
@@ -30,6 +32,21 @@ export function init({ nodes }) {
 
   const setState = (el, state) => {
     if (el && el.dataset.state !== state) el.dataset.state = state;
+  };
+
+  const long = chip && one('[data-qd-text="chip"]', chip);
+  const short = chip && one('[data-qd-text="chip-short"]', chip);
+  // state, words and short words of the last answer; the server's at first
+  let said = chip && [chip.dataset.state, long.textContent, short.textContent];
+  const paint = () => {
+    if (!chip) return;
+    const off = !isReachable() || !navigator.onLine;
+    const [state, words, few] = off ? ["unknown", s.chip_offline, s.chip_checking_short] : said;
+    setState(chip, state);
+    change(long, words);
+    change(short, few);
+    const label = chip.getAttribute("aria-label") || "";
+    chip.setAttribute("aria-label", words + (label.includes(". ") ? label.slice(label.indexOf(". ")) : ""));
   };
 
   const show = (services, checking = false) => {
@@ -57,16 +74,9 @@ export function init({ nodes }) {
     const running = counts.up + counts.slow;
     const worst = ORDER.find((k) => counts[k] > 0 && k !== "up") || "up";
     const numbers = { up: nf.format(running), total: nf.format(total) };
-    if (chip) {
-      setState(chip, worst);
-      // before every app has had its first check there is no count to give
-      const long = checking ? s.chip_checking : fill(s.chip, numbers);
-      change(one('[data-qd-text="chip"]', chip), long);
-      change(one('[data-qd-text="chip-short"]', chip), checking ? s.chip_checking_short : fill(s.chip_short, numbers));
-      const label = chip.getAttribute("aria-label") || "";
-      const rest = label.includes(". ") ? label.slice(label.indexOf(". ")) : "";
-      chip.setAttribute("aria-label", long + rest);
-    }
+    // before every app has had its first check there is no count to give
+    said = checking ? [worst, s.chip_checking, s.chip_checking_short] : [worst, fill(s.chip, numbers), fill(s.chip_short, numbers)];
+    paint();
   };
 
   // history.state outlives the reload: one try per build, never a loop
@@ -100,12 +110,19 @@ export function init({ nodes }) {
   document.addEventListener("visibilitychange", renew);
   const unsubscribe = subscribe(renew);
   const stop = poll(s.url, s.every_s, onData, onError, false, true);
+  const unreach = onReach(paint);
+  window.addEventListener("online", paint);
+  window.addEventListener("offline", paint);
+  if (!navigator.onLine) paint();
   // the page may have been rendered while the first round was under way
-  if (chip && chip.querySelector('[data-qd-text="chip"]')?.textContent === s.chip_checking) soon = setTimeout(() => readNow(s.url), 3000);
+  if (said?.[1] === s.chip_checking) soon = setTimeout(() => readNow(s.url), 3000);
   return () => {
     clearTimeout(soon);
     document.removeEventListener("visibilitychange", renew);
     unsubscribe();
+    unreach();
+    window.removeEventListener("online", paint);
+    window.removeEventListener("offline", paint);
     stop();
   };
 }

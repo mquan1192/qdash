@@ -134,6 +134,14 @@
 .pop__src {
   margin-top: 12px;
 }
+/* when the card's data was last read (components/about.html) */
+.pop__read {
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+[data-state="stale"] .pop__read .live__badge {
+  display: inline-flex;
+}
 .pop__legend {
   display: grid;
   gap: 2px;
@@ -529,6 +537,13 @@
   font-size: var(--fs-s);
   line-height: 1.45;
   color: var(--glass-muted);
+}
+.srch__off,
+[data-offline] .srch__on {
+  display: none;
+}
+[data-offline] .srch__off {
+  display: inline;
 }
 @media (min-width: 760px) {
   .pop.srch {

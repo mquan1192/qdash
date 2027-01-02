@@ -3,11 +3,12 @@
     grows with the config (a new app is one config block). No status line
     and no legend line: a tile carries a small badge on its icon only when
     its app is slow or down, the header chip keeps the summary. The card's
-    one small about button (top right) opens the about box: what the card
-    is, the status legend, every app with its status word (each row opens
-    that app's own about box, nested; R0-1 M1) and the source link. Solid
-    surface. Live health: features/status.js; tooltips and long press:
-    features/tips.js (data-qd="tips"). -#}
+    one small about button (top right) and the header's service chip (A10)
+    open the about box: what the card is, every app with its status word
+    (each row opens that app's own about box, nested; R0-1 M1), the status
+    legend and the source link. Solid surface. Live health:
+    features/status.js; tooltips and long press: features/tips.js
+    (data-qd="tips"). -#}
 <section class="door" id="apps" aria-labelledby="door-h" data-qd="status" data-qd-part="door">
 <h2 class="sr" id="door-h">{{ door.title }}</h2>
 <button class="about about--corner" type="button" popovertarget="about-door" aria-label="{{ door.about_label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
@@ -26,13 +27,6 @@
 <div class="pop" id="about-door" popover role="dialog" aria-labelledby="about-door-h">
 <h3 id="about-door-h">{{ door.title }}</h3>
 <p>{{ door.about }}</p>
-<h4 class="pop__h">{{ door.legend_title }}</h4>
-<ul class="pop__legend" role="list">
-{%- for item in door.legend %}
-<li data-state="{{ item.state }}"><span class="mark" aria-hidden="true"></span><span><b>{{ item.label }}</b> {{ item.note }}</span></li>
-{%- endfor %}
-</ul>
-<p class="pop__every">{{ door.every }}</p>
 {%- if !door.apps.is_empty() %}
 <h4 class="pop__h">{{ door.apps_title }}</h4>
 <ul class="pop__apps" role="list">
@@ -41,6 +35,13 @@
 {%- endfor %}
 </ul>
 {%- endif %}
+<h4 class="pop__h">{{ door.legend_title }}</h4>
+<ul class="pop__legend" role="list">
+{%- for item in door.legend %}
+<li data-state="{{ item.state }}"><span class="mark" aria-hidden="true"></span><span><b>{{ item.label }}</b> {{ item.note }}</span></li>
+{%- endfor %}
+</ul>
+<p class="pop__every">{{ door.every }}</p>
 {%- if let Some(src) = door.source %}
 <p class="pop__src"><a class="lnk lnk--gh" href="{{ src.href }}" target="_blank" rel="noopener" aria-label="{{ src.label }}" title="{{ src.label }}"><svg class="ico" aria-hidden="true"><use href="#g-github"/></svg></a></p>
 {%- endif %}

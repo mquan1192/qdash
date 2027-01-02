@@ -380,15 +380,15 @@
   },
   {
    "id": "A10",
-   "title": "Status chip: every app counted (its popover keeps the legend), press jumps to #apps",
+   "title": "Status chip: every app counted (its popover keeps the legend), press opens the list of every app with its state",
    "ships": "R1-14",
    "by": "B",
    "also": "states.spec",
    "checks": [
     {
      "sel": "[data-qd-part=\"chip\"]",
-     "attr": "href",
-     "re": "#apps$"
+     "attr": "popovertarget",
+     "re": "^about-door$"
     },
     {
      "sel": "[data-qd-part=\"chip\"]",
@@ -400,7 +400,7 @@
      "count": 10
     },
     {
-     "custom": "chip-jumps"
+     "custom": "chip-opens"
     }
    ]
   },

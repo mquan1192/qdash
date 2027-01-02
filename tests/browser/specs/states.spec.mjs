@@ -37,9 +37,10 @@ async function tileStates(page, rows = false) {
 /**
  * `checking`: the server rendered the page while an app had no first check
  * (the seed leaves one unchecked), so the chip says that checking is under
- * way and gives no count (R2-2 m17).
+ * way and gives no count (R2-2 m17). `offline`: the last poll got no answer,
+ * so the chip says that and gives no count (1.10.1).
  */
-async function expectStates(page, expected, why, { checking = false } = {}) {
+async function expectStates(page, expected, why, { checking = false, offline = false } = {}) {
   const strings = (await island(page)).status;
   await expect
     .poll(async () => Object.fromEntries(Object.entries(await tileStates(page)).map(([id, t]) => [id, t.state])), {
@@ -53,14 +54,14 @@ async function expectStates(page, expected, why, { checking = false } = {}) {
     expect(rows[id], `about-box row of ${id} (${why})`).toEqual({ state, label: strings.state[state] });
   }
   const top = worst(Object.values(expected));
-  await expect(page.locator('[data-qd-part="chip"]'), `chip state ${why}`).toHaveAttribute("data-state", top);
+  await expect(page.locator('[data-qd-part="chip"]'), `chip state ${why}`).toHaveAttribute("data-state", offline ? "unknown" : top);
   // layout v3 (owner 18/12/2026): no door summary; the chip holds the
   // count, and a tile's badge shows only when its app is slow or down
   const running = Object.values(expected).filter((s) => s === "up" || s === "slow").length;
   await expect(page.locator('[data-qd-part="chip"] [data-qd-text="chip"]'), `chip count ${why}`).toContainText(
-    checking ? strings.chip_checking : `${running}/${Object.keys(expected).length}`,
+    offline ? strings.chip_offline : checking ? strings.chip_checking : `${running}/${Object.keys(expected).length}`,
   );
-  if (checking) await expect(page.locator('[data-qd-part="chip"] [data-qd-text="chip"]'), `no count while checking ${why}`).not.toContainText(/\d\/\d/);
+  if (checking || offline) await expect(page.locator('[data-qd-part="chip"] [data-qd-text="chip"]'), `no count ${why}`).not.toContainText(/\d\/\d/);
   await expect(page.locator(".svc-sum"), "no door summary").toHaveCount(0);
   const badges = await page.evaluate(() =>
     Object.fromEntries(Array.from(document.querySelectorAll(".tile[data-svc]"), (t) => [t.dataset.svc, t.querySelector(".tile__badge").checkVisibility({ visibilityProperty: true })])),
@@ -128,11 +129,11 @@ for (const p of PAGES) {
     // Offline: answers stop. Within the stale limit the last answer stays...
     mode = "offline";
     await page.clock.runFor(60_000);
-    await expectStates(page, allUp, "offline, last answer 60 s old");
+    await expectStates(page, allUp, "offline, last answer 60 s old", { offline: true });
     // ...past it (150 s), nothing is shown as live: every app is unknown.
     await page.clock.runFor(150_000);
     const unknown = Object.fromEntries(Object.keys(STATES).map((id) => [id, "unknown"]));
-    await expectStates(page, unknown, "offline past the stale limit");
+    await expectStates(page, unknown, "offline past the stale limit", { offline: true });
     await shot(page, `states-offline-${testInfo.project.name}-${p.lang}`, { locator: page.locator("#apps") });
   });
 
@@ -148,11 +149,11 @@ for (const p of PAGES) {
       polling: 100,
     });
     await page.clock.runFor(31_000);
-    await expectStates(page, STATES, "first poll failed, page 31 s old", { checking: true });
+    await expectStates(page, STATES, "first poll failed, page 31 s old", { offline: true });
     // the first poll after the stale limit (150 s from page load) gives up
     await page.clock.runFor(150_000);
     const unknown = Object.fromEntries(Object.keys(STATES).map((id) => [id, "unknown"]));
-    await expectStates(page, unknown, "no answer for longer than the stale limit since the page loaded");
+    await expectStates(page, unknown, "no answer for longer than the stale limit since the page loaded", { offline: true });
   });
 }
 

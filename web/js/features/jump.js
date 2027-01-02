@@ -9,6 +9,8 @@
 // the link's own fragment navigation, so focus moves on to the page as
 // without script; otherwise the browser's own jump, at once.
 //
+// The address follows the page on screen (1.10.1), however it was reached.
+//
 // Pager (owner 18/12/2026: one wheel notch, the next page). Where the snap
 // is mandatory (the query of css/pages.css), one wheel gesture moves exactly
 // one page, to the page's snap position: a mouse notch of any size (pixels,
@@ -42,6 +44,7 @@ import { bump, change } from "./cardfx.js";
 const SNAP = "(min-width: 1360px) and (min-height: 820px)";
 const QUIET_MS = 240;
 const MIN_PX = 24; // a resting finger on a trackpad turns no page
+const REST_MS = 200; // no scroll event for this long: the page stands
 // a key's step: one page down or up, or to the first or last stop
 const STEPS = { PageDown: 1, PageUp: -1, ArrowDown: 1, ArrowUp: -1, Home: -9, End: 9 };
 
@@ -214,8 +217,22 @@ function bar(nodes) {
     }
     mark(best.a);
   };
+  // once the scroll rests, the address names the page on screen, so a reload
+  // (boot.js), a copied link and a bookmark open it; the overview has the
+  // bare address, and a fragment inside the page (#apps) stays. No history
+  // entry is added.
+  const name = () => {
+    const page = items.find((it) => it.a === current);
+    const { hash, pathname, search } = window.location;
+    const first = page === items[0];
+    if (hash ? page.el.contains(document.getElementById(hash.slice(1))) : first) return;
+    history.replaceState(history.state, "", first ? pathname + search : page.a.hash);
+  };
+  let rest = 0;
   const onScroll = () => {
     if (!frame) frame = requestAnimationFrame(update);
+    clearTimeout(rest);
+    rest = setTimeout(name, REST_MS);
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
@@ -238,6 +255,7 @@ function bar(nodes) {
   }
   update();
   return () => {
+    clearTimeout(rest);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onScroll);
   };
