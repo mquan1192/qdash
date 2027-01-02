@@ -4,7 +4,7 @@ The look of qdash 1.11.0, in one page. The files named here are the source: when
 
 ## Character
 
-"Sương mai cực quang" (dawn mist and aurora) on "Bầu trời nhà mình" (our sky). By day a sky from mint to light violet over the city; by night a near-black countryside with a faint aurora. The cards are painted glass, "Kính nổi": see-through, a 1 px edge with a trace of colour, no blur. Real glass is only where something shows or moves behind it, at most five surfaces per view.
+"Sương mai cực quang" (dawn mist and aurora) on "Bầu trời nhà mình" (our sky). By day a sky from mint to light violet over Vietnam, from the terraced fields of the north-west to Sài Gòn; by night a house in a near-black countryside under a faint aurora. Both drawings are a quiet background, close to the haze or the dark around them. The cards are painted glass, "Kính nổi": see-through, a 1 px edge with a trace of colour, no blur. Real glass is only where something shows or moves behind it, at most five surfaces per view.
 
 ## Colours (`web/css/tokens.css`)
 
@@ -62,6 +62,10 @@ The right end has one order on every QHome site: the page's own buttons (search,
 
 A sign-in from another QHome site is taken over without leaving the page: `qid-client` asks the sign-in server in a hidden frame, and the button's place is held until the answer. The page's policy therefore lets it frame itself and the sign-in server, and nothing else beyond the configured embeds.
 
+## Scene (`web/css/scene.css`, drawn by `xtask/src/art/`)
+
+One drawing per theme, 2160 × 420 units, as wide as the screen and standing on its foot: 280 px high at 1440 px, 373 px at 1920 px, 128 px on a phone, above the section bar there. Under the cards about 150 units over the foot are free, so what is tall stands at the sides. By day its colours (`--sc-*`, `scene-day.css`) follow the hour; the night has one palette. On the last page and the 404 page the scene rises by the footer's height. From 1760 px four constellations stand faint in the side gutters, and about every four minutes one lights up in pale gold for a few seconds. What each part shows: [tools/art/NOTES.md](../tools/art/NOTES.md).
+
 ## Motion (`web/css/motion.css`, `web/js/features/cardfx.js`)
 
 | What | Time |
@@ -78,5 +82,6 @@ Only `transform` and `opacity` move, and nothing runs at rest. Over a loaded Win
 ## Chosen by the owner, do not bring back
 
 - Glass name plates under the logos, large price cards, broker names under their logos, "Ngắm cảnh", the streak of light behind the header, bands of colour at the card edges.
+- The skyline with landmarks of the world and the small house with a pond (until 1.10), replaced by the two scenes above.
 - Gradients over a whole card, masks and blurred inner shadows: too slow to paint.
 - The mascot for visitors: off (`[mascot] show = false`), a signed-in visitor has a zodiac pet in the corner of the Today card instead (1.9.0, sign-in off by default).

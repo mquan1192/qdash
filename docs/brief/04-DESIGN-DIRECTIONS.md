@@ -367,3 +367,19 @@ Found while building, decided by the agent and told to the owner with the pictur
 
 - The month keeps its height while another day is shown, whatever the day's card needs, so that no cell moves under the pointer.
 - From 1000 to 1199 px the buttons of the month stand in a row of their own, as on a phone.
+
+## Owner changes, 02/01/2027 11:12 to 13:08 VN (release 1.11.0), third part: the scene
+
+The owner asked for "a more beautiful" landscape at the foot of the page and chose from drawings, one theme at a time. This replaces the city of landmarks and the small house of 18 to 20/12/2026.
+
+1. Light theme: drawing B, "Dọc đất nước", Vietnam along one water: terraced fields, Hạ Long, Hà Nội, Huế, Đà Nẵng, Hội An, the Chăm towers, Sài Gòn. Then "a little calmer too, not busy": colours nearer to the haze, fewer boats.
+2. Dark theme: "a dream house in the countryside, a large one, with fields and gardens around it", with a car like a Lexus GX550, a motorcycle like a BMW GS1300, a dog and chickens. No maker's badge or name is drawn. House and car "subtle, not standing out": of two calmer levels he chose the first, "Dịu".
+3. Constellations in pale gold that light up "only once in a while": one about every four minutes, for a few seconds, from 1760 px wide; none with reduced motion.
+
+Found while building, decided by the agent and told to the owner with the pictures of this release, so not yet a choice of his:
+
+- A fifth set of colours, for dawn, in the manner of the other four (day, golden hour, dusk, night).
+- On a phone the scene is 128 px high, as before.
+- On the 404 page the scene stands on the footer, as on the news page.
+- `[scene] landmarks` in the configuration is read and does nothing; a host that still has it starts as before.
+- The share picture `og.png` shows the new day scene.

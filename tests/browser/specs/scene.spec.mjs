@@ -11,7 +11,7 @@
 // track lies behind a card is skipped; a change of motion ends a flight at
 // once. Without the hook nothing runs 3 s after load, and the first actor
 // comes 25 to 35 s after it (fake clock).
-// Sky (owner, 20/12/2026): no sun or moon on any page at 390, 1440 and
+// Sky (owner, 20/12/2026; lib/sky.mjs): no sun or moon on any page at 390, 1440 and
 // 1920; the scene is small and low and its ground spans the screen. Life on
 // the 1440 overview (R2-art M3): at least one day actor and one night actor
 // play there.
@@ -26,6 +26,7 @@ import { expect, test } from "@playwright/test";
 import { NIGHT, NOW } from "../lib/fixture.mjs";
 import { baseUrl, guard, open, settle } from "../lib/page.mjs";
 import { startQdash } from "../lib/seed.mjs";
+import { openSky } from "../lib/sky.mjs";
 
 const PAGE_IDS = ["overview", "markets", "calendar", "news"];
 
@@ -105,15 +106,6 @@ for (const theme of ["light", "dark"]) {
     await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
     const still = await sky(page);
     expect(still.length).toBeGreaterThan(0);
-    // the day drawing is the sky and the city, nothing else
-    if (theme === "light") {
-      const shown = await page.evaluate(() =>
-        Array.from(document.querySelectorAll(".scene__art--day"))
-          .filter((el) => getComputedStyle(el).display !== "none")
-          .map((el) => el.getAttribute("class").split(" ").pop()),
-      );
-      expect(shown).toEqual(["scene__sky", "scene__city"]);
-    }
     const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
     for (const id of [...ids.slice(1), "overview"]) {
       await goTo(page, id);
@@ -250,6 +242,8 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
   await page.goto(new URL("/", process.env.QDASH_BASE_URL).href, { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-life", /^\d+ \d+$/);
   await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("scene"));
+  // the page in view is marked in a frame of its clock, so before it stops
+  await goTo(page, "markets");
   // Stop the clock here. After install() it flows with real time, so the
   // 0.5 s between 24.5 s and the earliest actor (25 s) shrank by every
   // stall of a loaded runner, and the actor's moment is a random draw in
@@ -257,7 +251,6 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
   // (the flake of R2-S3, root cause fixed in R2-19). Paused, only runFor
   // moves it.
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 20));
-  await goTo(page, "markets");
   const seen = () => page.evaluate(() => window.__actors);
   // the page's own clock is past 3 s here (the scene loads late): run it
   // to 24.5 s after load, not 24 s from now: since R2-S3 an actor
@@ -278,7 +271,8 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
 
 // ------------------------------------------------------------------ drawing
 
-const BOXES = { day: ["day", "day"], night: ["night", "night", "night"] };
+// one drawing for each theme (owner, 02/01/2027)
+const BOXES = { day: ["day"], night: ["night"] };
 
 /**
  * Records the drawing of every frame until two frames after load (frames that
@@ -439,9 +433,8 @@ test.describe("the drawing of the theme", () => {
 // ------------------------------------------------------------------ R2-S3
 
 // Owner, 20/12/2026: no sun or moon on the sky of any page (the moon of
-// the day is on the Today card), and a smaller, lower scene: the drawings
-// are 2160 units wide, so the art box is about two thirds of its R2 height
-// and still spans the screen.
+// the day is on the Today card), and a smaller, lower scene that still spans
+// the screen: the drawings are 2160 units wide and 420 high (02/01/2027).
 
 const SKY_MODES = [
   { name: "light by day", theme: "light", at: NOW },
@@ -466,19 +459,16 @@ for (const mode of SKY_MODES) {
         for (const id of ids) {
           await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant", block: "start" }), id);
           await page.waitForTimeout(200);
-          const sky = await page.evaluate(() => ({
-            discs: document.querySelectorAll('.scene circle[r="30"], .scene circle[r="25"], .scene #qdn-lit, .scene #qd-dsun, .scene #qdn-halo, .scene .sn-ring').length,
-          }));
-          expect(sky.discs, `${size} ${id}: no sun or moon in the scene`).toBe(0);
+          expect(await page.evaluate(openSky), `${size} ${id}: no sun or moon in the scene`).toEqual([]);
         }
         const art = await page.evaluate(() => {
-          const shown = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none" && !el.matches(".scene__sky, .sn--sky"));
+          const shown = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none");
           const r = shown.getBoundingClientRect();
           // the ground's widest shape: the river (day) or the field (night)
           const ground = [...shown.querySelectorAll("path")].map((p) => p.getBoundingClientRect()).reduce((a, b) => (b.width > a.width ? b : a));
           return { h: Math.round(r.height), vh: innerHeight, left: ground.left, right: ground.right, vw: innerWidth };
         });
-        const want = phone ? 128 : Math.max(160, Math.min(268, use.viewport.width * 0.175));
+        const want = phone ? 128 : (use.viewport.width * 420) / 2160;
         expect(Math.abs(art.h - want), `${size}: the art box ${art.h} px, expected about ${want}`).toBeLessThanOrEqual(1);
         expect(art.left <= 0 && art.right >= art.vw, `${size}: the ground spans the screen ${JSON.stringify(art)}`).toBe(true);
         // the Today card's moon instead, beside the date
@@ -508,3 +498,66 @@ for (const [theme, actors] of [
     await expect.poll(() => rest(page), { timeout: 8000 }).toEqual({ nodes: 0, animations: 0 });
   });
 }
+
+// Owner, 02/01/2027: constellations in the night sky, faint, pale gold; now
+// and then one lights up. They stand beside the cards, from 1760 px.
+test("constellations: beside the cards on a wide screen, one lights up and goes dark again", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name !== "1440", "sets its own windows, once");
+  for (const [width, motion, want] of [
+    [1920, "no-preference", { shown: 4, played: true }],
+    [1760, "no-preference", { shown: 4, played: true }],
+    [1740, "no-preference", { shown: 0, played: false }],
+    [1920, "reduce", { shown: 4, played: false }],
+  ]) {
+    const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: motion, locale: "vi-VN", timezoneId: "Asia/Ho_Chi_Minh", serviceWorkers: "block" });
+    const page = await context.newPage();
+    const at = `${width} ${motion}`;
+    try {
+      await guard(page);
+      await withLife(page, "stars@4");
+      await open(page, "/", { theme: "dark" });
+      await settle(page);
+      const seen = await page.evaluate(() => {
+        const box = (el) => el.getBoundingClientRect();
+        const cards = [...document.querySelectorAll("#overview .hero__body, .hdr > *")].map(box).filter((c) => c.width);
+        const sky = [...document.querySelectorAll(".sao")].map(box).filter((s) => s.width);
+        return { shown: sky.length, behind: sky.filter((s) => cards.some((c) => s.left < c.right && s.right > c.left && s.top < c.bottom && s.bottom > c.top)).length };
+      });
+      expect(seen, at).toEqual({ shown: want.shown, behind: 0 });
+      const lit = () => page.evaluate(() => [...document.querySelectorAll(".sao__l")].filter((el) => Number(getComputedStyle(el).opacity) > 0).length);
+      expect(await lit(), `${at}: at rest`).toBe(0);
+      await waitDecisions(page, 1);
+      expect((await lifeLog(page))[0].played, at).toBe(want.played);
+      if (want.played) await expect.poll(lit, { message: at }).toBe(1);
+      // the occasion effect waits for it (core/motion.js free()), and it leaves no claim
+      const claim = () => page.locator(".is-lit").count();
+      expect(await claim(), `${at}: its claim on the sky`).toBe(want.played ? 1 : 0);
+      await expect.poll(lit, { message: `${at}: dark again`, timeout: 12_000 }).toBe(0);
+      await expect.poll(() => rest(page)).toEqual({ nodes: 0, animations: 0 });
+      expect(await claim(), `${at}: no claim left`).toBe(0);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("the 404 page: the whole drawing stands on the footer", async ({ browser }, testInfo) => {
+  const sizes = testInfo.project.name === "390" ? [[390, 844], [360, 740]] : [[1440, 900], [1920, 950]];
+  for (const [width, height] of sizes) {
+    for (const theme of ["light", "dark"]) {
+      const context = await browser.newContext({ ...testInfo.project.use, viewport: { width, height }, reducedMotion: "reduce", serviceWorkers: "block" });
+      const page = await context.newPage();
+      await guard(page);
+      await open(page, "/khong-co-trang-nay", { theme });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const at = `${width}×${height} ${theme}`;
+      const got = await page.evaluate(() => {
+        const art = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none").getBoundingClientRect();
+        return { foot: Math.round(document.querySelector(".foot").getBoundingClientRect().top - art.bottom), high: art.height, want: Math.max(128, (innerWidth * 420) / 2160) };
+      });
+      expect(got.foot, `${at}: nothing of it lies behind the footer`).toBe(0);
+      expect(Math.abs(got.high - got.want), `${at}: as wide as the screen, ${got.high} px high`).toBeLessThanOrEqual(1);
+      await context.close();
+    }
+  }
+});

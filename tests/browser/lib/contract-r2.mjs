@@ -16,6 +16,7 @@ import { fluent } from "./fluent.mjs";
 import { glassInView } from "./measure.mjs";
 import { nextFrames } from "./page.mjs";
 import { OCCASIONS, pageIn, rainSeed, ready, rollIn } from "./r2-states.mjs";
+import { openSky } from "./sky.mjs";
 
 /** The instant of the rain test: June, a Tuesday evening in Ho Chi Minh City. */
 const RAIN_AT = "2027-06-15T13:00:00Z";
@@ -122,15 +123,15 @@ export function r2Checks(h) {
           drawn: Array.from(document.querySelectorAll(".scene > .scene__art"))
             .filter((el) => getComputedStyle(el).display !== "none")
             .map((el) => (el.classList.contains("scene__art--night") ? "night" : "day")),
-          discs: document.querySelectorAll('.scene circle[r="30"], .scene circle[r="25"], .scene #qdn-lit, .scene #qd-dsun').length,
           color: document.querySelector('meta[name="theme-color"]').content,
         }));
+        const discs = await page.evaluate(openSky);
         const kind = theme === "light" ? "day" : "night";
         if (got.sky !== slot) out.push(`${slot}: data-sky is "${got.sky}"`);
         if (got.theme !== theme) out.push(`${slot}: Auto gives "${got.theme}", expected "${theme}"`);
         if (!got.drawn.length || got.drawn.some((d) => d !== kind)) out.push(`${slot}: the sky draws ${JSON.stringify(got.drawn)}, expected ${kind}`);
         // owner, 20/12/2026: no sun or moon on the sky (the moon of the day is on the Today card)
-        if (got.discs) out.push(`${slot}: ${got.discs} sun or moon shapes on the sky`);
+        if (discs.length) out.push(`${slot}: a sun or moon on the sky: ${discs.join("; ")}`);
         if (!/^#[0-9a-f]{6}$/i.test(got.color)) out.push(`${slot}: theme-color "${got.color}"`);
       }
       return out;

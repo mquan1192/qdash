@@ -27,7 +27,7 @@
 | 📈 **At a glance** | Weather, exchange rates, gold and fuel prices, domestic and world news. |
 | 🫧 **Liquid glass** | The header, floating panels and the lens over an app are real glass whose edges bend the picture in Chrome and Edge; a slow machine falls back to painted glass. |
 | 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" (`A+`) button, on phones too, enlarges text and icons. That choice and the theme are shared with the other QHome sites. |
-| 🐐 **With some life** | Holiday decorations, day and night scenes. Visitors signed in to QHome get their own zodiac pet (since 1.9.0, off by default). |
+| 🐐 **With some life** | Holiday decorations. At the foot of the page, Vietnam by day, from the terraced fields of the north-west to Sài Gòn, and by night a house among fields and gardens. Visitors signed in to QHome get their own zodiac pet (since 1.9.0, off by default). |
 
 ## 🧠 Technical highlights
 
@@ -54,7 +54,7 @@ flowchart LR
 
 | | As of 02/01/2027 |
 |---|---|
-| Stage | 1.10.0 (the header shared by the QHome sites) is running at [qhome.cloud](https://qhome.cloud/); 1.10.1 (interface defects found in a review of 1.10.0) waits for its install, 1.11.0 (a new layout of the pages) is in progress |
+| Stage | 1.10.0 (the header shared by the QHome sites) is running at [qhome.cloud](https://qhome.cloud/); 1.11.0 (the interface defects found in a review of 1.10.0, a new layout of the pages, a new scene) waits for its install, 1.12.0 (phone, news, search) is in progress |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | Switched on at qhome.cloud | QHome sign-in and the zodiac pet (since 01/01/2027; off by default in the code) |
 | Missing | Speed measurements on a real phone |

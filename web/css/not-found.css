@@ -16,7 +16,6 @@
 }
 .hero--nf .scene {
   height: 100%;
-  --art-h: min(46vh, 420px);
 }
 .nf__card {
   position: relative;

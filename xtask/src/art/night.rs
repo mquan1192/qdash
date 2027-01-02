@@ -1,627 +1,932 @@
-//! Night scene of the hero: the Vietnamese countryside of the dark theme,
-//! made for OLED screens (rules in docs/mockups/h1v2/art/README.md, layers
-//! and page regions in tools/art/NOTES.md).
+//! Night scene of the dark theme (owner, 02/01/2027): the house one dreams
+//! of in the countryside, with paddies and gardens around it. Left to right:
+//! bamboo, hay and a buffalo by the paddies, vegetable beds, the house on its
+//! lawn with a drive, a lotus pond, chickens at their coop, and an old banyan
+//! with a swing; far huts and hills behind. Above it four constellations in
+//! the side gutters of a wide screen. The owner chose the calm version: the
+//! house and the car sink into the night, about half the windows are lit.
+//! Described in words in tools/art/NOTES.md before it was drawn.
 //!
-//! The scene is three `<svg>` layers with the same box and viewBox (sky, far,
-//! near), so a page change can move each one with a transform and nothing
-//! inside an SVG is ever animated. The overview's view is the viewBox (x 0 to
-//! 1440); the far and near layers go on to the right (overflow shown) with
-//! the parts of the other pages: markets the river, calendar the rice fields,
-//! news the open sky. The frame is x -360 to 1800 (360 units more on each
-//! side of the overview's view), so a wide screen can show the scene smaller
-//! than its width (owner, 20/12/2026). No moon in the sky and no moonlight on
-//! the water since that change: the moon of the day is on the Today card
-//! (components/today-moon.html).
+//! One palette, so the colours are written into the drawing.
 
-use super::{Random, circ, colours, dots, f, p, rect};
+use super::brush::{
+    FOOT, Ridge, Rnd, X0, X1, area, at, bamboo, bump, d, disc, dot, ellipse, fill, finish, light,
+    line, mist, n, noise, num, paints, palm, put, rect, reeds, scene, smooth, stars, tree, upright,
+};
+use super::life::{car, chick, coop, dog, hen, motorcycle, rooster};
+use super::tidy::tidy;
 
-/// The left edge of the wide frame.
-const X0: f64 = -360.0;
-// The page regions (NOTES.md): the layers were drawn for a page k that showed
-// the near layer moved left by 600 k art units, the far layer by half and the
-// sky by 0.15 of that; their widths keep these numbers.
-const FAR_W: f64 = 2340.0;
-const SKY_W: f64 = 1710.0;
+/// The horizon of the fields.
+const H: f64 = 336.0;
+/// The ground line of the house.
+const Y: f64 = 382.0;
 
-/// Colour property (`--sn-…`) and fallback. All low saturation and dark; the
-/// window is the brightest thing. The sky's top is `--scene-sky-top`, shared
-/// with the gradient of `.scene`.
-const COLOURS: [(&str, &str); 21] = [
-    ("sky-mid", "#0A110F"),
-    ("sky-bot", "#122019"),
-    ("star", "#CFC8B3"),
-    ("far-2", "#101A17"),
-    ("far", "#0C1512"),
-    ("field", "#0B1411"),
-    ("row", "#18261F"),
-    ("water", "#0E1A19"),
-    ("glint", "#EDE5CF"),
-    ("bank", "#24352E"),
-    ("plant", "#1E2F28"),
-    ("house", "#1A2823"),
-    ("roof", "#24352D"),
-    ("door", "#0E1613"),
-    ("rim", "#3E5248"),
-    ("window", "#E9B86E"),
-    ("wood", "#2A3A32"),
-    ("hay", "#232B22"),
-    ("duck", "#1B2824"),
-    ("beak", "#5A5038"),
-    ("firefly", "#C9CB8C"),
+const COLOURS: &[(&str, &str)] = &[
+    ("l0", "#0c1b24"),
+    ("l1", "#102630"),
+    ("l3", "#0a181d"),
+    ("l4", "#050d10"),
+    ("mist", "#1b3742"),
+    ("glow", "#215059"),
+    ("rip", "#4a727b"),
+    ("hi", "#54808a"),
+    ("tree", "#1e443c"),
+    ("wood", "#0a1417"),
+    ("sail", "#4a352f"),
+    ("thatch", "#3a3527"),
+    ("win", "#cea86c"),
+    ("win2", "#a97a44"),
+    ("wdim", "#2a3434"),
+    ("lit", "#a38453"),
+    ("star", "#dcd6c2"),
+    ("wall", "#26383c"),
+    ("wall2", "#1b2b2f"),
+    ("stone", "#263a3e"),
+    ("stone2", "#1a2a2e"),
+    ("gold", "#c9953f"),
+    ("r3", "#2f5c4d"),
+    ("leaf", "#24493f"),
+    ("leaf2", "#1f5a55"),
+    ("lawn", "#16342e"),
+    ("lawn2", "#0a1b1a"),
+    ("fruit", "#80613b"),
+    ("soil", "#0d1d1e"),
+    ("pad", "#25464f"),
+    ("pad2", "#16303a"),
+    ("lotus", "#785e68"),
+    ("fl2", "#767868"),
+    ("fly", "#9aa171"),
+    ("dk", "#081215"),
+    // the house
+    ("wallh", "#434843"),
+    ("wallh2", "#4c504a"),
+    ("trim", "#262a29"),
+    ("door", "#3a2e26"),
+    ("tl1", "#3a2e2c"),
+    ("tl2", "#2a2324"),
+    ("tl3", "#4f423c"),
+    ("glass", "#425c60"),
+    ("path", "#2e3d3e"),
+    // the car and the motorcycle
+    ("car", "#495755"),
+    ("carhi", "#62716f"),
+    ("carsh", "#344241"),
+    ("tyre", "#0b1012"),
+    ("rim", "#556567"),
+    ("tail", "#6c3836"),
+    ("moto", "#2d4c64"),
+    ("moto2", "#586566"),
+    // the animals
+    ("dog", "#6f5e46"),
+    ("dog2", "#847e6a"),
+    ("hen1", "#65402f"),
+    ("hen2", "#6f5f47"),
+    ("comb", "#7b3b36"),
+    ("beak", "#806d3d"),
+    // the constellations when they light up
+    ("saol", "#e6c784"),
+    // the actors (the small things that move now and then)
+    ("glint", "#ede5cf"),
+    ("fish", "#8fa598"),
+    ("duck", "#33473f"),
+    ("down", "#9db3a6"),
+    ("bill", "#5a5038"),
+    ("comet", "#f1ead6"),
+    ("firefly", "#c9cb8c"),
 ];
 
-fn paint(text: &str) -> String {
-    colours(text, "sn", &COLOURS)
+fn colour(name: &str) -> String {
+    COLOURS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .unwrap_or_else(|| panic!("no colour ${name}"))
+        .1
+        .to_owned()
 }
 
-fn svg_open(layer: &str) -> String {
+// ---------------------------------------------------------------- fields
+
+/// A clump of bamboo: `kind` 0 or 1 of the two in `<defs>`.
+fn clump(kind: u8, x: f64, y: f64, s: f64, side: f64) -> String {
     format!(
-        r#"<svg class="scene__art scene__art--night sn sn--{layer}" viewBox="-360 0 2160 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">"#
+        r##"<use href="#@b{kind}" transform="translate({} {}) scale({} {})"/>"##,
+        n(x),
+        n(y),
+        num(s * side),
+        num(s)
     )
 }
 
-/// `n` points spread over the box with at least `gap` between them; denser
-/// high up.
-fn stars(rnd: &mut Random, n: usize, x: (f64, f64), y: (f64, f64), gap: f64) -> Vec<(f64, f64)> {
-    let mut pts: Vec<(f64, f64)> = Vec::new();
-    for _ in 0..20_000 {
-        if pts.len() == n {
-            break;
-        }
-        let px = rnd.uniform(x.0, x.1);
-        // more stars high in the sky: squash the distribution upwards
-        let py = y.0 + (y.1 - y.0) * rnd.random().powf(1.5);
-        if pts
-            .iter()
-            .all(|(a, b)| (px - a).powi(2) + (py - b).powi(2) >= gap * gap)
-        {
-            pts.push((px, py));
-        }
-    }
-    pts
+fn coconut(x: f64, y: f64, s: f64, (h, lean, seed): (f64, f64, u32)) -> String {
+    at(x, y, s, &fill("$tree", "", &palm(h, lean, seed, 10, 34.0)))
 }
 
-/// Round-capped zero-length segments, one path per brightness: every
-/// `first`th star is the brightest, every second of the rest the middle one.
-fn star_paths(pts: &[(f64, f64)], first: usize) -> String {
-    let mut groups = [Vec::new(), Vec::new(), Vec::new()];
-    for (i, at) in pts.iter().enumerate() {
-        let k = if i.is_multiple_of(first) {
-            0
-        } else if i.is_multiple_of(2) {
-            1
-        } else {
-            2
-        };
-        groups[k].push(*at);
-    }
-    groups
-        .iter()
-        .zip([("2.4", ".85"), ("1.8", ".55"), ("1.3", ".36")])
-        .map(|(g, (w, op))| {
-            format!(
-                r#"<path stroke-width="{w}" opacity="{op}" d="{}"/>"#,
-                dots(g)
+/// A thatched house of three rooms, far off.
+fn hut(x: f64, y: f64, s: f64, side: f64) -> String {
+    put(
+        x,
+        y,
+        (s * side, s),
+        &(fill("$wall", "", "M-50 -30h100v30h-100z")
+            + &fill("$dk", r#"opacity=".5""#, "M-50 -30h100v7h-100z")
+            + &fill(
+                "$thatch",
+                "",
+                "M-64 -26Q-48 -44 -38 -62Q0 -66 38 -62Q48 -44 64 -26Q0 -31 -64 -26z",
             )
+            + &line(
+                "$hi",
+                1.0,
+                r#"opacity=".25""#,
+                "M-46 -36Q0 -41 46 -36M-41 -46Q0 -50 41 -46M-37 -55Q0 -58 37 -55",
+            )
+            + &line("$hi", 1.6, r#"opacity=".7""#, "M-38 -62Q0 -66 38 -62")
+            + &fill(
+                "$win",
+                "",
+                "M-9 -23h18v23h-18zM-36 -21h16v11h-16zM20 -21h16v11h-16z",
+            )
+            + &line(
+                "$wall2",
+                1.6,
+                "",
+                "M0 -23V0M-28 -21v11M28 -21v11M-36 -15.5h16M20 -15.5h16",
+            )
+            + &fill("$soil", "", "M-54 0h108v3h-108z")),
+    )
+}
+
+/// The paddies: one sheet of water, rows of young rice, crooked dikes.
+fn paddies() -> String {
+    const ROWS: [f64; 5] = [6.0, 15.0, 27.0, 43.0, 63.0];
+    let wave = noise(7);
+    let mut along = String::new();
+    for (i, y) in ROWS.iter().enumerate() {
+        let k = i as f64;
+        let points: Vec<(f64, f64)> = (0..=24)
+            .map(|q| {
+                let x = X0 + 90.0 * f64::from(q);
+                let bend = (wave(x / 240.0 + k * 31.0) - 0.5) * (5.0 + k * 3.4);
+                (x, H + y + bend)
+            })
+            .collect();
+        let crest: Vec<_> = points.iter().map(|p| (p.0, p.1 - 1.0 - k * 0.5)).collect();
+        along += &(line("$soil", 1.6 + k * 1.1, "", &smooth(&points))
+            + &line("$hi", 0.7, r#"opacity=".3""#, &smooth(&crest)));
+    }
+    let edges: Vec<f64> = [2.0].into_iter().chain(ROWS).chain([92.0]).collect();
+    let mut r = Rnd::new(19);
+    let (mut across, mut rice) = (String::new(), String::new());
+    for (i, pair) in edges.windows(2).enumerate() {
+        let (k, top, high) = (i as f64, H + pair[0], pair[1] - pair[0]);
+        let step = 150.0 + k * 46.0;
+        let (mut dikes, mut plants) = (String::new(), String::new());
+        let mut x = -400.0 + r.of(80.0);
+        while x < X1 {
+            let q = (x - 720.0) * 0.06 * (1.0 + k * 0.3) + (r.next() - 0.5) * 14.0;
+            dikes += &d!(
+                "M{} {}q{} {} {} {}",
+                x,
+                top,
+                q * 0.2,
+                high * 0.5,
+                q,
+                high + 2.0
+            );
+            if r.next() < 0.55 {
+                let rows = (i / 2 + 2) as f64;
+                let mut row = 0.0;
+                while row < rows {
+                    let y = top + high * (row + 0.9) / (rows + 0.5);
+                    plants += &d!(
+                        "M{} {}q{} {} {} 0",
+                        x + 12.0 + row * q / rows,
+                        y,
+                        step * 0.3,
+                        (r.next() - 0.5) * 4.0,
+                        step * 0.6
+                    );
+                    row += 1.0;
+                }
+            }
+            x += step * (0.7 + r.of(0.6));
+        }
+        across += &line("$soil", 1.5 + k * 0.9, "", &dikes);
+        rice += &format!(
+            r#"<path stroke-width="{}" stroke-dasharray="1.2 {}" d="{plants}"/>"#,
+            num(2.0 + k * 1.1),
+            num(3.5 + k * 1.1)
+        );
+    }
+    fill("url(#@pd)", "", "M-360 337h2160v92h-2160z")
+        + &format!(r#"<g fill="none" stroke="$r3" stroke-linecap="butt">{rice}</g>"#)
+        + &across
+        + &along
+}
+
+/// A buffalo lying down.
+const BUFFALO: &str =
+    "M-26 -2Q-30 -18 -12 -19Q6 -21 16 -15Q24 -22 30 -17Q36 -14 38 -8Q34 -4 28 -6Q24 0 18 0H-22z";
+
+fn buffalo() -> String {
+    fill("$l3", "", BUFFALO)
+        + &line(
+            "$stone",
+            2.0,
+            "",
+            "M24 -17Q16 -28 27 -29M30 -17Q38 -27 29 -30",
+        )
+        + &line(
+            "$hi",
+            1.1,
+            r#"opacity=".6""#,
+            "M-26 -6Q-27 -18 -12 -19Q6 -21 16 -15",
+        )
+}
+
+fn haystack() -> String {
+    fill(
+        "$thatch",
+        "",
+        "M-15 0Q-18 -24 0 -32Q18 -24 15 0zM-1 -38h2v8h-2z",
+    ) + &line("$hi", 1.1, r#"opacity=".5""#, "M2 -30Q15 -22 13 -3")
+}
+
+/// The old banyan with its hanging roots and a swing.
+fn banyan() -> String {
+    let crown: String = [
+        (-58.0, -98.0, 26.0),
+        (-20.0, -124.0, 34.0),
+        (28.0, -118.0, 32.0),
+        (64.0, -96.0, 24.0),
+        (-76.0, -82.0, 16.0),
+        (4.0, -92.0, 22.0),
+    ]
+    .iter()
+    .map(|&(x, y, r)| disc(x, y, r))
+    .collect();
+    fill(
+        "$l4",
+        "",
+        "M-30 2Q-12 -6 -14 -40Q-18 -66 -48 -92L-42 -98Q-16 -78 -6 -62Q-4 -84 2 -104H8Q6 -82 10 -62Q22 -84 46 -98L50 -92Q22 -68 18 -40Q18 -8 36 2Q20 -2 12 2Q2 -4 -6 2Q-18 -3 -30 2z",
+    ) + &fill("$l3", "", &tree(33, 200.0, 176.0).0)
+        + &fill("$tree", r#"opacity=".9""#, &crown)
+        + &line(
+            "$l4",
+            1.3,
+            "",
+            "M-62 -74v34M-46 -72v50M-34 -76v30M46 -76v46M58 -74v30M70 -76v22",
+        )
+        + &line("$stone2", 1.2, "", "M-46 -88V-16M-28 -92V-16")
+        + &fill("$stone", "", "M-50 -16h26v2.8h-26z")
+}
+
+// ---------------------------------------------------------------- the house
+
+/// A window `c` panes wide and two high; not every room has its light on.
+fn window((x, y): (f64, f64), (w, h): (f64, f64), lit: bool) -> String {
+    let bars = d!("M{} {}v{}M{} {}h{}", x + w / 2.0, y, h, x, y + h / 2.0, w);
+    fill("$trim", "", &rect(x - 1.3, y - 1.3, w + 2.6, h + 2.6))
+        + &fill(
+            if lit { "url(#@wi)" } else { "$wdim" },
+            "",
+            &rect(x, y, w, h),
+        )
+        + &line("$trim", 1.0, "", &bars)
+}
+
+/// A hipped tile roof round x: half the width of its eave (at y) and of its
+/// ridge, and its height.
+fn hipped(x: f64, y: f64, w: f64, t: f64, h: f64) -> String {
+    let count = (w / 5.0).round();
+    let rows: String = (1..count as u32)
+        .map(|i| {
+            let q = -1.0 + 2.0 * f64::from(i) / count;
+            d!("M{} {}L{} {}", x + q * w, y, x + q * t, y - h)
+        })
+        .collect();
+    let bow = t + (w - t) * 0.45;
+    let shape = d!(
+        "M{} {}Q{} {} {} {}H{}Q{} {} {} {}z",
+        x - w,
+        y,
+        x - bow,
+        y - h * 0.35,
+        x - t,
+        y - h,
+        x + t,
+        x + bow,
+        y - h * 0.35,
+        x + w,
+        y
+    );
+    fill("$tl1", "", &shape)
+        + &line("$tl2", 1.0, r#"opacity=".8""#, &rows)
+        + &line("$tl3", 2.2, "", &d!("M{} {}H{}", x - t, y - h, x + t))
+        + &fill("$tl2", "", &rect(x - w, y - 0.6, 2.0 * w, 2.6))
+}
+
+/// The house, its middle at x 0 and its ground line at y 0: two storeys, a
+/// gable with a balcony, a veranda, two low wings, a glasshouse.
+fn house() -> String {
+    let plants: String = [
+        (146.0, -6.0, 5.0),
+        (156.0, -8.0, 6.0),
+        (170.0, -6.0, 5.0),
+        (181.0, -7.0, 5.0),
+    ]
+    .iter()
+    .map(|&(x, y, r)| disc(x, y, r))
+    .collect();
+    let glasshouse = fill(
+        "$wdim",
+        r#"opacity=".8""#,
+        "M138 0V-28Q146 -44 162 -44T188 -28V0z",
+    ) + &line(
+        "$glass",
+        1.3,
+        "",
+        "M138 0V-28Q146 -44 162 -44T188 -28V0M138 -28H188M138 -14H188M150 0V-41M163 0V-44M176 0V-41",
+    ) + &fill("$tree", r#"opacity=".9""#, &plants);
+    let wings = fill("$wallh", "", "M-188 -36h120v36h-120zM68 -36h96v36h-96z")
+        + &fill(
+            "$dk",
+            r#"opacity=".35""#,
+            "M-188 -36h120v6h-120zM68 -36h96v6h-96z",
+        )
+        + &[
+            (-180.0, false),
+            (-156.0, false),
+            (-132.0, true),
+            (-94.0, false),
+            (80.0, false),
+            (106.0, true),
+            (138.0, false),
+        ]
+        .map(|(x, lit)| window((x, -27.0), (17.0, 20.0), lit))
+        .concat()
+        + &fill("$trim", "", "M-113 0V-27h15V0z")
+        + &fill("$wdim", "", "M-111.5 0V-25.5h5.5V0zM-105 0V-25.5h5.5V0z")
+        + &hipped(-129.0, -36.0, 67.0, 47.0, 25.0)
+        + &hipped(117.0, -36.0, 55.0, 37.0, 23.0);
+    let chimney = fill("$tl2", "", "M38 -112h11v24h-11zM36 -114h15v4h-15z")
+        + &line("$hi", 2.6, r#"opacity=".22""#, "M43 -116q-7 -7 0 -13t2 -14");
+    let main = fill("$wallh", "", "M-70 -76h140v76h-140z")
+        + &fill("$dk", r#"opacity=".35""#, "M-70 -76h140v7h-140z")
+        + &window((-58.0, -67.0), (20.0, 18.0), true)
+        + &window((38.0, -67.0), (20.0, 18.0), false)
+        + &hipped(0.0, -76.0, 82.0, 46.0, 30.0);
+    let gable = fill("$wallh2", "", "M-27 0V-80L0 -104L27 -80V0z")
+        + &fill("$tl1", "", "M-34 -76L0 -109L34 -76L30 -73L0 -101L-30 -73z")
+        + &line("$tl3", 1.6, "", "M-34 -76L0 -109L34 -76")
+        + &fill("url(#@wi)", "", &disc(0.0, -87.0, 5.0))
+        + &line("$trim", 1.0, "", "M0 -92v10M-5 -87h10")
+        + &fill("url(#@wi)", "", "M-15 -46V-62Q0 -76 15 -62V-46z")
+        + &line(
+            "$trim",
+            1.3,
+            "",
+            "M-15 -46V-62Q0 -76 15 -62V-46M0 -69V-46M-15 -58H15",
+        );
+    let mut rail = "M-73 -10H-31M31 -10H73".to_owned();
+    for i in 0..30 {
+        let x = -72.0 + 5.0 * f64::from(i);
+        if x.abs() > 31.0 {
+            rail += &d!("M{} -10V0", x);
+        }
+    }
+    let balcony: String = (0..=10)
+        .map(|i| d!("M{} -54V-45", -21.0 + 4.2 * f64::from(i)))
+        .collect();
+    let veranda = window((-58.0, -27.0), (20.0, 22.0), true)
+        + &window((38.0, -27.0), (20.0, 22.0), true)
+        + &fill("$door", "", "M-11 0V-26Q0 -35 11 -26V0z")
+        + &fill(
+            "url(#@wi)",
+            "",
+            "M-9 -2V-25Q-5 -30 -1 -31V-2zM1 -2V-31Q5 -30 9 -25V-2z",
+        )
+        + &line("$door", 1.4, "", "M-9 -14H9")
+        + &fill("$tl1", "", "M-80 -36L-72 -45H72L80 -36z")
+        + &fill("$tl2", "", "M-80 -37h160v2.6h-160z")
+        + &fill(
+            "$trim",
+            "",
+            "M-76 -35h3.4v35h-3.4zM-32 -35h3.4v35h-3.4zM28.6 -35h3.4v35h-3.4zM72.6 -35h3.4v35h-3.4z",
+        )
+        + &line("$trim", 1.0, "", &rail)
+        + &line("$trim", 1.1, "", &(balcony + "M-22 -54H22"));
+    let steps = fill(
+        "$path",
+        "",
+        "M-18 0h36l4 4h-44zM-24 4h48l5 4h-58zM-192 0h174v2.6h-174zM18 0h198v2.6h-198z",
+    );
+    at(26.0, 0.0, 1.0, &glasshouse) + &wings + &chimney + &main + &gable + &veranda + &steps
+}
+
+// ---------------------------------------------------------------- the garden
+
+/// Low round shrubs: x, y, size.
+fn shrubs(items: &[(f64, f64, f64)]) -> String {
+    let d: String = items
+        .iter()
+        .map(|&(x, y, r)| {
+            disc(x, y, r)
+                + &disc(x + r * 0.9, y + r * 0.25, r * 0.7)
+                + &disc(x - r * 0.9, y + r * 0.25, r * 0.7)
+        })
+        .collect();
+    fill("$leaf", "", &d)
+}
+
+/// A round tree with fruit.
+fn fruit_tree(x: f64, y: f64, s: f64, seed: u32) -> String {
+    let mut r = Rnd::new(seed);
+    let fruit: String = (0..8)
+        .map(|_| dot(-13.0 + r.of(26.0), -38.0 + r.of(20.0)))
+        .collect();
+    let (crown, trunk) = tree(seed, 42.0, 40.0);
+    at(
+        x,
+        y,
+        s,
+        &(fill("$leaf", "", &(crown + &trunk)) + &line("$fruit", 3.4, "", &fruit)),
+    )
+}
+
+/// Vegetable beds in rows, and beans on a trellis.
+fn vegetables() -> String {
+    let (mut beds, mut plants) = (String::new(), String::new());
+    for i in 0..4 {
+        let k = f64::from(i);
+        let (y, left, right) = (Y + 9.0 + k * 9.5, 360.0 - k * 9.0, 482.0 - k * 5.0);
+        beds += &d!("M{} {}H{}l-3 5H{}z", left, y, right, left - 4.0);
+        let mut x = left + 4.0;
+        while x < right - 3.0 {
+            plants += &disc(x, y - 0.5, 2.6 + k * 0.35);
+            x += 8.0 + k;
+        }
+    }
+    let beans: String = [
+        (456.0, 369.0, 5.0),
+        (466.0, 365.0, 5.0),
+        (478.0, 368.0, 6.0),
+        (491.0, 365.0, 5.0),
+        (503.0, 368.0, 6.0),
+        (512.0, 366.0, 4.0),
+    ]
+    .iter()
+    .map(|&(x, y, r)| disc(x, y, r))
+    .collect();
+    fill("$soil", "", &beds)
+        + &fill("$leaf", "", &plants)
+        + &at(
+            -76.0,
+            0.0,
+            1.0,
+            &(line(
+                "$stone",
+                1.4,
+                "",
+                "M446 387l7 -24l7 24M474 387l7 -24l7 24M502 387l7 -24l7 24M449 365H515",
+            ) + &fill("$leaf", "", &beans)),
+        )
+}
+
+fn fence() -> String {
+    let mut d = "M298 377H498M970 377H1148".to_owned();
+    for (from, count) in [(302.0, 28), (970.0, 26)] {
+        for i in 0..count {
+            d += &d!("M{} 383v-9", from + 7.0 * f64::from(i));
+        }
+    }
+    line("$stone", 1.3, "", &d)
+}
+
+const POND: &str = "M800 400C850 390 960 391 1000 400C1024 410 990 421 920 422C850 423 800 420 786 412C780 406 786 402 800 400z";
+
+/// The pond with its lotus and a landing stage.
+fn pond(leaves: &str) -> String {
+    let flower = |x, y| {
+        d!(
+            "M{} {}q-5 -3 -4 -8q3 2 4 4q0 -5 2 -7q2 2 2 7q1 -2 4 -4q1 5 -4 8z",
+            x,
+            y
+        )
+    };
+    fill("url(#@pd)", "", POND)
+        + &line("$hi", 1.1, r#"opacity=".5""#, POND)
+        + &ellipse((856.0, 409.0), (58.0, 9.0), "url(#@lp)", "")
+        + &line(
+            "$rip",
+            1.2,
+            "",
+            "M816 404h34M842 409h40M824 414h26M880 416h22",
+        )
+        + &fill("$leaf", "", leaves)
+        + &fill(
+            "$lotus",
+            "",
+            &(flower(944, 403) + &flower(966, 409) + &flower(982, 402)),
+        )
+        + &line(
+            "$stone",
+            2.4,
+            "",
+            "M786 402l44 6M786 402v7M808 405v7M830 408v7",
+        )
+}
+
+fn lamp_post(x: f64) -> String {
+    let y = Y + 14.0;
+    line("$wood", 1.5, "", &d!("M{} {}v-15", x, y))
+        + &fill("$win", "", &rect(x - 2.2, y - 20.0, 4.4, 5.5))
+        + &light(x, y - 17.0, 22.5)
+}
+
+/// A string of small lamps hung between two points.
+fn lamps((x0, y0): (f64, f64), (x1, y1): (f64, f64), sag: f64, count: u32) -> String {
+    let (mx, my) = ((x0 + x1) / 2.0, y0.max(y1) + sag);
+    let bow = |a: f64, b: f64, c: f64, t: f64| {
+        let q = 1.0 - t;
+        q * q * a + 2.0 * q * t * b + t * t * c
+    };
+    let bulbs: String = (1..count)
+        .map(|i| {
+            let t = f64::from(i) / f64::from(count);
+            dot(bow(x0, mx, x1, t), bow(y0, my, y1, t) + 1.6)
+        })
+        .collect();
+    line(
+        "$stone2",
+        0.8,
+        "",
+        &d!("M{} {}Q{} {} {} {}", x0, y0, mx, my, x1, y1),
+    ) + &line("$win", 6.0, r#"opacity=".18""#, &bulbs)
+        + &line("$win", 2.4, "", &bulbs)
+}
+
+fn fireflies() -> String {
+    let mut r = Rnd::new(44);
+    let mut d = String::new();
+    for _ in 0..30 {
+        let (x, y) = (-340.0 + r.of(2120.0), H - 40.0 + r.of(74.0));
+        // none in front of the house
+        if !(x > 540.0 && x < 920.0 && y < Y) {
+            d += &dot(x, y);
+        }
+    }
+    line("$fly", 7.0, r#"opacity=".12""#, &d) + &line("$fly", 2.1, r#"opacity=".8""#, &d)
+}
+
+// ---------------------------------------------------------------- the scene
+
+/// The hills and the line of trees at the edge of the fields.
+fn distance() -> String {
+    let ridge = |seed, rough, len, sharp, h: fn(f64) -> f64| {
+        let ridge = Ridge {
+            x: (X0, X1),
+            base: H + 6.0,
+            seed,
+            rough,
+            len,
+            sharp,
+            h,
+        };
+        area(&ridge.points(), H + 8.0)
+    };
+    let far = ridge(81, 0.42, 130.0, true, |x| {
+        50.0 + 120.0 * bump(x, -330.0, 220.0)
+            + 120.0 * bump(x, 1760.0, 240.0)
+            + 40.0 * bump(x, 540.0, 300.0)
+            + 30.0 * bump(x, 1100.0, 200.0)
+    });
+    let middle = ridge(83, 0.4, 90.0, false, |x| {
+        26.0 + 66.0 * bump(x, -260.0, 160.0)
+            + 60.0 * bump(x, 1640.0, 190.0)
+            + 22.0 * bump(x, 820.0, 240.0)
+    });
+    let mut r = Rnd::new(6);
+    let (mut trees, mut x) = (String::new(), X0);
+    while x < X1 {
+        let y = H + 2.0 - r.of(4.0);
+        trees += &disc(x, y, 7.0 + r.of(6.0));
+        x += 13.0 + r.of(10.0);
+    }
+    fill("url(#@g0)", "", &far)
+        + &mist(-100.0, 316.0, 460.0, 26.0, 0.8)
+        + &mist(1380.0, 318.0, 460.0, 26.0, 0.8)
+        + &fill("url(#@g1)", "", &middle)
+        + &mist(650.0, 330.0, 820.0, 14.0, 1.0)
+        + &fill("$l3", "", &(trees + "M-360 336h2160v8h-2160z"))
+        + &hut(-60.0, 346.0, 0.42, 1.0)
+        + &hut(150.0, 345.0, 0.36, -1.0)
+        + &hut(1270.0, 346.0, 0.42, 1.0)
+        + &hut(1375.0, 345.0, 0.34, 1.0)
+}
+
+/// The lawn with the house, its garden, the pond and the yard.
+fn homestead() -> String {
+    let mut r = Rnd::new(21);
+    let leaves: String = (0..8)
+        .map(|_| {
+            let (x, y) = (925.0 + r.of(62.0), Y + 19.0 + r.of(13.0));
+            let w = 5.0 + r.of(4.0);
+            let h = w * 0.34;
+            d!(
+                "M{} {}a{} {} 0 1 0 {} 0a{} {} 0 1 0 {} 0z",
+                x - w,
+                y,
+                w,
+                h,
+                2.0 * w,
+                w,
+                h,
+                -2.0 * w
+            )
+        })
+        .collect();
+    let mut flowers = |colour, from: f64| {
+        let d: String = (0..16)
+            .map(|_| dot(from + r.of(144.0), Y + r.of(9.0)))
+            .collect();
+        line(colour, 2.1, "", &d)
+    };
+    let bed = flowers("$lotus", 548.0) + &flowers("$fl2", 748.0);
+    let chicks: String = [
+        (1012.0, 414.0),
+        (1021.0, 418.0),
+        (1048.0, 418.0),
+        (1002.0, 411.0),
+    ]
+    .iter()
+    .map(|&(x, y)| at(x, y, 0.7, &chick()))
+    .collect();
+    fill("url(#@lw)", "", "M290 384C360 358 1080 358 1150 384C1200 402 1130 424 1080 424H360C300 424 250 402 290 384z")
+        + &line("$hi", 1.0, r#"opacity=".35""#, "M290 384C360 358 1080 358 1150 384")
+        // behind the house
+        + &coconut(484.0, 376.0, 1.05, (92.0, -12.0, 3))
+        + &coconut(972.0, 376.0, 1.0, (86.0, 14.0, 9))
+        + &coconut(1000.0, 378.0, 0.72, (70.0, -8.0, 6))
+        + &fruit_tree(1120.0, 378.0, 1.0, 33)
+        + &fruit_tree(1040.0, 376.0, 0.85, 35)
+        + &fruit_tree(1078.0, 380.0, 1.0, 37)
+        + &fruit_tree(318.0, 378.0, 0.95, 38)
+        + &fruit_tree(276.0, 380.0, 0.8, 31)
+        + &fence()
+        + &ellipse((720.0, 356.0), (330.0, 88.0), "url(#@lp)", "")
+        + &at(714.0, Y, 1.06, &house())
+        // its light on the ground, the way to the door
+        + &fill("url(#@sp)", "", "M516 385H940L985 404H470z")
+        + &fill("$path", "", "M708 390H732C736 402 700 406 676 424H606C660 408 706 402 708 390z")
+        + &line("$dk", 1.0, r#"opacity=".5""#, "M706 399l22 1M692 408l25 2M668 417l30 2")
+        + &vegetables()
+        + &shrubs(&[
+            (560.0, 386.0, 5.0),
+            (584.0, 387.0, 6.0),
+            (850.0, 387.0, 6.0),
+            (876.0, 386.0, 5.0),
+            (618.0, 386.0, 5.0),
+            (640.0, 387.0, 6.0),
+            (664.0, 386.0, 5.0),
+            (690.0, 389.0, 4.5),
+            (752.0, 389.0, 4.5),
+            (778.0, 386.0, 5.0),
+            (802.0, 387.0, 6.0),
+            (826.0, 386.0, 5.0),
+        ])
+        + &bed
+        + &pond(&leaves)
+        + &lamp_post(696.0)
+        + &lamp_post(742.0)
+        // the drive and what stands on it
+        + &fill("$path", "", "M470 395C540 390 660 390 716 395L704 407C640 410 520 410 462 407z")
+        + &ellipse((549.0, 406.0), (52.0, 2.6), "$dk", r#"opacity=".6""#)
+        + &ellipse((650.0, 408.0), (24.0, 2.0), "$dk", r#"opacity=".6""#)
+        + &at(500.0, 406.0, 0.2, &car())
+        + &at(626.0, 408.0, 0.215, &motorcycle())
+        + &at(754.0, 409.0, 0.58, &dog())
+        + &at(1076.0, 404.0, 0.95, &coop())
+        + &at(1050.0, 409.0, 0.74, &rooster())
+        + &at(1030.0, 412.0, 0.72, &hen())
+        + &chicks
+}
+
+fn drawing() -> String {
+    let clumps: String = [(5, 7), (8, 7)]
+        .iter()
+        .enumerate()
+        .map(|(i, &(seed, stalks))| {
+            let (stalk, leaf) = bamboo(seed, 100.0, stalks);
+            format!(
+                r#"<g id="@b{i}">{}{}</g>"#,
+                line("$l3", 2.1, "", &stalk),
+                fill("$tree", "", &leaf)
+            )
+        })
+        .collect();
+    let defs = clumps
+        + &paints()
+        + &upright("@pd", (H, FOOT), ("$pad", 1.0), ("$pad2", 1.0))
+        + &upright("@gr", (H, FOOT), ("$soil", 1.0), ("$l4", 1.0))
+        + &upright("@lw", (366.0, 424.0), ("$lawn", 1.0), ("$lawn2", 1.0))
+        // over the box of each shape: a lit window, the car's glass, light
+        // on the ground
+        + r#"<linearGradient id="@wi" x1="0" y1="0" x2="0" y2="1"><stop stop-color="$win"/><stop offset="1" stop-color="$win2"/></linearGradient>"#
+        + r#"<linearGradient id="@cg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="$glass"/><stop offset=".6" stop-color="$dk"/></linearGradient>"#
+        + r#"<linearGradient id="@sp" x1="0" y1="0" x2="0" y2="1"><stop stop-color="$lit" stop-opacity=".3"/><stop offset="1" stop-color="$lit" stop-opacity="0"/></linearGradient>"#;
+    format!("<defs>{defs}</defs>")
+        + &stars(7)
+        + &format!(r#"<g opacity=".7">{}</g>"#, stars(8))
+        + &ellipse((720.0, H), (820.0, 130.0), "url(#@gl)", "")
+        + &distance()
+        + &fill("url(#@gr)", "", "M-360 339h2160v90h-2160z")
+        + &paddies()
+        + &homestead()
+        // the fields on both sides
+        + &at(212.0, 402.0, 1.0, &haystack())
+        + &at(246.0, 406.0, 0.8, &haystack())
+        + &at(110.0, 396.0, 1.0, &buffalo())
+        + &clump(1, 20.0, 366.0, 0.62, 1.0)
+        + &clump(1, 1215.0, 366.0, 0.6, -1.0)
+        + &clump(1, -318.0, 402.0, 2.0, 1.0)
+        + &clump(0, -236.0, 394.0, 1.5, -1.0)
+        + &clump(0, -176.0, 386.0, 1.0, 1.0)
+        + &coconut(1420.0, 376.0, 1.0, (92.0, -14.0, 9))
+        + &at(1672.0, 392.0, 1.0, &banyan())
+        + &lamps((1400.0, 286.0), (1590.0, 292.0), 26.0, 12)
+        + &light(-60.0, 340.0, 26.0)
+        + &light(150.0, 340.0, 22.0)
+        + &light(1270.0, 340.0, 26.0)
+        + &light(1375.0, 340.0, 22.0)
+        + &fill(
+            "$l4",
+            "",
+            &(reeds(8, (-356.0, -100.0), 424.0, 34.0, 34)
+                + &reeds(9, (1500.0, 1798.0), 424.0, 30.0, 34)
+                + &reeds(10, (1090.0, 1180.0), 424.0, 18.0, 14)),
+        )
+        + &fireflies()
+}
+
+// ---------------------------------------------------------------- the sky
+
+/// A star of a constellation: x, y, brightness.
+type Star = (i32, i32, f64);
+
+/// Four constellations everyone in Vietnam can find, in their real shapes:
+/// name, width, height, stars, and the pairs a line joins.
+type Constellation = (
+    &'static str,
+    i32,
+    i32,
+    &'static [Star],
+    &'static [(usize, usize)],
+);
+const CONSTELLATIONS: [Constellation; 4] = [
+    (
+        "dipper",
+        190,
+        120,
+        &[
+            (8, 20, 1.8),
+            (46, 10, 1.7),
+            (76, 30, 1.8),
+            (108, 46, 1.3),
+            (116, 88, 1.6),
+            (168, 98, 1.7),
+            (178, 52, 2.0),
+        ],
+        &[(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 3)],
+    ),
+    (
+        "cass",
+        130,
+        80,
+        &[
+            (6, 16, 1.7),
+            (36, 58, 1.8),
+            (66, 30, 2.0),
+            (94, 64, 1.5),
+            (124, 24, 1.4),
+        ],
+        &[(0, 1), (1, 2), (2, 3), (3, 4)],
+    ),
+    (
+        "orion",
+        120,
+        190,
+        &[
+            (22, 22, 2.0),
+            (86, 14, 1.5),
+            (50, 0, 1.0),
+            (50, 92, 1.5),
+            (62, 88, 1.6),
+            (74, 84, 1.4),
+            (32, 166, 1.4),
+            (100, 160, 2.1),
+            (61, 116, 0.9),
+            (60, 126, 1.0),
+        ],
+        &[
+            (0, 2),
+            (2, 1),
+            (0, 3),
+            (1, 5),
+            (3, 4),
+            (4, 5),
+            (3, 6),
+            (5, 7),
+            (6, 7),
+            (4, 8),
+            (8, 9),
+        ],
+    ),
+    (
+        "scorpio",
+        150,
+        190,
+        &[
+            (118, 8, 1.4),
+            (134, 28, 1.7),
+            (138, 52, 1.4),
+            (104, 50, 1.3),
+            (90, 58, 2.3),
+            (80, 72, 1.3),
+            (62, 102, 1.4),
+            (56, 130, 1.3),
+            (58, 156, 1.2),
+            (32, 170, 1.2),
+            (14, 160, 1.5),
+            (10, 138, 1.3),
+            (20, 126, 1.8),
+        ],
+        &[
+            (0, 1),
+            (1, 2),
+            (1, 3),
+            (3, 4),
+            (4, 5),
+            (5, 6),
+            (6, 7),
+            (7, 8),
+            (8, 9),
+            (9, 10),
+            (10, 11),
+            (11, 12),
+        ],
+    ),
+];
+
+/// The constellations: always there as faint stars (the first `<svg>` of
+/// each), joined by lines and bright in the second, which features/scene.js
+/// fades in for a few seconds, one at a time.
+fn constellations() -> String {
+    CONSTELLATIONS
+        .iter()
+        .map(|(name, w, h, all, pairs)| {
+            let some = |bright: bool| -> String {
+                all.iter()
+                    .filter(|s| (s.2 >= 1.6) == bright)
+                    .map(|s| format!("M{} {}h0", s.0, s.1))
+                    .collect()
+            };
+            let (bright, faint) = (some(true), some(false));
+            let lines: String = pairs
+                .iter()
+                .map(|&(a, b)| format!("M{} {}L{} {}", all[a].0, all[a].1, all[b].0, all[b].1))
+                .collect();
+            let svg = |class: &str, inside: String| {
+                format!(
+                    r#"<svg class="{class}" viewBox="-12 -12 {} {}" stroke-linecap="round" aria-hidden="true" focusable="false">{inside}</svg>"#,
+                    w + 24,
+                    h + 24
+                )
+            };
+            format!(r#"<div class="sao sao--{name}">"#)
+                + &svg(
+                    "sao__n",
+                    line("$star", 3.4, "", &bright) + &line("$star", 2.3, "", &faint),
+                )
+                + &svg(
+                    "sao__l",
+                    line("$saol", 0.9, r#"opacity=".37""#, &lines)
+                        + &line("$saol", 8.0, r#"opacity=".09""#, &bright)
+                        + &line("$saol", 3.6, r#"opacity=".62""#, &bright)
+                        + &line("$saol", 2.5, r#"opacity=".62""#, &faint),
+                )
+                + "</div>"
         })
         .collect()
 }
 
-// ------------------------------------------------------------- sky layer
-fn sky_layer() -> Vec<String> {
-    // about seventy stars over the width the sky layer can show, three
-    // brightness steps, none below the hills; a dozen more on the wide
-    // frame's left side (their own seed, so the others keep their places)
-    let mut pts = stars(
-        &mut Random::new(2026),
-        72,
-        (6.0, SKY_W - 6.0),
-        (8.0, 232.0),
-        46.0,
-    );
-    pts.extend(stars(
-        &mut Random::new(2160),
-        12,
-        (X0 + 6.0, -6.0),
-        (8.0, 232.0),
-        46.0,
-    ));
-    vec![
-        svg_open("sky"),
-        "<defs>".to_owned(),
-        r##"<linearGradient id="qdn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--scene-sky-top, #070A09)"/><stop offset=".62" stop-color="$sky-mid"/><stop offset="1" stop-color="$sky-bot"/></linearGradient>"##.to_owned(),
-        "</defs>".to_owned(),
-        format!(r##"<rect x="-360" width="{}" height="360" fill="url(#qdn-sky)"/>"##, SKY_W - X0),
-        format!(
-            r#"<g fill="none" stroke="$star" stroke-linecap="round">{}</g>"#,
-            star_paths(&pts, 6)
-        ),
-        "</svg>".to_owned(),
-    ]
-}
-
-// ---------------------------------------------------------------- shapes
-
-/// A lũy tre clump, base at (0, 0): stalks fan out like a fountain, the tips
-/// droop, leaves hang along the upper stalks. Drawn once, placed with
-/// `<use>`; whole numbers only.
-fn bamboo_symbol() -> String {
-    let whole = |v: f64| format!("{}", v.round_ties_even() as i64);
-    let mut r = Random::new(7);
-    let (mut stalks, mut leaves) = (String::new(), String::new());
-    for i in 0..10 {
-        let u = (f64::from(i) - 4.5) / 4.5;
-        let bx = u * 7.0 + r.uniform(-1.5, 1.5);
-        let th = 112.0 * (1.0 - 0.28 * u.abs()) + r.uniform(-8.0, 8.0);
-        let tx = bx + u * 2.6 * 9.0 + r.uniform(-4.0, 4.0);
-        let ty = -th;
-        let (c1x, c1y) = (bx + u * 2.6 * 1.5, -th * 0.7);
-        let d = if u >= 0.0 { 1 } else { -1 };
-        stalks += &format!(
-            "M{} 0Q{} {} {} {}q{} -4 {} 4",
-            whole(bx),
-            whole(c1x),
-            whole(c1y),
-            whole(tx),
-            whole(ty),
-            d * 8,
-            d * 14
-        );
-        for k in 0..6 {
-            let t = 0.44 + f64::from(k) * 0.095;
-            let lx = 2.0 * (1.0 - t) * t * c1x + t * t * tx + (1.0 - t).powi(2) * bx;
-            let ly = 2.0 * (1.0 - t) * t * c1y + t * t * ty;
-            let side = if k % 2 == 1 { 1.0 } else { -1.0 };
-            let l = 11.0 + r.uniform(0.0, 6.0);
-            let (ex, ey) = (side * l, l * 0.45);
-            leaves += &format!(
-                "M{} {}q{} {} {} {}q{} {} {} {}z",
-                whole(lx),
-                whole(ly),
-                whole(ex * 0.5),
-                whole(ey * 0.1 - 3.0),
-                whole(ex),
-                whole(ey),
-                whole(-ex * 0.6),
-                whole(-ey * 0.2),
-                whole(-ex),
-                whole(-ey)
-            );
-        }
-    }
-    format!(
-        r#"<symbol id="qdn-bamboo" overflow="visible"><path fill="none" stroke-width="2" stroke-linecap="round" d="{stalks}"/><path stroke="none" d="{leaves}"/></symbol>"#
-    )
-}
-
-/// A coconut palm, base at (0, 0), 96 tall, leaning right.
-fn palm_symbol() -> String {
-    let fronds: String = [
-        (-34, 12, -16, -12),
-        (-26, 24, -18, 2),
-        (34, 14, 16, -12),
-        (28, 26, 20, 2),
-        (-4, -20, -10, -16),
-        (14, -16, 12, -18),
-    ]
-    .iter()
-    .map(|(dx, dy, cx, cy)| format!("M7.5 -96q{cx} {cy} {dx} {dy}"))
-    .collect();
-    format!(
-        r#"<symbol id="qdn-palm" overflow="visible"><path stroke="none" d="M0 0Q12-48 6-96h3Q16-48 5 0z"/><path fill="none" stroke-width="4.5" stroke-linecap="round" d="{fronds}"/></symbol>"#
-    )
-}
-
-/// A duck resting on the water, facing right, waterline at y 0.
-const DUCK: &str = "M-9 0q-1-5 2-7l2 1q3-2 9-1q3-3 2-6q0-4 4-4q4 0 4 4q0 2-2 4q2 3 0 7q-2 2-6 2z";
-
-fn duck_symbol() -> String {
-    format!(
-        r#"<symbol id="qdn-duck" overflow="visible"><path fill="$duck" d="{DUCK}"/><path fill="none" stroke="$rim" stroke-width="1" stroke-linecap="round" d="M-6 -6q4-2 9-1M8 -14q3 0 3 3"/><path fill="$beak" d="M12 -12l4 1-4 1z"/></symbol>"#
-    )
-}
-
-/// Symbol `id` at (x, y), `s` times its size; a negative `s` mirrors it.
-fn place(id: &str, x: f64, y: f64, s: f64) -> String {
-    let scale = if s == 1.0 {
-        String::new()
-    } else {
-        p(" scale(~ ~)", &[s, s.abs()])
-    };
-    format!(
-        r##"<use href="#qdn-{id}" transform="translate({} {}){scale}"/>"##,
-        f(x),
-        f(y)
-    )
-}
-
-fn row_of(id: &str, items: &[(f64, f64, f64)]) -> String {
-    items.iter().map(|&(x, y, s)| place(id, x, y, s)).collect()
-}
-
-// ------------------------------------------------------------- far layer
-
-/// Foot of the tree line: level, then lower towards the open sky.
-fn base(x: f64) -> f64 {
-    if x < 1400.0 {
-        276.0
-    } else if x > 1860.0 {
-        300.0
-    } else {
-        276.0 + 24.0 * (x - 1400.0) / 460.0
-    }
-}
-
-fn far_layer() -> Vec<String> {
-    // the news page's sky: a faint band of the Milky Way and more stars, far
-    // right in this layer (the overview never shows it)
-    let mut band = Vec::new();
-    let mut br = Random::new(5);
-    while band.len() < 26 {
-        let t = br.random();
-        let x = 1470.0 + 700.0 * t + br.uniform(-26.0, 26.0);
-        let y = 262.0 - 282.0 * t + br.uniform(-22.0, 22.0);
-        if (6.0..=250.0).contains(&y) {
-            band.push((x, y));
-        }
-    }
-    let mut rnd = Random::new(1408);
-    let pts = stars(&mut rnd, 34, (1450.0, FAR_W - 6.0), (8.0, 250.0), 44.0);
-
-    let hills = "M-360 360V256C-250 244-120 264 0 262C140 236 260 250 380 244S620 230 760 246S1010 238 1150 250S1340 236 1440 250S1700 284 1860 292S2200 290 2340 294V360z";
-    // the tree line; the wide frame's left side has its own seed
-    let mut line = "M-360 360V276".to_owned();
-    let mut side = Random::new(2161);
-    let mut x = X0;
-    while x < 0.0 {
-        let (w, h) = (side.int(16, 34), side.int(4, 14));
-        line += &format!("q{} {} {w} 0", f(w / 2.0), f(-h));
-        x += w;
-    }
-    line += "H0";
-    let mut x = 0.0;
-    while x < FAR_W {
-        let w = rnd.int(16, 34);
-        let h = rnd.int(4, 14) * if x < 1400.0 { 1.0 } else { 0.55 };
-        let fall = base(x + w) - base(x);
-        line += &p("q~ ~ ~ ~", &[w / 2.0, -h + fall / 2.0, w, fall]);
-        x += w;
-    }
-    line += "V360z";
-    let palms: String = [
-        (-250.0, 0.42),
-        (-226.0, 0.34),
-        (150.0, 0.46),
-        (176.0, 0.38),
-        (440.0, 0.42),
-        (1010.0, 0.48),
-        (1034.0, 0.4),
-        (1290.0, 0.44),
-        (1980.0, 0.34),
-        (2230.0, 0.3),
-    ]
-    .into_iter()
-    .map(|(x, s)| place("palm", x, base(x) - 2.0, s))
-    .collect();
-    vec![
-        svg_open("far"),
-        r#"<radialGradient id="qdn-mw"><stop offset="0" stop-color="$star" stop-opacity=".075"/><stop offset=".55" stop-color="$star" stop-opacity=".03"/><stop offset="1" stop-color="$star" stop-opacity="0"/></radialGradient>"#.to_owned(),
-        r##"<g fill="url(#qdn-mw)"><ellipse cx="1830" cy="118" rx="420" ry="58" transform="rotate(-22 1830 118)"/><ellipse cx="1900" cy="96" rx="200" ry="30" transform="rotate(-24 1900 96)"/></g>"##.to_owned(),
-        r#"<g fill="none" stroke="$star" stroke-linecap="round">"#.to_owned(),
-        star_paths(&pts, 5),
-        format!(r#"<path stroke-width="1.1" opacity=".42" d="{}"/></g>"#, dots(&band)),
-        format!(r#"<path fill="$far-2" d="{hills}"/>"#),
-        format!(r#"<path fill="$far" d="{line}"/>"#),
-        format!(r#"<g fill="$far" stroke="$far">{palms}</g>"#),
-        "</svg>".to_owned(),
-    ]
-}
-
-// ------------------------------------------------------------ near layer
-
-/// A stroked path with round caps.
-fn stroke(colour: &str, width: &str, more: &str, d: &str) -> String {
-    format!(
-        r#"<path fill="none" stroke="${colour}" stroke-width="{width}" stroke-linecap="round"{more} d="{d}"/>"#
-    )
-}
-
-fn fill(colour: &str, d: &str) -> String {
-    format!(r#"<path fill="${colour}" d="{d}"/>"#)
-}
-
-/// The ground, the rice rows, the dikes and the young rice of every page.
-fn fields(o: &mut Vec<String>) {
-    // level fields, lower under the news page's open sky
-    o.push(fill("field", "M-360 360V290C-240 288-120 292 0 292C300 284 600 288 760 290S1200 284 1440 290S2000 286 2240 292C2330 296 2400 316 2520 318S2900 316 3240 318V360z"));
-    // rice rows in gentle perspective (overview to calendar; `{:?}` keeps the
-    // ".0" of a whole number), then the low field of the news page
-    let mut rows = String::new();
-    for (i, y) in [300.0, 309.0, 319.0, 330.0, 342.0, 355.0]
-        .into_iter()
-        .enumerate()
-    {
-        let a = 2.0 + i as f64;
-        let (down, up): (f64, f64) = (y + a / 2.0, y - a / 2.0);
-        rows += &format!(
-            "M-360 {y}C-240 {down:?}-120 {up:?} 0 {y}C360 {} 720 {} 1080 {up:?}S1800 {down:?} {} {y}",
-            y - a,
-            y + a,
-            2160 + 20 * i
-        );
-    }
-    for (i, y) in [326, 336, 348].into_iter().enumerate() {
-        rows += &format!(
-            "M{} {}C2500 {y} 2800 {} 3240 {y}",
-            2330 - 40 * i,
-            y + 4 - 2 * i,
-            y + 2
-        );
-    }
-    o.push(format!(
-        r#"<path fill="none" stroke="$row" stroke-width="1.4" d="{rows}"/>"#
-    ));
-    // dikes: the overview's, the paddy grid of the calendar page that runs
-    // towards a point on the horizon, the news page's
-    let (vx, vy) = (1920.0, 262.0);
-    let grid: String = [1560.0, 1700.0, 1840.0, 1990.0, 2140.0, 2280.0]
-        .into_iter()
-        .map(|bx: f64| {
-            p(
-                "M~ ~L~ 360",
-                &[vx + (bx - vx) * 0.2, vy + (360.0 - vy) * 0.2, bx],
-            )
-        })
-        .collect();
-    o.push(stroke("row", "3", "", &format!("M330 292L250 360M1080 292C1060 318 1050 340 1040 360{grid}M1500 302C1700 298 2100 298 2330 304M1470 318C1700 313 2100 313 2380 322M1430 338C1700 332 2100 332 2420 340M2600 320L2560 360")));
-    // young rice in the calendar page's paddies: dashed rows read as tufts
-    let tufts: String = [
-        (1600, 2200, 307),
-        (1560, 2230, 324),
-        (1520, 2260, 345),
-        (1500, 2280, 353),
-    ]
-    .iter()
-    .map(|(a, b, y)| {
-        format!(
-            "M{a} {y}C{} {} {} {} {b} {y}",
-            a + 200,
-            y - 1,
-            b - 200,
-            y - 1
-        )
-    })
-    .collect();
-    o.push(format!(r#"<path fill="none" stroke="$plant" stroke-width="2.6" stroke-dasharray="1.6 5" stroke-linecap="round" d="{tufts}"/>"#));
-}
-
-/// The overview: lũy tre, haystack, house with the warm window, palm, pond,
-/// bamboo bridge, ducks.
-fn village(o: &mut Vec<String>) {
-    let bamboo = row_of(
-        "bamboo",
-        &[
-            (-290.0, 294.0, 0.86),
-            (-150.0, 296.0, -0.7),
-            (104.0, 296.0, 1.1),
-            (214.0, 298.0, -0.78),
-            (470.0, 294.0, 0.98),
-            (530.0, 297.0, -0.7),
-            (1072.0, 292.0, 0.82),
-            (1210.0, 290.0, -0.6),
-            (1640.0, 292.0, 0.7),
-            (2390.0, 300.0, -0.62),
-        ],
-    );
-    o.push(format!(r#"<g fill="$plant" stroke="$plant">{bamboo}</g>"#));
-    // haystack (đống rơm) with its pole
-    o.push(fill(
-        "hay",
-        "M548 300Q547 279 563 273Q579 279 578 300zM562 274v-9h2v9z",
-    ));
-    o.push(stroke(
-        "rim",
-        "1.2",
-        r#" opacity=".7""#,
-        "M567 276Q575 282 576 294",
-    ));
-    // house: three bays, tiled roof with lifted ridge ends, door, the window
-    o.push(fill("house", &rect(594.0, 272.0, 104.0, 27.0)));
-    o.push(fill("roof", "M582 276L606 248H686L710 276z"));
-    o.push(r#"<path fill="none" stroke="$rim" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M601 245q4 2 5 3H686q1-1 5-3M686 248L710 276"/>"#.to_owned());
-    o.push(fill(
-        "door",
-        &format!(
-            "{}{}M634 276h2v23h-2z",
-            rect(608.0, 281.0, 15.0, 18.0),
-            rect(588.0, 299.0, 116.0, 3.0)
-        ),
-    ));
-    o.push(r##"<g><circle cx="668.0" cy="286.0" r="44" fill="url(#qdn-win)"/><rect x="656" y="279" width="24" height="14" rx="1.5" fill="$window"/><path stroke="$house" stroke-width="1.6" d="M662.0 279v14M668.0 279v14M674.0 279v14"/></g>"##.to_owned());
-    // coconut palm leaning over the pond, a second one by the river
-    let palms = row_of(
-        "palm",
-        &[
-            (716.0, 300.0, 1.0),
-            (1292.0, 291.0, -0.78),
-            (2706.0, 318.0, 0.7),
-        ],
-    );
-    o.push(format!(r#"<g fill="$plant" stroke="$plant">{palms}</g>"#));
-    // the pond and its far edge
-    o.push(fill("water", "M742 300C790 292 900 293 1004 300C1022 312 1006 334 962 339C880 345 792 343 752 335C726 327 728 307 742 300z"));
-    o.push(r#"<path fill="none" stroke="$bank" stroke-width="1.4" d="M744 300C790 292 900 293 1003 300"/>"#.to_owned());
-    // bamboo bridge (cầu tre) across the pond: posts, crossed legs, handrail,
-    // deck
-    let legs: String = [759, 788, 813]
-        .iter()
-        .map(|x| format!("M{} 334L{} 314M{} 334L{} 314", x - 6, x + 6, x + 6, x - 6))
-        .collect();
-    o.push(stroke(
-        "wood",
-        "1.3",
-        "",
-        &format!("M744 306V332M774 301V328M802 300V328M824 303V330{legs}M740 307Q782 298 826 303"),
-    ));
-    o.push(stroke("wood", "2.6", "", "M736 320Q782 311 830 316"));
-    o.push(stroke(
-        "rim",
-        ".9",
-        r#" opacity=".8""#,
-        "M782 311Q806 310.5 830 315.5",
-    ));
-    o.push(row_of("duck", &[(930.0, 322.0, 1.0), (958.0, 328.0, -0.9)]));
-}
-
-/// Markets: the river from the horizon to the foot, a sampan at the left
-/// bank, water coconut on the right bank.
-fn river(o: &mut Vec<String>) {
-    let left = "M1346 291C1318 298 1318 308 1300 318S1200 342 1150 360";
-    o.push(fill(
-        "water",
-        &format!("{left}H1592C1520 344 1428 326 1412 318S1364 300 1376 291z"),
-    ));
-    o.push(format!(r#"<path fill="none" stroke="$bank" stroke-width="1.4" d="{left}M1376 291C1364 300 1396 310 1412 318S1520 344 1592 360"/>"#));
-    o.push(
-        fill("house", "M1196 335q5 8 18 9h40q12-1 18-9z")
-            + &fill("roof", "M1212 335q1-11 18-12q17 1 18 12z"),
-    );
-    o.push(stroke("rim", "1.1", "", "M1196 335h76M1232 323q12 2 16 12"));
-    o.push(stroke(
-        "wood",
-        "1.6",
-        "",
-        "M1186 336v-14M1186 324q6 4 10 11M1266 336l20-34",
-    ));
-    let mut fronds = String::new();
-    for (at, s) in [("M1508 342", 1.0), ("M1556 348", 0.85), ("M1222 312", 0.7)] {
-        for (dx, dy, cx, cy) in [
-            (-24.0, -8.0, -12.0, -14.0),
-            (-10.0, -26.0, -4.0, -18.0),
-            (4.0, -28.0, 2.0, -20.0),
-            (18.0, -20.0, 10.0, -18.0),
-            (26.0, -6.0, 16.0, -12.0),
-        ] {
-            fronds += at;
-            fronds += &p("q~ ~ ~ ~", &[cx * s, cy * s, dx * s, dy * s]);
-        }
-    }
-    o.push(stroke("plant", "2.2", "", &fronds));
-}
-
-/// Calendar: a field hut on stilts, a scarecrow with a nón lá. News: a lone
-/// banyan (cây đa) on the low field, the rest is sky.
-fn hut_and_banyan(o: &mut Vec<String>) {
-    o.push(stroke(
-        "wood",
-        "1.6",
-        "",
-        "M2062 300v-14M2086 300v-14M2070 302v-14M2078 302v-14M2058 286h32",
-    ));
-    o.push(fill("roof", "M2052 286L2074 266L2096 286z"));
-    o.push(stroke("rim", "1.2", "", "M2074 266L2096 286"));
-    o.push(r#"<g transform="translate(1772 322) scale(1.35) translate(-1772 -322)">"#.to_owned());
-    o.push(stroke("wood", "1.8", "", "M1772 322v-30M1760 300h24"));
-    o.push(fill("house", "M1766 298h12l2 12h-16z") + &fill("hay", "M1761 292L1772 283L1783 292z"));
-    o.push(stroke("rim", "1", "", "M1772 283L1783 292") + "</g>");
-
-    let (bx, bb) = (2860.0, 318.0);
-    let crown: String = [
-        (-30.0, 52.0, 20.0),
-        (-8.0, 66.0, 24.0),
-        (20.0, 60.0, 22.0),
-        (40.0, 46.0, 16.0),
-        (-46.0, 40.0, 14.0),
-        (4.0, 44.0, 22.0),
-    ]
-    .into_iter()
-    .map(|(dx, up, r)| circ(bx + dx, bb - up, r))
-    .collect();
-    o.push(fill(
-        "plant",
-        &format!("{crown}M2852 318q4-16 2-34h12q-2 18 4 34z"),
-    ));
-    o.push(r#"<path fill="none" stroke="$plant" stroke-width="1.2" d="M2830 282v20M2840 284v26M2884 284v24M2894 286v18"/>"#.to_owned());
-    o.push(stroke(
-        "rim",
-        "1.2",
-        r#" opacity=".6""#,
-        "M2842 230q14-6 26 0M2886 238q12 2 16 12",
-    ));
-}
-
-fn near_layer() -> Vec<String> {
-    let glow = r#"<radialGradient id="qdn-win"><stop offset="0" stop-color="$window" stop-opacity=".3"/><stop offset="1" stop-color="$window" stop-opacity="0"/></radialGradient>"#;
-    let mut o = vec![
-        svg_open("near"),
-        format!(
-            "<defs>{glow}{}{}{}</defs>",
-            bamboo_symbol(),
-            palm_symbol(),
-            duck_symbol()
-        ),
-    ];
-    fields(&mut o);
-    village(&mut o);
-    river(&mut o);
-    hut_and_banyan(&mut o);
-    // fireflies by the bamboo, the pond, the river and the banyan
-    let flies = dots(&[
-        (-260.0, 246.0),
-        (-178.0, 268.0),
-        (452.0, 250.0),
-        (508.0, 232.0),
-        (526.0, 276.0),
-        (420.0, 262.0),
-        (152.0, 236.0),
-        (218.0, 262.0),
-        (1060.0, 256.0),
-        (1110.0, 272.0),
-        (1196.0, 300.0),
-        (1530.0, 318.0),
-        (1660.0, 262.0),
-        (2110.0, 284.0),
-        (2830.0, 290.0),
-        (2900.0, 300.0),
-        (2780.0, 270.0),
-    ]);
-    o.push(fireflies(&flies, ".1", ".75"));
-    o.push("</svg>".to_owned());
-    o
-}
-
-/// Each firefly twice: a faint halo and its light.
-fn fireflies(d: &str, halo: &str, light: &str) -> String {
-    format!(
-        r#"<g fill="none" stroke="$firefly" stroke-linecap="round"><path stroke-width="8" opacity="{halo}" d="{d}"/><path stroke-width="2.2" opacity="{light}" d="{d}"/></g>"#
-    )
-}
-
 // ---------------------------------------------------------------- output
 
-const COMMENT: &str = "{#- Night scene, inlined (RQ-04): the countryside of the dark theme, drawn for qdash, Apache-2.0 (docs/mockups/h1v2/art/README.md). Generated by `cargo xtask art`: edit xtask/src/art/night.rs, never this file. Three layers (sky, far, near) with the same box; the far and near layers go on to the right with the other pages' parts (tools/art/NOTES.md, night). Colours are --sn-* properties with fallbacks. No moon since the owner's change of 20/12/2026: the moon of the day is on the Today card. -#}";
+const COMMENT: &str = "{#- Night scene of the dark theme, inlined (RQ-04), generated by `cargo xtask art` (drawn for qdash, Apache-2.0; described in tools/art/NOTES.md): the house in the countryside, then the four constellations of the side gutters. -#}";
 
 pub fn partial() -> String {
-    let layers = [sky_layer(), far_layer(), near_layer()].concat();
-    paint(&format!("{COMMENT}\n{}\n", layers.join("\n")))
-}
-
-/// The overview's view as one drawing, layer ids kept.
-pub fn standalone() -> String {
-    let body: String = [
-        ("sky", sky_layer()),
-        ("far", far_layer()),
-        ("near", near_layer()),
-    ]
-    .iter()
-    .map(|(id, layer)| {
-        let inner = layer.get(1..layer.len() - 1).unwrap_or_default().join("\n");
-        format!("<g id=\"{id}\">\n{inner}\n</g>\n")
-    })
-    .collect();
-    paint(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-360 0 2160 360\" preserveAspectRatio=\"xMidYMax slice\" aria-hidden=\"true\" focusable=\"false\">\n{body}</svg>\n"
-    ))
+    let scene = tidy(&scene("scene__art--night", &drawing())) + "\n" + &constellations();
+    format!("{COMMENT}\n{}\n", finish(&scene, "qn-", colour))
 }
 
 const ACTORS_COMMENT: &str = "{#- Night actors (R2-PLAN § 2.1, § 2.3): fish, ripple, duck, shooting star and fireflies, each its own small <svg> box. Printed inside <template id=\"qd-actors-night\">, cloned by features/scene.js into .scene__life; placed by css/scene-night.css. Generated by `cargo xtask art`. -#}";
@@ -632,45 +937,78 @@ const ACTORS_COMMENT: &str = "{#- Night actors (R2-PLAN § 2.1, § 2.3): fish, r
 pub fn actors() -> String {
     let act = |id: &str, view: &str, inside: &str| {
         format!(
-            r#"<svg class="na na--{id}" viewBox="0 0 {view}" aria-hidden="true" focusable="false">{inside}</svg>"#
+            r#"<svg class="na na--{id}" viewBox="0 0 {view}" stroke-linecap="round" aria-hidden="true" focusable="false">{inside}</svg>"#
         )
     };
-    let flies = dots(&[
-        (6.0, 20.0),
-        (18.0, 8.0),
-        (30.0, 24.0),
-        (42.0, 12.0),
-        (54.0, 22.0),
-    ]);
+    let flies = "M6 20h0M18 8h0M30 24h0M42 12h0M54 22h0";
     let all = [
         ACTORS_COMMENT.to_owned(),
-        // arched body with a forked tail, a moonlit back
+        // arched body with a forked tail, light on its back
         act(
             "fish",
             "20 12",
-            r#"<path fill="$rim" d="M4 7q5-6 11-4q3 1 4 3q-2 2-5 3q-6 2-10-2zM6 7L0 2l1.5 5L0 12z"/><path fill="none" stroke="$glint" stroke-width=".8" stroke-linecap="round" opacity=".5" d="M8 4q4-2 8 0"/>"#,
+            &(fill(
+                "$fish",
+                "",
+                "M4 7q5-6 11-4q3 1 4 3q-2 2-5 3q-6 2-10-2zM6 7L0 2l1.5 5L0 12z",
+            ) + &line("$glint", 0.8, r#"opacity=".5""#, "M8 4q4-2 8 0")),
         ),
         // where the fish goes back in
         act(
             "ripple",
             "40 8",
-            r#"<path fill="none" stroke="$glint" stroke-width="1" opacity=".3" d="M10 4a10 2.4 0 1 0 20 0a10 2.4 0 1 0-20 0zM2 4a18 3.4 0 1 0 36 0a18 3.4 0 1 0-36 0z"/>"#,
+            &line(
+                "$glint",
+                1.0,
+                r#"opacity=".3""#,
+                "M10 4a10 2.4 0 1 0 20 0a10 2.4 0 1 0-20 0zM2 4a18 3.4 0 1 0 36 0a18 3.4 0 1 0-36 0z",
+            ),
         ),
         // paddling to the right, with its wake
         act(
             "duck",
             "34 22",
-            &format!(
-                r#"<g transform="translate(14 19)"><path fill="$duck" d="{DUCK}"/><path fill="none" stroke="$rim" stroke-width="1" stroke-linecap="round" d="M-6-6q4-2 9-1M8-14q3 0 3 3"/><path fill="$beak" d="M12-12l4 1-4 1z"/></g><path fill="none" stroke="$glint" stroke-width=".9" stroke-linecap="round" opacity=".25" d="M1 19h6M0 21h4"/>"#
-            ),
+            &(at(
+                14.0,
+                19.0,
+                1.0,
+                &(fill("$duck", "", "M-9 0q-1-5 2-7l2 1q3-2 9-1q3-3 2-6q0-4 4-4q4 0 4 4q0 2-2 4q2 3 0 7q-2 2-6 2z")
+                    + &line("$down", 1.0, "", "M-6-6q4-2 9-1M8-14q3 0 3 3")
+                    + &fill("$bill", "", "M12-12l4 1-4 1z")),
+            ) + &line("$glint", 0.9, r#"opacity=".55""#, "M1 19h6M0 21h4")),
         ),
         // head bottom left, tail up right; it moves along (-94, 30)
         act(
             "star",
             "100 34",
-            r##"<linearGradient id="qdn-a-star" gradientUnits="userSpaceOnUse" x1="98" y1="2" x2="4" y2="32"><stop offset="0" stop-color="$star" stop-opacity="0"/><stop offset="1" stop-color="$star" stop-opacity=".9"/></linearGradient><path fill="none" stroke="url(#qdn-a-star)" stroke-width="1.6" stroke-linecap="round" d="M98 2L4 32"/><path fill="none" stroke="$star" stroke-width="3" stroke-linecap="round" d="M4 32h0"/>"##,
+            &(r#"<linearGradient id="@tail" gradientUnits="userSpaceOnUse" x1="98" y1="2" x2="4" y2="32"><stop stop-color="$comet" stop-opacity="0"/><stop offset="1" stop-color="$comet" stop-opacity=".9"/></linearGradient>"#.to_owned()
+                + &line("url(#@tail)", 2.2, "", "M98 2L4 32")
+                + &line("$comet", 4.2, "", "M4 32h0")),
         ),
-        act("flies", "60 30", &fireflies(&flies, ".12", ".8")),
+        act(
+            "flies",
+            "60 30",
+            &(line("$firefly", 8.0, r#"opacity=".12""#, flies)
+                + &line("$firefly", 2.2, r#"opacity=".8""#, flies)),
+        ),
     ];
-    paint(&(all.join("\n") + "\n"))
+    finish(&(all.join("\n") + "\n"), "qn-", colour)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_colour_is_used() {
+        let drawn = drawing() + &constellations();
+        let actors = actors();
+        for (name, hex) in COLOURS {
+            let used = drawn.split('$').skip(1).any(|part| {
+                let end = part.find(|c: char| !c.is_ascii_alphanumeric());
+                &part[..end.unwrap_or(part.len())] == *name
+            });
+            assert!(used || actors.contains(hex), "${name} colours nothing");
+        }
+    }
 }

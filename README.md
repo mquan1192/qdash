@@ -27,7 +27,7 @@ Tiếng Việt · [English](README.en.md)
 | 📈 **Liếc một cái là biết** | Thời tiết, tỷ giá, giá vàng, giá xăng, tin trong nước và thế giới. |
 | 🫧 **Kính lỏng** | Thanh trên, bảng nổi và thấu kính trên ứng dụng là kính thật, mép bẻ cong hình trên Chrome và Edge; máy yếu tự về kính đơn giản. |
 | 🔠 **Dễ nhìn** | Trên máy tính mỗi nhóm một thẻ, các thẻ gom vào giữa và chừa chỗ cho cảnh nền; nút "Chữ to" (`A+`), cả trên điện thoại, phóng to chữ, biểu tượng. Lựa chọn chữ to và sáng tối dùng chung với các trang QHome khác. |
-| 🐐 **Có hồn** | Trang trí theo dịp lễ, cảnh ngày và đêm. Người đăng nhập QHome có linh thú con giáp riêng (có từ 1.9.0, mặc định tắt). |
+| 🐐 **Có hồn** | Trang trí theo dịp lễ. Cuối trang, ban ngày là Việt Nam từ ruộng bậc thang Tây Bắc tới Sài Gòn, ban đêm là ngôi nhà giữa ruộng vườn. Người đăng nhập QHome có linh thú con giáp riêng (có từ 1.9.0, mặc định tắt). |
 
 ## 🧠 Kỹ thuật nổi bật
 
@@ -54,7 +54,7 @@ flowchart LR
 
 | Mục | Hiện tại (ngày 02/01/2027) |
 |---|---|
-| Giai đoạn | Đang chạy bản 1.10.0 (header chung các trang QHome) ở [qhome.cloud](https://qhome.cloud/), bản 1.10.1 (sửa các lỗi giao diện tìm được khi rà soát 1.10.0) chờ cài, bản 1.11.0 (bố trí lại các trang) đang làm |
+| Giai đoạn | Đang chạy bản 1.10.0 (header chung các trang QHome) ở [qhome.cloud](https://qhome.cloud/), bản 1.11.0 (sửa các lỗi giao diện tìm được khi rà soát 1.10.0, bố trí lại các trang, phong cảnh mới) chờ cài, bản 1.12.0 (điện thoại, tin tức, tìm kiếm) đang làm |
 | Đã có | Tổng quan, Lịch & Thời tiết, Thị trường, Tin tức, tìm kiếm, giao diện sáng / tối, Việt / Anh |
 | Đã bật trên máy | Đăng nhập QHome và linh thú con giáp (từ 01/01/2027; mặc định trong mã là tắt) |
 | Chưa có | Số đo tốc độ trên điện thoại thật |

@@ -77,14 +77,14 @@ test("other words find a page, a theme and Chữ to", async ({ page }, info) => 
   }
 });
 
-test("the city stands on the footer, not behind it", async ({ page }, info) => {
+test("the scene stands on the footer, not behind it", async ({ page }, info) => {
   test.skip(!desktop(info), "from 760 px");
   await guard(page);
   await open(page, "/");
   await settle(page);
   await page.evaluate(() => document.getElementById("news").scrollIntoView({ behavior: "instant" }));
   await expect(page.locator("html")).toHaveAttribute("data-page", "news");
-  const gap = () => page.evaluate(() => Math.round(document.querySelector(".foot").getBoundingClientRect().top - document.querySelector(".scene__city, .scene").getBoundingClientRect().bottom));
+  const gap = () => page.evaluate(() => Math.round(document.querySelector(".foot").getBoundingClientRect().top - document.querySelector(".scene__art--day").getBoundingClientRect().bottom));
   await expect.poll(gap).toBe(0);
 });
 

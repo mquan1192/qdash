@@ -1,7 +1,6 @@
-//! The night scene v2 (R2-PLAN § 2.1, task R2-04) as the pages print it:
-//! three layers in order (sky, far, near), no moon in the sky (owner,
-//! 20/12/2026: the moon of the day is on the Today card), no pure black,
-//! and the night actors in their inert template.
+//! The two drawings of the scene as the pages print them, no pure black in
+//! them, the constellations of the night, and the night actors in their
+//! inert template.
 
 use std::sync::Arc;
 
@@ -52,19 +51,8 @@ fn at(body: &str, needle: &str) -> usize {
         .unwrap_or_else(|| panic!("{needle:?} not in the page"))
 }
 
-/// The night drawing: from its first layer to the end of its last one.
-fn night(body: &str) -> &str {
-    let start = at(
-        body,
-        "<svg class=\"scene__art scene__art--night sn sn--sky\"",
-    );
-    let near = start + at(&body[start..], "sn--near");
-    let end = near + at(&body[near..], "</svg>") + "</svg>".len();
-    &body[start..end]
-}
-
 #[tokio::test]
-async fn the_night_scene_is_three_layers_without_a_moon() {
+async fn every_page_has_both_drawings_and_the_constellations() {
     let app = app();
     for path in ["/", "/en/", "/khong-co-trang-nay"] {
         let (status, body) = get(&app, path).await;
@@ -72,25 +60,23 @@ async fn the_night_scene_is_three_layers_without_a_moon() {
             status == StatusCode::OK || status == StatusCode::NOT_FOUND,
             "{path}: {status}"
         );
-        let art = night(&body);
-        let (sky, far, near) = (at(art, "sn--sky"), at(art, "sn--far"), at(art, "sn--near"));
-        assert!(sky < far && far < near, "{path}: layer order");
-        assert_eq!(art.matches("scene__art--night").count(), 3, "{path}");
-        // nothing left unrendered, and no moon, no halo, no moonlight
-        assert!(!art.contains("{{") && !art.contains("}}"), "{path}");
-        for moon in ["qdn-lit", "qdn-halo", "sn-ring", "trungthu-ring"] {
-            assert!(!art.contains(moon), "{path}: {moon}");
+        for theme in ["day", "night"] {
+            let art = format!("<svg class=\"scene__art scene__art--{theme}\"");
+            let start = at(&body, &art);
+            let art = &body[start..start + at(&body[start..], "</svg>")];
+            // nothing left unrendered: a template mark, a colour's or an id's name
+            for mark in ["{{", "}}", "$", "@"] {
+                assert!(!art.contains(mark), "{path}, {theme}: {mark}");
+            }
+            // OLED: never pure black
+            let lower = art.to_ascii_lowercase();
+            for black in ["#000\"", "#000)", "#000000", "black"] {
+                assert!(!lower.contains(black), "{path}, {theme}: {black}");
+            }
         }
-        // the wide frame of the small, low scene
-        assert_eq!(
-            art.matches("viewBox=\"-360 0 2160 360\"").count(),
-            3,
-            "{path}"
-        );
-        // OLED: never pure black
-        let lower = art.to_ascii_lowercase();
-        for black in ["#000\"", "#000)", "#000000", "black"] {
-            assert!(!lower.contains(black), "{path}: {black}");
+        for name in ["dipper", "cass", "orion", "scorpio"] {
+            let class = format!("class=\"sao sao--{name}\"");
+            assert_eq!(body.matches(&class).count(), 1, "{path}: {name}");
         }
     }
 }
