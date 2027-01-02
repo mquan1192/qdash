@@ -49,6 +49,7 @@ const REST_MS = 200; // no scroll event for this long: the page stands
 const STEPS = { PageDown: 1, PageUp: -1, ArrowDown: 1, ArrowUp: -1, Home: -9, End: 9 };
 
 // where the page will land while a change waits for its fade out
+let pop = 0; // the check after Back or Forward; a turn calls it off
 let aim = null;
 
 /** Turns the page through the card effects; every landing clears `aim`. */
@@ -114,6 +115,7 @@ function pager() {
 
   /** One step down (1) or up (-1), or to the first (-9) or last (9) stop. */
   const turn = (dir) => {
+    clearTimeout(pop);
     const y = aim ?? Math.round(window.scrollY);
     const list = stops(pages);
     const to = dir > 1 ? list.at(-1) : dir < -1 ? list[0] : dir > 0 ? list.find((s) => s.y > y + 1) : list.reverse().find((s) => s.y < y - 1);
@@ -229,16 +231,28 @@ function bar(nodes) {
     if (page.el.contains(target(hash))) return;
     history.replaceState(history.state, "", first ? pathname + search : page.a.hash);
   };
+  // the place for a reload (boot.js): the page on screen and its top. With a
+  // fragment in the address Safari would go to the top of that page. Kept at
+  // each rest too: a tab that the system ends sends no pagehide.
+  const keep = () => {
+    update();
+    const { el } = items.find((it) => it.a === current);
+    try {
+      sessionStorage.setItem("qdash:at", `${el.id} ${Math.round(el.getBoundingClientRect().top)}`);
+    } catch { /* no storage: the address still names the page */ }
+  };
   let rest = 0;
   const onScroll = () => {
     if (!frame) frame = requestAnimationFrame(update);
     clearTimeout(rest);
-    rest = setTimeout(name, REST_MS);
+    rest = setTimeout(() => {
+      name();
+      keep();
+    }, REST_MS);
   };
   // Back and Forward: Chromium gives the entry its scroll back, then snaps to
   // the page it came from (about 60 ms later). The entry's page comes up, or
   // name() would write the page on screen into that entry.
-  let pop = 0;
   const onPop = () => {
     clearTimeout(rest); // it may still stand for the page just left
     clearTimeout(pop);
@@ -251,15 +265,6 @@ function bar(nodes) {
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
   window.addEventListener("popstate", onPop);
-  // the place for a reload (boot.js): the page on screen and its top. With a
-  // fragment in the address Safari would go to the top of that page.
-  const keep = () => {
-    update();
-    const { el } = items.find((it) => it.a === current);
-    try {
-      sessionStorage.setItem("qdash:at", `${el.id} ${Math.round(el.getBoundingClientRect().top)}`);
-    } catch { /* no storage: the address still names the page */ }
-  };
   window.addEventListener("pagehide", keep);
 
   for (const it of items) {

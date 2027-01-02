@@ -35,7 +35,7 @@ search-open = Open search
 search-short = Search
 search-title = Search { $name }
 search-hint = Results open in a new tab.
-# In place of the line above while the page is offline.
+# In place of the line above while the browser has no connection.
 search-offline = You are offline, so Google cannot be searched now.
 search-submit = Search
 search-group-apps = Apps

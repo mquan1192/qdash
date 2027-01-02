@@ -132,8 +132,77 @@ test("a reload on a phone finds the same place in the page", async ({ page }, in
     await page.reload({ waitUntil: "load" });
     await ready(page);
     await nextFrames(page, 4);
-    expect(Math.abs((await top()) - before), "pixels off the place before the reload").toBeLessThanOrEqual(24);
+    expect(Math.abs((await top()) - before), "pixels off the place before the reload").toBeLessThanOrEqual(2);
   } finally {
+    await front.stop();
+  }
+});
+
+const place = (page) => page.evaluate(() => sessionStorage.getItem("qdash:at"));
+
+// A tab that the system ends sends no pagehide, and another page of this tab
+// must not take over the place.
+test("the place kept for a reload is never older than the address", async ({ page }) => {
+  const front = await slowFront({ parts: 1, gapMs: 0 });
+  try {
+    await guardOrigin(page, front.base);
+    await page.goto(`${front.base}/`, { waitUntil: "load" });
+    await ready(page);
+    await goTo(page, "news");
+    await expect.poll(() => hash(page)).toBe("#news");
+    await expect.poll(() => place(page), "kept at rest, before any pagehide").toMatch(/^news -?\d+$/);
+    await page.goto(`${front.base}/en/`, { waitUntil: "load" });
+    await ready(page);
+    expect((await place(page)) ?? "", "gone with the next page").not.toMatch(/^news/);
+    expect(await marked(page)).toBe("overview");
+  } finally {
+    await front.stop();
+  }
+});
+
+test("a visitor who scrolls while the page arrives stays there", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "Playwright has no finger that scrolls; the wheel stands for it");
+  const front = await slowFront({ parts: 12, gapMs: 300 });
+  try {
+    await guardOrigin(page, front.base);
+    await page.goto(`${front.base}/`, { waitUntil: "load" });
+    await ready(page);
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(() => document.readyState === "loading" && document.getElementById("calendar"));
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 800);
+    await page.waitForFunction(() => scrollY > 300);
+    expect(await page.evaluate(() => document.readyState), "still arriving").toBe("loading");
+    await page.waitForFunction(() => !("landing" in document.documentElement.dataset));
+    expect(await page.evaluate(() => scrollY), "not taken back to the overview").toBeGreaterThan(300);
+  } finally {
+    await front.stop();
+  }
+});
+
+test("a wheel notch right after a click in the bar stands", async ({ browser }, info) => {
+  test.skip(info.project.name !== "1440", "the wheel turns pages on a desktop");
+  const front = await slowFront({ parts: 1, gapMs: 0 });
+  const cx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  try {
+    const page = await cx.newPage();
+    await guardOrigin(page, front.base);
+    await page.goto(`${front.base}/`, { waitUntil: "load" });
+    await ready(page);
+    await page.mouse.move(700, 500);
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          document.querySelector('.jump a[href$="#calendar"]').click();
+          setTimeout(() => {
+            document.body.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true }));
+            setTimeout(done, 500);
+          }, 60);
+        }),
+    );
+    expect(await marked(page)).toBe("markets");
+  } finally {
+    await cx.close();
     await front.stop();
   }
 });

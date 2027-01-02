@@ -37,7 +37,7 @@ search-open = Mở tìm kiếm
 search-short = Tìm
 search-title = Tìm trên { $name }
 search-hint = Kết quả mở ở tab mới.
-# In place of the line above while the page is offline.
+# In place of the line above while the browser has no connection.
 search-offline = Đang mất mạng, chưa tìm được trên Google.
 search-submit = Tìm
 search-group-apps = Ứng dụng
