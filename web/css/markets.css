@@ -1202,15 +1202,53 @@ button.prow__val::after {
     opacity: 1;
   }
 }
-.ddz__ago {
+.ddz__when {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: pre;
+}
+/* the age alone gives way when a line is too narrow for it ("Chữ to" on a
+   small phone): an ellipsis, never a letter cut at the card's edge */
+.ddz__when > * {
+  flex: none;
+}
+.ddz__when > .ddz__ago {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
   visibility: hidden;
+}
+/* from 1000 px the warning is the end of the age's line, at the card's
+   edge; a card without a video keeps it alone */
+.ddz__pre,
+.ddz__ref {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .ddz__when {
+    margin-left: auto;
+  }
+  .ddz__ref,
+  .ddc--zone:is([data-state="fresh"], [data-state="stale"]) .ddz__pre {
+    display: block;
+  }
+  .ddc--zone {
+    grid-template-rows: auto;
+  }
+  /* (a narrow column says the age without "Video mới nhất,") */
+  @media (max-width: 1279.98px) {
+    .ddc--zone[data-state] .ddz__when > .ddz__pre:first-child {
+      display: none;
+    }
+  }
+  .ddc--zone .ddc__warn,
+  .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
+    display: none;
+  }
 }
 .ddc--zone :is(.ddc__value, .ddc__skel, .ddc__empty) {
   grid-area: 2 / 2;

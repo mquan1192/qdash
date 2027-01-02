@@ -33,6 +33,8 @@ const MIN = 40;
 const JUSTIFIED = [
   // Example (kept as a template, does not match anything on purpose):
   // { match: /^a\.some-class /, project: "1440", why: "inline link inside a sentence (WCAG 2.5.8 inline exception)" },
+  // WCAG 2.5.8 asks for 24 px; css/news.css gives 44 px where the pointer is a finger
+  { match: /^a\.news__a\.tnews__a /, project: "1440", why: "“Tin mới” on the overview: a row 34 px high and over 400 px wide, for a mouse; taller rows push the scene off a 900 px window" },
 ];
 
 const SELECTOR = 'a[href], button:not([disabled]), summary, input:not([disabled]):not([type="hidden"]), select, textarea, [role="button"], [role="link"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])';

@@ -9,7 +9,7 @@
 
 import { isReachable } from "../core/api.js";
 import { SHELL_S, apply, watch } from "../core/live.js";
-import { all, fill, island, one, root, text } from "../core/dom.js";
+import { all, island, one, root } from "../core/dom.js";
 
 const PARTS = { almanac: "almanac", weather: "weather", air: "air", holidays: "holidays" };
 const minutes = (hm) => {
@@ -40,9 +40,11 @@ export function init({ nodes }) {
         if (el.parentElement.dataset.l !== v) el.parentElement.dataset.l = v;
       } else if (block.dataset[set] !== v) block.dataset[set] = v;
     }
+    // a holiday's name may be cut: whole in its tooltip
+    for (const b of all("b[title]", card)) b.title = b.textContent;
   };
   const mo = new MutationObserver(mirror);
-  for (const el of all("[data-qd-set]", card)) mo.observe(el, { childList: true, characterData: true, subtree: true });
+  for (const el of all("[data-qd-set], b[title]", card)) mo.observe(el, { childList: true, characterData: true, subtree: true });
 
   // phone: the chevron opens and closes the details
   const more = one("[data-qd-more]", card);
@@ -85,7 +87,7 @@ export function init({ nodes }) {
   document.addEventListener("keydown", onMoonKey);
   document.addEventListener("pointerdown", onAway, true);
 
-  // the sun arc and its sentence, on the server's clock
+  // the sun arc and its next event, on the server's clock
   const clock = one('[data-qd="clock"]');
   const offset = Number(clock?.dataset.offset || 0);
   const skew = Number(root.dataset.now || 0) * 1000 - Date.now();
@@ -105,10 +107,7 @@ export function init({ nodes }) {
     sun?.setAttribute("cx", (100 + 114 * Math.sin(phi)).toFixed(1));
     sun?.setAttribute("cy", (cy - 114 * Math.cos(phi)).toFixed(1));
     sun?.classList.toggle("arc__sun--down", local < rise || local >= set);
-    const [key, glyph, at] =
-      local < rise ? ["rise", "sunrise", sky.dataset.rise] : local < set ? ["set", "sunset", sky.dataset.set] : ["tomorrow", "sunrise", sky.dataset.rise];
-    if (words[key]) text(one("[data-qd-sun]", sky), fill(words[key], { time: at }));
-    one("[data-qd-sun-glyph]", sky)?.setAttribute("href", `#g-${glyph}`);
+    sky.dataset.next = local < rise ? "rise" : local < set ? "set" : "tomorrow";
   };
   const timer = setInterval(() => document.hidden || arc(), 60_000);
 

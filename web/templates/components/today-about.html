@@ -16,6 +16,9 @@
 <ul class="pop__list">
 <li>{{ today.lunar }}</li>
 <li>{{ today.can_chi }}</li>
+{%- if !today.god.is_empty() %}
+<li>{{ today.god }}</li>
+{%- endif %}
 {%- if !today.good_for.is_empty() %}
 <li><b>{{ i18n.t(lang, "today-good-for") }}:</b> <span lang="vi">{{ today.good_for }}</span></li>
 {%- endif %}

@@ -5,8 +5,8 @@ Updated: 2027-01-02, project thread.
 | Item | Now |
 |---|---|
 | On the host | 1.10.0, installed 01/01/2027 16:48 VN, sign-in on (reported by QHome-Network) |
-| Waiting to be installed | nothing |
-| Next | 1.10.1 (the defects found by the audit of 1.10.0), then 1.11.0 (overview, calendar and markets, the new scenery) and 1.12.0 (phone, news, search); the plan the owner approved on 02/01/2027 12:28 VN is in the project, its points in [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md) as each release brings them |
+| Waiting to be installed | 1.10.1, `0d1dec399f43` (PR #40), in the queue of `qhome-network` since 02/01/2027; no tag yet; waits for the owner's call |
+| Next | 1.11.0 in three parts: the overview (T-145), calendar and markets, the new scenery; then 1.12.0 (phone, news, search); the plan the owner approved on 02/01/2027 12:28 VN is in the project, its points in [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md) as each release brings them |
 
 Values in force: [DESIGN.md](DESIGN.md). Tasks, decisions and model log up to 1.8.1, tasks up to 1.10.0: [STATUS-HISTORY.md](STATUS-HISTORY.md).
 
@@ -23,12 +23,15 @@ A line stays here until its release runs on the host, then it moves to the histo
 
 | ID | Task | Files | State |
 |---|---|---|---|
-| T-144 | 1.10.1, owner 02/01/2027: the defects of the audit of 1.10.0: a reload stays on its page, "Chữ to" on all four pages, one age on Đu đỉnh, the service chip opens its list, the numbers of the phone calendar, the news rows, the layout at 1024 px, offline wording (04 § release 1.10.1) | boot.js, jump.js, status.js, palette.js; pages, desk, calendar, markets, news, embed, overlays css; header, door, about, dudinh, search templates; specs, docs | in PR |
+| T-144 | 1.10.1, owner 02/01/2027: the defects of the audit of 1.10.0: a reload stays on its page, "Chữ to" on all four pages, one age on Đu đỉnh, the service chip opens its list, the numbers of the phone calendar, the news rows, the layout at 1024 px, offline wording (04 § release 1.10.1) | boot.js, jump.js, status.js, palette.js; pages, desk, calendar, markets, news, embed, overlays css; header, door, about, dudinh, search templates; specs, docs | merged (PR #40), waits for the install |
+| T-145 | 1.11.0, first part, the overview: weather in one place, four tiles, rain as a sentence, no frame round the day, Tết in a tile, "Tin mới", lower group cards, shorter control sheet (04 § release 1.11.0) | today.rs, news.rs; today, desk, news, markets, motion, overlays css; today, dudinh-zone, news-top templates; locales; specs, docs | in PR |
 
 ## Decisions and assumptions
 
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2027-01-02 | The rain columns hide under 0.5 mm in six hours, and also while there is no data, so the Today card on a phone is shorter then; on a desktop the other rows share the height | a chart of zeros says nothing (C1 of the plan) | `HARDLY_MM` in `views/today.rs` |
+| 2027-01-02 | "Tin mới" is a second live card of `news.domestic`, not a source of its own; `news.js` now loads with the first screen from 1200 px | no new request to the feed, the same age rules | `news-top.html`, `.tnews` in `news.css` |
 | 2027-01-02 | No scroll snap until the document has arrived (`data-landing` on `<html>`, set and dropped by `boot.js`); the page on screen is written into the address 200 ms after the scroll rests (`replaceState`, no new step in the history); its place is kept for a reload (`sessionStorage`, `qdash:at`), as Safari would go to the top of the page the address names. A visitor who scrolls meanwhile is left alone | On a reload the browser put the scroll back while only the overview was there, and the snap pulled it to the overview | the `data-landing` lines of `boot.js` and `pages.css`, `name()` in `jump.js` |
 | 2027-01-02 | With "Chữ to" the English Markets page is up to 65 px taller than its page on a 1360 to 1536 px window; the pager then makes one more stop | the English note takes two lines; the Vietnamese page fits every size tried | the steps in `desk.css` |
 | 2026-12-30 | 1.9.0: sign-in off by default; the birth year is turned into a con giáp in the browser (Tết table from qplat-astro in the HTML) and never sent; one HTML for everyone; pets as one file per account plus seven daily copies; the yearly mascot is not printed while sign-in is on | Owner 28/12 (sign-in, pet), site contract 15b | `[account] enabled = false` |

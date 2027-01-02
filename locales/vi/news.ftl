@@ -4,6 +4,9 @@
 # also exists in locales/en/news.ftl.
 
 news-domestic = Trong nước
+# The overview's card: its title, and the link to the news page.
+news-top = Tin mới
+news-all = Xem tất cả
 news-world = Thế giới
 news-about-domestic = Tin mới từ VnExpress, Thanh Niên, Tuổi Trẻ, Dân trí và CafeF.
 news-about-world = Tin thế giới mới nhất, chọn từ nhiều báo.

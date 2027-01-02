@@ -4,6 +4,9 @@
 # also exists in locales/vi/news.ftl.
 
 news-domestic = Domestic
+# The overview's card: its title, and the link to the news page.
+news-top = Latest news
+news-all = See all
 news-world = World
 news-about-domestic = Latest headlines from VnExpress, Thanh Niên, Tuổi Trẻ, Dân trí and CafeF, in Vietnamese.
 news-about-world = Latest world headlines, picked from several papers, in Vietnamese.

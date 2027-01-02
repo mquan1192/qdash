@@ -418,6 +418,13 @@
 .sheet__form {
   display: grid;
 }
+/* from 1000 px the header and the footer show these three (plan of the
+   1.10.0 audit, owner 02/01/2027) */
+@media (min-width: 1000px) {
+  .sheet__acts > :is([data-act="search"], [data-act="top"], [data-act="donate"]) {
+    display: none;
+  }
+}
 .row--act {
   width: 100%;
   color: inherit;

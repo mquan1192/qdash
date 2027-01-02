@@ -132,37 +132,41 @@ test("today without QMystic keeps its computed reading, with the message under i
   expect(a.y + a.height, "the message starts under the reading").toBeLessThanOrEqual(b.y + 1);
 });
 
-// The AQI, the UV and the age of the weather share a line on a desktop: the
-// longest words of both languages stay clear of each other
-for (const [path, aqi, uv, age] of [
-  ["/", "AQI 207 · Trung bình", "UV 10 · cao nhất 11", "Cập nhật 24 phút trước"],
-  ["/en/", "AQI 207 · Very unhealthy", "UV 10 · max 11", "Updated 24 minutes ago"],
+// The tiles of the air and the UV and the age of the weather (1.11.0): the
+// longest words of both languages stand whole
+for (const [path, aqi, word, uv, age] of [
+  ["/", "207", "Rất xấu", "cao nhất 11", "Cập nhật 24 phút trước"],
+  ["/", "100", "Trung bình", "cao nhất 11", "Cập nhật 24 phút trước"],
+  ["/en/", "207", "Very unhealthy", "max 11", "Updated 24 minutes ago"],
 ]) {
   for (const big of [false, true]) {
-    test(`the weather line has room for its longest words ${path}${big ? " with big text" : ""}`, async ({ page }, info) => {
-      test.skip(!desktop(info), "one line on a desktop only");
-      await page.setViewportSize({ width: 1280, height: 800 });
+    test(`the weather tiles have room for "${word}" ${path}${big ? " with big text" : ""}`, async ({ page }, info) => {
       await guard(page);
       if (big) await page.addInitScript(() => localStorage.setItem("qdash:big", "on"));
       await open(page, path);
       await settle(page);
-      const room = await page.evaluate(
-        ([aqi, uv, age]) => {
-          const put = (sel, words) => {
-            const el = document.querySelector(sel);
-            el.textContent = words;
-            return el;
-          };
-          put('.aqi [data-qd-text="aqi"]', aqi);
-          const left = document.createRange();
-          left.selectNodeContents(put('[data-qd-text="uv"]', uv));
-          put(".wxmore__src .live__age", age);
-          for (const el of document.querySelectorAll(".wxrow, .wxrow *")) el.style.visibility = "visible";
-          return document.querySelector(".wxmore__src").getBoundingClientRect().left - left.getBoundingClientRect().right;
-        },
-        [aqi, uv, age],
-      );
-      expect(room, "px between the UV and the age").toBeGreaterThanOrEqual(4);
+      if (!desktop(info)) await page.locator("[data-qd-more]").click();
+      for (const size of desktop(info) ? [[1000, 800], [1280, 600], [1280, 800], [1440, 900]] : [[360, 780], [390, 844]]) {
+        await page.setViewportSize({ width: size[0], height: size[1] });
+        const cut = await page.evaluate(
+          ([aqi, word, uv, age]) => {
+            const put = (sel, words) => {
+              document.querySelector(sel).textContent = words;
+            };
+            put('.aqi [data-qd-text="aqi"]', aqi);
+            put('.aqi [data-qd-text="aqi_word"]', word);
+            put('.aqi [data-qd-text="uv"]', "10");
+            put('.aqi [data-qd-text="uv_max"]', uv);
+            put(".wxsub .live__age", age);
+            const edge = document.querySelector(".today").getBoundingClientRect();
+            return [...document.querySelectorAll(".stat .tb__v, .wxsub__src > span")]
+              .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.matches(".tb__v") || el.getBoundingClientRect().right > edge.right)
+              .map((el) => el.textContent);
+          },
+          [aqi, word, uv, age],
+        );
+        expect(cut, `${size.join("×")}: words cut`).toEqual([]);
+      }
     });
   }
 }

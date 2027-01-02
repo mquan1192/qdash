@@ -330,3 +330,22 @@ The owner approved the whole plan made from the audit of 1.10.0 ("đã ok theo �
 7. Around 1024 px AI stands over the brokers, each in one row, and a price keeps clear of the dividers.
 8. Offline the service chip says that there is no connection (where it has no room for words, "–/–" and the dashed mark), and the search box says that Google cannot be searched. With only the QHome server away, the search box still offers Google.
 9. Behind a loaded map no link is left for Tab to find, and "Mở TradingView" stands in the middle.
+
+## Owner changes, 02/01/2027 12:28 VN (release 1.11.0), first part: the overview
+
+The second part of the same plan. Points marked C differ from an earlier choice of the owner and were approved by name.
+
+1. The Today card says the weather in one place, its top right: now, the day's low and high with the feels-like, the age and the source. Four tiles follow: air, UV, humidity, wind. Two lines of small text went.
+2. C1. The rain of the next six hours is one sentence ("Có mưa trong 6 giờ tới", "Hầu như không mưa", "Không mưa") with the wettest hour at its end. The six columns of mm (20 and 21/12/2026) stand under it only when the six hours bring 0.5 mm or more.
+3. C2. No frame round the day's quality (20/12/2026): the lunar date carries the tag, gold for hoàng đạo and red for hắc đạo, with Hợp and Kỵ in one line each. The sun stands beside them, its next event first.
+4. The days to Tết stand in a gold tile with a large number, the next two holidays beside it (one under 1280 px), each with its date. All the names stay whole where the window is 900 px high; lower, one line each with the whole name in the tooltip.
+5. C6. The groups of apps are about 142 to 150 px high, and every group's logos have one size.
+6. C7. "Tin mới", the three latest domestic headlines, under Đu đỉnh, from 1200 px wide and 700 px high (900 px with "Chữ to"). It follows the same live source as the news page.
+7. Đu đỉnh on the overview is one row lower: "chỉ để tham khảo" stands behind the video's age instead of the warning line, which stays on a phone. The whole note is on the markets page.
+8. The control sheet leaves out search, back to top and support from 1000 px, where the header and the footer show them.
+
+Found while building, decided by the agent and told to the owner with the pictures of this release, so not yet a choice of his:
+
+- Under 1180 px the weather stands under the clock, not beside it. From 1180 to 1279 px it is beside it and the clock leaves the seconds out.
+- From 1000 to 1279 px one holiday stands beside Tết, not two.
+- On a window under 900 px high the rain columns are 44 px high (70), 36 px with "Chữ to", and with "Chữ to" "Tin mới" waits for 900 px, so that the overview keeps to one screen.

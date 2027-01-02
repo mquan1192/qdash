@@ -70,6 +70,10 @@ dudinh-age-older = Đã lâu
 # $name: the channel name.
 dudinh-open-channel = Mở kênh { $name }
 dudinh-warning = Chỉ để tham khảo, không phải lời khuyên đầu tư.
+# The overview's small card from 1000 px: "Video mới nhất, 2 giờ trước · chỉ để
+# tham khảo" (dudinh-zone-latest, the age, dudinh-zone-ref).
+dudinh-zone-latest = Video mới nhất,
+dudinh-zone-ref = chỉ để tham khảo
 dudinh-empty = Chưa đọc được video mới nhất.
 # Shown in the about box while the channel could not be read again. $time: "7 giờ".
 dudinh-unread = Chưa đọc lại được kênh từ { $time } trước

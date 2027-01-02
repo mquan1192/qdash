@@ -1,8 +1,8 @@
 {#- The home page, direction H1 v2, layout v3 (04-DESIGN-DIRECTIONS § Owner
     feedback on the R1 preview, 18/12/2026): four full-viewport pages, each
     a <section class="pg"> named by the jump bar: Tổng quan (the sky, the
-    Today card, the price strip, the apps card, the Shortcut zone and the
-    Đu đỉnh zone), Lịch & Thời tiết, Thị trường, Tin tức (order: owner,
+    Today card, the price strip, the apps card, the Shortcut zone, the
+    Đu đỉnh zone and the latest headlines), Lịch & Thời tiết, Thị trường, Tin tức (order: owner,
     19/12/2026). css/pages.css snaps
     the scroll to page edges. Every page below the first has its group
     header (components/group-head.html) and its cards. A page whose source
@@ -23,6 +23,9 @@
 {%- endif %}
 {%- if let Some(dd) = ddz %}
 {% include "components/dudinh-zone.html" %}
+{%- endif %}
+{%- if let Some(list) = news.lists.first() %}
+{% include "components/news-top.html" %}
 {%- endif %}
 </div>
 {%- if !shortcut.icons.is_empty() %}

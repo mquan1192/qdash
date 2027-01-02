@@ -1,15 +1,16 @@
-// Today card and sky strip (R1-09; contract A1, A2, B1, B2, B2a; R1-PLAN
-// § 3 and § 5): with every source down the card still shows the clock, the
-// dates, the computed lunar date and the sun times; each source block
-// (day quality, weather now and details, AQI, countdown) has its own state
-// with the same box as fresh; the countdown always reaches Tết; Hợp and Kỵ
-// stay Vietnamese on the English page; the phone shows two lines and the
-// chevron opens the rest, and the first screen at 390 × 844 still holds the
-// whole front door. Owner, 21/12/2026 20:30: the day's quality (a framed
-// box with a corner tag) and the sun share one row half and half, the rain
-// is six columns of mm, the season and the solar term are in the about
-// popover's groups. Words come from the page, the island or /api/today,
-// never from this file.
+// Today card (R1-09; contract A1, A2, B1, B2, B2a; R1-PLAN § 3 and § 5):
+// with every source down the card still shows the clock, the dates, the
+// computed lunar date and the sun times; each source block (day quality,
+// weather now and its details, air, countdown) has its own state with the
+// same box as fresh; the countdown always reaches Tết; Hợp and Kỵ stay
+// Vietnamese on the English page; the phone shows two lines and the chevron
+// opens the rest, and the first screen at 390 × 844 still holds the whole
+// front door. Owner, 02/01/2027 (plan of the 1.10.0 audit): the weather
+// stands in one place with its range, age and source, then four tiles, the
+// rain as one sentence with six columns of mm only when they say something,
+// the lunar date with its tag and no frame beside the sun, and Tết in a
+// tile. Words come from the page, the island or /api/today, never from this
+// file.
 
 import { createRequire } from "node:module";
 
@@ -18,9 +19,9 @@ import { expect, test } from "@playwright/test";
 import { ratio } from "../lib/contrast.mjs";
 import { NOW, PAGES } from "../lib/fixture.mjs";
 import { decodePng } from "../lib/png.mjs";
-import { island, nextFrames, open, paneOpen, settle, shot } from "../lib/page.mjs";
+import { nextFrames, open, paneOpen, settle, shot } from "../lib/page.mjs";
 import { assetUrl, startQdash } from "../lib/seed.mjs";
-import { box, boxDiff, fill, guardOrigin } from "../lib/states.mjs";
+import { box, boxDiff, guardOrigin } from "../lib/states.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = require.resolve("axe-core/axe.min.js");
@@ -69,8 +70,13 @@ test.afterAll(async () => {
 const card = (page) => page.locator('[data-qd="today"]');
 const blocks = (page, src) => card(page).locator(`[data-qd-src="${src}"]`);
 const phone = (testInfo) => testInfo.project.name === "390";
-/** The blocks with a box of their own (the weather details sit in the row's grid). */
-const BOXES = [".wxnow", ".tday", ".alm", ".wxrow", ".aqi", ".hours", ".sky", ".count"];
+/** The parts with a box of their own (.aqi, .wxmore and .alm lay their parts out in the row's grid). */
+const BOXES = [".wxnow", ".wxsub", ".stats", ".stat--air", ".hours", ".tday", ".sky", ".count"];
+/** What the sky says of the sun, as shown: the next event first. */
+const sunSays = (page) =>
+  card(page)
+    .locator(".sky__t")
+    .evaluateAll((ps) => ps.filter((p) => p.checkVisibility()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((p) => p.textContent.trim()));
 
 async function openToday(page, server, p, { theme = "light", at = NOW } = {}) {
   const outside = await guardOrigin(page, new URL(server.base).origin);
@@ -110,19 +116,65 @@ async function axe(page, scope) {
 /** "HH:MM" local (+07:00) of an RFC 3339 instant. */
 const hm = (iso) => new Date(Date.parse(iso) + 7 * HOUR).toISOString().slice(11, 16);
 
+/**
+ * The boxes of the card and its parts. The rain's columns stand only while
+ * there is rain to draw (owner, 02/01/2027), so the rain row, and a phone's
+ * card, are measured without them. On a desktop the card is as tall as the
+ * overview's row and its lower rows share what is left (desk.css, today.css):
+ * `room` is the height the columns take there.
+ */
 async function boxes(page) {
   const out = { card: await box(card(page)) };
   for (const sel of BOXES) out[sel] = await box(card(page).locator(sel));
+  const chart = await card(page)
+    .locator(".hours")
+    .evaluate((h) => {
+      const c = h.querySelector(".hours__c");
+      return c.checkVisibility() ? c.getBoundingClientRect().height + parseFloat(getComputedStyle(h).rowGap) : 0;
+    });
+  out[".hours"].height -= chart;
+  if (page.viewportSize().width < 760) out.card.height -= chart;
+  else out.card.room = chart;
   return out;
 }
 
 /**
- * Pairs of visible parts of the weather row that cover each other (the
- * badges, the AQI value, the details and the credit link), as text.
+ * Before the first calculation the countdown names the config's occasions,
+ * and a name of more lines makes its row taller: leaves that height out (a
+ * phone's card is as tall as its content, so there too), not the row's place.
+ */
+function sameNames(got, ref, phone) {
+  for (const b of [got, ref]) {
+    if (phone) b.card.height -= b[".count"].height;
+    b[".count"].height = 0;
+  }
+}
+
+/**
+ * The parts of `got` whose box differs from `ref`'s, as text. Where the
+ * columns leave a desktop's card, the card may give their height back and
+ * the rows that share it may take some, never more than that height.
+ */
+function moved(got, ref) {
+  const out = [];
+  const room = (ref.card.room || 0) - (got.card.room || 0);
+  for (const k of Object.keys(ref)) {
+    const more = got[k].height - ref[k].height;
+    const free = k === "card" ? more <= 0 && -more <= room : [".hours", ".tday", ".sky", ".count"].includes(k) && more >= 0 && more <= room;
+    if (room > 0 && free && Math.abs(got[k].width - ref[k].width) <= 1) continue;
+    const d = boxDiff(got[k], ref[k]);
+    if (d) out.push(`${k}: ${d}`);
+  }
+  return out;
+}
+
+/**
+ * Pairs of visible parts of the weather that cover each other (the badges,
+ * the air's label and value, the range and the credit link), as text.
  */
 async function overlaps(page) {
   return card(page).evaluate((root) => {
-    const parts = [".wxmore__l", ".wxmore .live__badge", ".wxmore .live__age", ".wxmore__src .cred__a", ".aqi .tb__v", ".aqi .live__badge"]
+    const parts = [".wxsub .tb__v", ".wxsub .live__badge", ".wxsub .live__age", ".wxsub .cred__a", ".stat--air .stat__k", ".stat--air .tb__v", ".aqi .live__badge"]
       .map((sel) => [sel, root.querySelector(sel)])
       .filter(([, el]) => el && el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0)
       .map(([sel, el]) => [sel, el.getBoundingClientRect()]);
@@ -155,18 +207,27 @@ test.describe("first HTML", () => {
       // the block's words are the answer's words
       await expect(card(page).locator('.wxnow [data-qd-text="temp"]')).toHaveText(api.weather.text.temp);
       await expect(card(page).locator('.alm__tag [data-qd-text="quality"]')).toHaveText(api.almanac.text.quality);
-      await expect(card(page).locator('.aqi [data-qd-text="aqi"]')).toHaveText(api.air.text.aqi);
+      await expect(card(page).locator('.wxsub [data-qd-text="range"]')).toHaveText(api.weather.text.range);
+      for (const k of ["aqi", "aqi_word", "uv", "uv_max"]) await expect(card(page).locator(`.aqi [data-qd-text="${k}"]`)).toHaveText(api.air.text[k]);
+      for (const k of ["humidity", "wind"]) await expect(card(page).locator(`.wxmore [data-qd-text="${k}"]`)).toHaveText(api.weather.text[k]);
       await expect(card(page).locator(".alm")).toHaveAttribute("data-q", api.almanac.text.q);
       await expect(card(page).locator(".aqi")).toHaveAttribute("data-aqi", api.air.text.aqi_key);
       await expect(card(page).locator("[data-qd-glyph]")).toHaveAttribute("href", `#tg-${api.weather.text.sky_key}`);
-      // the feed's sun times (fresh) on the arc
-      await expect(card(page).locator(".sky__times")).toContainText(hm(api.sun.sunrise));
-      await expect(card(page).locator(".sky__times")).toContainText(hm(api.sun.sunset));
-      // countdown: the answer's rows, Tết last and marked
+      // the feed's sun times (fresh) under the arc; in daytime the sunset leads
+      expect(await sunSays(page)).toEqual([expect.stringContaining(hm(api.sun.sunset)), expect.stringContaining(hm(api.sun.sunrise))]);
+      // countdown: Tết first in its tile, then the next two holidays, each
+      // with its name whole (or cut with its title), its date and its days
       const rows = card(page).locator(".count__l li");
-      await expect(rows).toHaveCount(api.holidays.value.upcoming.length);
-      await expect(rows.last()).toHaveClass(/count__tet/);
-      await expect(rows.last().locator('[data-qd-text="c2_left"]')).toHaveText(api.holidays.text.c2_left);
+      await expect(rows).toHaveCount(3);
+      await expect(rows.first()).toHaveClass(/count__tet/);
+      for (const k of ["tet_n", "tet_say", "tet_date"]) await expect(rows.first().locator(`[data-qd-text="${k}"]`)).toHaveText(api.holidays.text[k]);
+      for (const i of [0, 1]) {
+        const row = rows.nth(i + 1);
+        await expect(row.locator("b")).toHaveText(api.holidays.text[`c${i}`]);
+        await expect(row.locator("b")).toHaveAttribute("title", api.holidays.text[`c${i}`]);
+        await expect(row.locator(`[data-qd-text="c${i}_date"]`)).toHaveText(api.holidays.text[`c${i}_date`]);
+        await expect(row.locator(`[data-qd-text="c${i}_left"]`)).toHaveText(api.holidays.text[`c${i}_left`]);
+      }
       expect(await axe(page, '[data-qd="today"]'), "serious or critical axe violations").toEqual([]);
       await shot(page, `card-today-${testInfo.project.name}-${p.lang}`, { locator: card(page) });
       expect(outside, "requests outside the test server").toEqual([]);
@@ -216,9 +277,7 @@ test("every source down: clock, dates, computed lunar date and sun times stay", 
   await expect(card(page).locator(".lunar__d")).toBeVisible();
   await expect(card(page).locator(".lunar__d")).toContainText(String(api.lunar.day));
   await expect(card(page).locator(".lunar__c")).toContainText(api.lunar.year_name);
-  await expect(card(page).locator(".sky__times")).toContainText(hm(api.sun.sunrise));
-  await expect(card(page).locator(".sky__times")).toContainText(hm(api.sun.sunset));
-  await expect(card(page).locator("[data-qd-sun]")).not.toBeEmpty();
+  expect(await sunSays(page)).toEqual([expect.stringContaining(hm(api.sun.sunset)), expect.stringContaining(hm(api.sun.sunrise))]);
   // the countdown still counts down to Tết from the config occasions
   await expect(card(page).locator(".count__tet")).toBeVisible();
   expect(outside).toEqual([]);
@@ -250,18 +309,25 @@ test.describe("states", () => {
           for (const node of await blocks(page, src).all()) await expect(node, src).toHaveAttribute("data-state", state);
         }
         const got = await boxes(page);
-        for (const k of Object.keys(ref)) expect(boxDiff(got[k], ref[k]), `${name} ${k} box`).toBe("");
-        const wx = card(page).locator(".wxmore");
+        if (c.state.holidays === "pending") sameNames(got, ref, phone(testInfo));
+        expect(moved(got, ref), `${name} against fresh`).toEqual([]);
+        const wx = card(page).locator(".wxsub");
+        const tiles = card(page).locator(".wxmore");
+        const rain = card(page).locator(".hours");
         const alm = card(page).locator(".alm");
         const st = c.state;
         if (st.weather === "pending") {
           await expect(card(page).locator(".wxnow")).toHaveAttribute("aria-busy", "true");
           await expect(card(page).locator(".wxnow .tb__skel")).toBeVisible();
           await expect(wx.locator(".tb__skel")).toBeVisible();
+          await expect(tiles.locator(".tb__skel").first()).toBeVisible();
+          await expect(rain.locator(".tb__skel")).toBeVisible();
+          await expect(rain.locator(".hours__c")).toBeHidden();
         } else if (st.weather === "stale") {
           // values stay, with "cũ · N" on the weather and on the AQI
           await expect(card(page).locator(".wxnow .tb__v")).toBeVisible();
           await expect(wx.locator(".tb__v")).toBeVisible();
+          await expect(tiles.locator(".tb__v").first()).toBeVisible();
           await expect(wx.locator(".live__badge")).toBeVisible();
           // the AQI's own badge, or none when the ages read the same (R1-1 M2)
           const same = await card(page).locator(".aqi").evaluate((n) => n.hasAttribute("data-same-age"));
@@ -272,23 +338,28 @@ test.describe("states", () => {
           // numbers hidden, the message with "Thử lại" and the source link
           await expect(card(page).locator(".wxnow .tb__v")).toBeHidden();
           await expect(card(page).locator(".wxnow .tb__dash")).toBeVisible();
-          await expect(wx.locator(".tb__msg")).toBeVisible();
-          await expect(wx.locator(".tb__msg").getByRole("button")).toBeVisible();
-          await expect(wx.locator(".wxmore__src a")).toHaveAttribute("href", "https://open-meteo.com/");
+          await expect(wx.locator(".tb__v")).toBeHidden();
+          for (const dash of await card(page).locator(".stats .tb__dash").all()) await expect(dash).toBeVisible();
+          await expect(rain.locator(".hours__c")).toBeHidden();
+          await expect(rain.locator(".tb__msg")).toBeVisible();
+          await expect(rain.locator(".tb__msg").getByRole("button")).toBeVisible();
+          await expect(wx.locator(".wxsub__src a")).toHaveAttribute("href", "https://open-meteo.com/");
           await expect(card(page).locator(".aqi .tb__msg")).toBeVisible();
         }
         if (st.almanac === "pending") {
-          await expect(alm.locator(".alm__skel")).toBeVisible();
+          await expect(alm.locator(".tb__skel")).toBeVisible();
         } else if (st.almanac === "expired" || st.almanac === "empty") {
           await expect(alm.locator(".tb__msg")).toBeVisible();
           await expect(alm.locator(".tb__msg a")).toHaveAttribute("href", "https://qhome.cloud/khk/");
-          await expect(alm.locator(".alm__god")).toBeHidden();
+          await expect(alm.locator(".alm__tag")).toBeHidden();
+          await expect(alm.locator(".alm__yj")).toBeHidden();
         } else {
-          await expect(alm.locator(".alm__god")).toBeVisible();
+          await expect(alm.locator(".alm__tag")).toBeVisible();
+          await expect(alm.locator(".alm__yj")).toBeVisible();
         }
         // computed: whatever the sources do
         await expect(alm.locator(".lunar__d")).toBeVisible();
-        await expect(card(page).locator(".sky__times")).toBeVisible();
+        await expect(card(page).locator(".sky__t").first()).toBeVisible();
         await expect(card(page).locator(".count__tet")).toBeVisible();
         expect(await axe(page, '[data-qd="today"]'), "axe").toEqual([]);
         await nextFrames(page);
@@ -302,7 +373,8 @@ test.describe("states", () => {
 });
 
 // R1-1 M2: weather and air stale with different ages: the AQI keeps its own
-// badge, worded "AQI cũ · N", on its own line; nothing covers the credit.
+// badge, worded "AQI cũ · N", in the place of its label; nothing covers the
+// credit.
 for (const p of PAGES) {
   test(`stale with different ages: the AQI's own badge ${p.path}`, async ({ page }, testInfo) => {
     const outside = await openToday(page, servers.stale, p, { at: CASES.stale.at });
@@ -326,7 +398,8 @@ for (const p of PAGES) {
     const fmt = await badge.getAttribute("data-qd-badge");
     expect(fmt).toMatch(/^AQI .+\{time\}$/);
     await expect(badge).toHaveText(new RegExp(`^${fmt.split("{time}")[0]}\\S`));
-    await expect(card(page).locator(".wxmore .live__badge")).toBeVisible();
+    await expect(aqi.locator(".stat--air .stat__k")).toBeHidden();
+    await expect(card(page).locator(".wxsub .live__badge")).toBeVisible();
     expect(await overlaps(page), "parts that cover each other").toEqual([]);
     await shot(page, `states-today-stale-ages-${testInfo.project.name}-${p.lang}`, { locator: card(page) });
     expect(outside).toEqual([]);
@@ -349,10 +422,10 @@ test("offline: values kept, weather badge past 60 min, the day expires at midnig
   await expect(page.locator('[data-qd="offline"]')).toBeVisible();
   await expect(card(page).locator(".wxnow")).toHaveAttribute("data-state", "stale");
   await expect(card(page).locator(".wxnow .tb__v")).toBeVisible();
-  await expect(card(page).locator(".wxmore .live__badge")).toBeVisible();
+  await expect(card(page).locator(".wxsub .live__badge")).toBeVisible();
   await expect(card(page).locator(".alm")).toHaveAttribute("data-state", "fresh");
   const got = await boxes(page);
-  for (const k of Object.keys(ref)) expect(boxDiff(got[k], ref[k]), `offline ${k} box`).toBe("");
+  expect(moved(got, ref), "offline against fresh").toEqual([]);
   await shot(page, `states-today-offline-${testInfo.project.name}-vi`, { locator: card(page) });
   // past local midnight, still offline: the day's quality gives way to the message
   await page.clock.fastForward(13 * HOUR);
@@ -363,96 +436,93 @@ test("offline: values kept, weather badge past 60 min, the day expires at midnig
   expect(outside).toEqual([]);
 });
 
-test("the sun arc and sentence follow the clock", async ({ page }) => {
+test("the sun's arc and its two sentences follow the clock", async ({ page }, testInfo) => {
   await page.clock.install({ time: new Date(NOW) });
   await open(page, new URL("/", servers.fresh.base).href, { theme: "light", at: null });
   await page.clock.runFor(3000);
   await ready(page);
-  const words = (await island(page)).today;
+  await expand(page, testInfo);
   const sky = card(page).locator("[data-qd-sky]");
-  const set = await sky.getAttribute("data-set");
-  const rise = await sky.getAttribute("data-rise");
-  await expect(sky.locator("[data-qd-sun]")).toHaveText(fill(words.set, { time: set }));
+  const [rise, set, tomorrow] = await sky.locator(".sky__t").allTextContents();
+  await expect(sky).toHaveAttribute("data-next", "set");
+  expect(await sunSays(page)).toEqual([set, rise]);
   const before = Number(await sky.locator(".arc__sun").getAttribute("cx"));
-  // 10:12 → 18:12 local: past sunset, the sentence names tomorrow's sunrise
+  // 10:12 → 18:12 local: past sunset, tomorrow's sunrise leads
   await page.clock.fastForward(8 * HOUR);
   await page.clock.runFor(2 * MIN);
-  await expect(sky.locator("[data-qd-sun]")).toHaveText(fill(words.tomorrow, { time: rise }));
+  await expect(sky).toHaveAttribute("data-next", "tomorrow");
+  expect(await sunSays(page)).toEqual([tomorrow, set]);
   await expect(sky.locator(".arc__sun")).toHaveClass(/arc__sun--down/);
   expect(Number(await sky.locator(".arc__sun").getAttribute("cx"))).toBeGreaterThan(before);
 });
 
-// Owner, 21/12/2026 20:30, items 3 and 4: the day's quality and the sun
-// share one row, half and half, on phones too; the day's box is framed by
-// the day (pale gold, deep red-black) with a corner tag. Text and tag
-// 4.5:1, the edge 3:1 against the card, in both themes and both days.
+// Owner, 02/01/2027 (C2 of the plan): no frame round the day; the lunar
+// date carries a tag in the day's ink (gold or red) and the sun stands at
+// the row's end. Every text of the row 4.5:1 on what is behind it, in both
+// themes and for both kinds of day.
 test.describe("day row", () => {
   for (const theme of ["light", "dark"]) {
-    test(`halves, frame and tag ${theme}`, async ({ page }, testInfo) => {
+    test(`no frame, the tag beside the lunar date, the sun at the end ${theme}`, async ({ page }, testInfo) => {
       await openToday(page, servers.fresh, PAGES[0], { theme });
       await expand(page, testInfo);
-      await expect(card(page).locator(".sky__season")).toHaveCount(0);
-      const halves = await card(page).locator(".tday").evaluate((row) => {
-        const r = row.getBoundingClientRect();
-        const [a, b] = [row.querySelector(".alm"), row.querySelector(".sky")].map((e) => e.getBoundingClientRect());
-        return { row: r.width, a: a.width, b: b.width, top: Math.abs(a.top - b.top), right: r.right - b.right };
-      });
-      expect(Math.abs(halves.a - halves.b), "two equal halves").toBeLessThanOrEqual(1);
-      expect(halves.a, "each about half the row").toBeGreaterThan(halves.row * 0.45);
-      expect(halves.top, "one row").toBeLessThanOrEqual(1);
-      expect(halves.right).toBeLessThanOrEqual(1);
-      const tag = card(page).locator(".alm__tag");
-      await expect(tag).toBeVisible();
       for (const q of ["hoang-dao", "hac-dao"]) {
         await card(page).locator(".alm").evaluate((el, q) => {
           el.dataset.q = q;
         }, q);
+        await card(page).locator(".tday").scrollIntoViewIfNeeded();
         await nextFrames(page);
-        const m = await card(page).locator(".alm").evaluate((el) => {
+        const m = await card(page).locator(".tday").evaluate((row) => {
           const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
-          const r = el.getBoundingClientRect();
-          const t = el.querySelector(".alm__tag");
-          const tr = t.getBoundingClientRect();
+          const r = (sel) => {
+            const b = row.querySelector(sel).getBoundingClientRect();
+            return { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+          };
           return {
-            box: { left: r.left, right: r.right, top: r.top, bottom: r.bottom },
-            tagOnEdge: tr.top < r.top && tr.bottom > r.top && tr.right <= r.right,
-            tag: [rgb(getComputedStyle(t).color), rgb(getComputedStyle(t).backgroundColor)],
-            inks: [".lunar__d", ".lunar__c", ".alm__god"].map((q) => rgb(getComputedStyle(el.querySelector(q)).color)),
+            row: row.getBoundingClientRect().right,
+            alm: getComputedStyle(row.querySelector(".alm")).display,
+            sky: r(".sky"),
+            date: r(".lunar__d"),
+            tag: r(".alm__tag"),
+            yiji: r(".alm__yj"),
+            inks: [".alm__tag", ".lunar__d", ".lunar__c", ".alm__yj p", ".alm__yj b", ".sky__t"].map((sel) => [sel, rgb(getComputedStyle(row.querySelector(sel)).color)]),
           };
         });
-        expect(m.tagOnEdge, "the tag sits on the box's top edge").toBe(true);
-        expect(ratio(...m.tag), `${q} tag text`).toBeGreaterThanOrEqual(4.5);
+        expect(m.alm, "no box, so no frame, round the day").toBe("contents");
+        expect(Math.abs(m.row - m.sky.right), "the sun ends the row").toBeLessThanOrEqual(1);
+        expect(m.tag.right, "the tag keeps clear of the sun").toBeLessThanOrEqual(m.sky.left);
+        expect(m.tag.top).toBeGreaterThanOrEqual(m.date.top);
+        expect(m.tag.bottom, "the tag stands in the date's lines").toBeLessThanOrEqual(m.date.bottom + 1);
         const png = decodePng(await page.screenshot({ animations: "disabled" }));
         const px = (x, y) => {
           const i = (Math.round(y) * png.width + Math.round(x)) * 3;
           return [png.rgb[i], png.rgb[i + 1], png.rgb[i + 2]];
         };
-        const midY = (m.box.top + m.box.bottom) / 2;
-        // the border is drawn on whole pixels: the box's edge, rounded
-        const edge = px(Math.round(m.box.right) - 1, midY);
-        const outside = px(Math.round(m.box.right) + 3, midY);
-        const inside = px((m.box.left + m.box.right) / 2, m.box.bottom - 4);
-        expect(ratio(edge, outside), `${q} edge against the card`).toBeGreaterThanOrEqual(3);
-        for (const ink of m.inks) expect(ratio(ink, inside), `${q} text in the box`).toBeGreaterThanOrEqual(4.5);
+        // behind the tag's word, and in the gap between the day and the sun
+        const inTag = px(m.tag.left + 5, (m.tag.top + m.tag.bottom) / 2);
+        const gap = px(m.sky.left - 6, (m.date.top + m.date.bottom) / 2);
+        for (const [sel, ink] of m.inks) expect(ratio(ink, sel === ".alm__tag" ? inTag : gap), `${q} ${sel}`).toBeGreaterThanOrEqual(4.5);
         await shot(page, `card-today-day-${q}-${testInfo.project.name}-${theme}`, { locator: card(page).locator(".tday") });
       }
     });
   }
 });
 
-// Item 6: six columns, one per hour, the mm above each and the hour under
-// it; the wettest in the full ink; a dry spell is a flat baseline with
-// "Không mưa". One sentence for a screen reader, the columns hidden from it.
-test("rain columns: wet from the feed, then dry", async ({ page }, testInfo) => {
+// Owner, 02/01/2027 (C1 of the plan): the rain is one sentence; six
+// columns, one per hour with the mm above and the hour under it, stand only
+// when there is rain to draw; the wettest in the deep ink. One sentence for
+// a screen reader, the columns hidden from it.
+test("rain: the sentence with its columns, then the sentence alone when it is almost dry", async ({ page }, testInfo) => {
   await openToday(page, servers.fresh, PAGES[0]);
   await expand(page, testInfo);
   const api = await page.evaluate(async () => (await fetch("/api/today?lang=vi")).json());
+  const text = api.weather.text;
   const hours = card(page).locator(".hours");
   const cols = hours.locator(".hours__l li");
+  for (const k of ["strip_say", "strip_in", "strip_hint"]) await expect(hours.locator(`[data-qd-text="${k}"]`)).toHaveText(text[k]);
+  expect(text.strip_dry, "the seed has rain to draw").toBe("0");
   await expect(cols).toHaveCount(6);
   await expect(hours.locator(".hours__l")).toHaveAttribute("aria-hidden", "true");
-  await expect(hours.locator('.sr[data-qd-text="strip_sr"]')).toHaveText(api.weather.text.strip_sr);
-  await expect(hours).toHaveAttribute("data-top", api.weather.text.strip_top);
+  await expect(hours).toHaveAttribute("data-top", text.strip_top);
   const got = await cols.evaluateAll((lis) =>
     lis.map((li) => ({
       v: li.querySelector(".hours__v").textContent.trim(),
@@ -464,43 +534,53 @@ test("rain columns: wet from the feed, then dry", async ({ page }, testInfo) => 
     })),
   );
   for (const [i, c] of got.entries()) {
-    expect(c.v).toBe(api.weather.text[`hr_v${i}`]);
-    expect(c.h).toBe(api.weather.text[`hr_h${i}`]);
-    expect(String(c.l)).toBe(api.weather.text[`hr_l${i}`]);
+    expect(c.v).toBe(text[`hr_v${i}`]);
+    expect(c.h).toBe(text[`hr_h${i}`]);
+    expect(String(c.l)).toBe(text[`hr_l${i}`]);
     expect(c.shown, "the value shows at 390 px too").toBe(true);
   }
   expect(Math.max(...got.map((c) => c.foot)) - Math.min(...got.map((c) => c.foot)), "one baseline").toBeLessThanOrEqual(0.5);
   for (let i = 1; i < got.length; i++) if (got[i].l > got[i - 1].l) expect(got[i].bar).toBeGreaterThan(got[i - 1].bar);
-  const top = Number(api.weather.text.strip_top);
+  const top = Number(text.strip_top);
   expect(got[top].bar).toBe(Math.max(...got.map((c) => c.bar)));
-  const chart = await hours.locator(".hours__c").boundingBox();
-  // 70 px (86 on a tall desktop) since owner 21/12 23:52: the upper part gave its height
-  expect(chart.height, "about 70 px").toBeGreaterThanOrEqual(68);
-  await expect(hours.locator(".hours__dry")).toBeHidden();
-  // a dry spell through the live path: flat, no values, the words
+  expect((await hours.locator(".hours__c").boundingBox()).height, "about 70 px, 62 on a window under 1000 px high").toBeGreaterThanOrEqual(62);
+  // an almost dry spell through the live path: the words alone
+  const before = await hours.boundingBox();
   const url = assetUrl("js/core/live.js");
   await page.evaluate(
     async ({ url, env }) => {
       const live = await import(url);
-      const text = { ...env.text, strip_dry: "1", strip_top: "", strip_peak: "Không mưa" };
-      for (let i = 0; i < 6; i++) Object.assign(text, { [`hr_v${i}`]: "", [`hr_l${i}`]: "0" });
-      live.apply(document.querySelector(".hours"), { ...env, text });
+      live.apply(document.querySelector(".hours"), { ...env, text: { ...env.text, strip_dry: "1", strip_say: "Hầu như không mưa" } });
     },
     { url, env: api.weather },
   );
   await expect(hours).toHaveAttribute("data-dry", "1");
-  await expect(hours).toHaveAttribute("data-top", "");
-  await expect(hours.locator(".hours__dry")).toBeVisible();
-  await expect(hours.locator(".hours__dry")).toHaveText("Không mưa");
-  const bars = await cols.locator(".hours__bar").evaluateAll((is) => is.map((i) => i.getBoundingClientRect().height));
-  expect(Math.max(...bars), "no column when dry").toBe(0);
+  await expect(hours.locator(".hours__c")).toBeHidden();
+  await expect(hours.locator('[data-qd-text="strip_say"]')).toHaveText("Hầu như không mưa");
+  await expect(hours.locator(".hours__hint")).toBeVisible();
+  expect((await hours.boundingBox()).height, "the row gives the columns' height back").toBeLessThan(before.height - 40);
+  // where the two parts do not fit on one line, both start at the left
+  const left = await hours.locator("[data-qd-text=strip_say], .hours__hint").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.top]));
+  if (Math.abs(left[0][1] - left[1][1]) > 10) expect(Math.abs(left[0][0] - left[1][0]), "the second line starts under the first").toBeLessThanOrEqual(1);
   await shot(page, `card-today-rain-dry-${testInfo.project.name}`, { locator: hours });
+  // and no rain at all: no hour stands out, the sentence has no second part
+  await page.evaluate(
+    async ({ url, env }) => {
+      const live = await import(url);
+      live.apply(document.querySelector(".hours"), { ...env, text: { ...env.text, strip_dry: "1", strip_top: "", strip_say: "Không mưa", strip_hint: "" } });
+    },
+    { url, env: api.weather },
+  );
+  await expect(hours).toHaveAttribute("data-top", "");
+  await expect(hours.locator('[data-qd-text="strip_say"]')).toHaveText("Không mưa");
+  await expect(hours.locator(".hours__hint")).toBeEmpty();
+  await expect(hours.locator(".hours__c")).toBeHidden();
 });
 
 // Owner 21/12 23:52, item 5: each column stands in a light track of the
 // full height (the low and the high end show), subtle but visible against
 // the card, and the column clears 3:1 against its track; light by day,
-// light under the night sky and dark. Dry: no track.
+// light under the night sky and dark.
 test.describe("rain track", () => {
   for (const mode of [
     { theme: "light", sky: null },
@@ -555,10 +635,6 @@ test.describe("rain track", () => {
       testInfo.annotations.push({ type: "rain track", description: seen.join("; ") });
       expect(measured, "columns tall enough to sample").toBeGreaterThan(0);
       await shot(page, `card-today-rain-track-${testInfo.project.name}-${mode.theme}${mode.sky ? `-${mode.sky}` : ""}`, { locator: hours });
-      // dry: no track
-      await hours.evaluate((el) => (el.dataset.dry = "1"));
-      const shown = await hours.locator(".hours__l li").evaluateAll((lis) => lis.map((li) => getComputedStyle(li, "::before").visibility));
-      expect(new Set(shown)).toEqual(new Set(["hidden"]));
     });
   }
 });
@@ -609,7 +685,6 @@ test.describe("phone", () => {
   // tablet step compares loading with fresh, open, in both languages.
   test("narrow phones: loading keeps the open card's boxes in vi and en", async ({ browser }, testInfo) => {
     test.skip(!phone(testInfo), "phone layout");
-    const parts = ["", ".today__line", ".tday", ".alm", ".hours", ".wxrow", ".sky", ".count"];
     const measure = async (server, p, width) => {
       const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
       const page = await ctx.newPage();
@@ -617,8 +692,7 @@ test.describe("phone", () => {
       await page.locator("[data-qd-more]").click();
       await expect(card(page)).toHaveClass(/is-open/);
       await nextFrames(page);
-      const out = {};
-      for (const sel of parts) out[sel || "card"] = await box(sel ? card(page).locator(sel) : card(page));
+      const out = { ...(await boxes(page)), ".today__line": await box(card(page).locator(".today__line")) };
       await ctx.close();
       return out;
     };
@@ -627,10 +701,8 @@ test.describe("phone", () => {
       for (const p of PAGES) {
         const ref = await measure(servers.fresh, p, width);
         const got = await measure(servers.loading, p, width);
-        for (const k of Object.keys(ref)) {
-          const d = boxDiff(got[k], ref[k]);
-          if (d) diffs.push(`${width} ${p.lang} ${k}: ${d}`);
-        }
+        sameNames(got, ref, true);
+        for (const d of moved(got, ref)) diffs.push(`${width} ${p.lang} ${d}`);
       }
     }
     expect(diffs, "loading vs fresh").toEqual([]);

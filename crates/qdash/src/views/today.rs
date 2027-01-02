@@ -74,20 +74,35 @@ pub struct Arc {
     pub up: bool,
     pub rise: String,
     pub set: String,
-    /// "Mọc 06:12 · lặn 17:34".
-    pub times: String,
+    /// The next event, `rise`, `set` or `tomorrow` (`data-next`, kept
+    /// current by `features/today.js`): its sentence is the one in bold.
+    pub next: &'static str,
+    /// "Mọc lúc 06:12", "Lặn lúc 17:34", "Mai mọc lúc 06:12".
+    pub words: [String; 3],
     /// `computed` or `feed` (the feed's times win while it is fresh).
     pub from: &'static str,
 }
 
-/// One countdown line.
+/// One of the two days beside the countdown to Tết.
 pub struct Coming {
     pub name: String,
     /// The name is the Vietnamese one on the English page (`lang="vi"`).
     pub vi_only: bool,
+    /// "2027-12-22", for the command palette.
+    pub iso: String,
     pub date: String,
     pub left: String,
-    pub tet: bool,
+}
+
+/// The countdown to Tết (owner, 02/01/2027): "35", "ngày nữa đến Tết",
+/// "Mùng 1 là 06/02"; no number on the day itself.
+pub struct Tet {
+    pub name: String,
+    pub vi_only: bool,
+    pub iso: String,
+    pub days: String,
+    pub words: String,
+    pub date: String,
 }
 
 /// One column of the rain chart: the `data-qd-text` keys of its value
@@ -121,8 +136,7 @@ pub struct Today {
     pub can_chi: String,
     /// "Tiết Đại tuyết".
     pub term: String,
-    pub sun_line: String,
-    pub sun_glyph: &'static str,
+    pub sun_label: String,
     /// Share of the daylight already gone, 0–100.
     pub day_progress: u8,
     pub arc: Arc,
@@ -141,6 +155,8 @@ pub struct Today {
     /// Seconds from render to the next local midnight: the almanac
     /// expires then (`features/today.js`).
     pub until_midnight_s: i64,
+    /// "Trực Trừ · Bảo Quang" (the about popover), empty without an almanac.
+    pub god: String,
     /// Hợp and Kỵ (QMystic's Vietnamese), empty without an almanac.
     pub good_for: String,
     pub avoid: String,
@@ -149,6 +165,7 @@ pub struct Today {
     pub weather: Block,
     pub air: Block,
     pub holidays: Block,
+    pub tet: Option<Tet>,
     pub coming: Vec<Coming>,
     pub countdown_label: String,
     /// "Dữ liệu thời tiết: Open-Meteo.com" (B2), in the about box.
@@ -165,12 +182,10 @@ pub struct Today {
     pub uv: String,
     pub pm: String,
     /// The rain chart (owner, 21/12/2026 20:30, item 6): one column per
-    /// hour for the next six hours, its mm above it, a flat baseline and
-    /// "Không mưa" when dry ([`strip_text`]). Empty cells without a value,
-    /// so every state keeps the box.
+    /// hour for the next six hours, its mm above it. It stands under the
+    /// rain sentence and only when rain worth a chart is coming
+    /// ([`strip_text`], `strip_dry`; owner, 02/01/2027).
     pub hours: Vec<HourCell>,
-    /// "Lượng mưa 6 giờ tới (mm)": the chart's caption.
-    pub hours_label: String,
 }
 
 /// Rain of this much or more per hour fills a column (heavy rain); the
@@ -178,6 +193,9 @@ pub struct Today {
 pub const RAIN_FULL_MM: f64 = 5.0;
 /// Under this, an hour counts as dry (the feed gives tenths of a mm).
 pub const DRY_MM: f64 = 0.05;
+/// Under this over the six hours together it "hardly rains": one sentence
+/// and no chart (owner, 02/01/2027).
+pub const HARDLY_MM: f64 = 0.5;
 /// Height levels of a rain column: 0 (dry) to [`LEVELS`] (full).
 pub const LEVELS: u8 = 10;
 
@@ -201,11 +219,10 @@ const HOUR_KEYS: [[&str; 3]; HOURS] = [
     ["hr_v5", "hr_h5", "hr_l5"],
 ];
 
-/// The `data-qd-text` keys of the countdown lines.
-const COMING_KEYS: [[&str; 3]; UPCOMING] = [
-    ["c0", "c0_date", "c0_left"],
-    ["c1", "c1_date", "c1_left"],
-    ["c2", "c2_date", "c2_left"],
+/// The `data-qd-text` keys of the two days beside Tết.
+const COMING_KEYS: [[&str; 4]; UPCOMING - 1] = [
+    ["c0", "c0_date", "c0_left", "c0_iso"],
+    ["c1", "c1_date", "c1_left", "c1_iso"],
 ];
 
 /// The Today card at `moment`.
@@ -273,17 +290,6 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
     let (sunrise, sunset, sun_from) =
         sun_times(moment, weather_value.as_ref().filter(|_| weather_fresh));
 
-    let at = |unix: i64| args(&[("time", Text(&local_hm(unix, moment.offset_s)))]);
-    let (sun_line, sun_glyph) = if now < sunrise {
-        (i18n.t_args(l, "sun-rise", &at(sunrise)), "sunrise")
-    } else if now < sunset {
-        (i18n.t_args(l, "sun-set", &at(sunset)), "sunset")
-    } else {
-        (
-            i18n.t_args(l, "sun-rise-tomorrow", &at(sunrise + 86_400)),
-            "sunrise",
-        )
-    };
     let day_len = (sunset - sunrise).max(1);
     let progress = ((now - sunrise).clamp(0, day_len) * 100 / day_len) as u8;
     let arc = arc(&cx, now, sunrise, sunset, moment.offset_s, sun_from);
@@ -368,11 +374,9 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
     let coming_list = countdown(inp.config, i18n, held_days.as_ref(), today, offset_min);
     let holidays_live = Live::new(&cx, "holidays", &holidays_env, None);
     let holidays_text_map = holidays_text(&cx, &coming_list);
-    let coming = coming_list
-        .upcoming
-        .iter()
-        .map(|u| coming_line(&cx, u, today))
-        .collect();
+    let (tet_day, others) = split_tet(&coming_list, today, offset_min);
+    let tet = tet_day.map(|u| tet_tile(&cx, u));
+    let coming = others.iter().map(|u| coming_line(&cx, u)).collect();
 
     // can chi, solar term, season (computed)
     let can_chi = can_chi_line(&cx, t.date, offset_min);
@@ -409,7 +413,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
             i18n.t(l, "today-yiji-missing"),
         ),
         Some(a) => {
-            let (g, v) = yi_ji(&cx, a);
+            let (g, v) = yi_ji(a);
             (g, v, String::new())
         }
         None => (String::new(), String::new(), String::new()),
@@ -479,8 +483,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         lunar_year,
         can_chi,
         term,
-        sun_line,
-        sun_glyph,
+        sun_label: i18n.t(l, "today-sun"),
         day_progress: progress,
         arc,
         moon_key,
@@ -502,6 +505,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
             same_age: false,
         },
         until_midnight_s: midnight - now,
+        god: shown_almanac.map(|a| god_line(&cx, a)).unwrap_or_default(),
         good_for,
         avoid,
         yiji_note,
@@ -527,6 +531,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
             badge_fmt: None,
             same_age: false,
         },
+        tet,
         coming,
         countdown_label: i18n.t(l, "today-countdown"),
         weather_source: weather_src,
@@ -538,23 +543,13 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         uv,
         pm,
         hours,
-        hours_label: i18n.t(l, "today-hours"),
     }
 }
 
-/// Script strings of the Today card (island key `today`): the sun line
-/// templates for `features/today.js`, which moves the arc and the line
-/// as the day goes on (`{time}` is filled there).
-pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
-    let l = tag(lang);
-    let i18n = inp.i18n;
-    let time = placeholders(&[("time", "{time}")]);
-    Some(json!({
-        "rise": i18n.t_args(l, "sun-rise", &time),
-        "set": i18n.t_args(l, "sun-set", &time),
-        "tomorrow": i18n.t_args(l, "sun-rise-tomorrow", &time),
-        "every": 300,
-    }))
+/// Script facts of the Today card (island key `today`): seconds between two
+/// reads of `/api/today`.
+pub fn island() -> Option<serde_json::Value> {
+    Some(json!({ "every": 300 }))
 }
 
 // ---------------------------------------------------------------------------
@@ -563,15 +558,42 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
 
 /// `quality` ("Hoàng đạo"), `quality_day` ("Ngày hoàng đạo", the day's mark
 /// in the almanac row, worded as on the calendar page), `q` (its key, for
-/// the mark's star or crescent), `god`
-/// ("Trực Trừ · Bảo Quang"), `good_for` and `avoid` (QMystic's Vietnamese,
-/// `lang="vi"` on the English page: owner decision).
+/// the tag's colour), `good_for` and `avoid` (QMystic's Vietnamese,
+/// `lang="vi"` on the English page: owner decision; empty in a partial
+/// answer) and `yiji` (the note of a partial answer, else empty).
 pub fn almanac_text(cx: &Cx<'_>, a: &Almanac) -> kit::Text {
     let l = tag(cx.lang);
     let i18n = cx.i18n;
     let q = quality_key(a.quality);
+    let (good_for, avoid) = yi_ji(a);
+    let mut m = kit::Text::new();
+    m.insert(
+        "quality",
+        i18n.t_args(l, "today-quality", &args(&[("name", Text(q))])),
+    );
+    m.insert(
+        "quality_day",
+        i18n.t_args(l, "almanac-quality", &args(&[("name", Text(q))])),
+    );
+    m.insert("q", q.to_owned());
+    m.insert("good_for", good_for);
+    m.insert("avoid", avoid);
+    m.insert(
+        "yiji",
+        if a.is_partial() {
+            i18n.t(l, "today-yiji-missing")
+        } else {
+            String::new()
+        },
+    );
+    m
+}
+
+/// "Trực Trừ · Bảo Quang": the day's Trực and its god.
+fn god_line(cx: &Cx<'_>, a: &Almanac) -> String {
+    let (i18n, l) = (cx.i18n, tag(cx.lang));
     let god = i18n.t_args(l, "almanac-god", &args(&[("name", Text(&a.god))]));
-    let god_line = match &a.truc {
+    match &a.truc {
         Some(truc) => i18n.t_args(
             l,
             "today-day-god",
@@ -584,26 +606,12 @@ pub fn almanac_text(cx: &Cx<'_>, a: &Almanac) -> kit::Text {
             ]),
         ),
         None => god,
-    };
-    let (good_for, avoid) = yi_ji(cx, a);
-    let mut m = kit::Text::new();
-    m.insert(
-        "quality",
-        i18n.t_args(l, "today-quality", &args(&[("name", Text(q))])),
-    );
-    m.insert(
-        "quality_day",
-        i18n.t_args(l, "almanac-quality", &args(&[("name", Text(q))])),
-    );
-    m.insert("q", q.to_owned());
-    m.insert("god", god_line);
-    m.insert("good_for", good_for);
-    m.insert("avoid", avoid);
-    m
+    }
 }
 
-/// `temp`, `sky`, `sky_key` (the glyph, by day or night), `feels`,
-/// `humidity`, `wind`.
+/// `temp`, `sky`, `sky_key` (the glyph, by day or night), `range` (today's
+/// low and high and the feels-like: "25° đến 33° · cảm giác 35°"),
+/// `humidity`, `wind`, the rain row ([`strip_text`]) and the rain summary.
 pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
     let l = tag(cx.lang);
     let loc = locale(cx.lang);
@@ -621,40 +629,30 @@ pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
         i18n.t_args(l, "today-sky", &args(&[("name", Text(sky_key(w.now.sky)))])),
     );
     m.insert("sky_key", glyph_key(w.now.sky, day).to_owned());
-    m.insert(
-        "feels",
-        i18n.t_args(l, "today-feels", &args(&[("label", Text(&feels))])),
-    );
-    m.insert(
-        "humidity",
-        i18n.t_args(l, "today-humidity", &args(&[("label", Text(&humidity))])),
-    );
-    m.insert(
-        "wind",
-        i18n.t_args(l, "today-wind", &args(&[("label", Text(&wind))])),
-    );
-    // today's high and low (the first day of the forecast, when it is today)
+    m.insert("humidity", humidity);
+    m.insert("wind", wind);
+    // today's low and high (the first day of the forecast, when it is today)
     let today = Timestamp::from_second(cx.now)
         .map(|t| qdash_data::clock::Zone::from_minutes(cx.config.utc_offset_minutes()).date(t))
         .unwrap_or_default();
-    if let Some(d) = w
+    let range = match w
         .days
         .as_deref()
         .and_then(|d| d.first())
         .filter(|d| d.date == today)
     {
-        m.insert(
-            "hi_lo",
-            i18n.t_args(
-                l,
-                "today-hi-lo",
-                &args(&[
-                    ("first", Text(&qfmt::integer(loc, i64::from(d.high_c)))),
-                    ("second", Text(&qfmt::integer(loc, i64::from(d.low_c)))),
-                ]),
-            ),
-        );
-    }
+        Some(d) => i18n.t_args(
+            l,
+            "today-range",
+            &args(&[
+                ("first", Text(&qfmt::integer(loc, i64::from(d.low_c)))),
+                ("second", Text(&qfmt::integer(loc, i64::from(d.high_c)))),
+                ("label", Text(&feels)),
+            ]),
+        ),
+        None => i18n.t_args(l, "today-feels", &args(&[("label", Text(&feels))])),
+    };
+    m.insert("range", range);
     // the rain chart: the current hour and the next ones, never a past hour
     strip_text(cx, &strip_hours(w, cx.now), &mut m);
     // One page-wide poller of /api/today feeds the rain summary too (its
@@ -663,13 +661,15 @@ pub fn weather_text(cx: &Cx<'_>, w: &Weather) -> kit::Text {
     m
 }
 
-/// The rain chart's keys: per column `hr_vN` (the mm, "0,4", empty when
-/// dry or past the feed), `hr_hN` (the hour, "Bây giờ" for the current
-/// one) and `hr_lN` (its height level, [`rain_level`]); `strip_top` (the
-/// index of the wettest column, mirrored into `data-top`; empty when dry),
-/// `strip_dry` (`1` or `0`, mirrored into `data-dry`), `strip_peak` ("0,4
-/// mm", or "Không mưa" when dry) and `strip_sr` (one sentence for a screen
-/// reader).
+/// The rain row's keys: the sentence, `strip_say` ("Không mưa", "Hầu như
+/// không mưa", "Có mưa") with `strip_in` ("trong 6 giờ tới", as many hours
+/// as the feed holds) and `strip_hint` ("nhiều nhất 0,4 mm lúc 15h", empty
+/// when no hour is wet); per column `hr_vN` (the mm, "0,4", empty when dry
+/// or past the feed), `hr_hN` (the hour, "Bây giờ" for the current one) and
+/// `hr_lN` (its height level, [`rain_level`]); `strip_top` (the index of the
+/// wettest column, mirrored into `data-top`; empty when dry) and
+/// `strip_dry` (`1`: the sentence says it all and the columns hide, under
+/// [`HARDLY_MM`] in all; else `0`; mirrored into `data-dry`).
 pub fn strip_text(cx: &Cx<'_>, hours: &[&weather::Hour], m: &mut kit::Text) {
     let (i18n, l, loc) = (cx.i18n, tag(cx.lang), locale(cx.lang));
     let top = hours
@@ -702,32 +702,43 @@ pub fn strip_text(cx: &Cx<'_>, hours: &[&weather::Hour], m: &mut kit::Text) {
         m.insert(keys[1], label);
         m.insert(keys[2], rain_level(h.mm).to_string());
     }
-    match top {
-        Some((i, p)) => {
+    let hardly = hours.iter().map(|h| h.mm).sum::<f64>() < HARDLY_MM;
+    let say = match top {
+        // the feed ran out of hours: nothing to say about the next ones
+        None if hours.is_empty() => "missing",
+        None => "none",
+        Some(_) if hardly => "hardly",
+        Some(_) => "rain",
+    };
+    m.insert(
+        "strip_say",
+        i18n.t_args(l, "today-rain", &args(&[("name", Text(say))])),
+    );
+    m.insert(
+        "strip_in",
+        if hours.is_empty() {
+            String::new()
+        } else {
+            i18n.t_args(l, "today-rain-in", &args(&[("n", Num(hours.len() as f64))]))
+        },
+    );
+    m.insert(
+        "strip_hint",
+        top.map_or_else(String::new, |(_, p)| {
             let n = qfmt::number(loc, (p.mm * 10.0).round() / 10.0);
-            let amount = i18n.t_args(l, "today-rain-mm", &args(&[("n", Text(&n))]));
-            m.insert(
-                "strip_sr",
-                i18n.t_args(
-                    l,
-                    "today-rain-sr",
-                    &args(&[
-                        ("amount", Text(&amount)),
-                        ("time", Text(&super::rain::hour_label(cx, p.t))),
-                    ]),
-                ),
-            );
-            m.insert("strip_peak", amount);
-            m.insert("strip_top", i.to_string());
-            m.insert("strip_dry", "0".to_owned());
-        }
-        None => {
-            m.insert("strip_peak", i18n.t(l, "today-rain-dry"));
-            m.insert("strip_sr", i18n.t(l, "today-rain-dry-sr"));
-            m.insert("strip_top", String::new());
-            m.insert("strip_dry", "1".to_owned());
-        }
-    }
+            let time = super::rain::hour_label(cx, p.t);
+            i18n.t_args(
+                l,
+                "today-rain-peak",
+                &args(&[("n", Text(&n)), ("time", Text(&time))]),
+            )
+        }),
+    );
+    m.insert(
+        "strip_top",
+        top.map_or_else(String::new, |(i, _)| i.to_string()),
+    );
+    m.insert("strip_dry", if hardly { "1" } else { "0" }.to_owned());
 }
 
 /// The rain chart's hours: from the one that holds `now` on, [`HOURS`] at
@@ -757,52 +768,55 @@ fn hours_from<'a>(
     out
 }
 
-/// `aqi` ("AQI 74 · Trung bình") and `aqi_key` (the category, for the dot).
+/// `aqi` ("74", its label says AQI), `aqi_word` ("Trung bình") and `aqi_key` (the category,
+/// for the dot); `uv` ("6") and `uv_max` ("cao nhất 9", empty when the feed
+/// has none).
 pub fn air_text(cx: &Cx<'_>, a: &Air) -> kit::Text {
     let l = tag(cx.lang);
     let i18n = cx.i18n;
     let key = aqi_key(a.category);
-    let level = i18n.t_args(l, "today-aqi-level", &args(&[("name", Text(key))]));
     let mut m = kit::Text::new();
+    m.insert("aqi", a.aqi.to_string());
     m.insert(
-        "aqi",
-        i18n.t_args(
-            l,
-            "today-aqi",
-            &args(&[("n", Num(f64::from(a.aqi))), ("label", Text(&level))]),
-        ),
+        "aqi_word",
+        i18n.t_args(l, "today-aqi-level", &args(&[("name", Text(key))])),
     );
     m.insert("aqi_key", key.to_owned());
     let loc = locale(cx.lang);
-    let uv = qfmt::integer(loc, a.uv.round() as i64);
+    m.insert("uv", qfmt::integer(loc, a.uv.round() as i64));
     m.insert(
-        "uv",
-        match a.uv_max {
-            Some(max) => i18n.t_args(
-                l,
-                "today-uv-max",
-                &args(&[
-                    ("first", Text(&uv)),
-                    ("second", Text(&qfmt::integer(loc, max.round() as i64))),
-                ]),
-            ),
-            None => i18n.t_args(l, "today-uv-now", &args(&[("first", Text(&uv))])),
-        },
+        "uv_max",
+        a.uv_max.map_or_else(String::new, |max| {
+            let n = qfmt::integer(loc, max.round() as i64);
+            i18n.t_args(l, "today-uv-max", &args(&[("n", Text(&n))]))
+        }),
     );
     m
 }
 
-/// `c0`…`c2` (name), `cN_date` and `cN_left` ("Còn 8 ngày") per line.
+/// `tet`, `tet_n` ("35"), `tet_say` ("ngày nữa đến Tết"), `tet_date` ("Mùng
+/// 1 là 06/02"), then `c0` and `c1` (name), `cN_date` and `cN_left` ("còn 8
+/// ngày") for the two days beside it; `tet_iso` and `cN_iso` are the same
+/// days for the command palette ("2027-02-06").
 pub fn holidays_text(cx: &Cx<'_>, c: &Countdown) -> kit::Text {
     let today = Timestamp::from_second(cx.now)
         .map(|t| qdash_data::clock::Zone::from_minutes(cx.config.utc_offset_minutes()).date(t))
         .unwrap_or_default();
     let mut m = kit::Text::new();
-    for (u, keys) in c.upcoming.iter().zip(COMING_KEYS) {
-        let line = coming_line(cx, u, today);
+    let (tet, others) = split_tet(c, today, cx.config.utc_offset_minutes());
+    if let Some(t) = tet.map(|u| tet_tile(cx, u)) {
+        m.insert("tet", t.name);
+        m.insert("tet_n", t.days);
+        m.insert("tet_say", t.words);
+        m.insert("tet_date", t.date);
+        m.insert("tet_iso", t.iso);
+    }
+    for (u, keys) in others.iter().zip(COMING_KEYS) {
+        let line = coming_line(cx, u);
         m.insert(keys[0], line.name);
         m.insert(keys[1], line.date);
         m.insert(keys[2], line.left);
+        m.insert(keys[3], line.iso);
     }
     m
 }
@@ -963,34 +977,75 @@ fn next_tet(today: Date, offset_min: i32) -> Option<Date> {
         .find(|d| *d >= today)
 }
 
-fn coming_line(cx: &Cx<'_>, u: &Upcoming, today: Date) -> Coming {
-    let l = tag(cx.lang);
-    let loc = locale(cx.lang);
-    let (name, vi_only) = match (cx.lang, &u.name.en) {
+/// The countdown's line of Tết, and the others (two at most).
+fn split_tet(c: &Countdown, today: Date, offset_min: i32) -> (Option<&Upcoming>, Vec<&Upcoming>) {
+    let day = next_tet(today, offset_min);
+    let tet = c.upcoming.iter().find(|u| Some(u.date) == day);
+    let others = c.upcoming.iter().filter(|u| Some(u.date) != day);
+    (tet, others.take(COMING_KEYS.len()).collect())
+}
+
+/// The name of a coming day, and whether it is the Vietnamese one on the
+/// English page.
+fn coming_name(cx: &Cx<'_>, u: &Upcoming) -> (String, bool) {
+    match (cx.lang, &u.name.en) {
         (Lang::En, Some(en)) => (en.clone(), false),
         (Lang::En, None) => (u.name.vi.clone(), true),
         (Lang::Vi, _) => (u.name.vi.clone(), false),
-    };
+    }
+}
+
+fn tet_tile(cx: &Cx<'_>, u: &Upcoming) -> Tet {
+    let l = tag(cx.lang);
+    let (name, vi_only) = coming_name(cx, u);
+    Tet {
+        name,
+        vi_only,
+        iso: u.date.to_string(),
+        days: if u.days_left == 0 {
+            String::new()
+        } else {
+            u.days_left.to_string()
+        },
+        words: cx.i18n.t_args(
+            l,
+            "today-tet-left",
+            &args(&[("n", Num(f64::from(u.days_left)))]),
+        ),
+        date: cx.i18n.t_args(
+            l,
+            "today-tet-date",
+            &args(&[("date", Text(&coming_date(cx, u)))]),
+        ),
+    }
+}
+
+/// "06/02": the days left beside it say which year.
+fn coming_date(cx: &Cx<'_>, u: &Upcoming) -> String {
+    let loc = locale(cx.lang);
     let d = qfmt::Date::new(
         i32::from(u.date.year()),
         u.date.month() as u8,
         u.date.day() as u8,
     );
-    let date = match d {
-        Some(d) if u.date.year() == today.year() => qfmt::day_month(loc, d),
-        Some(d) => qfmt::date(loc, d),
+    match d {
+        Some(d) => qfmt::day_month(loc, d),
         None => String::new(),
-    };
+    }
+}
+
+fn coming_line(cx: &Cx<'_>, u: &Upcoming) -> Coming {
+    let (name, vi_only) = coming_name(cx, u);
     Coming {
         name,
         vi_only,
-        date,
+        iso: u.date.to_string(),
+        date: coming_date(cx, u),
         left: cx.i18n.t_args(
-            l,
+            tag(cx.lang),
             "today-days-left",
             &args(&[("n", Num(f64::from(u.days_left)))]),
         ),
-        tet: u.id == "tet" || u.id.starts_with("tet-nguyen-dan"),
     }
 }
 
@@ -1100,11 +1155,23 @@ fn arc(cx: &Cx<'_>, now: i64, sunrise: i64, sunset: i64, offset_s: i32, from: &'
     let y = cy - ARC_R * phi.cos();
     let rise = local_hm(sunrise, offset_s);
     let set = local_hm(sunset, offset_s);
-    let times = cx.i18n.t_args(
-        tag(cx.lang),
-        "today-sun-times",
-        &args(&[("first", Text(&rise)), ("second", Text(&set))]),
+    let (i18n, l) = (cx.i18n, tag(cx.lang));
+    let (at_rise, at_set) = (
+        args(&[("time", Text(&rise))]),
+        args(&[("time", Text(&set))]),
     );
+    let words = [
+        i18n.t_args(l, "today-sun-rise", &at_rise),
+        i18n.t_args(l, "today-sun-set", &at_set),
+        i18n.t_args(l, "today-sun-tomorrow", &at_rise),
+    ];
+    let next = if now < sunrise {
+        "rise"
+    } else if now < sunset {
+        "set"
+    } else {
+        "tomorrow"
+    };
     Arc {
         progress: format!("{:.1}", p * 100.0),
         x: format!("{x:.1}"),
@@ -1112,7 +1179,8 @@ fn arc(cx: &Cx<'_>, now: i64, sunrise: i64, sunset: i64, offset_s: i32, from: &'
         up: (sunrise..sunset).contains(&now),
         rise,
         set,
-        times,
+        next,
+        words,
         from,
     }
 }
@@ -1193,8 +1261,6 @@ fn can_chi_line(cx: &Cx<'_>, date: SolarDate, offset_min: i32) -> String {
     )
 }
 
-/// Hợp and Kỵ as QMystic writes them (Vietnamese on both pages), or the
-/// "not available" line of a partial answer.
 /// The day's six auspicious double hours, from Tý on: "Dần (3–5h)",
 /// "Dần (03:00–05:00)" in English (the branch names are never translated).
 fn lucky_hours(cx: &Cx<'_>, date: SolarDate) -> Vec<String> {
@@ -1220,7 +1286,9 @@ fn lucky_hours(cx: &Cx<'_>, date: SolarDate) -> Vec<String> {
         .collect()
 }
 
-fn yi_ji(cx: &Cx<'_>, a: &Almanac) -> (String, String) {
+/// Hợp and Kỵ as QMystic writes them (Vietnamese on both pages); both empty
+/// in a partial answer.
+fn yi_ji(a: &Almanac) -> (String, String) {
     let join = |list: &[qdash_data::sources::almanac::Activity]| {
         list.iter()
             .map(|x| x.vi.as_str())
@@ -1229,7 +1297,7 @@ fn yi_ji(cx: &Cx<'_>, a: &Almanac) -> (String, String) {
     };
     match (&a.good_for, &a.avoid) {
         (Some(g), Some(v)) => (join(g), join(v)),
-        _ => (cx.i18n.t(tag(cx.lang), "today-yiji-missing"), String::new()),
+        _ => (String::new(), String::new()),
     }
 }
 
@@ -1392,9 +1460,21 @@ mod tests {
             pct: 0,
             mm,
         };
-        for (lang, dry, wet, now, h11) in [
-            (Lang::Vi, "Không mưa", "1,3 mm", "Bây giờ", "11h"),
-            (Lang::En, "No rain", "1.3 mm", "Now", "11:00"),
+        for (lang, [dry, hardly, rain], peak, now, h11) in [
+            (
+                Lang::Vi,
+                ["Không mưa", "Hầu như không mưa", "Có mưa"],
+                "1,3",
+                "Bây giờ",
+                "11h",
+            ),
+            (
+                Lang::En,
+                ["No rain", "Hardly any rain", "Rain"],
+                "1.3",
+                "Now",
+                "11:00",
+            ),
         ] {
             let cx = Cx {
                 i18n: &i18n,
@@ -1405,7 +1485,8 @@ mod tests {
             let hours: Vec<weather::Hour> = (0..6).map(|i| hour(i, 0.0)).collect();
             let mut m = kit::Text::new();
             strip_text(&cx, &hours.iter().collect::<Vec<_>>(), &mut m);
-            assert_eq!(m["strip_peak"], dry);
+            assert_eq!(m["strip_say"], dry);
+            assert_eq!(m["strip_hint"], "");
             assert_eq!(m["strip_dry"], "1");
             assert_eq!(m["strip_top"], "");
             for i in 0..HOURS {
@@ -1415,6 +1496,17 @@ mod tests {
             // the current hour reads "now", the next ones their hour
             assert_eq!(m["hr_h0"], now);
             assert_eq!(m["hr_h1"], h11);
+            // under half a millimetre in all: the sentence alone
+            let hours: Vec<weather::Hour> = [0.0, 0.1, 0.3, 0.0, 0.0, 0.0]
+                .iter()
+                .enumerate()
+                .map(|(i, mm)| hour(i as i64, *mm))
+                .collect();
+            let mut m = kit::Text::new();
+            strip_text(&cx, &hours.iter().collect::<Vec<_>>(), &mut m);
+            assert_eq!(m["strip_say"], hardly);
+            assert_eq!(m["strip_dry"], "1");
+            assert!(!m["strip_hint"].is_empty());
             // the first of two equal peaks, rounded to a tenth
             let hours: Vec<weather::Hour> = [0.0, 1.26, 0.4, 1.26, 0.0, 0.0]
                 .iter()
@@ -1423,15 +1515,15 @@ mod tests {
                 .collect();
             let mut m = kit::Text::new();
             strip_text(&cx, &hours.iter().collect::<Vec<_>>(), &mut m);
-            assert_eq!(m["strip_peak"], wet);
+            assert_eq!(m["strip_say"], rain);
             assert_eq!(m["strip_dry"], "0");
             assert_eq!(m["strip_top"], "1");
-            assert_eq!(m["hr_v1"], wet.trim_end_matches(" mm"));
+            assert_eq!(m["hr_v1"], peak);
             assert_eq!(m["hr_v2"], if lang == Lang::Vi { "0,4" } else { "0.4" });
             assert_eq!(m["hr_v4"], "");
             assert_eq!(m["hr_l1"], rain_level(1.26).to_string());
-            assert!(m["strip_sr"].contains(wet), "{}", m["strip_sr"]);
-            assert!(m["strip_sr"].contains(h11));
+            assert!(m["strip_hint"].contains(peak), "{}", m["strip_hint"]);
+            assert!(m["strip_hint"].contains(h11));
             // fewer hours than columns: the rest stay empty
             let mut m = kit::Text::new();
             strip_text(&cx, &hours.iter().take(2).collect::<Vec<_>>(), &mut m);

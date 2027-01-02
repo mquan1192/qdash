@@ -1,0 +1,21 @@
+{#- "Tin mới" (plan of the 1.10.0 audit, point C7; owner, 02/01/2027): the
+    three latest domestic headlines under Đu đỉnh, one line each, and a link
+    to the news page. Only from 1200 px and not on a short window
+    (css/news.css); a phone has the news page one tap away. A second live
+    card of the source "news.domestic" with the row slots of the first
+    (components/news.html), so features/news.js and core/live.js need
+    nothing more. Variable: list (views/news.rs NewsList). -#}
+{%- let live = list.live %}
+<section class="card live tnews" data-qd="news" data-qd-src="{{ live.src }}" data-state="{{ live.state }}" aria-labelledby="tnews-h"{% if live.busy %} aria-busy="true"{% endif %}>
+<div class="live__head"><h2 id="tnews-h">{{ i18n.t(lang, "news-top") }}</h2><p class="live__foot" data-qd-age data-age-s="{{ live.age_s }}" data-stale-s="{{ live.stale_s }}" data-expire-s="{{ live.expire_s }}"><span class="live__badge">{{ live.badge }}</span></p><a class="lnk" href="#{{ news.group.id }}">{{ i18n.t(lang, "news-all") }}</a></div>
+<div class="live__value">
+<ol class="news__list" lang="vi" role="list">
+{%- for row in list.top() %}
+<li{% if !row.shown %} hidden{% endif %}><a class="news__a tnews__a"{% if !row.href.is_empty() %} href="{{ row.href }}"{% endif %} target="_blank" rel="noopener"><span class="news__t" data-qd-text="{{ row.slot.title }}">{{ list.val(row.slot.title) }}</span><span class="news__m"><span class="news__s" data-qd-text="{{ row.slot.source }}">{{ list.val(row.slot.source) }}</span><span class="news__h tnum" data-qd-text="{{ row.slot.time }}">{{ list.val(row.slot.time) }}</span></span></a><span class="news__u" hidden data-qd-text="{{ row.slot.url }}">{{ list.val(row.slot.url) }}</span></li>
+{%- endfor %}
+</ol>
+</div>
+<div class="live__skel" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="live__msg"><p data-m="expired">{{ live.expired }}</p><p data-m="empty">{{ live.empty }}</p>
+<div class="live__acts"><form method="get" action="{{ live.action }}" data-qd-retry><button class="btn btn--ghost press" type="submit">{{ live.retry }}</button></form></div></div>
+</section>
