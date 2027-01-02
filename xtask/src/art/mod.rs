@@ -1,32 +1,31 @@
-//! `cargo xtask art [--check] [--svg DIR]`: the drawings of the page, made for
+//! `cargo xtask art [--check]`: the drawings of the page, made for
 //! qdash (Apache-2.0; what each one shows is described in tools/art/NOTES.md).
 //!
 //! Writes the scene and actor partials of `web/templates/components/` and the
 //! occasion decorations of `web/art/`. `--check` writes nothing and fails when
-//! a committed file differs; `--svg DIR` also writes the two scenes as
-//! standalone previews. Edit the modules here, never their output, then
+//! a committed file differs. Edit the modules here, never their output, then
 //! regenerate and re-measure.
 //!
-//! The drawings were first made by three Python scripts (until 1.4.0): the
-//! random numbers and the rounding below are Python's, so every shape stays
-//! where it was.
-//!
-//! In a drawing `$name` is a colour: `var(--<prefix>-name, #fallback)`, from
-//! the table of its module.
+//! The two scenes (`day`, `night`, and the yard's `life`) are drawn with
+//! `brush` and written short by `tidy`. The decorations were first made by a
+//! Python script (until 1.4.0): the random numbers and the rounding below
+//! are Python's, so every shape stays where it was; `$name` in them is a
+//! colour, `var(--<prefix>-name, #fallback)`, from the table of the module.
 
 use std::fs;
-use std::path::Path;
 
+mod brush;
 mod day;
 mod decos;
+mod life;
 mod night;
+mod tidy;
 
 pub fn run(args: &[String]) -> Result<(), String> {
-    let (check, svg) = match args {
-        [] => (false, None),
-        [a] if a == "--check" => (true, None),
-        [a, dir] if a == "--svg" => (false, Some(Path::new(dir))),
-        _ => return Err("usage: cargo xtask art [--check | --svg DIR]".to_owned()),
+    let check = match args {
+        [] => false,
+        [a] if a == "--check" => true,
+        _ => return Err("usage: cargo xtask art [--check]".to_owned()),
     };
     let root = crate::harness::root();
     let mut differ = Vec::new();
@@ -43,14 +42,6 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "differs from what the generators draw (run `cargo xtask art`): {}",
             differ.join(", ")
         ));
-    }
-    if let Some(dir) = svg {
-        for (name, text) in [
-            ("scene-day-city.svg", day::standalone()),
-            ("scene-night-country.svg", night::standalone()),
-        ] {
-            fs::write(dir.join(name), text).map_err(|e| format!("{name}: {e}"))?;
-        }
     }
     println!(
         "xtask art: {}",
@@ -124,10 +115,6 @@ fn colours(text: &str, prefix: &str, table: &[(&str, &str)]) -> String {
 }
 
 // ---------------------------------------------------------------- shapes
-
-fn rect(x: f64, y: f64, w: f64, h: f64) -> String {
-    p("M~ ~h~v~h~z", &[x, y, w, h, -w])
-}
 
 fn circ(cx: f64, cy: f64, r: f64) -> String {
     p(
@@ -211,25 +198,6 @@ impl Random {
     fn uniform(&mut self, a: f64, b: f64) -> f64 {
         a + (b - a) * self.random()
     }
-
-    fn below(&mut self, n: u32) -> u32 {
-        let bits = 32 - n.leading_zeros();
-        loop {
-            let r = self.word() >> (32 - bits);
-            if r < n {
-                return r;
-            }
-        }
-    }
-
-    /// A whole number from `a` to `b`, both included.
-    fn int(&mut self, a: u32, b: u32) -> f64 {
-        f64::from(a + self.below(b - a + 1))
-    }
-
-    fn choice(&mut self, of: &[f64]) -> f64 {
-        of[self.below(of.len() as u32) as usize]
-    }
 }
 
 #[cfg(test)]
@@ -242,9 +210,6 @@ mod tests {
         let mut r = Random::new(7);
         assert_eq!(r.random(), 0.323_832_764_833_162_37);
         assert_eq!(r.random(), 0.150_849_173_924_501_92);
-        let mut r = Random::new(1975);
-        let got: Vec<f64> = (0..6).map(|_| r.int(60, 110)).collect();
-        assert_eq!(got, [100.0, 71.0, 62.0, 90.0, 65.0, 75.0]);
         for (v, s) in [
             (0.25, "0.2"),
             (0.75, "0.8"),

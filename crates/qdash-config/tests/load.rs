@@ -3,9 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use qdash_config::model::{
-    AppKind, Calendar, Decoration, Effect, Landmark, Mode, MonthDay, Outfit, Section,
-};
+use qdash_config::model::{AppKind, Calendar, Decoration, Effect, Mode, MonthDay, Outfit, Section};
 use qdash_config::{Lang, Problem, Severity, load, load_str};
 
 fn workspace_file(rel: &str) -> PathBuf {
@@ -253,8 +251,6 @@ fn example_loads_without_any_warning() {
     let greeting = tet.greeting.as_ref().expect("Tết has a greeting");
     assert_eq!(greeting.get_ref().get(Lang::En), "Happy Lunar New Year!");
     // The R2 tables spell out their defaults.
-    let landmarks: Vec<Landmark> = cfg.scene.landmarks.iter().map(|l| *l.get_ref()).collect();
-    assert_eq!(landmarks, Landmark::ALL);
     assert!(cfg.scene.life && cfg.scene.rain);
     assert_eq!(*cfg.scene.life_gap_s.get_ref(), [60, 180]);
     assert!(!cfg.mascot.show && cfg.mascot.hints && cfg.pwa.enabled);
@@ -304,24 +300,6 @@ fn files_without_the_r2_keys_get_the_defaults() {
     ] {
         let loaded = load(&path).unwrap_or_else(|p| panic!("{}:\n{}", path.display(), render(&p)));
         let cfg = loaded.config;
-        let landmarks: Vec<&str> = cfg
-            .scene
-            .landmarks
-            .iter()
-            .map(|l| l.get_ref().id())
-            .collect();
-        assert_eq!(
-            landmarks,
-            [
-                "golden-gate",
-                "big-ben",
-                "eiffel",
-                "landmark-81",
-                "cau-rong",
-                "tokyo-tower",
-                "sydney-opera"
-            ]
-        );
         assert!(cfg.scene.life && cfg.scene.rain, "{}", path.display());
         assert_eq!(*cfg.scene.life_gap_s.get_ref(), [60, 180]);
         assert!(!cfg.mascot.show && cfg.mascot.hints);
@@ -953,40 +931,12 @@ text = { vi = "mã xác thực hai lớp", en = "two-factor codes" }
 
 // --- R2 keys (R2-PLAN § 2.4): one test per key ------------------------------
 
+/// The landmarks of the drawing until 1.10: a file that lists them still loads.
 #[test]
-fn scene_landmarks_are_known_ids_listed_once() {
-    let cfg = |body: &str| load_str(&format!("{HEAD}{body}"), "t.toml").map(|l| l.config);
-    let picked = cfg("[scene]\nlandmarks = [\"cau-rong\", \"landmark-81\"]\n").unwrap();
-    let ids: Vec<&str> = picked
-        .scene
-        .landmarks
-        .iter()
-        .map(|l| l.get_ref().id())
-        .collect();
-    assert_eq!(ids, ["cau-rong", "landmark-81"], "order is the file's");
-    assert!(
-        cfg("[scene]\nlandmarks = []\n")
-            .unwrap()
-            .scene
-            .landmarks
-            .is_empty()
-    );
-
-    let p = one_error("[scene]\nlandmarks = [\"eiffel\", \"ben-thanh\"]\n");
-    assert!(p.message().contains("unknown variant `ben-thanh`"), "{p}");
-    for id in Landmark::ALL {
-        assert!(
-            p.message().contains(id.id()),
-            "the known ids are listed: {p}"
-        );
-    }
-    let p = one_error("[scene]\nlandmarks = [\"eiffel\", \"big-ben\", \"eiffel\"]\n");
-    assert!(p.message().contains("lists `eiffel` twice"), "{p}");
-    assert_eq!(
-        p.location().unwrap().column,
-        35,
-        "points at the second one: {p}"
-    );
+fn the_old_landmarks_key_still_loads() {
+    let body = "[scene]\nlandmarks = [\"golden-gate\", \"cau-rong\"]\nlife = false\n";
+    let loaded = load_str(&format!("{HEAD}{body}"), "t.toml").unwrap();
+    assert!(!loaded.config.scene.life);
 }
 
 #[test]

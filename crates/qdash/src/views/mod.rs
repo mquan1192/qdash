@@ -168,7 +168,6 @@ pub struct IndexPage<'a> {
     pub boot: BootScript<'a>,
     pub island: Island,
     pub page: Page,
-    pub scene: sky::Scene,
     pub today: today::Today,
     /// The zodiac mascot on the Today card (`components/mascot.html`).
     pub mascot: mascot::Mascot,
@@ -193,7 +192,6 @@ pub struct NotFoundPage<'a> {
     pub boot: BootScript<'a>,
     pub island: Island,
     pub page: Page,
-    pub scene: sky::Scene,
 }
 
 /// The language tag Fluent and `<html lang>` use.
@@ -440,7 +438,6 @@ pub fn index<'a>(inp: &Inputs<'a>, lang: Lang) -> IndexPage<'a> {
         boot: BootScript(inp.assets.boot_script()),
         island: island(inp, lang),
         page: page(inp, lang, &moment),
-        scene: sky::Scene::new(&inp.config.scene),
         today: today::build(inp, lang, &moment),
         mascot: mascot::build(inp, lang, &moment),
         strip: markets::strip(inp, lang),
@@ -470,6 +467,5 @@ pub fn not_found<'a>(inp: &Inputs<'a>, lang: Lang) -> NotFoundPage<'a> {
         boot: BootScript(inp.assets.boot_script()),
         island: island(inp, lang),
         page,
-        scene: sky::Scene::new(&inp.config.scene),
     }
 }

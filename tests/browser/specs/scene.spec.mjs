@@ -105,15 +105,6 @@ for (const theme of ["light", "dark"]) {
     await expect(page.locator("html")).toHaveAttribute("data-page", "overview");
     const still = await sky(page);
     expect(still.length).toBeGreaterThan(0);
-    // the day drawing is the sky and the city, nothing else
-    if (theme === "light") {
-      const shown = await page.evaluate(() =>
-        Array.from(document.querySelectorAll(".scene__art--day"))
-          .filter((el) => getComputedStyle(el).display !== "none")
-          .map((el) => el.getAttribute("class").split(" ").pop()),
-      );
-      expect(shown).toEqual(["scene__sky", "scene__city"]);
-    }
     const ids = await page.evaluate((all) => all.filter((id) => document.getElementById(id)), PAGE_IDS);
     for (const id of [...ids.slice(1), "overview"]) {
       await goTo(page, id);
@@ -278,7 +269,8 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
 
 // ------------------------------------------------------------------ drawing
 
-const BOXES = { day: ["day", "day"], night: ["night", "night", "night"] };
+// one drawing for each theme (owner, 02/01/2027)
+const BOXES = { day: ["day"], night: ["night"] };
 
 /**
  * Records the drawing of every frame until two frames after load (frames that
@@ -439,9 +431,8 @@ test.describe("the drawing of the theme", () => {
 // ------------------------------------------------------------------ R2-S3
 
 // Owner, 20/12/2026: no sun or moon on the sky of any page (the moon of
-// the day is on the Today card), and a smaller, lower scene: the drawings
-// are 2160 units wide, so the art box is about two thirds of its R2 height
-// and still spans the screen.
+// the day is on the Today card), and a smaller, lower scene that still spans
+// the screen: the drawings are 2160 units wide and 420 high (02/01/2027).
 
 const SKY_MODES = [
   { name: "light by day", theme: "light", at: NOW },
@@ -467,18 +458,19 @@ for (const mode of SKY_MODES) {
           await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant", block: "start" }), id);
           await page.waitForTimeout(200);
           const sky = await page.evaluate(() => ({
-            discs: document.querySelectorAll('.scene circle[r="30"], .scene circle[r="25"], .scene #qdn-lit, .scene #qd-dsun, .scene #qdn-halo, .scene .sn-ring').length,
+            // a disc wider than any star, above the drawing
+            discs: Array.from(document.querySelectorAll(".scene :is(circle, ellipse)"), (el) => el.getBoundingClientRect()).filter((r) => r.width > 14 && r.top < innerHeight / 2).length,
           }));
           expect(sky.discs, `${size} ${id}: no sun or moon in the scene`).toBe(0);
         }
         const art = await page.evaluate(() => {
-          const shown = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none" && !el.matches(".scene__sky, .sn--sky"));
+          const shown = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none");
           const r = shown.getBoundingClientRect();
           // the ground's widest shape: the river (day) or the field (night)
           const ground = [...shown.querySelectorAll("path")].map((p) => p.getBoundingClientRect()).reduce((a, b) => (b.width > a.width ? b : a));
           return { h: Math.round(r.height), vh: innerHeight, left: ground.left, right: ground.right, vw: innerWidth };
         });
-        const want = phone ? 128 : Math.max(160, Math.min(268, use.viewport.width * 0.175));
+        const want = phone ? 128 : (use.viewport.width * 420) / 2160;
         expect(Math.abs(art.h - want), `${size}: the art box ${art.h} px, expected about ${want}`).toBeLessThanOrEqual(1);
         expect(art.left <= 0 && art.right >= art.vw, `${size}: the ground spans the screen ${JSON.stringify(art)}`).toBe(true);
         // the Today card's moon instead, beside the date
@@ -508,3 +500,41 @@ for (const [theme, actors] of [
     await expect.poll(() => rest(page), { timeout: 8000 }).toEqual({ nodes: 0, animations: 0 });
   });
 }
+
+// Owner, 02/01/2027: constellations in the night sky, faint, pale gold; now
+// and then one lights up. They stand beside the cards, from 1760 px.
+test("constellations: beside the cards on a wide screen, one lights up and goes dark again", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name !== "1440", "sets its own windows, once");
+  for (const [width, motion, want] of [
+    [1920, "no-preference", { shown: 4, played: true }],
+    [1760, "no-preference", { shown: 4, played: true }],
+    [1740, "no-preference", { shown: 0, played: false }],
+    [1920, "reduce", { shown: 4, played: false }],
+  ]) {
+    const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: motion, locale: "vi-VN", timezoneId: "Asia/Ho_Chi_Minh", serviceWorkers: "block" });
+    const page = await context.newPage();
+    const at = `${width} ${motion}`;
+    try {
+      await guard(page);
+      await withLife(page, "stars@4");
+      await open(page, "/", { theme: "dark" });
+      await settle(page);
+      const seen = await page.evaluate(() => {
+        const box = (el) => el.getBoundingClientRect();
+        const cards = [...document.querySelectorAll("#overview .card, .hdr > *")].map(box).filter((c) => c.width);
+        const sky = [...document.querySelectorAll(".sao")].map(box).filter((s) => s.width);
+        return { shown: sky.length, behind: sky.filter((s) => cards.some((c) => s.left < c.right && s.right > c.left && s.top < c.bottom && s.bottom > c.top)).length };
+      });
+      expect(seen, at).toEqual({ shown: want.shown, behind: 0 });
+      const lit = () => page.evaluate(() => [...document.querySelectorAll(".sao__l")].filter((el) => Number(getComputedStyle(el).opacity) > 0).length);
+      expect(await lit(), `${at}: at rest`).toBe(0);
+      await waitDecisions(page, 1);
+      expect((await lifeLog(page))[0].played, at).toBe(want.played);
+      if (want.played) await expect.poll(lit, { message: at }).toBe(1);
+      await expect.poll(lit, { message: `${at}: dark again`, timeout: 12_000 }).toBe(0);
+      await expect.poll(() => rest(page)).toEqual({ nodes: 0, animations: 0 });
+    } finally {
+      await context.close();
+    }
+  }
+});

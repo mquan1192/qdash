@@ -22,6 +22,9 @@
 // boxes of the layout (and the small mascot, tappable since R2-11) hides
 // it, so another actor is tried. A change of motion, a hidden tab or an
 // overlay ends the flight at once.
+// In the dark theme every second turn lights one of the constellations of
+// the side gutters instead (owner, 02/01/2027: pale gold, only now and
+// then), where the screen is wide enough to show them.
 // After 12 actors it waits for the next input.
 //
 // Test-hook build: <html data-test-life="star@2,fish@5"> plays these actors
@@ -41,8 +44,8 @@ const INPUTS = ["pointerdown", "keydown", "wheel", "touchstart"];
 // The mascot's drawing takes taps but hides too little to stop a flight.
 const OPEN = "main, .pg, .wrap, .group, .pg__grid, .hero__body, .mascot *";
 
-// The actors: theme and the motion in art units and ms ("data": the day
-// template's data-dx, data-dy, data-ms).
+// The actors: theme and the motion in units of the drawing and ms (the day
+// actors have theirs in css/scene-day.css: --dx, --dy, --ms).
 const fade = (a, b) => [
   { opacity: 0, offset: 0 },
   { opacity: 1, offset: a },
@@ -73,6 +76,8 @@ const ACTORS = {
     night: true,
     parts: [{ name: "flies", dx: 0, dy: -6, ms: 3000, easing: "ease-in-out", opacity: fade(0.35, 0.65) }],
   },
+  // a constellation of the side gutters, where it is drawn
+  stars: { night: true },
 };
 
 function night() {
@@ -116,11 +121,7 @@ function pages() {
 
 /** One art unit in px, as css/scene.css computes it (registered --u). */
 function unit(life) {
-  const u = parseFloat(getComputedStyle(life).getPropertyValue("--u"));
-  if (u > 0) return u;
-  const art = Array.from(document.querySelectorAll(".scene__art")).find((el) => el.getBoundingClientRect().height > 0);
-  const h = art ? art.getBoundingClientRect().height : 128;
-  return Math.max(h / 360, life.clientWidth / 2160);
+  return parseFloat(getComputedStyle(life).getPropertyValue("--u")) || Math.max(128 / 420, life.clientWidth / 2160);
 }
 
 /** Is every point the box crosses open sky (and some of it on screen)? */
@@ -216,6 +217,12 @@ function scheduler(life) {
   /** Clones and places the parts of an actor; null when its track is not open sky. */
   const stage = (name) => {
     const spec = ACTORS[name];
+    if (name === "stars") {
+      const all = Array.from(document.querySelectorAll(".sao__l")).filter((el) => el.getClientRects().length);
+      const el = all[Math.floor(Math.random() * all.length)];
+      const part = { dx: 0, dy: 0, ms: 7000, easing: "ease-in-out", opacity: fade(0.2, 0.75) };
+      return el ? { plan: [{ el, part }], u: 0, nodes: [] } : null;
+    }
     const tpl = document.getElementById(spec.night ? "qd-actors-night" : "qd-actors-day");
     if (!tpl) return null;
     const parts = spec.parts || [{ name, data: true }];
@@ -239,22 +246,8 @@ function scheduler(life) {
     const u = unit(life);
     const plan = parts.map((part, i) => {
       const el = nodes[i];
-      // a wide screen gives some actors another track (css/life.css --dx,
-      // --dy, --ms); the drawing's own travel otherwise
-      const cs = part.data ? getComputedStyle(el) : null;
-      const own = (k) => {
-        const v = cs.getPropertyValue(`--${k}`).trim();
-        return v === "" ? Number(el.dataset[k]) : Number(v);
-      };
-      const p = part.data
-        ? {
-            dx: own("dx") || 0,
-            dy: own("dy") || 0,
-            ms: own("ms") || 4000,
-            easing: "linear",
-            opacity: fade(0.08, 0.92),
-          }
-        : part;
+      const own = (k) => Number(getComputedStyle(el).getPropertyValue(`--${k}`));
+      const p = part.data ? { dx: own("dx"), dy: own("dy"), ms: own("ms"), opacity: fade(0.08, 0.92) } : part;
       return { el, part: p, box: el.getBoundingClientRect() };
     });
     if (!plan.every(({ part, box }) => open(box, moves(part, u)))) {
@@ -325,8 +318,9 @@ function scheduler(life) {
     if (waitInput) return;
     if (!flight && allowed()) {
       const names = Object.keys(ACTORS)
-        .filter((n) => ACTORS[n].night === night())
+        .filter((n) => n !== "stars" && ACTORS[n].night === night())
         .sort(() => Math.random() - 0.5);
+      if (played % 2) names.unshift("stars");
       for (const name of names) {
         if (!tryActor(name)) {
           played++;

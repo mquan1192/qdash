@@ -338,21 +338,6 @@ pub const IDLE_MAX_MIN: u32 = 1440;
 pub const GREETING_MAX_CHARS: usize = 60;
 
 fn check_scene(r: &mut Report<'_>, scene: &crate::model::Scene) {
-    for (i, landmark) in scene.landmarks.iter().enumerate() {
-        if scene.landmarks[..i]
-            .iter()
-            .any(|l| l.get_ref() == landmark.get_ref())
-        {
-            r.error(
-                landmark.span(),
-                format!(
-                    "`scene.landmarks` lists `{}` twice",
-                    landmark.get_ref().id()
-                ),
-                Some("each landmark is drawn once; remove the second one"),
-            );
-        }
-    }
     let help = Some(
         "write the shortest and the longest gap, like [60, 180]; `life = false` turns the animations off",
     );

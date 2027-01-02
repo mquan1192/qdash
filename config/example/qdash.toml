@@ -527,10 +527,7 @@ about = { vi = "Vàng, dầu thô, USD và Bitcoin từ TradingView.", en = "Gol
 # the defaults.
 
 [scene]
-# Landmarks of the day scene, left to right; any one can be removed. Known:
-# golden-gate, big-ben, eiffel, landmark-81, cau-rong, tokyo-tower, sydney-opera.
-landmarks = ["golden-gate", "big-ben", "eiffel", "landmark-81", "cau-rong", "tokyo-tower", "sydney-opera"]
-life = true              # occasional short animations (plane, boat, fish, shooting star)
+life = true              # occasional short animations (plane, boat, fish, shooting star, constellations)
 life_gap_s = [60, 180]   # seconds between two of them, shortest and longest (30 to 3600)
 rain = true              # light rain and the mascot's nón lá while it rains (May to November)
 

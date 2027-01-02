@@ -1,67 +1,85 @@
-/* Night scene v2 (R2-PLAN § 2.1, task R2-04). Three layers (.sn--sky,
-   .sn--far, .sn--near) share the art box; the far and near layers carry
-   the other pages' parts to the right of the viewBox, so they paint their
-   overflow (.scene clips). A page change moves each layer with a transform
-   only (tools/art/NOTES.md, night). Colours: --sn-* with fallbacks. */
-.sn {
-  overflow: visible;
+/* Night scene of the dark theme (owner, 02/01/2027: a house in the
+   countryside; drawn by xtask/src/art/night.rs, described in
+   tools/art/NOTES.md). The drawing has one palette and brings its colours
+   with it; here are the constellations and where the night actors start. */
+
+/* Four constellations in the side gutters, only where the gutters are wide
+   enough to keep them clear of the cards. Faint stars, always; the lines and
+   the gold light (.sao__l) fade in for a few seconds, one constellation
+   every few minutes (features/scene.js). */
+.sao {
+  display: none;
+  position: absolute;
 }
-/* Night actors: one small box each, placed in art units of the near layer
-   at (--x, --y), the box's bottom-left corner, --w × --h big; css/life.css
-   turns them into px, follows the page's pan and puts the shooting star in
-   the sky frame. */
+.sao > svg {
+  display: block;
+  width: 100%;
+}
+.sao__n {
+  opacity: 0.38;
+}
+.sao > .sao__l {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+@media (min-width: 1760px) {
+  [data-theme="dark"] .sao {
+    display: block;
+  }
+}
+.sao--dipper {
+  left: 1%;
+  top: 15%;
+  width: 9%;
+}
+.sao--cass {
+  left: 2.2%;
+  top: 44%;
+  width: 6.4%;
+}
+.sao--orion {
+  right: 2.6%;
+  top: 13%;
+  width: 5.8%;
+}
+.sao--scorpio {
+  right: 2%;
+  top: 42%;
+  width: 6.6%;
+}
+
+/* Night actors: one small box each, placed in units of the drawing at (--x,
+   --y), the box's bottom-left corner, --w × --h big (css/life.css). The fish
+   and the duck are in the pond, the fireflies over the orchard, the star
+   falls in the corner over the banyan. */
 .na--fish {
-  --x: 872;
-  --y: 330;
+  --x: 866;
+  --y: 408;
   --w: 16;
   --h: 10;
 }
 .na--ripple {
-  --x: 866;
-  --y: 335;
+  --x: 860;
+  --y: 413;
   --w: 30;
   --h: 6;
 }
-/* the duck swims in the moon's path, short of the two resting ones */
 .na--duck {
-  --x: 828;
-  --y: 338;
+  --x: 838;
+  --y: 418;
   --w: 22;
   --h: 14;
 }
 .na--star {
-  --x: 400;
-  --y: 70;
+  --x: 1240;
+  --y: 237;
   --w: 100;
   --h: 34;
 }
 .na--flies {
-  --x: 432;
-  --y: 274;
+  --x: 1040;
+  --y: 358;
   --w: 60;
   --h: 30;
-}
-
-/* Night life must read on the dark water and sky without a search
-   (R2-art m1): the shooting star in the moon's ivory, brighter and wider
-   than the fixed stars; the fish and the swimming duck catch the moonlight
-   on their backs and leave a lighter wake. */
-.na--star {
-  --sn-star: #f1ead6;
-}
-.na--star > path:first-of-type {
-  stroke-width: 2.2px;
-}
-.na--star > path:last-of-type {
-  stroke-width: 4.2px;
-}
-.na--fish {
-  --sn-rim: #8fa598;
-}
-.na--duck {
-  --sn-duck: #33473f;
-  --sn-rim: #9db3a6;
-}
-.na--duck > path {
-  opacity: 0.55;
 }

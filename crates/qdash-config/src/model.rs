@@ -77,7 +77,7 @@ pub struct Config {
     /// the holidays qdash computes.
     #[serde(default)]
     pub days_off: Vec<DayOff>,
-    /// The drawn sky of the hero: landmarks, occasional animations, rain (R2-PLAN § 2.1, § 2.3).
+    /// The drawn sky of the hero: occasional animations, rain (R2-PLAN § 2.1, § 2.3).
     #[serde(default)]
     pub scene: Scene,
     /// The zodiac mascot on the Today card (A13, R2-PLAN § 2.4).
@@ -640,9 +640,11 @@ impl Embed {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
-    /// Landmarks of the day scene, left to right; unknown ids are errors.
-    #[serde(default = "default_landmarks")]
-    pub landmarks: Vec<Spanned<Landmark>>,
+    /// The landmarks of the day drawing until 1.10. The drawing of 1.11 has
+    /// its own places; the key is still read so that an older file loads, and
+    /// nothing uses it.
+    #[serde(default)]
+    pub landmarks: Vec<String>,
     /// Occasional short animations (a plane, a boat, a fish jump, …).
     #[serde(default = "yes")]
     pub life: bool,
@@ -659,19 +661,12 @@ pub struct Scene {
 impl Default for Scene {
     fn default() -> Self {
         Self {
-            landmarks: default_landmarks(),
+            landmarks: Vec::new(),
             life: true,
             life_gap_s: default_life_gap_s(),
             rain: true,
         }
     }
-}
-
-fn default_landmarks() -> Vec<Spanned<Landmark>> {
-    Landmark::ALL
-        .iter()
-        .map(|l| Spanned::new(0..0, *l))
-        .collect()
 }
 
 fn default_life_gap_s() -> Spanned<Vec<u32>> {
@@ -684,51 +679,6 @@ impl Scene {
         match self.life_gap_s.get_ref().as_slice() {
             [low, high] => (*low, *high),
             _ => panic!("validated: life_gap_s has two numbers"),
-        }
-    }
-}
-
-/// A landmark the day scene can draw (R2-PLAN § 2.1, owner question Q1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
-pub enum Landmark {
-    #[serde(rename = "golden-gate")]
-    GoldenGate,
-    #[serde(rename = "big-ben")]
-    BigBen,
-    #[serde(rename = "eiffel")]
-    Eiffel,
-    #[serde(rename = "landmark-81")]
-    Landmark81,
-    #[serde(rename = "cau-rong")]
-    CauRong,
-    #[serde(rename = "tokyo-tower")]
-    TokyoTower,
-    #[serde(rename = "sydney-opera")]
-    SydneyOpera,
-}
-
-impl Landmark {
-    /// Every landmark, in the default order (left to right).
-    pub const ALL: [Landmark; 7] = [
-        Landmark::GoldenGate,
-        Landmark::BigBen,
-        Landmark::Eiffel,
-        Landmark::Landmark81,
-        Landmark::CauRong,
-        Landmark::TokyoTower,
-        Landmark::SydneyOpera,
-    ];
-
-    /// The id as written in the file.
-    pub fn id(self) -> &'static str {
-        match self {
-            Landmark::GoldenGate => "golden-gate",
-            Landmark::BigBen => "big-ben",
-            Landmark::Eiffel => "eiffel",
-            Landmark::Landmark81 => "landmark-81",
-            Landmark::CauRong => "cau-rong",
-            Landmark::TokyoTower => "tokyo-tower",
-            Landmark::SydneyOpera => "sydney-opera",
         }
     }
 }

@@ -27,7 +27,7 @@
 | 📈 **At a glance** | Weather, exchange rates, gold and fuel prices, domestic and world news. |
 | 🫧 **Liquid glass** | The header, floating panels and the lens over an app are real glass whose edges bend the picture in Chrome and Edge; a slow machine falls back to painted glass. |
 | 🔠 **Easy to read** | On a desktop every group has its own card, gathered in the middle with room for the scene; a "Big text" (`A+`) button, on phones too, enlarges text and icons. That choice and the theme are shared with the other QHome sites. |
-| 🐐 **With some life** | Holiday decorations, day and night scenes. Visitors signed in to QHome get their own zodiac pet (since 1.9.0, off by default). |
+| 🐐 **With some life** | Holiday decorations. At the foot of the page, Vietnam by day, from the terraced fields of the north-west to Sài Gòn, and by night a house among fields and gardens. Visitors signed in to QHome get their own zodiac pet (since 1.9.0, off by default). |
 
 ## 🧠 Technical highlights
 

@@ -122,7 +122,7 @@ export function r2Checks(h) {
           drawn: Array.from(document.querySelectorAll(".scene > .scene__art"))
             .filter((el) => getComputedStyle(el).display !== "none")
             .map((el) => (el.classList.contains("scene__art--night") ? "night" : "day")),
-          discs: document.querySelectorAll('.scene circle[r="30"], .scene circle[r="25"], .scene #qdn-lit, .scene #qd-dsun').length,
+          discs: Array.from(document.querySelectorAll(".scene :is(circle, ellipse)"), (el) => el.getBoundingClientRect()).filter((r) => r.width > 14 && r.top < innerHeight / 2).length,
           color: document.querySelector('meta[name="theme-color"]').content,
         }));
         const kind = theme === "light" ? "day" : "night";

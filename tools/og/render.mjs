@@ -1,9 +1,8 @@
 // Renders web/static/og.png: the 1200 x 630 Open Graph image of qhome.cloud
-// (the day scene of `cargo xtask art`, the QHome mark of web/icons and the
-// name). Own art: nothing here is taken from another project.
-// Run once, and again only when the day scene or the mark changes:
+// (the day scene of `cargo xtask art` in its colours by day, the QHome mark
+// of web/icons and the name). Own art: nothing here is taken from another
+// project. Run once, and again only when the day scene or the mark changes:
 //
-//   cargo xtask art --svg <tmp dir>
 //   node tools/og/render.mjs "$PWD" <tmp dir>      # writes <tmp dir>/og.png
 //
 // `render.mjs` takes the repository root as an absolute path (Node's
@@ -19,25 +18,28 @@ const { chromium } = require("@playwright/test");
 
 const data = (file, type) =>
   `data:${type};base64,${fs.readFileSync(file).toString("base64")}`;
-const city = data(path.join(tmp, "scene-day-city.svg"), "image/svg+xml");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const scene = read("web/templates/components/scene-day.html").replace(/\{#-.*?-#\}/s, "");
+// the first `:root { … }` of each file holds the day's colours
+const colours = ["scene-day", "scene"].map((f) => /^:root \{[^}]*\}/m.exec(read(`web/css/${f}.css`))[0]).join("\n");
 const mark = data(path.join(root, "web/icons/qhome.svg"), "image/svg+xml");
 const font = data(path.join(root, "web/fonts/be-vietnam-pro-qdash-var.woff2"), "font/woff2");
 
-// The flat sky colour of css/scene.css above the scene band (day, mint).
 const html = `<!doctype html><meta charset="utf-8"><style>
+${colours}
 @font-face { font-family: BVP; src: url(${font}) format("woff2"); font-weight: 400 700; }
 html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
 body { position: relative; font-family: BVP, sans-serif;
-  background: #c3e5d6; }
-.city { position: absolute; left: 50%; bottom: 0; width: 1800px; height: 300px;
-  margin-left: -900px; }
+  background: linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 40%, var(--scene-sky-low) 74%, var(--scene-sky-bot)); }
+.scene__art { position: absolute; left: -300px; bottom: 0; width: 1800px; height: 350px; }
+.sc-nt { display: none; }
 .brand { position: absolute; left: 0; right: 0; top: 78px; text-align: center; color: #12332b; }
 .row { display: flex; align-items: center; justify-content: center; gap: 26px; }
 .row img { width: 150px; height: 150px; display: block; }
 .row b { font-size: 120px; line-height: 1; font-weight: 700; letter-spacing: -2px; }
 .brand span { display: block; margin-top: 22px; font-size: 40px; font-weight: 500; color: #36594f; }
 </style>
-<img class="city" src="${city}" width="1800" height="300" alt="">
+${scene}
 <div class="brand"><div class="row"><img src="${mark}" alt=""><b>QHome</b></div><span>Trang chủ của cả nhà</span></div>`;
 
 const browser = await chromium.launch();
