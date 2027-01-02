@@ -1208,6 +1208,17 @@ button.prow__val::after {
   min-width: 0;
   white-space: pre;
 }
+/* the age alone gives way when a line is too narrow for it ("Chữ to" on a
+   small phone): an ellipsis, never a letter cut at the card's edge */
+.ddz__when > * {
+  flex: none;
+}
+.ddz__when > .ddz__ago {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
   visibility: hidden;
 }

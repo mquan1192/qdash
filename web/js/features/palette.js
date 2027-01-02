@@ -110,7 +110,7 @@ function build(words, cal) {
   }
   if (cal) {
     for (const li of all(".count__l li")) {
-      const iso = li.dataset.date;
+      const iso = one("i", li).textContent;
       add(3, one("b", li).textContent, `${cal.shown(iso)} · ${one(".count__left", li).textContent}`, () => cal.go(iso), "calendar", "", iso);
     }
     const names = Object.values(island().calendar?.hol || {}).map((h) => h[0]);

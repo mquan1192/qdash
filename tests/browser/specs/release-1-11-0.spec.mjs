@@ -72,8 +72,9 @@ test("the overview is one screen on the usual desktops", async ({ browser }, inf
       const m = await page.evaluate(() => ({
         foot: document.querySelector(".hero__body").getBoundingClientRect().bottom + scrollY,
         wide: document.documentElement.scrollWidth,
+        rows: [".today__time", ".wxsub", ".stats", ".hours", ".tday", ".count", ".pstrip", ".sc--tools"].map((s) => `${s} ${Math.round(document.querySelector(`.hero ${s}`).getBoundingClientRect().height)}`).join(", "),
       }));
-      expect(m.foot, `${path} ${w}×${h} big=${big}: the overview's foot`).toBeLessThanOrEqual(h);
+      expect(m.foot, `${path} ${w}×${h} big=${big}: the overview's foot (${m.rows})`).toBeLessThanOrEqual(h);
       expect(m.wide).toBeLessThanOrEqual(w);
       await cx.close();
     }
@@ -131,6 +132,42 @@ test("the Today card's words keep their contrast, the countdown to Tết too", a
   expect(low).toEqual([]);
 });
 
+test("a new minute moves nothing beside the clock", async ({ browser }, info) => {
+  for (const big of [false, true]) {
+    const { cx, page } = await open(browser, info, { big });
+    const at = (hm) =>
+      page.locator(".today .clock").evaluate((el, hm) => {
+        const part = el.querySelector('[data-qd-part="hm"]');
+        part.textContent = hm;
+        return [part, el.querySelector(".clock__s"), el.parentElement.querySelector(".about")].map((e) => Math.round(e.getBoundingClientRect().right * 100) / 100);
+      }, hm);
+    const narrow = await at("11:11");
+    for (const hm of ["17:42", "20:08", "09:59"]) expect(await at(hm), hm).toEqual(narrow);
+    await cx.close();
+  }
+});
+
+test("Du dinh's age stays inside its card on the narrowest phones", async ({ browser }, info) => {
+  test.skip(desktop(info), "sets its own phone sizes");
+  const bad = [];
+  for (const w of [320, 340, 360, 390]) {
+    for (const path of ["/", "/en/"]) {
+      for (const [server, big] of [[q, true], [evening, false], [evening, true]]) {
+        const { cx, page } = await open(browser, info, { size: [w, 740], big, path, server });
+        const r = await page.locator(".hero .ddz__when").evaluate((el) => {
+          const card = el.closest(".card");
+          const edge = card.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(card).paddingRight);
+          const ago = el.querySelector(".ddz__ago");
+          return { over: Math.max(...[el, ...el.children].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect().right - edge)), ends: getComputedStyle(ago).textOverflow, shown: ago.clientWidth };
+        });
+        if (r.over > 0.5 || r.ends !== "ellipsis" || r.shown < (w < 340 ? 20 : 40)) bad.push(`${w} ${path}${big ? " A+" : ""}${server === evening ? " evening" : ""}: ${JSON.stringify(r)}`);
+        await cx.close();
+      }
+    }
+  }
+  expect(bad).toEqual([]);
+});
+
 test("Du dinh's note is whole beside its age", async ({ browser }, info) => {
   test.skip(!desktop(info), "the note is on its own line under 1000 px");
   for (const [w, h, big] of [[1000, 800, false], [1000, 800, true], [1200, 800, false], [1200, 800, true], [1280, 800, true], [1440, 900, false]]) {
@@ -150,7 +187,7 @@ test("Du dinh's note is whole beside its age", async ({ browser }, info) => {
 });
 
 test("Tin mới: the three latest domestic headlines, only where there is room", async ({ browser }, info) => {
-  const sizes = desktop(info) ? [[1440, 900, true], [1200, 700, true], [1199, 800, false], [1280, 699, false], [768, 1024, false], [1440, 859, false, true], [1440, 860, true, true]] : [[390, 844, false]];
+  const sizes = desktop(info) ? [[1440, 900, true], [1200, 700, true], [1199, 800, false], [1280, 699, false], [768, 1024, false], [1440, 899, false, true], [1440, 900, true, true]] : [[390, 844, false]];
   for (const [w, h, shown, big] of sizes) {
     const { cx, page } = await open(browser, info, { size: [w, h], big });
     await expect(page.locator(".tnews"), `${w}×${h} big=${!!big}`).toBeVisible({ visible: shown });

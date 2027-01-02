@@ -267,7 +267,7 @@
 }
 
 /* "Tin mới" on the overview (components/news-top.html), only where the right
-   column has the room: from 1200 px, not on a short window (700 px, 860 with
+   column has the room: from 1200 px, not on a short window (700 px, 900 with
    "Chữ to": desk.css). Three headlines
    of one line with the publisher and the time at the end; the row's height
    is --trow in every state */

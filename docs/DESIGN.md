@@ -47,11 +47,11 @@ In the month grid the day is 24 px and the lunar day 13 px, centred under it; a 
 |---|---|
 | under 760 px | one column, the section bar at the foot; five headlines per list |
 | 760 to 999 px | two columns, the page scrolls |
-| from 1000 px | pages side by side, one screen each; groups do not fold. From 1000 to 1179 px wide the overview is one screen from 1000 px of height; lower, it scrolls by 70 to 120 px |
+| from 1000 px | pages side by side, one screen each; groups do not fold. From 1180 px wide the overview is one screen from 768 px of height; from 700 to 767 px it can be up to 55 px higher than the window (61 with "Chữ to"). From 1000 to 1179 px wide it is one screen from 1000 px of height (about 1060 with "Chữ to"); between 768 and 999 px it scrolls by up to 100 px (175 with "Chữ to") |
 | from 1000 px | the Today card has the weather under the clock and the tiles two by two; from 1180 px the weather stands beside the clock (without the seconds up to 1279 px) and the tiles in one row |
 | from 1280 px | the next two holidays beside Tết; narrower, the next one |
-| from 1200 px and 700 px high (860 px with "Chữ to") | "Tin mới", three headlines, under Đu đỉnh |
-| from 1000 px and under 900 px high | the Today card's rows give back their air, a holiday's name takes one line; under 700 px no rain columns |
+| from 1200 px and 700 px high (900 px with "Chữ to") | "Tin mới", three headlines, under Đu đỉnh |
+| from 1000 px and under 900 px high | the Today card's rows give back their air, a holiday's name takes one line, the rain columns are 44 px high (70; 36 with "Chữ to"); under 700 px no rain columns |
 | from 2200 px | the overview is drawn 1.2 times as large |
 
 ## Header (`web/css/header.css`; shared by the QHome sites since 01/01/2027)

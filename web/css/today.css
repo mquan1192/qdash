@@ -192,6 +192,11 @@
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.03em;
+  /* digits of one width: a new minute moves neither the seconds nor the
+     button beside them */
+  font-family: var(--font-tnum);
+  font-variant-numeric: tabular-nums;
+  text-rendering: geometricPrecision; /* as .tnum in fonts.css */
 }
 .clock__s {
   display: inline-block;
@@ -1350,6 +1355,11 @@
   .clock__s {
     display: none;
   }
+  /* four tiles in the narrowest column: the longest words ("207 Very
+     unhealthy") take a little of the side room */
+  .stat {
+    padding-inline: 6px;
+  }
 }
 /* the narrowest: the weather under the clock, the tiles two by two */
 @media (min-width: 1000px) and (max-width: 1179.98px) {
@@ -1359,7 +1369,7 @@
     grid-template-areas: "time time" "wx wxs" "stats stats" "hours hours" "day day" "count count";
   }
   .hours__c {
-    height: 62px;
+    height: 40px;
   }
   .wxnow {
     justify-self: start;

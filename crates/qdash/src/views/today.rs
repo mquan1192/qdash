@@ -220,8 +220,10 @@ const HOUR_KEYS: [[&str; 3]; HOURS] = [
 ];
 
 /// The `data-qd-text` keys of the two days beside Tết.
-const COMING_KEYS: [[&str; 3]; UPCOMING - 1] =
-    [["c0", "c0_date", "c0_left"], ["c1", "c1_date", "c1_left"]];
+const COMING_KEYS: [[&str; 4]; UPCOMING - 1] = [
+    ["c0", "c0_date", "c0_left", "c0_iso"],
+    ["c1", "c1_date", "c1_left", "c1_iso"],
+];
 
 /// The Today card at `moment`.
 pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
@@ -794,7 +796,8 @@ pub fn air_text(cx: &Cx<'_>, a: &Air) -> kit::Text {
 
 /// `tet`, `tet_n` ("35"), `tet_say` ("ngày nữa đến Tết"), `tet_date` ("Mùng
 /// 1 là 06/02"), then `c0` and `c1` (name), `cN_date` and `cN_left` ("còn 8
-/// ngày") for the two days beside it.
+/// ngày") for the two days beside it; `tet_iso` and `cN_iso` are the same
+/// days for the command palette ("2027-02-06").
 pub fn holidays_text(cx: &Cx<'_>, c: &Countdown) -> kit::Text {
     let today = Timestamp::from_second(cx.now)
         .map(|t| qdash_data::clock::Zone::from_minutes(cx.config.utc_offset_minutes()).date(t))
@@ -806,12 +809,14 @@ pub fn holidays_text(cx: &Cx<'_>, c: &Countdown) -> kit::Text {
         m.insert("tet_n", t.days);
         m.insert("tet_say", t.words);
         m.insert("tet_date", t.date);
+        m.insert("tet_iso", t.iso);
     }
     for (u, keys) in others.iter().zip(COMING_KEYS) {
         let line = coming_line(cx, u);
         m.insert(keys[0], line.name);
         m.insert(keys[1], line.date);
         m.insert(keys[2], line.left);
+        m.insert(keys[3], line.iso);
     }
     m
 }
