@@ -903,12 +903,12 @@
       "vi": [
        "Mọc lúc 06:05",
        "Lặn lúc 17:34",
-       "Ngày mai mọc lúc 06:05"
+       "Mai mọc lúc 06:05"
       ],
       "en": [
        "Sunrise at 06:05",
        "Sunset at 17:34",
-       "Sunrise tomorrow at 06:05"
+       "Next sunrise 06:05"
       ]
      },
      "note": "owner 02/01/2027 (plan of the 1.10.0 audit): each time is written once; data-next says which two of the three show and which is bold"

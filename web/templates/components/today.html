@@ -98,10 +98,10 @@
 <div class="tb count" data-qd-src="holidays" data-state="{{ b.live.state }}">
 <ol class="count__l" aria-label="{{ today.countdown_label }}">
 {%- if let Some(t) = today.tet %}
-<li class="count__tet"><b class="sr" data-qd-text="tet"{% if t.vi_only %} lang="vi"{% endif %}>{{ t.name }}</b><span class="count__d" data-qd-text="tet_date">{{ t.date }}</span><span class="count__left"><strong data-qd-text="tet_n">{{ t.days }}</strong> <span data-qd-text="tet_say">{{ t.words }}</span></span></li>
+<li class="count__tet" data-date="{{ t.iso }}"><b class="sr" data-qd-text="tet"{% if t.vi_only %} lang="vi"{% endif %}>{{ t.name }}</b><span class="count__d" data-qd-text="tet_date">{{ t.date }}</span><span class="count__left"><strong data-qd-text="tet_n">{{ t.days }}</strong> <span data-qd-text="tet_say">{{ t.words }}</span></span></li>
 {%- endif %}
 {%- for c in today.coming %}
-<li><b title="{{ c.name }}" data-qd-text="c{{ loop.index0 }}"{% if c.vi_only %} lang="vi"{% endif %}>{{ c.name }}</b><span class="count__d" data-qd-text="c{{ loop.index0 }}_date">{{ c.date }}</span><span class="count__left" data-qd-text="c{{ loop.index0 }}_left">{{ c.left }}</span></li>
+<li data-date="{{ c.iso }}"><b title="{{ c.name }}" data-qd-text="c{{ loop.index0 }}"{% if c.vi_only %} lang="vi"{% endif %}>{{ c.name }}</b><span class="count__d" data-qd-text="c{{ loop.index0 }}_date">{{ c.date }}</span><span class="count__left" data-qd-text="c{{ loop.index0 }}_left">{{ c.left }}</span></li>
 {%- endfor %}
 </ol>
 {% include "components/today-foot.html" %}

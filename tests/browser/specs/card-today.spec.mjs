@@ -140,13 +140,13 @@ async function boxes(page) {
 
 /**
  * Before the first calculation the countdown names the config's occasions,
- * and a name of two lines makes its row one line taller: leaves that row out
- * (a phone's card is as tall as its content, so there too).
+ * and a name of more lines makes its row taller: leaves that height out (a
+ * phone's card is as tall as its content, so there too), not the row's place.
  */
 function sameNames(got, ref, phone) {
   for (const b of [got, ref]) {
     if (phone) b.card.height -= b[".count"].height;
-    delete b[".count"];
+    b[".count"].height = 0;
   }
 }
 
@@ -563,6 +563,18 @@ test("rain: the sentence with its columns, then the sentence alone when it is al
   const left = await hours.locator("[data-qd-text=strip_say], .hours__hint").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.top]));
   if (Math.abs(left[0][1] - left[1][1]) > 10) expect(Math.abs(left[0][0] - left[1][0]), "the second line starts under the first").toBeLessThanOrEqual(1);
   await shot(page, `card-today-rain-dry-${testInfo.project.name}`, { locator: hours });
+  // and no rain at all: no hour stands out, the sentence has no second part
+  await page.evaluate(
+    async ({ url, env }) => {
+      const live = await import(url);
+      live.apply(document.querySelector(".hours"), { ...env, text: { ...env.text, strip_dry: "1", strip_top: "", strip_say: "Không mưa", strip_hint: "" } });
+    },
+    { url, env: api.weather },
+  );
+  await expect(hours).toHaveAttribute("data-top", "");
+  await expect(hours.locator('[data-qd-text="strip_say"]')).toHaveText("Không mưa");
+  await expect(hours.locator(".hours__hint")).toBeEmpty();
+  await expect(hours.locator(".hours__c")).toBeHidden();
 });
 
 // Owner 21/12 23:52, item 5: each column stands in a light track of the

@@ -1203,11 +1203,10 @@ button.prow__val::after {
   }
 }
 .ddz__when {
+  display: flex;
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: pre;
 }
 .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
   visibility: hidden;
@@ -1224,10 +1223,16 @@ button.prow__val::after {
   }
   .ddz__ref,
   .ddc--zone:is([data-state="fresh"], [data-state="stale"]) .ddz__pre {
-    display: inline;
+    display: block;
   }
   .ddc--zone {
     grid-template-rows: auto;
+  }
+  /* (a narrow column says the age without "Video mới nhất,") */
+  @media (max-width: 1279.98px) {
+    .ddc--zone[data-state] .ddz__when > .ddz__pre:first-child {
+      display: none;
+    }
   }
   .ddc--zone .ddc__warn,
   .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {

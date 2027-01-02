@@ -77,7 +77,7 @@ pub struct Arc {
     /// The next event, `rise`, `set` or `tomorrow` (`data-next`, kept
     /// current by `features/today.js`): its sentence is the one in bold.
     pub next: &'static str,
-    /// "Mọc lúc 06:12", "Lặn lúc 17:34", "Ngày mai mọc lúc 06:12".
+    /// "Mọc lúc 06:12", "Lặn lúc 17:34", "Mai mọc lúc 06:12".
     pub words: [String; 3],
     /// `computed` or `feed` (the feed's times win while it is fresh).
     pub from: &'static str,
@@ -88,6 +88,8 @@ pub struct Coming {
     pub name: String,
     /// The name is the Vietnamese one on the English page (`lang="vi"`).
     pub vi_only: bool,
+    /// "2027-12-22", for the command palette.
+    pub iso: String,
     pub date: String,
     pub left: String,
 }
@@ -97,6 +99,7 @@ pub struct Coming {
 pub struct Tet {
     pub name: String,
     pub vi_only: bool,
+    pub iso: String,
     pub days: String,
     pub words: String,
     pub date: String,
@@ -993,6 +996,7 @@ fn tet_tile(cx: &Cx<'_>, u: &Upcoming) -> Tet {
     Tet {
         name,
         vi_only,
+        iso: u.date.to_string(),
         days: if u.days_left == 0 {
             String::new()
         } else {
@@ -1030,6 +1034,7 @@ fn coming_line(cx: &Cx<'_>, u: &Upcoming) -> Coming {
     Coming {
         name,
         vi_only,
+        iso: u.date.to_string(),
         date: coming_date(cx, u),
         left: cx.i18n.t_args(
             tag(cx.lang),

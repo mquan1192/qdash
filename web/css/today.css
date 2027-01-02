@@ -1085,9 +1085,11 @@
   .tb__msg .btn {
     min-height: 44px;
   }
-  /* the air's words are longer than the UV's */
+  /* the air's words are longer than the UV's; the page scrolls, so a long
+     holiday ("Ngày thành lập Quân đội nhân dân Việt Nam") is whole */
   .today {
     --stat-p: 6px 8px 7px 10px;
+    --name-n: 4;
   }
   .stats {
     grid-template-columns: 1.35fr 1fr;
@@ -1185,10 +1187,14 @@
     grid-template-areas: "date sun" "stem sun" "yiji sun";
     column-gap: 16px;
   }
+  .lunar__d {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+  }
   .alm__tag {
-    display: inline-block;
-    margin: 0 0 0 6px;
-    vertical-align: 1px;
+    margin: 0;
   }
   .arc {
     width: 132px;
@@ -1313,10 +1319,47 @@
     height: 86px;
   }
 }
-/* a narrow column: the weather under the clock, the tiles two by two */
+/* a narrower column: the next holiday alone beside Tết (the others are on the
+   calendar page), and the sun as wide as its words */
 @media (min-width: 1000px) and (max-width: 1279.98px) {
+  .tday {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .count__l {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .count__l li:nth-child(3) {
+    display: none;
+  }
+}
+/* the time and the weather side by side, each a little smaller, clear of each
+   other at the widest hour ("20:08"); the narrowest leave the seconds out */
+@media (min-width: 1180px) and (max-width: 1365.98px) {
+  .today__top .clock {
+    font-size: 60px;
+  }
+  .wxnow {
+    column-gap: 6px;
+  }
+  .wxnow__g {
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (min-width: 1180px) and (max-width: 1279.98px) {
+  .clock__s {
+    display: none;
+  }
+}
+/* the narrowest: the weather under the clock, the tiles two by two */
+@media (min-width: 1000px) and (max-width: 1179.98px) {
   .today {
+    --stat-p: 4px 11px 5px;
+    --row-pt: 8px;
     grid-template-areas: "time time" "wx wxs" "stats stats" "hours hours" "day day" "count count";
+  }
+  .hours__c {
+    height: 62px;
   }
   .wxnow {
     justify-self: start;
@@ -1329,19 +1372,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tday {
-    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "date sun" "stem sun" "yiji yiji";
-  }
-  .alm__tag {
-    display: table;
-    margin: 3px 0 0;
-  }
-  .count__l {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 14px;
-  }
-  .count__l .count__tet {
-    grid-column: 1 / -1;
   }
 }
 /* a 1360 × 820 screen: the column keeps every row, a little tighter */
@@ -1399,7 +1430,11 @@
 /* under 380 px: the clock one step down and a tighter row (R1-1 m8) */
 @media (max-width: 379.98px) {
   .clock {
-    font-size: 32px;
+    font-size: 30px;
+  }
+  .clock__s {
+    min-width: 0;
+    font-size: var(--fs-s);
   }
   .today__top {
     gap: 6px;
@@ -1413,12 +1448,6 @@
   }
 }
 @media (max-width: 359.98px) {
-  .clock {
-    font-size: 30px;
-  }
-  .clock__s {
-    font-size: var(--fs-s);
-  }
   .today__line {
     gap: 0 1px;
     font-size: var(--fs-xs);

@@ -39,7 +39,7 @@ In the month grid the day is 24 px and the lunar day 13 px, centred under it; a 
 | Card height, from 1000 px | 72 % of the window, 675 to 780 px, to 930 px from 2200 px (`--body-h`) |
 | Groups of apps, from 1000 px | 150 px high from 1000 px of height, 142 px under it; the brokers and the AI group 128 and 122 px |
 | Logos | 52 px on a desktop; 60 to 72 px with "Chữ to"; 46 px when a group has more than eight apps and the window is under 1000 px high |
-| Price strip, tools card, from 1000 px | 76 px and 108 px high; 62 px and about 94 px on a window 780 to 859 px high, 56 px and about 84 px from 700 px; 58 px and about 90 px on a short window. The lens over a tool stays inside its card |
+| Price strip, tools card, from 1000 px | 76 px and 108 px high; 62 px and about 94 px on a window 780 to 859 px high, 56 px and about 84 px from 700 px; 54 px and about 86 px on a short window. The lens over a tool stays inside its card |
 | Change arrow of the price strip | two chevrons, bright at the tip and fading towards the tail, over a soft glow (`--up-lit`, `--up-shade`, `--up-glow`, the same for `--down-*`), 22 px, 14 px on a phone |
 | Tap target on touch | 44 px |
 
@@ -47,9 +47,10 @@ In the month grid the day is 24 px and the lunar day 13 px, centred under it; a 
 |---|---|
 | under 760 px | one column, the section bar at the foot; five headlines per list |
 | 760 to 999 px | two columns, the page scrolls |
-| from 1000 px | pages side by side, one screen each; groups do not fold |
-| from 1000 px | the Today card has the weather at its top right, from 1280 px beside the clock |
-| from 1200 px and 700 px high | "Tin mới", three headlines, under Đu đỉnh |
+| from 1000 px | pages side by side, one screen each; groups do not fold. From 1000 to 1179 px wide the overview is one screen from 1000 px of height; lower, it scrolls by 70 to 120 px |
+| from 1000 px | the Today card has the weather under the clock and the tiles two by two; from 1180 px the weather stands beside the clock (without the seconds up to 1279 px) and the tiles in one row |
+| from 1280 px | the next two holidays beside Tết; narrower, the next one |
+| from 1200 px and 700 px high (860 px with "Chữ to") | "Tin mới", three headlines, under Đu đỉnh |
 | from 1000 px and under 900 px high | the Today card's rows give back their air, a holiday's name takes one line; under 700 px no rain columns |
 | from 2200 px | the overview is drawn 1.2 times as large |
 

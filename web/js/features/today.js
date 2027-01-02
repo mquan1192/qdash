@@ -40,9 +40,11 @@ export function init({ nodes }) {
         if (el.parentElement.dataset.l !== v) el.parentElement.dataset.l = v;
       } else if (block.dataset[set] !== v) block.dataset[set] = v;
     }
+    // a holiday's name may be cut: whole in its tooltip
+    for (const b of all("b[title]", card)) b.title = b.textContent;
   };
   const mo = new MutationObserver(mirror);
-  for (const el of all("[data-qd-set]", card)) mo.observe(el, { childList: true, characterData: true, subtree: true });
+  for (const el of all("[data-qd-set], b[title]", card)) mo.observe(el, { childList: true, characterData: true, subtree: true });
 
   // phone: the chevron opens and closes the details
   const more = one("[data-qd-more]", card);

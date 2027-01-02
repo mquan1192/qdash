@@ -21,7 +21,6 @@ import { allows } from "../core/motion.js";
 const PER_GROUP = 8;
 const MAX = 12;
 const SAY_MS = 300;
-const MON = "janfebmaraprmayjunjulaugsepoctnovdec";
 const WEB = 5;
 const KEYS = ["apps", "links", "sections", "days", "commands", "web"];
 
@@ -42,12 +41,6 @@ function day(y, m, d) {
   const t = new Date(Date.UTC(y, m - 1, d));
   if (y < 1900 || y > 2100 || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
   return `${y}-${pad(m)}-${pad(d)}`;
-}
-
-/** The day of a countdown line as printed, the next one of that date: "24/12", "Mùng 1 là 06/02", "24 Dec". */
-function printed(s, today) {
-  const m = /(\d{1,2})(?:\/(\d{1,2})| ([a-z]{3}))/i.exec(s);
-  return m && typed(`${m[1]}/${m[2] || MON.indexOf(m[3].toLowerCase()) / 3 + 1}`, today);
 }
 
 /** A typed d/m or d/m/yyyy ("/", "." or "-"); without a year, the next such day. */
@@ -117,9 +110,8 @@ function build(words, cal) {
   }
   if (cal) {
     for (const li of all(".count__l li")) {
-      const [b, d, left] = li.children;
-      const iso = d && printed(d.textContent, cal.today);
-      if (iso) add(3, b.textContent, `${cal.shown(iso)} · ${left?.textContent || ""}`, () => cal.go(iso), "calendar", "", iso);
+      const iso = li.dataset.date;
+      add(3, one("b", li).textContent, `${cal.shown(iso)} · ${one(".count__left", li).textContent}`, () => cal.go(iso), "calendar", "", iso);
     }
     const names = Object.values(island().calendar?.hol || {}).map((h) => h[0]);
     for (const td of all("td.is-hol[data-date]", cal.card)) {

@@ -6,34 +6,40 @@
 
 import { expect, test } from "@playwright/test";
 
+import { describe as say, measureView } from "../lib/contrast.mjs";
 import { NOW } from "../lib/fixture.mjs";
 import { nextFrames, settle } from "../lib/page.mjs";
 import { assetUrl, startQdash } from "../lib/seed.mjs";
 
 const desktop = (info) => info.project.name === "1440";
 /** Ids that fail at once: the first attempt ends `empty`. */
+/** 21:00 in Ho Chi Minh City: the sun's next sentence is the longest, "Mai mọc lúc 06:05". */
+const EVENING = "2026-12-17T14:00:00Z";
 const DOWN = "weather=never;almanac=never;markets=never;dudinh=never;news=http://127.0.0.1:9/x";
 
 let q;
 let down;
+let evening;
 test.beforeAll(async () => {
-  [q, down] = await Promise.all([
+  [q, evening, down] = await Promise.all([
     startQdash({ seed: "fresh", now: NOW, configFile: "config/example/qdash.toml" }),
+    startQdash({ seed: "fresh", now: EVENING, configFile: "config/example/qdash.toml" }),
     startQdash({ seed: null, sources: DOWN, configFile: "config/example/qdash.toml" }),
   ]);
   await expect.poll(async () => (await (await fetch(`${down.base}/api/news`)).json()).domestic?.state, { timeout: 15_000 }).toBe("empty");
 });
 test.afterAll(async () => {
-  await Promise.all([q?.stop(), down?.stop()]);
+  await Promise.all([q?.stop(), evening?.stop(), down?.stop()]);
 });
 
-async function open(browser, info, { size, big = false, path = "/", server = q } = {}) {
+async function open(browser, info, { size, big = false, path = "/", server = q, context = {} } = {}) {
   const use = info.project.use;
   const cx = await browser.newContext({
     viewport: size ? { width: size[0], height: size[1] } : use.viewport,
     isMobile: use.isMobile,
     hasTouch: use.hasTouch,
     reducedMotion: "reduce",
+    ...context,
   });
   if (big) await cx.addInitScript(() => localStorage.setItem("qdash:big", "on"));
   const page = await cx.newPage();
@@ -46,10 +52,16 @@ async function open(browser, info, { size, big = false, path = "/", server = q }
 test("the overview is one screen on the usual desktops", async ({ browser }, info) => {
   test.skip(!desktop(info), "sets its own desktop sizes");
   for (const [w, h, big] of [
+    [1024, 1000, false],
+    [1200, 650, false],
+    [1200, 800, false],
+    [1200, 1000, true],
     [1280, 800, false],
     [1366, 768, false],
+    [1366, 768, true],
     [1440, 900, false],
     [1440, 900, true],
+    [1920, 800, true],
     [1920, 950, false],
     [1920, 950, true],
     [1920, 1080, false],
@@ -69,12 +81,12 @@ test("the overview is one screen on the usual desktops", async ({ browser }, inf
 });
 
 test("the Today card cuts no value at any width", async ({ browser }, info) => {
-  const sizes = desktop(info) ? [[760, 1024], [1000, 800], [1024, 768], [1200, 800], [1280, 600], [1280, 800], [1440, 900], [1920, 950]] : [[340, 740], [360, 780], [390, 844], [430, 932]];
+  const sizes = desktop(info) ? [[760, 1024], [1000, 800], [1179, 800], [1180, 820], [1200, 800], [1280, 600], [1280, 800], [1440, 900], [1920, 950]] : [[340, 740], [360, 780], [390, 844], [430, 932]];
   const cut = [];
   for (const size of sizes) {
     for (const path of ["/", "/en/"]) {
-      for (const big of [false, true]) {
-        const { cx, page } = await open(browser, info, { size, big, path });
+      for (const [server, big] of [[q, false], [q, true], [evening, false], [evening, true]]) {
+        const { cx, page } = await open(browser, info, { size, big, path, server });
         if (size[0] < 760) await page.locator("[data-qd-more]").click();
         await nextFrames(page);
         const bad = await page.evaluate(() => {
@@ -88,9 +100,13 @@ test("the Today card cuts no value at any width", async ({ browser }, info) => {
             if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth && !el.matches(".cred__a")) out.push(`${el.className} "${el.textContent.trim()}" cut`);
             if (r.right > edge.right || r.left < edge.left || r.bottom > edge.bottom) out.push(`${el.className} "${el.textContent.trim()}" leaves the card`);
           }
+          // at the widest hour the button and the weather stand clear of each other
+          card.querySelector('[data-qd-part="hm"]').textContent = "20:08";
+          const [about, glyph] = [".today__clock .about", ".wxnow__g"].map((s) => card.querySelector(s).getBoundingClientRect());
+          if (about.right > glyph.left && about.bottom > glyph.top && about.left < glyph.right) out.push("the about button covers the weather");
           return out;
         });
-        for (const b of bad) cut.push(`${size.join("×")} ${path}${big ? " A+" : ""}: ${b}`);
+        for (const b of bad) cut.push(`${size.join("×")} ${path}${big ? " A+" : ""}${server === evening ? " evening" : ""}: ${b}`);
         await cx.close();
       }
     }
@@ -98,11 +114,46 @@ test("the Today card cuts no value at any width", async ({ browser }, info) => {
   expect(cut).toEqual([]);
 });
 
+test("the Today card's words keep their contrast, the countdown to Tết too", async ({ browser }, info) => {
+  const low = [];
+  for (const server of [q, evening]) {
+    for (const colorScheme of ["light", "dark"]) {
+      const { cx, page } = await open(browser, info, { server, context: { colorScheme, bypassCSP: true } });
+      if (!desktop(info)) await page.locator("[data-qd-more]").click();
+      await page.locator(".today .count__tet").scrollIntoViewIfNeeded();
+      await nextFrames(page);
+      const got = await measureView(page, ".today", new Set());
+      expect(got.filter((r) => /Tết|06\/02/.test(r.text)).length, "the tile is measured").toBeGreaterThan(0);
+      low.push(...got.filter((r) => r.ratio < r.need).map((r) => `${colorScheme}: ${say(r)}`));
+      await cx.close();
+    }
+  }
+  expect(low).toEqual([]);
+});
+
+test("Du dinh's note is whole beside its age", async ({ browser }, info) => {
+  test.skip(!desktop(info), "the note is on its own line under 1000 px");
+  for (const [w, h, big] of [[1000, 800, false], [1000, 800, true], [1200, 800, false], [1200, 800, true], [1280, 800, true], [1440, 900, false]]) {
+    for (const path of ["/", "/en/"]) {
+      const { cx, page } = await open(browser, info, { size: [w, h], big, path });
+      const note = page.locator(".hero .ddz__ref");
+      await expect(note).toBeVisible();
+      const r = await note.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [el.scrollWidth - el.clientWidth, box.right - el.closest(".card").getBoundingClientRect().right];
+      });
+      expect(r[0], `${path} ${w} big=${big}: cut`).toBeLessThanOrEqual(0);
+      expect(r[1], `${path} ${w} big=${big}: inside the card`).toBeLessThanOrEqual(0);
+      await cx.close();
+    }
+  }
+});
+
 test("Tin mới: the three latest domestic headlines, only where there is room", async ({ browser }, info) => {
-  const sizes = desktop(info) ? [[1440, 900, true], [1200, 700, true], [1199, 800, false], [1280, 699, false], [768, 1024, false]] : [[390, 844, false]];
-  for (const [w, h, shown] of sizes) {
-    const { cx, page } = await open(browser, info, { size: [w, h] });
-    await expect(page.locator(".tnews"), `${w}×${h}`).toBeVisible({ visible: shown });
+  const sizes = desktop(info) ? [[1440, 900, true], [1200, 700, true], [1199, 800, false], [1280, 699, false], [768, 1024, false], [1440, 859, false, true], [1440, 860, true, true]] : [[390, 844, false]];
+  for (const [w, h, shown, big] of sizes) {
+    const { cx, page } = await open(browser, info, { size: [w, h], big });
+    await expect(page.locator(".tnews"), `${w}×${h} big=${!!big}`).toBeVisible({ visible: shown });
     await cx.close();
   }
   test.skip(!desktop(info), "a phone has the news page one tap away");

@@ -130,10 +130,10 @@ fn sun_before_sunrise_and_after_sunset() {
     assert_eq!(early[4], "Sunrise at 06:04");
     // 17:59 local, after sunset (17:34): tomorrow's sunrise.
     let late = card("2026-12-17T10:59:00Z", Lang::Vi);
-    assert_eq!(late[4], "Ngày mai mọc lúc 06:04");
+    assert_eq!(late[4], "Mai mọc lúc 06:04");
     assert_eq!(late[5], "tomorrow");
     let late = card("2026-12-17T10:59:00Z", Lang::En);
-    assert_eq!(late[4], "Sunrise tomorrow at 06:04");
+    assert_eq!(late[4], "Next sunrise 06:04");
 }
 
 #[test]
@@ -173,4 +173,29 @@ fn lunar_lines_for_day_11_leap_month_gieng_and_chap() {
         chap[1]
     );
     assert_eq!(chap[3], "Năm Bính Ngọ");
+}
+
+#[test]
+fn the_countdown_to_tet_names_its_year() {
+    // 28/01/2028, two days after Tết: the next one, 13/02/2029, is more than
+    // a year away, so its day and month alone would say 13/02/2028.
+    let config = config();
+    let i18n = qdash::state::i18n().expect("locales");
+    let assets = qdash::assets::load().expect("assets");
+    let status = status();
+    let now = "2028-01-28T03:00:00Z"
+        .parse::<jiff::Timestamp>()
+        .expect("instant")
+        .as_second();
+    let inp = Inputs {
+        config: &config,
+        i18n: &i18n,
+        assets: &assets,
+        status: &status,
+        sources: &Default::default(),
+        now,
+    };
+    let t = views::today::build(&inp, Lang::Vi, &Moment::new(&config, now));
+    let tet = t.tet.expect("always counted down");
+    assert_eq!((tet.iso.as_str(), tet.days.as_str()), ("2029-02-13", "382"));
 }

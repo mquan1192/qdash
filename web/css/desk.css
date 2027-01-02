@@ -357,13 +357,42 @@
 }
 /* the air's longest words ("Very unhealthy") whole on a narrow phone, and with
    "Chữ to" on a 1280 px window */
-@media (min-width: 1280px) and (max-width: 1365.98px) {
+@media (min-width: 1180px) and (max-width: 1365.98px) {
   :root[data-big="on"] .stats {
     grid-template-columns: 1.64fr 1.1fr 0.77fr 0.8fr;
     gap: 6px;
   }
   :root[data-big="on"] .stat {
     padding-inline: 8px;
+  }
+  :root[data-big="on"] .today .today__top .clock {
+    font-size: 3.75rem;
+  }
+  :root[data-big="on"] .today .wxnow__g {
+    width: 42px;
+    height: 42px;
+  }
+  @media (max-width: 1279.98px) {
+    :root[data-big="on"] .hours__c {
+      height: 56px;
+    }
+    :root[data-big="on"] .stats {
+      grid-template-columns: 1.6fr 1.1fr 0.82fr 0.82fr;
+    }
+    :root[data-big="on"] .stat {
+      padding-inline: 6px 4px;
+    }
+  }
+}
+@media (min-width: 1366px) and (max-width: 1439.98px) {
+  :root[data-big="on"] .today .today__top .clock {
+    font-size: 4.125rem;
+  }
+}
+@media (max-width: 399.98px) {
+  :root[data-big="on"] .clock__s {
+    min-width: 0;
+    font-size: var(--fs-s);
   }
 }
 @media (max-width: 374.98px) {
@@ -550,6 +579,9 @@
 /* a window under 860 px high: the strip and the tools give back some of
    their room, so that the overview is still one page (motion.spec) */
 @media (min-width: 1000px) and (min-height: 700px) and (max-height: 859.98px) {
+  :root[data-big="on"] .tnews {
+    display: none;
+  }
   .hero__body > .pstrip {
     height: 62px;
   }

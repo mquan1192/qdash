@@ -35,7 +35,7 @@ today-can-chi = Ngày { $first } · tháng { $second } · năm { $year }
 today-sun = Mặt trời
 today-sun-rise = Mọc lúc { $time }
 today-sun-set = Lặn lúc { $time }
-today-sun-tomorrow = Ngày mai mọc lúc { $time }
+today-sun-tomorrow = Mai mọc lúc { $time }
 # The phone's button that opens the whole card.
 today-more = Chi tiết hôm nay
 # About popover; $place: "TP.HCM".
