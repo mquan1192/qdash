@@ -349,4 +349,3 @@ Found while building, decided by the agent and told to the owner with the pictur
 - Under 1180 px the weather stands under the clock, not beside it. From 1180 to 1279 px it is beside it and the clock leaves the seconds out.
 - From 1000 to 1279 px one holiday stands beside Tết, not two.
 - On a window under 900 px high the rain columns are 44 px high (70), 36 px with "Chữ to", and with "Chữ to" "Tin mới" waits for 900 px, so that the overview keeps to one screen.
-- The clock's digits have one width. Until 1.10.1 the seconds and the about button moved by a few pixels with each new minute.

@@ -192,11 +192,6 @@
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.03em;
-  /* digits of one width: a new minute moves neither the seconds nor the
-     button beside them */
-  font-family: var(--font-tnum);
-  font-variant-numeric: tabular-nums;
-  text-rendering: geometricPrecision; /* as .tnum in fonts.css */
 }
 .clock__s {
   display: inline-block;
