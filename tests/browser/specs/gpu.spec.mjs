@@ -227,6 +227,16 @@ async function openPage(c, { effects = "on", at = c.at, initScript = null, settl
   }
   // after the clock: its script replaces the timer functions, ours wraps them
   if (initScript) await c.page.addInitScript(initScript);
+  if (c.idle) {
+    await c.page.addInitScript((every) => {
+      document.addEventListener("readystatechange", () => delete document.documentElement.dataset.life, { once: true });
+      const real = window.setInterval.bind(window);
+      window.setInterval = (fn, ms, ...rest) => {
+        if (ms === every) window.qdAgesFrom = performance.now();
+        return real(fn, ms, ...rest);
+      };
+    }, AGES_TICK_MS);
+  }
   if (startMark) await c.mark("gpu-start");
   await c.page.goto(new URL("/", c.base).href, { waitUntil: "load" });
   if (settle) await quiet(c.page, 1000, { late });
@@ -521,6 +531,7 @@ async function pass(kind, ctx, meta, def, theme) {
       theme,
       profile,
       census,
+      idle: Boolean(def.idle),
       base: qdash ? qdash.base : baseUrl(),
       at: def.server ? def.server.now : NOW,
       note: "",
@@ -535,16 +546,6 @@ async function pass(kind, ctx, meta, def, theme) {
     if (census || def.loadWindow) {
       trace = await startTrace(cdp, categories);
       if (def.loadWindow) await page.waitForTimeout(400);
-    }
-    if (def.idle) {
-      await page.addInitScript((every) => {
-        document.addEventListener("readystatechange", () => delete document.documentElement.dataset.life, { once: true });
-        const real = window.setInterval.bind(window);
-        window.setInterval = (fn, ms, ...rest) => {
-          if (ms === every) window.qdAgesFrom = performance.now();
-          return real(fn, ms, ...rest);
-        };
-      }, AGES_TICK_MS);
     }
     await def.prepare(c);
     if (def.idle && !census) {
