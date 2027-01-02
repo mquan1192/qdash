@@ -54,7 +54,7 @@ flowchart LR
 
 | | As of 02/01/2027 |
 |---|---|
-| Stage | 1.10.0 (the header shared by the QHome sites) is running at [qhome.cloud](https://qhome.cloud/); 1.10.1 (interface defects found in a review of 1.10.0) waits for its install, 1.11.0 (a new layout of the pages) is in progress |
+| Stage | 1.10.0 (the header shared by the QHome sites) is running at [qhome.cloud](https://qhome.cloud/); 1.11.0 (the interface defects found in a review of 1.10.0, a new layout of the pages, a new scene) waits for its install, 1.12.0 (phone, news, search) is in progress |
 | Done | Overview, Calendar & Weather, Markets, News, search, light / dark themes, Vietnamese / English |
 | Switched on at qhome.cloud | QHome sign-in and the zodiac pet (since 01/01/2027; off by default in the code) |
 | Missing | Speed measurements on a real phone |
