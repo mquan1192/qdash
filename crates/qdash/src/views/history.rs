@@ -169,7 +169,7 @@ fn columns<'a>(
 ) -> impl Iterator<Item = (Date, u64, f64, f64)> + 'a {
     points.iter().enumerate().map(move |(i, (d, v))| {
         let middle = |j: usize| points.get(j).map(|p| f64::midpoint(x(*d), x(p.0)));
-        let left = i.checked_sub(1).and_then(&middle).unwrap_or(0.0);
+        let left = i.checked_sub(1).and_then(middle).unwrap_or(0.0);
         let right = middle(i + 1).unwrap_or(W);
         (*d, *v, left, right - left)
     })

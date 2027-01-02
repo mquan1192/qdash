@@ -261,7 +261,7 @@ check = { url = "https://stock.qhome.cloud/healthz", expect = [200] }
 [apps.tip]
 title = { vi = "QStock: khoảng giá đóng cửa dự báo", en = "QStock: forecast closing price ranges" }
 lede = { vi = "Dự báo khoảng giá đóng cửa và sách Bí kíp ĐQK.", en = "Closing price range forecasts and the Bí kíp ĐQK book." }
-note = { vi = "Cần mật mã chung. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs the shared passcode. For reference only, not investment advice." }
+note = { vi = "Cần đăng nhập QHome và được cấp quyền. Chỉ để tham khảo, không phải khuyến nghị đầu tư.", en = "Needs a QHome sign-in that has been given access. For reference only, not investment advice." }
 
 [[apps]]
 id = "health"
@@ -476,7 +476,7 @@ name = "QKit"
 href = "https://github.com/mquan1192/ai-skills"
 icon = "qkit"
 wide = true
-about = { vi = "Q Kit 4.0.0: 13 gói, 66 skill cho Claude Code trên Windows và Linux. Tra tri thức dự án, viết và soát code, viết và dịch Việt – Anh – Nhật, vẽ sơ đồ.", en = "Q Kit 4.0.0: 13 plugins, 66 skills for Claude Code on Windows and Linux. Look up project knowledge, write and review code, write and translate Vietnamese, English and Japanese, draw diagrams." }
+about = { vi = "Q Kit: bộ skill cho Claude Code trên Windows và Linux. Tra tri thức dự án, viết và soát code, viết và dịch Việt – Anh – Nhật, vẽ sơ đồ.", en = "Q Kit: a set of skills for Claude Code on Windows and Linux. Look up project knowledge, write and review code, write and translate Vietnamese, English and Japanese, draw diagrams." }
 
 # More categories go here, for example:
 #

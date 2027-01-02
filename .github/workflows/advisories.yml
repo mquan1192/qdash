@@ -1,0 +1,28 @@
+# The security advisories of the dependencies, every day: ci.yml checks them
+# only when somebody pushes, and an advisory can appear in a quiet week.
+# A failed run is mailed by GitHub to whoever last changed the schedule.
+# No secrets; read-only token.
+name: advisories
+
+on:
+  schedule:
+    - cron: "17 23 * * *" # 06:17 in Vietnam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deny:
+    name: cargo deny advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        with:
+          tool: cargo-deny@0.22.3
+      - name: cargo deny (advisories)
+        run: cargo deny --locked check advisories

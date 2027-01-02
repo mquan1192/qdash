@@ -36,9 +36,16 @@ const META_MAX_AGE: i64 = 3600;
 const META_MIN_AGE: i64 = 30;
 /// Nơi đăng nhập vừa không trả lời thì chờ chừng này giây mới hỏi lại, để trang không bị chậm theo.
 const RETRY_AFTER: i64 = 15;
+const RETRY_KEEP: Duration = Duration::from_secs(RETRY_AFTER.unsigned_abs());
 /// Trước khi đưa người xem sang nơi đăng nhập hoặc xin mã mới, hỏi xem nó còn trả lời không, chờ tối đa
 /// chừng này.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+/// Một lần hỏi hỏng chưa nói lên gì: đường qua Cloudflare có lúc rớt rồi nối lại ngay. Nên hỏi lần nữa.
+const PROBE_TRIES: u32 = 2;
+const PROBE_PAUSE: Duration = Duration::from_millis(300);
+/// Người dùng tự bấm thì kết quả hỏng cũ hơn chừng này phải hỏi lại, không thì nút Thử lại không có tác dụng
+/// trong `RETRY_AFTER` giây.
+const CLICK_AFTER: Duration = Duration::from_secs(2);
 /// Vừa thấy nơi đăng nhập trả lời thì chừng này sau mới hỏi lại. Đủ cho `/api/me` rồi `/auth/login` liền
 /// sau dùng chung một lần hỏi; dài hơn thì nơi đăng nhập vừa dừng vẫn có người bị đưa sang.
 const PROBE_KEEP: Duration = Duration::from_secs(1);
@@ -355,7 +362,12 @@ impl Qid {
     /// Nơi đăng nhập có đang trả lời không. Trình duyệt đã sang đó rồi thì trang không cứu được nữa,
     /// nên phải hỏi trước. Nhiều người cùng chờ thì dùng chung một lần hỏi.
     pub(crate) async fn answers(&self) -> bool {
-        remembered(&self.0.probe, self.probe()).await
+        self.answers_since(RETRY_KEEP).await
+    }
+
+    /// Như [`Self::answers`], nhưng kết quả hỏng chỉ dùng lại trong `keep`.
+    async fn answers_since(&self, keep: Duration) -> bool {
+        remembered(&self.0.probe, keep, self.probe()).await
     }
 
     /// Trạm có ở đó và nhận thêm lượt không. Nơi đăng nhập bản cũ chưa có trạm, mà trình duyệt đã sang rồi
@@ -371,35 +383,64 @@ impl Qid {
                 .await
                 .is_ok_and(|a| a.status().is_success() && a.headers().contains_key(STATION_HEADER))
         };
-        remembered(&self.0.station_probe, ask).await
+        remembered(&self.0.station_probe, RETRY_KEEP, ask).await
     }
 
     /// Nơi đăng nhập có trả lời không, và trạm có dùng được không. Hỏi song song, để người bấm không phải
     /// chờ hai lượt đi về.
     pub(crate) async fn ready(&self) -> (bool, bool) {
+        self.ready_since(RETRY_KEEP).await
+    }
+
+    async fn ready_since(&self, keep: Duration) -> (bool, bool) {
         let qid = self.clone();
         let station = tokio::spawn(async move { qid.station_answers().await });
-        if self.answers().await {
+        if self.answers_since(keep).await {
             (true, station.await.unwrap_or(false))
         } else {
             (false, false)
         }
     }
 
-    /// Chỉ tính là trả lời khi nhận đúng cấu hình của nơi đăng nhập: Caddy và Cloudflare vẫn trả
-    /// trang lỗi khi máy phía sau dừng.
+    /// Hỏi tối đa `PROBE_TRIES` lần. Lần nào hỏng cũng ghi lý do, kể cả khi lần sau được.
     async fn probe(&self) -> bool {
         let Ok(url) = self.0.issuer.join(".well-known/openid-configuration") else {
             return false;
         };
-        let answer = self.0.http.0.get(url).timeout(PROBE_TIMEOUT).send().await;
-        let Ok(answer) = answer.and_then(reqwest::Response::error_for_status) else {
-            return false;
-        };
-        answer
-            .json::<serde_json::Value>()
-            .await
-            .is_ok_and(|v| v["issuer"] == self.0.issuer.as_str())
+        for turn in 1..=PROBE_TRIES {
+            let start = Instant::now();
+            let e = match self.ask_issuer(url.clone()).await {
+                Ok(issuer) if issuer == self.0.issuer.as_str() => return true,
+                Ok(issuer) => {
+                    eprintln!("qid: nơi đăng nhập tự nhận là {issuer}, khác QID_ISSUER");
+                    return false;
+                }
+                Err(e) => e,
+            };
+            let ms = start.elapsed().as_millis();
+            log(
+                &format!("hỏi nơi đăng nhập hỏng, lần {turn}/{PROBE_TRIES}, sau {ms} ms"),
+                &e,
+            );
+            // Đang bị bảo gọi thưa đi thì không gọi thêm.
+            if e.status() == Some(StatusCode::TOO_MANY_REQUESTS) {
+                return false;
+            }
+            if turn < PROBE_TRIES {
+                tokio::time::sleep(PROBE_PAUSE).await;
+            }
+        }
+        false
+    }
+
+    /// Chỉ tính là trả lời khi nhận đúng cấu hình của nơi đăng nhập: Caddy và Cloudflare vẫn trả
+    /// trang lỗi khi máy phía sau dừng.
+    async fn ask_issuer(&self, url: Url) -> Result<serde_json::Value, reqwest::Error> {
+        let answer = self.0.http.0.get(url).timeout(PROBE_TIMEOUT).send().await?;
+        let mut meta: serde_json::Value = answer.error_for_status()?.json().await?;
+        Ok(meta
+            .get_mut("issuer")
+            .map_or_else(Default::default, serde_json::Value::take))
     }
 
     pub(crate) fn session_seconds(&self) -> i64 {
@@ -419,10 +460,15 @@ impl Qid {
     /// Địa chỉ để đưa người xem sang nơi đăng nhập. Nơi đó không trả lời thì `Unavailable`, và người
     /// xem ở lại trang này. `Person` luôn đi thẳng; `Station` mà trạm không trả lời thì cũng đi thẳng.
     pub async fn begin(&self, ask: Ask, way: Way) -> Result<Started, Refused> {
-        let (answers, station) = if way == Way::Station && ask != Ask::Person {
-            self.ready().await
+        let keep = if ask == Ask::Silent {
+            RETRY_KEEP
         } else {
-            (self.answers().await, false)
+            CLICK_AFTER
+        };
+        let (answers, station) = if way == Way::Station && ask != Ask::Person {
+            self.ready_since(keep).await
+        } else {
+            (self.answers_since(keep).await, false)
         };
         if !answers {
             return Err(Refused::Unavailable);
@@ -668,14 +714,11 @@ impl Qid {
 }
 
 /// Kết quả hỏi gần nhất nếu còn mới, không thì hỏi lại. Nhiều người cùng chờ thì dùng chung một lần hỏi.
-async fn remembered(last: &Probe, ask: impl Future<Output = bool>) -> bool {
+/// `keep`: kết quả hỏng dùng lại được bao lâu.
+async fn remembered(last: &Probe, keep: Duration, ask: impl Future<Output = bool>) -> bool {
     let mut last = last.lock().await;
     if let Some((at, ok)) = *last {
-        let keep = if ok {
-            PROBE_KEEP
-        } else {
-            Duration::from_secs(RETRY_AFTER.unsigned_abs())
-        };
+        let keep = if ok { PROBE_KEEP } else { keep };
         if at.elapsed() < keep {
             return ok;
         }

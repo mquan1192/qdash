@@ -13,7 +13,7 @@
     "gpu": "rm -rf ../../target/budget/gpu && QDASH_GPU_REPORT=1 playwright test --project=raster-phone --project=raster-desktop --workers=1"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "axe-core": "4.14.1"
   }
 }
