@@ -76,6 +76,7 @@ The owner wants the project to run without stopping for small questions. Decide,
 - `.github/workflows/ci.yml` on every PR and push to `main`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, budget checks, Playwright + axe. The repository is public, so Actions are free.
 - Merge with `gh pr merge --auto --squash` (auto-merge is enabled): the PR merges itself when checks pass; head branches are deleted after merge.
 - Once CI is green on `main`, ask the owner (in the R0 report) to turn on a ruleset for `main` requiring the CI checks, if the session cannot do it itself.
+- `.github/workflows/advisories.yml` every day: `cargo deny check advisories` on `main` (since 03/01/2027).
 - Dependabot (or Renovate) for Cargo and Actions, weekly; patch and minor updates auto-merge when CI passes.
 
 ## 6. STATUS.md format

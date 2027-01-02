@@ -647,7 +647,7 @@ test.describe("tiles", () => {
       // only a long card (`wide`, QKit) shows its name beside the logo
       const wide = await a.evaluate((e) => e.classList.contains("sc__a--wide"));
       expect((await a.innerText()).trim(), "visible name").toBe(wide ? name : "");
-      await expect(a.locator("xpath=following-sibling::span[contains(@class,'tip')]")).toHaveText(wide ? /^Q Kit 4\.0\.0: / : name);
+      await expect(a.locator("xpath=following-sibling::span[contains(@class,'tip')]")).toHaveText(wide ? /^Q Kit: / : name);
       const b = await a.boundingBox();
       expect(Math.min(b.width, b.height), "target size").toBeGreaterThanOrEqual(phone(testInfo) ? 44 : 40);
     }

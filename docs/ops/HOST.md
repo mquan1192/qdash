@@ -139,8 +139,11 @@ and a price shows its chart once it has two days.
 ## Monitoring
 
 `GET /api/sources` tells how every source stands: states, ages and kinds of
-error, never a value or an address. For Zabbix, an HTTP agent item with a
-JSONPath step is enough:
+error, never a value or an address; `GET /api/status` tells the same for the
+apps. A monitor outside the house that reads both every few minutes also sees
+when the page itself is gone. QHome's own one is kept with the host's
+operations files; it reads the fields below, so they keep their names and
+meaning. In JSONPath, for `/api/sources`:
 
 - `$.disk_ok`: `false` when the last copy of a source did not reach
   `data_dir` (disk full, wrong owner); the page keeps working, but a restart
@@ -151,6 +154,10 @@ JSONPath step is enough:
 - `$.sources[?(@.id=='markets')].parts.gold.failures.first()`: failed answers in
   a row of one address
 - `$.sources[?(@.id=='markets')].state.first()`: one source
+
+For `/api/status`: `$.checker.state` (`ok`, `starting`, `stale`) and, in
+`$.services`, `id` and `state` (`up`, `slow`, `down`, `unknown`); `$.summary`
+counts them.
 
 ## HSTS
 
@@ -216,7 +223,7 @@ somebody already signed in at another QHome site would be sent from there to
 the sign-in service and end at "Đăng nhập chưa xong" on every visit.
 
 A sign-in from another QHome site is asked about in a hidden frame of the
-sign-in service (`qid-client` 0.3.0), so the page stays; qdash's policy lets
+sign-in service (`qid-client`, from 0.3.0), so the page stays; qdash's policy lets
 that frame through. `QID_SILENT=off` in the same file turns the frame off, and
 the page goes there and back as before 1.10.0. A reverse proxy must not add or
 replace `Content-Security-Policy` or `X-Frame-Options` on `/auth/silent-done`.

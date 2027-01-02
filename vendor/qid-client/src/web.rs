@@ -136,7 +136,8 @@ where
             let next = parts.uri.path_and_query().map_or("/", |p| p.as_str());
             reply(Redirect::to(&login_url(next)), Vec::new())
         } else {
-            refused_page(&why, Vec::new())
+            // Liên kết rỗng là chính địa chỉ đang mở.
+            refused_page(&why, "", Vec::new())
         })
     }
 }
@@ -210,38 +211,42 @@ fn reply(res: impl IntoResponse, cookies: Vec<String>) -> Response {
     res
 }
 
-fn page(status: StatusCode, text: &str, link: &str, label: &str, cookies: Vec<String>) -> Response {
+/// `links`: địa chỉ (đã an toàn để đặt vào HTML) và chữ.
+fn page(status: StatusCode, text: &str, links: &[(&str, &str)], cookies: Vec<String>) -> Response {
+    let links: String = links
+        .iter()
+        .map(|(link, label)| format!("<p><a href=\"{link}\">{label}</a></p>"))
+        .collect();
     let html = format!(
         "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><meta name=\"viewport\" \
          content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\">\
-         <title>{text}</title><p>{text}</p><p><a href=\"{link}\">{label}</a></p></html>"
+         <title>{text}</title><p>{text}</p>{links}</html>"
     );
     let csp = [(header::CONTENT_SECURITY_POLICY, "default-src 'none'")];
     reply((status, csp, Html(html)), cookies)
 }
 
-fn refused_page(why: &Refused, cookies: Vec<String>) -> Response {
-    let (status, text, link, label) = match why {
+/// `again`: địa chỉ của nút Thử lại.
+fn refused_page(why: &Refused, again: &str, cookies: Vec<String>) -> Response {
+    const HOME: (&str, &str) = ("/", "Về trang chủ");
+    let (status, text, links): (_, _, &[_]) = match why {
         Refused::Denied => (
             StatusCode::FORBIDDEN,
             "Tài khoản này không được mở trang.",
-            "/",
-            "Về trang chủ",
+            &[HOME],
         ),
         Refused::Unavailable => (
             StatusCode::SERVICE_UNAVAILABLE,
             "Nơi đăng nhập chưa trả lời. Thử lại sau ít phút.",
-            "/",
-            "Về trang chủ",
+            &[(again, "Thử lại"), HOME],
         ),
         Refused::SignedOut | Refused::CrossSite => (
             StatusCode::BAD_REQUEST,
             "Đăng nhập chưa xong. Nếu đang mở trong ứng dụng chat, mở lại bằng Chrome hoặc Safari.",
-            "/auth/login",
-            "Đăng nhập lại",
+            &[("/auth/login", "Đăng nhập lại")],
         ),
     };
-    page(status, text, link, label, cookies)
+    page(status, text, links, cookies)
 }
 
 /// Một lượt sang nơi đăng nhập.
@@ -445,7 +450,7 @@ async fn start(
             cookies.push(set(REST, "1", REST_SHORT));
             trip.done(next, cookies)
         }
-        Err(e) => refused_page(&e, cookies),
+        Err(e) => refused_page(&e, &login_url(next), cookies),
     }
 }
 
@@ -469,7 +474,11 @@ async fn callback(
         if qid.user(&headers).await.is_ok() {
             return reply(Redirect::to("/"), Vec::new());
         }
-        return refused_page(&Refused::SignedOut, vec![set(REST, "1", REST_MAX_AGE)]);
+        return refused_page(
+            &Refused::SignedOut,
+            "/auth/login",
+            vec![set(REST, "1", REST_MAX_AGE)],
+        );
     };
     let trip = p.trip;
     let next = qid.safe_next(&p.next);
@@ -528,7 +537,7 @@ async fn callback(
             if trip.silent() {
                 trip.done(&next, cookies)
             } else {
-                refused_page(&why, cookies)
+                refused_page(&why, &login_url(&next), cookies)
             }
         }
     }
@@ -554,8 +563,7 @@ async fn logout(State(qid): State<Qid>, headers: HeaderMap) -> Response {
     let mut res = page(
         StatusCode::OK,
         "Đang đăng xuất.",
-        &link,
-        "Tiếp tục",
+        &[(link.as_str(), "Tiếp tục")],
         cookies,
     );
     refresh(&mut res, &to);

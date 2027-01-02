@@ -1296,6 +1296,20 @@ test.describe("idle and effects off (R2-14)", () => {
     return [all[0], all[Math.floor(all.length / 2)], all[all.length - 1]];
   };
 
+  // The page's clock is a fake one that runs 60 s in about one; CSS runs in
+  // real time. So the jump bar's 160 ms fade to the section just scrolled to
+  // can still be under way. Gives short transitions one real second to end;
+  // keyframe and script animations, and a transition that stays, still count.
+  const shortFadesEnd = async (page) => {
+    for (let i = 0; i < 20; i++) {
+      const fading = await page.evaluate(() =>
+        document.getAnimations().some((a) => a instanceof CSSTransition && a.effect.getComputedTiming().endTime <= 500),
+      );
+      if (!fading) return;
+      await page.waitForTimeout(50);
+    }
+  };
+
   for (const mode of ["off", "reduced", "idle"]) {
     test(`${mode}: no animation, no actor, no due actor plays in 60 s at the top, middle and bottom`, async ({ page }) => {
       test.setTimeout(150_000);
@@ -1327,12 +1341,19 @@ test.describe("idle and effects off (R2-14)", () => {
         const polled = api.length;
         await page.clock.runFor(60_000);
         await nextFrames(page);
+        // the other two modes allow no transition at all (css/motion.css)
+        if (mode === "reduced") await shortFadesEnd(page);
         const now = await page.evaluate(
           (from) => ({
             nodes: document.querySelectorAll(".scene__life > *, .scene__fx > *").length,
             added: window.__added - from.added,
             due: window.__life.slice(from.life),
-            animations: document.getAnimations().map((a) => a.animationName || a.transitionProperty || "script"),
+            // an "idle" animation has no current time and draws nothing;
+            // Chromium 161 still lists one whose rule no longer matches
+            animations: document
+              .getAnimations()
+              .filter((a) => a.playState !== "idle")
+              .map((a) => a.animationName || a.transitionProperty || "script"),
           }),
           from,
         );
