@@ -35,8 +35,8 @@ pub struct Day {
     /// Holiday slug, when one covers this day.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub holiday: Option<String>,
-    /// The day's reading in the language asked for (`?lang=`):
-    /// "bad|Ngày hắc đạo (Bạch Hổ)|Mậu Dần · Trực Mãn".
+    /// The facts of the day's card in the language asked for (`?lang=`),
+    /// cut at "|" (qdash `views::calendar::day_facts`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
 }

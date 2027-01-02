@@ -14,7 +14,7 @@ use qplat_web::assets::NO_STORE;
 
 use super::{LangQuery, json};
 use crate::state::AppState;
-use crate::views::calendar::reading_line;
+use crate::views::calendar::day_facts;
 
 /// `Cache-Control` of a month.
 pub const CACHE: &str = "public, max-age=3600";
@@ -39,7 +39,7 @@ pub async fn calendar(
         Some(mut grid) => {
             if let Some(lang) = query.lang() {
                 for d in &mut grid.days {
-                    d.text = Some(reading_line(&state.i18n, lang, d.date, offset_min, None));
+                    d.text = Some(day_facts(&state.i18n, lang, d.date, offset_min, None));
                 }
             }
             json(&grid, CACHE, &headers)

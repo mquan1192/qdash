@@ -282,11 +282,6 @@
     --fs-t: 1.3125rem;
     --fs-n: 1.625rem;
   }
-  /* the note in one line where the two columns are wide: Đu đỉnh and the
-     prices keep to the height of the page (pages.css) */
-  :root[data-big="on"] .pg__grid--markets .ddc__warn {
-    font-size: var(--fs-s);
-  }
   :root[data-big="on"] .hdr :is(a, button) {
     font-size: 1.0625rem;
   }

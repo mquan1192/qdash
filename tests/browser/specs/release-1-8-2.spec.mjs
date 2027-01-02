@@ -17,15 +17,20 @@ test("another day than today shows its own reading; today's comes back", async (
   await page.locator("#calendar").scrollIntoViewIfNeeded();
   await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\bcalendar\b/);
   await page.locator('.cal td[data-date="2026-12-22"]').click();
-  await expect(day.locator("[data-cal-sel]")).toHaveText("Thứ Ba, 22 tháng 12, âm lịch 14/11");
-  await expect(day.locator(".cal__other")).toHaveText(/Ngày hoàng đạo \(Tư Mệnh\).*Canh Ngọ · Trực Phá.*Đông chí/s);
-  await expect(day.locator(".live__value")).toBeHidden();
+  // the computed lines stand for every day (1.11.0: in the one card, no
+  // second block), what QMystic says of today alone steps aside
+  await expect(day.locator("[data-cal-sel]")).toHaveText("Thứ Ba, 22 tháng 12");
+  await expect(day.locator(".cal__sub")).toHaveText("Ngày 14 tháng 11 âm lịch, năm Bính Ngọ");
+  await expect(day.locator(".cal__tone")).toHaveText("Ngày hoàng đạo (Tư Mệnh)");
+  await expect(day).toContainText(/Canh Ngọ.*Trực\s*Phá/s);
+  await expect(day.locator(".cal__ex")).toHaveText(/Đông chí/);
+  await expect(day.locator(".cal__qm")).toBeHidden();
   // a month from /api/calendar has the readings too
   await page.locator('.cal td[data-date="2026-12-22"]').press("PageDown");
   await expect(day.locator("[data-cal-sel]")).toHaveText(/^Thứ Sáu, 22 tháng 1/);
-  await expect(day.locator(".cal__tone").last()).toHaveText(/^Ngày (hoàng|hắc) đạo \(/);
+  await expect(day.locator(".cal__tone")).toHaveText(/^Ngày (hoàng|hắc) đạo \(/);
   await page.locator('[data-cal-go="0"]').click();
-  await expect(day.locator(".cal__other")).toBeHidden();
+  await expect(day.locator(".cal__qm")).toBeVisible();
   await expect(day).not.toHaveAttribute("data-other");
 });
 
@@ -124,11 +129,12 @@ test("today without QMystic keeps its computed reading, with the message under i
   await page.locator("#calendar").scrollIntoViewIfNeeded();
   await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\bcalendar\b/);
   const day = page.locator(".cal__day");
-  await day.evaluate((el) => (el.dataset.state = "expired"));
-  await expect(day.locator(".cal__other")).toHaveText(/Ngày hoàng đạo \(Bảo Quang\).*Ất Sửu · Trực Trừ/s);
-  await expect(day.locator(".cal__other")).toBeVisible();
+  await day.locator(".live").evaluate((el) => (el.dataset.state = "expired"));
+  await expect(day.locator(".cal__tone")).toHaveText("Ngày hoàng đạo (Bảo Quang)");
+  await expect(day).toContainText(/Ất Sửu.*Trực\s*Trừ/s);
+  await expect(day.locator(".cal__tone")).toBeVisible();
   await expect(day.locator('[data-m="expired"]')).toBeVisible();
-  const [a, b] = await Promise.all([day.locator(".cal__other > :nth-child(2)").boundingBox(), day.locator(".live__msg").boundingBox()]);
+  const [a, b] = await Promise.all([day.locator(".cal__tone").boundingBox(), day.locator(".live__msg").boundingBox()]);
   expect(a.y + a.height, "the message starts under the reading").toBeLessThanOrEqual(b.y + 1);
 });
 

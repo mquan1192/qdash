@@ -381,7 +381,7 @@ const CUSTOM = {
     const { page } = ctx;
     const out = [];
     const facts = await page.evaluate(() => {
-      const sel = '[popovertarget^="about-"], [popovertarget="cal-day"]';
+      const sel = '[popovertarget^="about-"]';
       const missing = [...document.querySelectorAll(".today, .door, article.card")]
         .filter((c) => !c.querySelector(sel))
         .map((c) => `${c.tagName.toLowerCase()}.${c.className.split(" ").slice(0, 2).join(".")}`);
@@ -392,10 +392,9 @@ const CUSTOM = {
       const dots = [...document.querySelectorAll(".tile .about, .tile__about")].length;
       const all = [...document.querySelectorAll(sel)];
       const ids = [...new Set(all.map((b) => b.getAttribute("popovertarget")))];
-      // Some popovers have more than one invoker (the calendar's day
-      // button); a nested one opens from inside its parent. One invoker
-      // must be named and at least 24 px, and visible once its parent is
-      // open.
+      // A popover may have more than one invoker; a nested one opens from
+      // inside its parent. One invoker must be named and at least 24 px, and
+      // visible once its parent is open.
       const good = (b) => {
         const parent = b.parentElement.closest("[popover]");
         if (parent) parent.showPopover();

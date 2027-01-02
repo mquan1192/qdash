@@ -1,14 +1,15 @@
-{#- The top of the markets page (owner task R1-12): the large Đu đỉnh card
-    (B7, components/dudinh.html with dd.wide) and the compact prices card
-    (B8, B8a): USD, gold and petrol rows with their symbols, each its own live node with its
-    own state, age and source link. A row that is expired or empty shows
-    "—" and keeps its source link; every state keeps the row's box. The
-    price is a button that opens its 30-day chart
-    (components/price-chart.html).
-    View: views/markets.rs (Markets.dudinh, Markets.prices). -#}
-{%- if let Some(dd) = markets.dudinh %}
-{% include "components/dudinh.html" %}
-{%- endif %}
+{#- The left column of the markets page: the prices card (B8, B8a): USD,
+    gold and petrol rows with their symbols, each its own live node with its
+    own state; under it the compact Đu đỉnh card (B7,
+    components/dudinh.html with dd.wide). Owner change 02/01/2027: the
+    prices first; each row shows its 30-day line and the change in percent
+    since the line's first day; the whole row is a button that opens the
+    large chart (components/price-chart.html), where the day's change, the
+    source link and the row's own age are. One age line for the card: USD,
+    gold when its age is not the same (data-same-age: one of the two was
+    not read), petrol. A row that is expired or empty
+    shows "—" and still opens its chart; every state keeps the row's box.
+    View: views/markets.rs (Markets.prices, Markets.dudinh). -#}
 {%- if let Some(prices) = markets.prices %}
 <article class="card prices" data-qd="prices" data-qd-part="card" aria-labelledby="prices-h">
 <div class="prices__head"><h3 id="prices-h">{{ prices.title }}</h3>{% let about = prices.about %}{% include "components/about.html" %}</div>
@@ -16,13 +17,21 @@
 {%- for row in prices.rows %}
 <li class="prow" data-qd-src="{{ row.src }}" data-state="{{ row.live.state }}" data-k="{{ row.key }}"{% if row.live.busy %} aria-busy="true"{% endif %}>
 <span class="prow__pi" aria-hidden="true"><svg class="ico"><use href="#p-{{ row.key }}"/></svg></span>
-<p class="prow__name"><b>{{ row.name }}</b> <small class="prow__note">{{ row.note }}</small></p>
-<p class="prow__v"><button class="prow__val" type="button" popovertarget="ph-{{ row.key }}"><svg class="ico prow__ch" aria-hidden="true"><use href="#g-chart"/></svg><span class="tnum" data-qd-text="sell">{{ row.val("sell") }}</span>{% if !row.unit.is_empty() %}<small class="prow__unit">{{ row.unit }}</small>{% endif %}<span class="sr">{{ row.chart.open }}</span></button><span class="prow__none"><span aria-hidden="true">—</span><span class="sr">{{ row.none }}</span></span><span class="prow__skel" aria-hidden="true"></span></p>
-<p class="prow__sub tnum"><span class="prow__buy" data-qd-text="buy">{{ row.val("buy") }}</span><span class="chg chg--up" data-qd-text="up">{{ row.val("up") }}</span><span class="chg chg--down" data-qd-text="down">{{ row.val("down") }}</span><span class="chg chg--flat" data-qd-text="flat">{{ row.val("flat") }}</span><span class="prow__basis" data-qd-text="basis">{{ row.val("basis") }}</span><span class="prow__new" data-qd-text="new">{{ row.val("new") }}</span></p>
-<p class="prow__src">{% if let Some(c) = row.live.source %}{% include "components/credit.html" %}{% endif %}<span class="prow__age" data-qd-age data-age-s="{{ row.live.age_s }}" data-stale-s="{{ row.live.stale_s }}" data-expire-s="{{ row.live.expire_s }}"><span class="live__badge">{{ row.live.badge }}</span><span class="live__age">{{ row.live.foot }}</span></span></p>
+<p class="prow__name"><b>{{ row.name }}</b></p>
+<p class="prow__sub tnum"><span class="prow__by">{{ row.by }}</span><span class="live__badge">{{ row.live.badge }}</span><span class="prow__buy" data-qd-text="buy">{{ row.val("buy") }}</span><span class="prow__new" data-qd-text="new">{{ row.val("new") }}</span></p>
+<svg class="prow__sp" viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true">{% if let Some(p) = row.chart.plot %}<polygon points="{{ p.line }} 294,96 6,96"/><polyline points="{{ p.line }}"/>{% endif %}</svg>
+<p class="prow__v"><button class="prow__val" type="button" popovertarget="ph-{{ row.key }}"><span class="sr">{{ row.name }}: </span><span class="prow__n"><span class="tnum" data-qd-text="sell">{{ row.val("sell") }}</span>{% if !row.unit.is_empty() %}<small class="prow__unit">{{ row.unit }}</small>{% endif %}</span><span class="sr">. {{ row.chart.open }}</span></button><span class="prow__none"><span aria-hidden="true">—</span><span class="sr">{{ row.none }}</span></span><span class="prow__skel" aria-hidden="true"></span></p>
+<p class="prow__tr tnum"><span class="chg chg--up" data-qd-text="t_up">{{ row.val("t_up") }}</span><span class="chg chg--down" data-qd-text="t_down">{{ row.val("t_down") }}</span><span class="chg chg--flat" data-qd-text="t_flat">{{ row.val("t_flat") }}</span> <span data-qd-text="t_basis">{{ row.val("t_basis") }}</span></p>
 {% let chart = row.chart %}{% include "components/price-chart.html" %}
 </li>
 {%- endfor %}
 </ul>
+<p class="prices__foot tnum"><span>
+{%- for row in prices.rows -%}
+<span class="prices__ago" data-qd-src="{{ row.src }}" data-state="{{ row.live.state }}"{% if row.key == "gold" %} data-qd-twin="markets.usd"{% if row.same_age %} data-same-age{% endif %}{% endif %}><span class="live__age" data-qd-age data-age-s="{{ row.live.age_s }}" data-stale-s="{{ row.live.stale_s }}" data-expire-s="{{ row.live.expire_s }}"{% if !row.foot_fmt.is_empty() %} data-qd-foot="{{ row.foot_fmt }}"{% endif %}>{{ row.foot }}</span></span>
+{%- endfor %}</span><span class="prices__hint" aria-hidden="true">{{ prices.hint }}</span></p>
 </article>
+{%- endif %}
+{%- if let Some(dd) = markets.dudinh %}
+{% include "components/dudinh.html" %}
 {%- endif %}

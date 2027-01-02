@@ -5,10 +5,12 @@
     "Thử lại" when they do not load in time. Without script the <noscript>
     frames load lazily. data-src-dark: the addresses in the dark theme (a
     TradingView widget page takes the theme in its address); the frames are
-    loaded again when the theme changes.
+    loaded again when the theme changes. Over a loaded frame lies a clear
+    layer, so that the wheel turns the page (css/embed.css).
     Variable: embed (views/kit.rs Embed). -#}
 <div class="embed" data-qd="embed" data-size="{{ embed.size }}" data-state="pending" data-src="{{ embed.src() }}"{% if let Some(dark) = embed.src_dark() %} data-src-dark="{{ dark }}"{% endif %} data-title="{{ embed.title }}" data-sandbox="{{ embed.sandbox() }}" data-timeout="{{ embed.timeout_ms }}">
 <div class="embed__ph"><p class="embed__msg"><span data-m="pending">{{ embed.loading }}</span><span data-m="error">{{ embed.failed }}</span></p>
 <p class="embed__acts"><a class="lnk" href="{{ embed.href }}" target="_blank" rel="noopener">{{ embed.open }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a><button class="btn btn--ghost press" type="button" data-qd-embed-retry>{{ embed.retry }}</button></p></div>
+<span class="embed__veil" aria-hidden="true"><span class="embed__hint">{{ embed.hint }}</span></span>
 <noscript>{% for src in embed.frames %}<iframe class="embed__frame" src="{{ src }}" title="{{ embed.title }}" sandbox="{{ embed.sandbox() }}" loading="lazy"></iframe>{% endfor %}</noscript>
 </div>

@@ -341,7 +341,7 @@ The second part of the same plan. Points marked C differ from an earlier choice 
 4. The days to Tết stand in a gold tile with a large number, the next two holidays beside it (one under 1280 px), each with its date. All the names stay whole where the window is 900 px high; lower, one line each with the whole name in the tooltip.
 5. C6. The groups of apps are about 142 to 150 px high, and every group's logos have one size.
 6. C7. "Tin mới", the three latest domestic headlines, under Đu đỉnh, from 1200 px wide and 700 px high (900 px with "Chữ to"). It follows the same live source as the news page.
-7. Đu đỉnh on the overview is one row lower: "chỉ để tham khảo" stands behind the video's age instead of the warning line, which stays on a phone. The whole note is on the markets page.
+7. Đu đỉnh on the overview is one row lower: "chỉ để tham khảo" stands behind the video's age instead of the warning line, which stays on a phone. The whole note is in the about box of the card on the markets page (point 7 of the next part).
 8. The control sheet leaves out search, back to top and support from 1000 px, where the header and the footer show them.
 
 Found while building, decided by the agent and told to the owner with the pictures of this release, so not yet a choice of his:
@@ -349,3 +349,21 @@ Found while building, decided by the agent and told to the owner with the pictur
 - Under 1180 px the weather stands under the clock, not beside it. From 1180 to 1279 px it is beside it and the clock leaves the seconds out.
 - From 1000 to 1279 px one holiday stands beside Tết, not two.
 - On a window under 900 px high the rain columns are 44 px high (70), 36 px with "Chữ to", and with "Chữ to" "Tin mới" waits for 900 px, so that the overview keeps to one screen.
+
+## Owner changes, 02/01/2027 12:28 VN (release 1.11.0), second part: calendar and markets
+
+Points K1 to K4 and T1 to T4 of the same plan; C3 and C4 differ from an earlier choice of the owner and were approved by name.
+
+1. K1. The day's details are a card of their own beside the month, always there, in place of the panel that covered it: lunar date, hoàng đạo or hắc đạo, Hợp, Kỵ, good directions, element, good hours, can chi, Trực, tomorrow. A press or an arrow key on a day shows that day. What QMystic says is for today alone, so another day leaves those four lines out.
+2. C3, K2. A gold dot marks a hoàng đạo day, and a holiday has its short name under the numbers. In narrow cells (a phone, 1000 to 1279 px) both ran into the next day: there the dot stands beside the lunar day and the red line stays.
+3. K3. The legend under the month names exactly the marks in it: the gold dot, "1/11", the red words, and the red line where cells are narrow.
+4. K4. One look for links, and "Mở lịch" stands once, on the day's card.
+5. T1. Each price has its 30-day line and the change in percent since the line's first day. The whole row opens the large chart, which has the change of the day, the link to the source and the age.
+6. T3. One line at the foot of the prices says when they were read, petrol apart, and gold too when its reading has another age than the dollar's.
+7. C4, T2. The prices stand over Đu đỉnh (19/12/2026: Đu đỉnh on top). Đu đỉnh is a compact card: name, title, "Mới nhất · N trước · chỉ để tham khảo". The warning sentence moved from the card into its about box.
+8. T4. A clear layer lies over the loaded Windy and TradingView frames, so the wheel turns the page there too; a press gives the frame the mouse until the pointer leaves it or the frame leaves the screen. To be dropped if the owner does not like it: `.embed__veil` in `embed.css` and `embed.js`.
+
+Found while building, decided by the agent and told to the owner with the pictures of this release, so not yet a choice of his:
+
+- The month keeps its height while another day is shown, whatever the day's card needs, so that no cell moves under the pointer.
+- From 1000 to 1199 px the buttons of the month stand in a row of their own, as on a phone.

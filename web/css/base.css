@@ -194,10 +194,10 @@ main:focus {
    stays inside its target's own cell, so it does not cover a tile link;
    tests/browser/specs/targets.spec.mjs walks every target and fails under
    40 px. */
-:is(.about, .lnk, .ddz__name, .cal__btn, .cal__today, .cal__more) {
+:is(.about, .lnk, .ddz__name, .cal__btn, .cal__today) {
   position: relative;
 }
-:is(.about, .lnk, .ddz__name, .cal__btn, .cal__today, .cal__more)::after {
+:is(.about, .lnk, .ddz__name, .cal__btn, .cal__today)::after {
   content: "";
   position: absolute;
   inset: min(0px, calc((100% - 40px) / 2));

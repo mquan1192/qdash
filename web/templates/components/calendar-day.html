@@ -1,40 +1,33 @@
-{#- The selected day's details (B1b) inside the calendar card. Its head is
-    the day tapped in the grid (owner, 30/12/2026). Another day than today:
-    features/calendar.js writes its computed reading into .cal__other (no
-    Hợp and Kỵ: QMystic gives those for today only); the server writes
-    today's there, shown while QMystic has none. Today: a short summary
-    that reads the `almanac` source with the kit's states (components/
-    card-state.html), and the panel with everything (a popover: tap, click
-    and keyboard, no script needed). The panel keeps the computed facts
-    (lunar date, can chi, solar term) when QMystic has nothing for today.
-    Variable: day (views/calendar.rs DayPanel). -#}
-<section class="cal__day live" data-qd-src="{{ day.live.src }}" data-state="{{ day.live.state }}"{% if day.live.busy %} aria-busy="true"{% endif %}{% if !cal.rest.is_empty() %} data-read{% endif %} aria-labelledby="cal-day-head">
-<div class="live__head"><h4 id="cal-day-head" aria-live="polite" data-cal-sel>{{ cal.selected }}</h4></div>
-<div class="live__value">
-{%- if let Some(s) = day.summary %}
-<p class="cal__q"><span class="cal__tone cal__tone--{{ s.tone }}">{{ s.quality }}</span>{% if !s.truc.is_empty() %}<span class="cal__truc">{{ s.truc }}</span>{% endif %}</p>
-{%- if let Some(r) = s.good %}
-<p class="cal__act"><b>{{ r.label }}</b> <span{% if r.vi %} lang="vi"{% endif %}>{{ r.value }}</span></p>
-{%- endif %}
-{%- if let Some(r) = s.avoid %}
-<p class="cal__act"><b>{{ r.label }}</b> <span{% if r.vi %} lang="vi"{% endif %}>{{ r.value }}</span></p>
-{%- endif %}
-{%- endif %}
-<button class="cal__more press" type="button" popovertarget="cal-day">{{ day.open }}</button>
-</div>
-<div class="cal__other" data-cal-other><p class="cal__q"{% if cal.quality.is_empty() %} hidden{% endif %}><span class="cal__tone cal__tone--{{ cal.tone }}">{{ cal.quality }}</span></p><p>{{ cal.rest }}</p><p></p></div>
-{%- let live = day.live %}
-{% include "components/card-state.html" %}
-</section>
-<div class="pop pop--day" id="cal-day" popover role="dialog" aria-labelledby="cal-day-h">
-<h3 id="cal-day-h">{{ day.title }} · {{ day.head }}</h3>
-<dl class="cal__dl">
+{#- The selected day's card (B1b) beside the month (owner, 02/01/2027, in
+    place of the panel that covered it). Two kinds of lines: what is
+    computed for any day (data-cal-v, in the order of views/calendar.rs
+    day_facts, which features/calendar.js writes again for another day),
+    and what QMystic says for today alone (Hợp, Kỵ, directions, element),
+    a live part with the kit's states that another day leaves out. A day
+    without a reading (the first of a solar month) has no mark and no
+    trực: an empty value hides its line. The cell in focus says the date,
+    the lunar day and the holiday, so the live region is the mark alone. Variable: day (views/calendar.rs
+    DayPanel). -#}
+<section class="card cal__day" data-cal-day data-tone="{{ day.tone }}" aria-labelledby="cal-day-head">
+<div class="cal__dh"><h3 id="cal-day-head" data-cal-sel>{{ day.head }}</h3>
+<p class="cal__sub" data-cal-v>{{ day.lunar }}</p>
+<p class="cal__ex" data-cal-extra>{{ day.extra }}</p>
+<p class="cal__tone" data-cal-v aria-live="polite">{{ day.quality }}</p></div>
+<p class="cal__mean"><span data-t="good">{{ day.mean_good }}</span><span data-t="bad">{{ day.mean_bad }}</span></p>
+<div class="cal__qm live" data-qd-src="{{ day.live.src }}" data-state="{{ day.live.state }}"{% if day.live.busy %} aria-busy="true"{% endif %}>
+<div class="live__value"><dl class="cal__dl">
 {%- for r in day.rows %}
 <div><dt>{{ r.label }}</dt><dd{% if r.vi %} lang="vi"{% endif %}>{{ r.value }}</dd></div>
 {%- endfor %}
-</dl>
-{%- if let Some(m) = day.missing %}<p class="cal__miss">{{ m }}</p>{% endif %}
-{%- if let Some(n) = day.note %}<p class="pop__sub"{% if n.vi %} lang="vi"{% endif %}>{{ n.value }}</p>{% endif %}
-<p class="pop__sub">{{ day.about }}</p>
-{%- if let Some(src) = day.source %}<p><a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a></p>{% endif %}
+</dl></div>
+{%- let live = day.live %}
+{% include "components/card-state.html" %}
 </div>
+<dl class="cal__dl">
+<div><dt>{{ day.label_hours }}</dt><dd data-cal-v>{{ day.hours }}</dd></div>
+<div><dt>{{ day.label_can_chi }}</dt><dd data-cal-v>{{ day.can_chi }}</dd></div>
+<div><dt>{{ day.label_truc }}</dt><dd data-cal-v>{{ day.truc }}</dd></div>
+<div><dt>{{ day.label_tomorrow }}</dt><dd data-cal-v>{{ day.tomorrow }}</dd></div>
+</dl>
+<p class="cal__foot"><span>{{ day.note }}</span>{% if let Some(open) = day.open %}<a class="lnk" href="{{ open.href }}" target="_blank" rel="noopener">{{ open.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a>{% endif %}</p>
+</section>

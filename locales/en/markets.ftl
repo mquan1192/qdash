@@ -7,23 +7,29 @@
 
 prices-title = Domestic prices
 strip-title = See domestic prices in detail
-prices-about = USD (sell): the Vietcombank cash rate. SJC gold bar: the price listed by PNJ. E10 RON 95-V petrol: the Petrolimex region 1 price. Each line has its own source and update time; USD and gold against this morning, petrol against the previous price change.
-prices-about-limits = USD and gold are marked “Stale” after 6 hours, petrol after 8 days. After 3 days (petrol 30 days) the line shows “—” with its source link.
+prices-about = USD (sell): the Vietcombank cash rate. SJC gold bar: the price listed by PNJ. E10 RON 95-V petrol: the Petrolimex region 1 price. The percentage is the change since the first day of the 30-day line. Press a row for the change today (petrol: since the last price change), its source and its own update time.
+prices-about-limits = USD and gold are marked “Stale” after 6 hours, petrol after 8 days. After 3 days (petrol 30 days) the row shows “—”; pressing it still opens the chart and the source link.
 
 price-usd = USD (sell)
 price-usd-short = USD
-price-usd-note = cash rate
 price-gold = SJC gold bar
 price-gold-short = SJC
-price-gold-note = listed price
 price-fuel = E10 RON 95-V petrol
 price-fuel-short = E10
-price-fuel-note = region 1
 price-per-luong = /tael
 price-per-litre = /litre
 
 # $amount: a formatted amount ("25,880 VND").
-price-buy = Buy { $amount }
+price-buy = buy { $amount }
+# $date: day and month the petrol price came into force.
+price-term = from { $date }
+# The change in percent since the first day of the chart: "▼ 1.8%" "since 23/12".
+price-trend-since = since { $date }
+# The parts of the card's age line after "Updated 3 minutes ago,": gold only
+# when its age is not that of USD, and petrol.
+price-gold-ago = gold { $ago }
+price-fuel-ago = petrol { $ago }
+prices-hint = Press a row for the large chart
 price-up = ▲ { $amount }
 price-down = ▼ { $amount }
 price-flat = Unchanged

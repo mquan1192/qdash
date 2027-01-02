@@ -198,8 +198,8 @@ test.describe("layout", () => {
     // the page's cards wait for it with a light scale (cardfx.js) until it
     // is on screen: measure once they have settled, both in one frame
     await expect(page.locator("#calendar [data-rv]")).toHaveCount(0);
-    const [cal, rain] = await page.evaluate(() =>
-      [".cal", '[data-qd="rain"]'].map((q) => {
+    const [cal, rain, month, day] = await page.evaluate(() =>
+      [".cal", '[data-qd="rain"]', ".cal__m", ".cal__day"].map((q) => {
         const r = document.querySelector(q).getBoundingClientRect();
         return { x: r.x, y: r.y, width: r.width, height: r.height };
       }),
@@ -207,9 +207,11 @@ test.describe("layout", () => {
     if (width(testInfo) === "1440") {
       expect(Math.abs(rain.y - cal.y), "same row").toBeLessThanOrEqual(1);
       expect(rain.x).toBeGreaterThan(cal.x + cal.width);
-      // 7 : 5
-      expect(cal.width / rain.width).toBeGreaterThan(1.3);
-      expect(cal.width / rain.width).toBeLessThan(1.5);
+      // three cards in a row (owner, 02/01/2027): the month, its day, the rain
+      expect(Math.abs(day.y - rain.y), "the day's card in the same row").toBeLessThanOrEqual(1);
+      expect(rain.x).toBeGreaterThan(day.x + day.width);
+      expect(month.width).toBeGreaterThan(day.width);
+      expect(day.width).toBeGreaterThan(rain.width);
       // the frame takes the height the row leaves, the bars' height too
       // (231 px with them at 1440 × 900)
       const e = await embed(page).boundingBox();
@@ -226,6 +228,30 @@ test.describe("layout", () => {
     expect(await card(page).evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await shot(page, `rain-group-${width(testInfo)}`, { locator: page.locator("#calendar") });
   });
+});
+
+test("no figure of the summary is cut from 320 to 1440 px, with large text too", async ({ browser }, testInfo) => {
+  test.skip(width(testInfo) !== "1440", "sets its own windows, once");
+  test.setTimeout(90_000);
+  const { base } = await server("fresh");
+  for (const path of ["/", "/en/"]) for (const big of [0, 1]) {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 800 }, reducedMotion: "reduce" });
+    await ctx.addCookies([{ name: "qhome_ui", value: `l${big}`, url: base }]);
+    const page = await ctx.newPage();
+    await guardOrigin(page, new URL(base).origin);
+    await open(page, new URL(path, base).href);
+    await settle(page);
+    await card(page).evaluate((el) => el.scrollIntoView());
+    for (const w of [320, 360, 390, 760, 1000, 1024, 1050, 1100, 1199, 1200, 1280, 1366, 1440]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await nextFrames(page);
+      const cut = await card(page).evaluate((el) =>
+        [...el.querySelectorAll(".rain__now, .rain__peak, .rain__days li > *")].filter((x) => x.scrollWidth > x.clientWidth).map((x) => `${x.textContent.trim()} ${x.scrollWidth}>${x.clientWidth}`),
+      );
+      expect(cut, `${path} ${w} px${big ? " A+" : ""}`).toEqual([]);
+    }
+    await ctx.close();
+  }
 });
 
 test.describe("Windy frame", () => {

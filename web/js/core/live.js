@@ -117,25 +117,26 @@ function render(node, rec) {
   const lang = root.lang || "vi";
   const held = typeof rec.env.age_s === "number";
   const age = held ? rec.env.age_s + elapsed : 0;
+  const line = own(node, ".live__age");
+  // a line may have words of its own ("xăng {ago}")
   const foot =
-    state === "pending" ? words.loading : state === "stale" || !held ? "" : fill(words.updated, { ago: relative(lang, age) });
-  text(own(node, ".live__age"), foot);
+    state === "pending" ? words.loading : state === "stale" || !held ? "" : fill(line?.dataset.qdFoot || words.updated, { ago: relative(lang, age) });
+  text(line, foot);
   const badge = own(node, ".live__badge");
   const time = duration(lang, age, words.dur);
   // a block may word its own badge ("AQI cũ · {time}")
   text(badge, fill(badge?.dataset.qdBadge || words.stale, { time }));
-  // data-qd-twin: one badge for both when the twin source is stale with the same age
+  // data-qd-twin: one age for both when the twin source is in the same state and as old
   const twin = node.dataset.qdTwin && document.querySelector(`[data-qd-src="${node.dataset.qdTwin}"]`);
-  if (twin) node.toggleAttribute("data-same-age", state === "stale" && staleFor(twin, lang, words) === time);
+  if (twin) node.toggleAttribute("data-same-age", ageOf(twin, lang, words) === state + time);
 }
 
-/** The badge duration of `node` while stale, else null. */
-function staleFor(node, lang, words) {
+/** The state of `node` and its age in words; null without an age. */
+function ageOf(node, lang, words) {
   const rec = cards.get(node);
   if (!rec || typeof rec.env.age_s !== "number") return null;
   const elapsed = Math.max(0, (performance.now() - rec.at) / 1000);
-  if (advance(rec.env, elapsed) !== "stale") return null;
-  return duration(lang, rec.env.age_s + elapsed, words.dur);
+  return advance(rec.env, elapsed) + duration(lang, rec.env.age_s + elapsed, words.dur);
 }
 
 function tick() {

@@ -21,7 +21,7 @@ rain-tomorrow = Ngày mai
 # $first: high, $second: low (°C, formatted).
 rain-temps = { $first }° / { $second }°
 # $label: rain-pct.
-rain-day-pct = Khả năng mưa { $label }
+rain-day-pct = Mưa { $label }
 # The Today card's rain column of the current hour, in place of its hour.
 rain-now = Bây giờ
 # Screen readers, one day. $name: rain-today, rain-tomorrow or a weekday;

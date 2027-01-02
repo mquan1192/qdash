@@ -113,6 +113,13 @@ for (const [lang, route] of [["vi", "/"], ["en", "/en/"]]) {
         const l = td.querySelector(".cal__l");
         if (!s || !l || !td.getClientRects().length) continue;
         const line = getComputedStyle(td, "::after");
+        // in wide cells the holiday's short name stands there instead (1.11.0)
+        const name = td.querySelector(".cal__n");
+        if (name?.checkVisibility()) {
+          if (line.content !== "none") out.push({ day: s.textContent.trim(), both: true });
+          else out.push({ day: s.textContent.trim(), named: l.getBoundingClientRect().bottom <= name.getBoundingClientRect().top + 2 });
+          continue;
+        }
         const thick = parseFloat(line.borderBottomWidth);
         const foot = td.getBoundingClientRect().bottom - td.clientTop - parseFloat(line.bottom);
         out.push({
@@ -129,6 +136,11 @@ for (const [lang, route] of [["vi", "/"], ["en", "/en/"]]) {
     await q.stop();
     expect(rows.length, "the month has a holiday").toBeGreaterThan(0);
     for (const r of rows) {
+      expect(r.both, `day ${r.day}: a name and a line`).toBeUndefined();
+      if ("named" in r) {
+        expect(r.named, `day ${r.day}: the name under the lunar day`).toBe(true);
+        continue;
+      }
       expect(r.size, "the owner's sizes stay").toEqual(["24px", "13px"]);
       expect([r.style, r.thick], `day ${r.day}: the line is drawn`).toEqual(["solid", 2]);
       expect(r.lunar, `day ${r.day}: the lunar day ends above the line at ${r.line}`).toBeLessThanOrEqual(r.line);

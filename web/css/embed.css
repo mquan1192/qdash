@@ -78,6 +78,38 @@
      white box (R2-art m7); a dark page gets the dark canvas */
   color-scheme: only light;
 }
+/* Over a loaded frame lies a clear layer (owner change 02/01/2027): the
+   wheel and a swipe turn the page, as everywhere else. A press takes the
+   layer away, so the frame has the pointer, until the pointer leaves the
+   embed (features/embed.js). Keyboard focus goes straight to the frame */
+.embed__veil {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  place-items: center;
+  cursor: pointer;
+}
+.embed[data-state="ready"] > .embed__veil:not([hidden]) {
+  display: grid;
+}
+.embed__hint {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  color: var(--text);
+  font-size: var(--fs-m);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.18s linear;
+}
+@media (hover: hover) and (pointer: fine) {
+  .embed__veil:hover > .embed__hint {
+    opacity: 1;
+    transition-delay: 0.5s;
+  }
+}
 /* until it has loaded, the script's frame stays invisible over the
    placeholder (the <noscript> one is a grandchild and always shows) */
 .embed:not([data-state="ready"]) > .embed__frame {

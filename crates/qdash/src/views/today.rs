@@ -24,6 +24,7 @@ use qdash_data::sources::weather::{self, Air, AqiCategory, Sky, Weather};
 use qplat_astro::terms::{SolarTerm, solar_term_date, solar_term_of};
 use qplat_astro::{MoonPhase, SolarDate, month_stem_branch, moon_phase, year_stem_branch};
 use qplat_web::fmt as qfmt;
+use qplat_web::i18n::I18n;
 use serde::Serialize;
 use serde_json::json;
 
@@ -436,7 +437,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Today {
         ),
         None => (String::new(), String::new()),
     };
-    let lucky_hours = lucky_hours(&cx, t.date);
+    let lucky_hours = lucky_hours(cx.i18n, cx.lang, t.date);
     let midnight = next_midnight(now, moment.offset_s);
     let levels: Vec<u8> = weather_value
         .as_ref()
@@ -1263,18 +1264,18 @@ fn can_chi_line(cx: &Cx<'_>, date: SolarDate, offset_min: i32) -> String {
 
 /// The day's six auspicious double hours, from Tý on: "Dần (3–5h)",
 /// "Dần (03:00–05:00)" in English (the branch names are never translated).
-fn lucky_hours(cx: &Cx<'_>, date: SolarDate) -> Vec<String> {
+pub(super) fn lucky_hours(i18n: &I18n, lang: Lang, date: SolarDate) -> Vec<String> {
     let day = qplat_astro::day_stem_branch(date).branch;
     qplat_astro::auspicious_hours(day)
         .iter()
         .map(|b| {
             let (from, to) = b.hours();
-            let at = |h: u8| match cx.lang {
+            let at = |h: u8| match lang {
                 Lang::Vi => h.to_string(),
                 Lang::En => format!("{h:02}:00"),
             };
-            cx.i18n.t_args(
-                tag(cx.lang),
+            i18n.t_args(
+                tag(lang),
                 "today-lucky-hour",
                 &args(&[
                     ("name", Text(b.name_vi())),
@@ -1549,22 +1550,12 @@ mod tests {
     #[test]
     fn lucky_hours_of_the_day() {
         let i18n = crate::state::i18n().expect("locales");
-        let text = include_str!("../../../../config/example/qdash.toml");
-        let config = qdash_config::load_str(text, "qdash.toml")
-            .expect("example")
-            .config;
         let date = SolarDate::new(2026, 12, 17).expect("date");
         for (lang, first, last) in [
             (Lang::Vi, "Dần (3–5h)", "Hợi (21–23h)"),
             (Lang::En, "Dần (03:00–05:00)", "Hợi (21:00–23:00)"),
         ] {
-            let cx = Cx {
-                i18n: &i18n,
-                lang,
-                config: &config,
-                now: 0,
-            };
-            let hours = lucky_hours(&cx, date);
+            let hours = lucky_hours(&i18n, lang, date);
             assert_eq!(hours.len(), 6);
             assert_eq!(hours[0], first);
             assert_eq!(hours[5], last);

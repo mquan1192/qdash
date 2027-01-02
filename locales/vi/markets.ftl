@@ -7,23 +7,29 @@
 
 prices-title = Giá trong nước
 strip-title = Xem chi tiết giá trong nước
-prices-about = USD bán: tỷ giá tiền mặt Vietcombank. Vàng miếng SJC: giá PNJ niêm yết. Xăng E10 RON 95-V: giá Petrolimex vùng 1. Mỗi dòng có nguồn và giờ cập nhật riêng; USD và vàng so với đầu ngày, xăng so với kỳ điều chỉnh trước.
-prices-about-limits = USD và vàng hiện nhãn “Cũ” sau 6 giờ, xăng sau 8 ngày. Quá 3 ngày (xăng 30 ngày) dòng đó hiện “—” kèm liên kết nguồn.
+prices-about = USD bán: tỷ giá tiền mặt Vietcombank. Vàng miếng SJC: giá PNJ niêm yết. Xăng E10 RON 95-V: giá Petrolimex vùng 1. Phần trăm là mức đổi so với ngày đầu của đường 30 ngày. Bấm một dòng để xem mức đổi trong ngày (xăng: so với kỳ trước), nguồn và giờ cập nhật riêng của dòng đó.
+prices-about-limits = USD và vàng hiện nhãn “Cũ” sau 6 giờ, xăng sau 8 ngày. Quá 3 ngày (xăng 30 ngày) dòng đó hiện “—”; bấm vào vẫn có biểu đồ và liên kết nguồn.
 
 price-usd = USD bán
 price-usd-short = USD
-price-usd-note = tiền mặt
 price-gold = Vàng miếng SJC
 price-gold-short = SJC
-price-gold-note = giá niêm yết
 price-fuel = Xăng E10 RON 95-V
 price-fuel-short = E10
-price-fuel-note = vùng 1
 price-per-luong = /lượng
 price-per-litre = /lít
 
 # $amount: a formatted amount ("25.880 ₫").
-price-buy = Mua { $amount }
+price-buy = mua { $amount }
+# $date: day and month the petrol price came into force.
+price-term = kỳ { $date }
+# The change in percent since the first day of the chart: "▼ 1,8%" "từ 23/12".
+price-trend-since = từ { $date }
+# The parts of the card's age line after "Cập nhật 3 phút trước,": gold only
+# when its age is not that of USD, and petrol.
+price-gold-ago = vàng { $ago }
+price-fuel-ago = xăng { $ago }
+prices-hint = Bấm một dòng để xem biểu đồ lớn
 price-up = ▲ { $amount }
 price-down = ▼ { $amount }
 price-flat = Không đổi

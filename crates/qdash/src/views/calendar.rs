@@ -3,8 +3,9 @@
 //! details. The grid comes from `qdash_data::calendar::month`, the same
 //! function `/api/calendar/{yyyy-mm}` answers with (`routes/api/calendar.rs`);
 //! `features/calendar.js` draws other months into the same 6 × 7 cells with
-//! the words of [`island`]. Day details read the `almanac` source (QMystic);
-//! without it the computed facts (lunar date, can chi, solar term) stay.
+//! the words of [`island`]. The day's card beside it says the computed
+//! facts of any day ([`day_facts`]); for today also what only QMystic gives
+//! (Hợp, Kỵ, directions, element), from the `almanac` source.
 //! Templates: `components/calendar*.html`; strings: `calendar.ftl`.
 
 use std::collections::BTreeMap;
@@ -17,12 +18,11 @@ use qdash_data::sources::holidays::{Holidays, Kind};
 use qplat_astro::canchi::{Branch, Stem};
 use qplat_astro::terms::{SolarTerm, solar_term_date, solar_term_of};
 use qplat_astro::{SolarDate, StemBranch, day_stem_branch, month_stem_branch, year_stem_branch};
-use qplat_web::fmt as qfmt;
 use qplat_web::i18n::I18n;
 use serde_json::json;
 
-use super::kit::{Cx, Group, Link, Live};
-use super::{Inputs, Moment, Num, Text, args, locale, tag};
+use super::kit::{About, Cx, Group, Link, Live};
+use super::{Inputs, Moment, Num, Text, args, tag};
 
 /// The "Lịch" group.
 pub struct Calendar {
@@ -47,21 +47,16 @@ pub struct Card {
     pub weekdays: Vec<Weekday>,
     /// Always 6 weeks of 7 cells: the box never changes between months.
     pub weeks: Vec<Vec<Cell>>,
-    /// The selected day's name (today at render): the details' head.
-    pub selected: String,
-    /// Today's reading ([`reading_line`]) in its parts: tone, quality, the
-    /// rest. Shown when QMystic has nothing for today.
-    pub tone: String,
-    pub quality: String,
-    pub rest: String,
     pub loading: String,
     pub failed: String,
     pub retry: String,
-    pub legend_holiday: String,
-    pub legend_off: String,
+    pub legend_good: String,
     pub legend_lunar: String,
-    /// "Mở lịch" (QMystic, from the `almanac` credit).
-    pub open: Option<Link>,
+    /// "Chữ đỏ", printed in red, then "ngày nghỉ," and "ngày lễ".
+    pub legend_red: String,
+    pub legend_off: String,
+    pub legend_holiday: String,
+    pub about: About,
     pub day: DayPanel,
 }
 
@@ -81,45 +76,48 @@ pub struct Cell {
     /// `lunar`, `tail` (screen readers only): "17| tháng 12, âm lịch |9|/11".
     pub mid: String,
     pub tail: String,
-    /// The day's reading, for the details ([`reading_line`]).
+    /// "Tết Tây": a holiday's short name under the numbers; "" on other days.
+    pub short: String,
+    /// The day's facts, for the details ([`day_facts`]).
     pub text: String,
     /// `0` for the focusable cell (today), `-1` for other days, "" outside.
     pub tab: &'static str,
     pub current: bool,
 }
 
-/// Today's details (B1b): a short summary in the card, all of it in the
-/// panel (a popover: tap, click and keyboard, no script needed).
+/// The details of the selected day (B1b), today at render, in a card of its
+/// own beside the month. The facts that are computed for any day are written
+/// by `features/calendar.js` for another day; the rows of QMystic stand for
+/// today only, with the kit's states.
 pub struct DayPanel {
     pub live: Live,
-    /// "Hôm nay 17/12, âm lịch 9/11": the panel's title.
+    /// "Thứ Năm, 17 tháng 12".
     pub head: String,
-    pub title: String,
-    pub about: String,
-    /// The about button's accessible name.
-    pub about_label: String,
-    pub open: String,
-    /// Shown values (fresh or stale almanac); `None`: the kit's message.
-    pub summary: Option<Summary>,
-    /// The panel's rows, computed ones first.
-    pub rows: Vec<Row>,
-    /// "Chưa có dữ liệu ngày hôm nay." in the panel without an almanac.
-    pub missing: Option<String>,
-    /// QMystic's note (Vietnamese) or the translated source line.
-    pub note: Option<Row>,
-    pub source: Option<Link>,
-}
-
-pub struct Summary {
-    /// "Ngày hoàng đạo".
+    /// The day's holiday and solar term: "Lễ Giáng sinh"; "" on most days.
+    pub extra: String,
+    /// `good`, `bad` or "" (no reading on the first day of a solar month).
+    pub tone: String,
+    /// [`day_facts`] after the tone, in the order the card prints them.
+    pub lunar: String,
     pub quality: String,
-    /// `good` or `bad`.
-    pub tone: &'static str,
-    /// "Trực Trừ".
+    pub hours: String,
+    pub can_chi: String,
     pub truc: String,
-    /// `None`: nothing listed today.
-    pub good: Option<Row>,
-    pub avoid: Option<Row>,
+    pub tomorrow: String,
+    /// What a good and a bad day mean; the card shows the one of its tone.
+    pub mean_good: String,
+    pub mean_bad: String,
+    pub label_hours: String,
+    pub label_can_chi: String,
+    pub label_truc: String,
+    pub label_tomorrow: String,
+    /// Hợp, Kỵ, the directions, the element and a folk warning: QMystic's,
+    /// today only.
+    pub rows: Vec<Row>,
+    /// "Để tham khảo".
+    pub note: String,
+    /// "Mở lịch" (QMystic, from the `almanac` credit).
+    pub open: Option<Link>,
 }
 
 /// One labelled line; `vi`: the value is Vietnamese on the English page.
@@ -170,6 +168,12 @@ fn holiday_names(h: Option<&Holidays>, lang: Lang) -> BTreeMap<String, (String, 
         out.insert(e.id.clone(), (name, off || e.kind == Kind::DayOff));
     }
     out
+}
+
+/// A holiday's short name for its cell ("Tết Tây"; "Nghỉ" for a day off of
+/// the config).
+fn holiday_short(i18n: &I18n, lang: Lang, id: &str) -> String {
+    i18n.t_args(tag(lang), "cal-hol-short", &named(id))
 }
 
 /// The name pattern of a grid day in `month`: "{day} tháng 12, âm lịch
@@ -299,24 +303,28 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
             class: String::new(),
             mid: String::new(),
             tail: String::new(),
+            short: String::new(),
             text: String::new(),
             tab: "",
             current: false,
         })
         .collect();
     let mut selected = String::new();
-    let mut reading = String::new();
+    let mut extra = String::new();
+    let mut facts = String::new();
     for (i, d) in month.days.iter().enumerate() {
         let is_today = d.date.day() == i8::try_from(today.day()).unwrap_or(0);
         let mut class = Vec::new();
         if is_today {
             class.push("is-today");
         }
-        if let Some((_, off)) = d.holiday.as_ref().and_then(|id| names.get(id)) {
+        let mut short = String::new();
+        if let Some((id, (_, off))) = d.holiday.as_ref().and_then(|id| names.get_key_value(id)) {
             class.push("is-hol");
             if *off {
                 class.push("is-off");
             }
+            short = holiday_short(i18n, lang, id);
         }
         if d.lunar_day == 1 {
             class.push("is-m1");
@@ -328,10 +336,18 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
             d.lunar_day.to_string()
         };
         let Name { mid, tail, full } = cell_name(i18n, lang, d, (&day, &lunar), &names);
-        let text = reading_line(i18n, lang, d.date, offset_min, almanac);
+        let text = day_facts(i18n, lang, d.date, offset_min, almanac);
         if is_today {
-            selected = format!("{}, {full}", weekday_long(i18n, lang, (lead + i) % 7));
-            reading.clone_from(&text);
+            // "17 tháng 12, âm lịch 9/11, Lễ Giáng sinh": the date, the
+            // lunar date (the facts say it in words), what the day is
+            let mut parts = full.splitn(3, ", ");
+            selected = format!(
+                "{}, {}",
+                weekday_long(i18n, lang, (lead + i) % 7),
+                parts.next().unwrap_or_default()
+            );
+            extra = parts.nth(1).unwrap_or_default().to_owned();
+            facts.clone_from(&text);
         }
         cells[lead + i] = Cell {
             iso: d.date.to_string(),
@@ -340,6 +356,7 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
             class: class.join(" "),
             mid,
             tail,
+            short,
             text,
             tab: if is_today { "0" } else { "-1" },
             current: is_today,
@@ -351,11 +368,6 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
         weeks.push(it.by_ref().take(7).collect());
     }
     let cx = Cx::of(inp, lang);
-    let mut parts = reading.split('|');
-    let open = kit_credit_href(&cx).map(|href| Link {
-        href,
-        label: i18n.t(tag(lang), "cal-open"),
-    });
     let local = moment.local;
     let into_day =
         i64::from(local.hour) * 3600 + i64::from(local.minute) * 60 + i64::from(local.second);
@@ -379,24 +391,17 @@ fn card(inp: &Inputs<'_>, lang: Lang, moment: &Moment) -> Option<Card> {
             })
             .collect(),
         weeks,
-        selected,
-        tone: parts.next().unwrap_or_default().to_owned(),
-        quality: parts.next().unwrap_or_default().to_owned(),
-        rest: parts.next().unwrap_or_default().to_owned(),
         loading: i18n.t(tag(lang), "cal-loading"),
         failed: i18n.t(tag(lang), "cal-failed"),
         retry: i18n.t(tag(lang), "retry"),
-        legend_holiday: i18n.t(tag(lang), "cal-legend-holiday"),
-        legend_off: i18n.t(tag(lang), "cal-legend-off"),
+        legend_good: i18n.t(tag(lang), "cal-legend-good"),
         legend_lunar: i18n.t(tag(lang), "cal-legend-lunar"),
-        day: day_panel(inp, &cx, moment, open.as_ref()),
-        open,
+        legend_holiday: i18n.t(tag(lang), "cal-legend-holiday"),
+        legend_red: i18n.t(tag(lang), "cal-legend-red"),
+        legend_off: i18n.t(tag(lang), "cal-legend-off"),
+        about: about(inp, &cx),
+        day: day_panel(inp, &cx, moment, selected, extra, &facts),
     })
-}
-
-/// The `almanac` credit's link (QMystic's calendar page).
-fn kit_credit_href(cx: &Cx<'_>) -> Option<String> {
-    super::kit::credit(cx, "almanac", None).map(|l| l.href)
 }
 
 /// Can chi of the day, of the month and of the year at `date`: the month
@@ -418,12 +423,15 @@ fn computed_can_chi(date: SolarDate, offset_min: i32) -> [StemBranch; 3] {
     ]
 }
 
-/// A day's reading for the details of any day, "tone|quality|rest":
-/// "bad|Ngày hắc đạo (Bạch Hổ)|Mậu Dần · Trực Mãn"; `features/calendar.js`
-/// cuts it. Computed (`qdash_data::calendar::reading`); on `almanac`'s own
-/// day QMystic's words win. The first day of a solar month has its can chi
-/// alone ("||Mậu Dần").
-pub fn reading_line(
+/// The facts of any day for the day's card, "tone|lunar date|quality|good
+/// hours|can chi|trực|tomorrow": "good|Mùng 9 tháng 11 âm lịch, năm Bính
+/// Ngọ|Ngày hoàng đạo (Bảo Quang)|Dần (3–5h), …|Ngày Ất Sửu, …|Trừ: trừ cũ,
+/// đón mới|Ngày hắc đạo (Bạch Hổ)". `features/calendar.js` cuts it and
+/// writes the parts into the card in this order. Computed
+/// (`qdash_data::calendar::reading`); on `almanac`'s own day QMystic's words
+/// win. The first day of a solar month has no quality and no trực: those
+/// parts are empty, and the card leaves their lines out.
+pub fn day_facts(
     i18n: &I18n,
     lang: Lang,
     date: jiff::civil::Date,
@@ -434,24 +442,98 @@ pub fn reading_line(
     else {
         return String::new();
     };
-    let day = day_stem_branch(solar).name_vi();
-    let (quality, god, truc) = match almanac.filter(|a| a.date == date) {
-        Some(a) => (
-            a.quality,
-            a.god.as_str(),
-            a.truc.as_ref().map(|t| t.key.as_str()),
-        ),
-        None => match grid::reading(solar, offset_min) {
-            Some(r) if r.good => (Quality::HoangDao, r.god, Some(r.truc)),
-            Some(r) => (Quality::HacDao, r.god, Some(r.truc)),
-            None => return format!("||{day}"),
-        },
+    let computed = |d: SolarDate| {
+        grid::reading(d, offset_min).map(|r| {
+            let quality = if r.good {
+                Quality::HoangDao
+            } else {
+                Quality::HacDao
+            };
+            (quality, r.god, r.truc)
+        })
     };
-    let truc = truc.map_or_else(String::new, |t| format!(" · {}", truc_short(i18n, lang, t)));
-    format!(
-        "{}|{}|{day}{truc}",
-        tone(quality),
-        quality_line(i18n, lang, quality, god)
+    let line = |q: Option<(Quality, &str)>| {
+        q.map_or_else(String::new, |(q, god)| quality_line(i18n, lang, q, god))
+    };
+    let held = almanac.filter(|a| a.date == date);
+    let today = computed(solar);
+    let quality = held.map_or_else(
+        || today.map(|(q, god, _)| (q, god)),
+        |a| Some((a.quality, a.god.as_str())),
+    );
+    let truc = held.map_or_else(
+        || today.map(|(_, _, t)| t),
+        |a| a.truc.as_ref().map(|t| t.key.as_str()),
+    );
+    let tomorrow = held.map_or_else(
+        || computed(solar.add_days(1)).map(|(q, god, _)| (q, god)),
+        |a| Some((a.tomorrow.quality, a.tomorrow.god.as_str())),
+    );
+    let names = held.map_or_else(
+        || computed_can_chi(solar, offset_min).map(StemBranch::name_vi),
+        |a| [&a.can_chi.day, &a.can_chi.month, &a.can_chi.year].map(|k| can_chi_name(k)),
+    );
+    [
+        quality.map_or("", |(q, _)| tone(q)).to_owned(),
+        lunar_line(i18n, lang, solar, offset_min),
+        line(quality),
+        super::today::lucky_hours(i18n, lang, solar)
+            .iter()
+            .map(|h| whole(h))
+            .collect::<Vec<_>>()
+            .join(", "),
+        i18n.t_args(
+            tag(lang),
+            "cal-canchi",
+            &args(&[
+                ("first", Text(&names[0])),
+                ("second", Text(&names[1])),
+                ("year", Text(&names[2])),
+            ]),
+        ),
+        truc.map_or_else(String::new, |t| truc_line(i18n, lang, t)),
+        line(tomorrow),
+    ]
+    .join("|")
+}
+
+/// "Mùng 9 tháng 11 âm lịch, năm Bính Ngọ".
+fn lunar_line(i18n: &I18n, lang: Lang, date: SolarDate, offset_min: i32) -> String {
+    let Some(ld) = qplat_astro::lunar_from_solar(date, offset_min) else {
+        return String::new();
+    };
+    let l = tag(lang);
+    let long = i18n.t_args(
+        l,
+        "cal-lunar-long",
+        &args(&[
+            ("day", Num(f64::from(ld.day))),
+            ("month", Num(f64::from(ld.month))),
+            ("prefix", Text(if ld.day <= 10 { "mung" } else { "ngay" })),
+            ("leap", Text(if ld.leap { "yes" } else { "no" })),
+        ]),
+    );
+    let year = year_stem_branch(ld.year).name_vi();
+    i18n.t_args(
+        l,
+        "cal-day-lunar-line",
+        &args(&[("label", Text(&long)), ("year", Text(&year))]),
+    )
+}
+
+/// "Mãn: đầy, đầy thì tràn".
+fn truc_line(i18n: &I18n, lang: Lang, key: &str) -> String {
+    let l = tag(lang);
+    i18n.t_args(
+        l,
+        "cal-truc-line",
+        &args(&[
+            ("name", Text(&i18n.t_args(l, "almanac-truc", &named(key)))),
+            (
+                "label",
+                Text(&i18n.t_args(l, "almanac-truc-meaning", &named(key))),
+            ),
+        ]),
     )
 }
 
@@ -461,12 +543,6 @@ fn tone(q: Quality) -> &'static str {
         Quality::HoangDao => "good",
         Quality::HacDao => "bad",
     }
-}
-
-/// "Trực Mãn".
-fn truc_short(i18n: &I18n, lang: Lang, key: &str) -> String {
-    let name = i18n.t_args(tag(lang), "almanac-truc", &named(key));
-    i18n.t_args(tag(lang), "cal-truc-short", &args(&[("name", Text(&name))]))
 }
 
 /// "Ất Sửu" from the key `at-suu` (can chi names are never translated).
@@ -538,12 +614,35 @@ fn activities(
     }
 }
 
-fn day_panel(inp: &Inputs<'_>, cx: &Cx<'_>, moment: &Moment, open: Option<&Link>) -> DayPanel {
+/// The about box of the calendar: what the marks mean and where the day's
+/// reading comes from.
+fn about(inp: &Inputs<'_>, cx: &Cx<'_>) -> About {
+    let i18n = inp.i18n;
+    let l = tag(cx.lang);
+    About::new(
+        cx,
+        "calendar",
+        i18n.t(l, "cal-title"),
+        vec![
+            i18n.t(l, "cal-about"),
+            i18n.t(l, "cal-about-days"),
+            i18n.t(l, "cal-note"),
+        ],
+    )
+    .source(super::kit::credit(cx, "almanac", None))
+}
+
+fn day_panel(
+    inp: &Inputs<'_>,
+    cx: &Cx<'_>,
+    moment: &Moment,
+    head: String,
+    extra: String,
+    facts: &str,
+) -> DayPanel {
     let (i18n, lang) = (inp.i18n, cx.lang);
     let l = tag(lang);
-    let loc = locale(lang);
     let today = moment.date();
-    let offset_min = moment.offset_s / 60;
     let snap = inp
         .sources
         .almanac
@@ -563,226 +662,107 @@ fn day_panel(inp: &Inputs<'_>, cx: &Cx<'_>, moment: &Moment, open: Option<&Link>
                 && a.date.month() as u8 == today.month()
                 && a.date.day() as u8 == today.day()
         });
-    let live = Live::new(
-        cx,
-        "almanac",
-        &env,
-        open.map(|o| Link {
-            href: o.href.clone(),
-            label: o.label.clone(),
+    let mut live = Live::new(cx, "almanac", &env, None)
+        .messages(i18n.t(l, "cal-day-missing"), i18n.t(l, "cal-day-missing"));
+    // the card's foot has the link to QMystic in every state
+    live.source = None;
+    let mean = |key: &str| i18n.t_args(l, "almanac-meaning", &named(key));
+    let mut parts = facts.split('|').map(str::to_owned);
+    let mut part = || parts.next().unwrap_or_default();
+    DayPanel {
+        live,
+        head,
+        extra,
+        tone: part(),
+        lunar: part(),
+        quality: part(),
+        hours: part(),
+        can_chi: part(),
+        truc: part(),
+        tomorrow: part(),
+        mean_good: mean("hoang-dao"),
+        mean_bad: mean("hac-dao"),
+        label_hours: i18n.t(l, "cal-day-hours"),
+        label_can_chi: i18n.t(l, "cal-day-canchi"),
+        label_truc: i18n.t(l, "cal-day-truc"),
+        label_tomorrow: i18n.t(l, "cal-day-tomorrow"),
+        rows: almanac.map_or_else(Vec::new, |a| mystic_rows(i18n, lang, a)),
+        note: i18n.t(l, "cal-day-note"),
+        open: super::kit::credit(cx, "almanac", None).map(|c| Link {
+            href: c.href,
+            label: i18n.t(l, "cal-open"),
         }),
-    )
-    .messages(
-        i18n.t(tag(lang), "cal-day-missing"),
-        i18n.t(tag(lang), "cal-day-missing"),
-    );
-    let lunar = qplat_astro::lunar_from_solar(today, offset_min);
-    let short_date = qfmt::Date::new(today.year(), today.month(), today.day())
-        .map(|d| qfmt::day_month(loc, d))
-        .unwrap_or_default();
-    let lunar_dm = lunar.map_or_else(String::new, |ld| {
-        lunar_short(
-            i18n,
-            lang,
-            &ld.day.to_string(),
-            &ld.month.to_string(),
-            ld.leap,
-        )
-    });
-    let head = i18n.t_args(
-        l,
-        "cal-day-head",
-        &args(&[("time", Text(&short_date)), ("label", Text(&lunar_dm))]),
-    );
-    let computed = computed_can_chi(today, offset_min);
-    let names: [String; 3] = match almanac {
-        Some(a) => [
-            can_chi_name(&a.can_chi.day),
-            can_chi_name(&a.can_chi.month),
-            can_chi_name(&a.can_chi.year),
-        ],
-        None => computed.map(StemBranch::name_vi),
-    };
-    let mut rows = Vec::new();
-    if let Some(ld) = lunar {
-        let long = i18n.t_args(
-            l,
-            "cal-lunar-long",
-            &args(&[
-                ("day", Num(f64::from(ld.day))),
-                ("month", Num(f64::from(ld.month))),
-                ("prefix", Text(if ld.day <= 10 { "mung" } else { "ngay" })),
-                ("leap", Text(if ld.leap { "yes" } else { "no" })),
-            ]),
-        );
-        let year = year_stem_branch(ld.year).name_vi();
-        rows.push(row(
-            i18n.t(tag(lang), "cal-day-lunar"),
-            i18n.t_args(
-                l,
-                "cal-day-lunar-line",
-                &args(&[("label", Text(&long)), ("year", Text(&year))]),
-            ),
-        ));
     }
+}
+
+/// A few words that a line never breaks inside: "Dần (3–5h)", "Đông Bắc"
+/// (no-break spaces, a word joiner after the dash).
+fn whole(s: &str) -> String {
+    s.replace(' ', "\u{a0}").replace('–', "–\u{2060}")
+}
+
+/// What only QMystic says, for its own day: Hợp, Kỵ, the directions, the
+/// element and a folk warning.
+fn mystic_rows(i18n: &I18n, lang: Lang, a: &Almanac) -> Vec<Row> {
+    use qdash_data::sources::almanac::{Element, Folk};
+    let l = tag(lang);
+    let mut rows = Vec::new();
+    let good = activities(i18n, lang, i18n.t(l, "cal-day-good"), a.good_for.as_deref());
+    let avoid = activities(i18n, lang, i18n.t(l, "cal-day-avoid"), a.avoid.as_deref());
+    rows.extend([good, avoid].into_iter().flatten());
+    let dir = |k: &str| whole(&i18n.t_args(l, "almanac-direction", &named(k)));
     rows.push(row(
-        i18n.t(tag(lang), "cal-day-canchi"),
+        i18n.t(l, "cal-day-dirs"),
         i18n.t_args(
             l,
-            "cal-canchi",
+            "cal-dirs-line",
             &args(&[
-                ("first", Text(&names[0])),
-                ("second", Text(&names[1])),
-                ("year", Text(&names[2])),
+                ("first", Text(&dir(&a.directions.joy))),
+                ("second", Text(&dir(&a.directions.wealth))),
+                ("name", Text(&dir(&a.directions.fortune))),
             ]),
         ),
     ));
-    if let Some(term) = qplat_astro::terms::solar_term_on(today, offset_min) {
-        rows.push(row(
-            i18n.t(tag(lang), "cal-day-term"),
-            i18n.t_args(tag(lang), "almanac-term", &named(term.key())),
-        ));
-    }
-    let mut summary = None;
-    let mut note = None;
-    if let Some(a) = almanac {
-        let qk = quality_key(a.quality);
-        rows.push(row(
-            i18n.t(tag(lang), "cal-day-quality"),
-            quality_line(i18n, lang, a.quality, &a.god),
-        ));
-        rows.push(row(
-            i18n.t(tag(lang), "cal-day-meaning"),
-            i18n.t_args(tag(lang), "almanac-meaning", &named(qk)),
-        ));
-        if let Some(truc) = &a.truc {
-            rows.push(row(
-                i18n.t(tag(lang), "cal-day-truc"),
-                i18n.t_args(
-                    l,
-                    "cal-truc-line",
-                    &args(&[
-                        (
-                            "name",
-                            Text(&i18n.t_args(tag(lang), "almanac-truc", &named(&truc.key))),
-                        ),
-                        (
-                            "label",
-                            Text(&i18n.t_args(
-                                tag(lang),
-                                "almanac-truc-meaning",
-                                &named(&truc.key),
-                            )),
-                        ),
-                    ]),
-                ),
-            ));
-        }
-        let good = activities(
-            i18n,
-            lang,
-            i18n.t(tag(lang), "cal-day-good"),
-            a.good_for.as_deref(),
-        );
-        let avoid = activities(
-            i18n,
-            lang,
-            i18n.t(tag(lang), "cal-day-avoid"),
-            a.avoid.as_deref(),
-        );
-        rows.extend([&good, &avoid].into_iter().flatten().cloned());
-        let dir = |k: &str| i18n.t_args(tag(lang), "almanac-direction", &named(k));
-        rows.push(row(
-            i18n.t(tag(lang), "cal-day-dirs"),
-            i18n.t_args(
-                l,
-                "cal-dirs-line",
-                &args(&[
-                    ("first", Text(&dir(&a.directions.joy))),
-                    ("second", Text(&dir(&a.directions.wealth))),
-                    ("name", Text(&dir(&a.directions.fortune))),
-                ]),
-            ),
-        ));
-        let element = match a.element {
-            qdash_data::sources::almanac::Element::Kim => "kim",
-            qdash_data::sources::almanac::Element::Moc => "moc",
-            qdash_data::sources::almanac::Element::Thuy => "thuy",
-            qdash_data::sources::almanac::Element::Hoa => "hoa",
-            qdash_data::sources::almanac::Element::Tho => "tho",
-        };
-        rows.push(row(
-            i18n.t(tag(lang), "cal-day-element"),
-            i18n.t_args(
-                l,
-                "cal-element-line",
-                &args(&[
-                    (
-                        "first",
-                        Text(&i18n.t_args(tag(lang), "almanac-element", &named(element))),
-                    ),
-                    (
-                        "second",
-                        Text(&i18n.t_args(tag(lang), "almanac-nap-am", &named(&a.nap_am))),
-                    ),
-                ]),
-            ),
-        ));
-        if !a.folk.is_empty() {
-            let folk = a
-                .folk
-                .iter()
-                .map(|f| {
-                    let key = match f {
-                        qdash_data::sources::almanac::Folk::TamNuong => "tam-nuong",
-                        qdash_data::sources::almanac::Folk::NguyetKy => "nguyet-ky",
-                    };
-                    i18n.t_args(tag(lang), "almanac-folk", &named(key))
-                })
-                .collect::<Vec<_>>()
-                .join(", ");
-            rows.push(row(i18n.t(tag(lang), "cal-day-folk"), folk));
-        }
-        rows.push(row(
-            i18n.t(tag(lang), "cal-day-tomorrow"),
-            quality_line(i18n, lang, a.tomorrow.quality, &a.tomorrow.god),
-        ));
-        note = Some(match lang {
-            Lang::Vi => row(String::new(), a.note.clone()),
-            Lang::En => row(String::new(), i18n.t(tag(lang), "cal-note")),
-        });
-        summary = Some(Summary {
-            quality: i18n.t_args(tag(lang), "almanac-quality", &named(qk)),
-            tone: tone(a.quality),
-            truc: a
-                .truc
-                .as_ref()
-                .map_or_else(String::new, |t| truc_short(i18n, lang, &t.key)),
-            good,
-            avoid,
-        });
-    }
-    let title = i18n.t(tag(lang), "cal-day-title");
-    DayPanel {
-        about_label: i18n.attr_args(
+    let element = match a.element {
+        Element::Kim => "kim",
+        Element::Moc => "moc",
+        Element::Thuy => "thuy",
+        Element::Hoa => "hoa",
+        Element::Tho => "tho",
+    };
+    rows.push(row(
+        i18n.t(l, "cal-day-element"),
+        i18n.t_args(
             l,
-            "about-button",
-            "aria-label",
-            &args(&[("name", Text(&i18n.t(tag(lang), "cal-title")))]),
+            "cal-element-line",
+            &args(&[
+                (
+                    "first",
+                    Text(&i18n.t_args(l, "almanac-element", &named(element))),
+                ),
+                (
+                    "second",
+                    Text(&i18n.t_args(l, "almanac-nap-am", &named(&a.nap_am))),
+                ),
+            ]),
         ),
-        live,
-        head,
-        about: i18n.t(tag(lang), "cal-about"),
-        open: i18n.t(tag(lang), "cal-day-open"),
-        missing: almanac
-            .is_none()
-            .then(|| i18n.t(tag(lang), "cal-day-missing")),
-        summary,
-        rows,
-        note,
-        source: super::kit::credit(cx, "almanac", None),
-        title,
+    ));
+    if !a.folk.is_empty() {
+        let folk = a
+            .folk
+            .iter()
+            .map(|f| {
+                let key = match f {
+                    Folk::TamNuong => "tam-nuong",
+                    Folk::NguyetKy => "nguyet-ky",
+                };
+                i18n.t_args(l, "almanac-folk", &named(key))
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        rows.push(row(i18n.t(l, "cal-day-folk"), folk));
     }
+    rows
 }
 
 /// Script strings of the calendar (`features/calendar.js`): month titles,
@@ -799,7 +779,10 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Option<serde_json::Value> {
     let hol: BTreeMap<String, serde_json::Value> =
         holiday_names(held.as_deref().map(|v| &v.value), lang)
             .into_iter()
-            .map(|(id, (name, off))| (id, json!([name, u8::from(off)])))
+            .map(|(id, (name, off))| {
+                let short = holiday_short(i18n, lang, &id);
+                (id, json!([name, u8::from(off), short]))
+            })
             .collect();
     let months: Vec<String> = (1..=12u8)
         .map(|m| month_title(i18n, lang, m, "{year}"))
@@ -835,6 +818,21 @@ mod tests {
         assert_eq!(can_chi_name("binh-ngo"), "Bính Ngọ");
         assert_eq!(can_chi_name("canh-ty"), "Canh Tý");
         assert_eq!(can_chi_name("x"), "x");
+    }
+
+    #[test]
+    fn every_holiday_has_a_short_name() {
+        let held = qdash_data::sources::holidays::compute(2026..=2028, &[], 420);
+        let catalog = crate::state::i18n().expect("locales");
+        for lang in [Lang::Vi, Lang::En] {
+            let day_off = holiday_short(&catalog, lang, "nghi-bu");
+            assert!(!day_off.is_empty(), "a day off of the config has a word");
+            for id in holiday_names(Some(&held), lang).keys() {
+                let short = holiday_short(&catalog, lang, id);
+                assert_ne!(short, day_off, "{id}: a name of its own");
+                assert!(short.chars().count() <= 10, "{id}: {short:?} is too long");
+            }
+        }
     }
 
     #[test]

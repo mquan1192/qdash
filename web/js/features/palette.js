@@ -98,7 +98,7 @@ function build(words, cal) {
     link(0, a, one(".tile__name", a)?.textContent, one(".tip__t", a.parentElement)?.textContent, title(box), one(".tile__icon > img, .tile__initial", a));
   }
   for (const zone of all('[data-qd="dudinh"]')) {
-    link(0, one(".ddc__foot a", zone), one("h2, h3", zone)?.textContent, "", "", one(".ddc__icon img", zone));
+    link(0, one(":is(h2, h3) a", zone), one("h2, h3", zone)?.textContent, "", "", one(".ddc__icon img", zone));
   }
   for (const a of all("#tools a.sc__a")) {
     link(1, a, a.getAttribute("aria-label"), title(a.closest(".sc__icons")), "", one("img, .sc__initial", a));

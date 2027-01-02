@@ -17,6 +17,9 @@
 // loaded. data-src-dark lists them in the dark theme (TradingView takes
 // the theme in its address); the frames are loaded again when the page's
 // theme really changes.
+// The clear layer over a loaded frame (the wheel turns the page) goes with a
+// press and is back once the pointer, or the next tap, is outside, or the
+// frame has left the screen.
 
 const MARGIN = "300px 0px";
 
@@ -69,6 +72,9 @@ export function init({ nodes }) {
   };
   for (const node of nodes) {
     node.querySelector("[data-qd-embed-retry]")?.addEventListener("click", () => load(node));
+    const veil = node.querySelector(".embed__veil");
+    veil.addEventListener("click", () => (veil.hidden = true));
+    node.addEventListener("mouseleave", () => (veil.hidden = false));
   }
   window.addEventListener("online", () => {
     for (const node of nodes) if (started.has(node) && node.dataset.state !== "ready") load(node);
@@ -96,6 +102,10 @@ export function init({ nodes }) {
     { rootMargin: MARGIN },
   );
   nodes.forEach((n) => io.observe(n));
+  const away = new IntersectionObserver((seen) => {
+    for (const e of seen) if (!e.isIntersecting) e.target.querySelector(".embed__veil").hidden = false;
+  });
+  nodes.forEach((n) => away.observe(n));
 
   /** Loads `node` before it is near; false when it has to wait for that. */
   const ahead = (node) => {
@@ -127,6 +137,7 @@ export function init({ nodes }) {
   return () => {
     window.removeEventListener("scroll", all);
     io.disconnect();
+    away.disconnect();
     mo.disconnect();
   };
 }

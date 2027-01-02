@@ -764,7 +764,7 @@
   },
   {
    "id": "B1a",
-   "title": "Month grid with lunar days, month start \"1/11\", navigation, today marked, \"Mở lịch\" (owner 20/12/2026: the day of the month large, the lunar day small in the cell corner)",
+   "title": "Month grid with lunar days, month start \"1/11\", navigation, today marked, a gold dot on a hoàng đạo day, short holiday names, the legend, \"Mở lịch\" once (owner 02/01/2027)",
    "ships": "R1-10",
    "by": "B",
    "also": "C card-calendar; R: /api/calendar",
@@ -815,64 +815,93 @@
       "vi": "Mở lịch",
       "en": "Open calendar"
      }
+    },
+    {
+     "sel": ".cal__grid td[data-date=\"2026-12-25\"] .cal__n",
+     "text": {
+      "vi": "Giáng sinh",
+      "en": "Christmas"
+     },
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the name is shown where the cells are wide, else a red line"
+    },
+    {
+     "sel": ".cal__grid td[data-x^=\"good|\"]",
+     "min": 10,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): a gold dot on each"
+    },
+    {
+     "sel": ".cal__legend .cal__key",
+     "count": 3
+    },
+    {
+     "sel": "#calendar a[href=\"https://mystic.qhome.cloud/\"]:not([popover] *)",
+     "count": 1,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): \"Mở lịch\" stands once on the page"
     }
    ]
   },
   {
    "id": "B1b",
-   "title": "Day details: lunar year, can chi, day quality, Hợp, Kỵ, Trực, directions, element, tomorrow",
+   "title": "Day details, a card beside the month: lunar year, day quality, Hợp, Kỵ, directions, element, good hours, can chi, Trực, tomorrow",
    "ships": "R1-10",
    "by": "B",
    "also": "C card-calendar",
    "checks": [
     {
-     "sel": "#cal-day dt",
+     "sel": ".cal__day [data-cal-sel]",
+     "text": {
+      "vi": "Thứ Năm, 17 tháng 12",
+      "en": "Thursday, 17 December"
+     }
+    },
+    {
+     "sel": ".cal__day .cal__sub",
+     "re": "Bính Ngọ"
+    },
+    {
+     "sel": ".cal__day .cal__tone",
+     "re": {
+      "vi": "^Ngày (hoàng|hắc) đạo \\(",
+      "en": "^(Auspicious|Inauspicious) day \\("
+     }
+    },
+    {
+     "sel": ".cal__day dt",
      "textsRe": {
       "vi": [
-       "^Âm lịch$",
-       "^Can chi$",
-       "^Tốt xấu$",
-       "^Ý nghĩa$",
-       "^Trực$",
        "^Hợp$",
        "^Kỵ$",
        "^Hướng tốt$",
        "^Ngũ hành$",
+       "^Giờ tốt$",
+       "^Can chi$",
+       "^Trực$",
        "^Ngày mai$"
       ],
       "en": [
-       "^Lunar date$",
-       "can chi",
-       "^Day quality$",
-       "^Meaning$",
-       "Trực|officer",
        "^Good for$",
        "^Avoid$",
        "^Good directions$",
        "^Element$",
+       "^Good hours$",
+       "can chi",
+       "Trực|officer",
        "^Tomorrow$"
       ]
      }
     },
     {
-     "sel": "#cal-day dd",
-     "count": 10
-    },
-    {
-     "sel": "#cal-day dd:nth-of-type(1)",
-     "re": "Bính Ngọ"
-    },
-    {
-     "sel": "#cal-day div:nth-of-type(6) dd",
+     "sel": ".cal__qm div:nth-of-type(1) dd",
      "text": "Cúng tế, Xuất hành, Nhập học"
     },
     {
-     "sel": "#cal-day div:nth-of-type(7) dd",
+     "sel": ".cal__qm div:nth-of-type(2) dd",
      "text": "Động thổ, An táng"
     },
     {
-     "custom": "popover-opens",
-     "id": "cal-day"
+     "sel": "#cal-day",
+     "absent": true,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): a card in place of the panel"
     }
    ]
   },
@@ -1240,6 +1269,11 @@
      "min": 1
     },
     {
+     "sel": ".embed[data-size=\"map\"] > .embed__veil[aria-hidden=\"true\"]",
+     "count": 1,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): a clear layer over the loaded frame, so the wheel turns the page (features/embed.js)"
+    },
+    {
      "custom": "rain-frame"
     }
    ]
@@ -1334,6 +1368,11 @@
     {
      "sel": ".ticker [data-qd-embed-retry]",
      "min": 1
+    },
+    {
+     "sel": ".embed[data-size=\"ticker\"] > .embed__veil[aria-hidden=\"true\"]",
+     "count": 1,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): a clear layer over the loaded frame, so the wheel turns the page (features/embed.js)"
     }
    ]
   },
@@ -1437,8 +1476,8 @@
     {
      "sel": ".ddc__latest",
      "re": {
-      "vi": "^Mới nhất · \\d+",
-      "en": "^Latest · \\d+"
+      "vi": "^Mới nhất · \\d+.* · chỉ để tham khảo$",
+      "en": "^Latest · \\d+.* · for reference only$"
      }
     },
     {
@@ -1447,11 +1486,12 @@
      "re": "^https://www\\.youtube\\.com/watch\\?v="
     },
     {
-     "sel": ".ddc__warn",
-     "re": ".{30,}"
+     "sel": "#about-dudinh-card",
+     "re": "tham khảo|reference",
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the card says \"for reference only\" behind the age, the whole sentence is in its about box"
     },
     {
-     "sel": ".ddc__foot a",
+     "sel": "#markets .ddc__name",
      "attr": "href",
      "eq": "https://www.youtube.com/@autuchungkhoan-uinhbanay9798/videos"
     },
@@ -1492,7 +1532,7 @@
      "widths": [
       1440
      ],
-     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): from 1000 px the warning is the end of the age's line; the whole sentence stays on the card of the markets page"
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): from 1000 px the warning is the end of the age's line; the whole sentence is in the about box of the card on the markets page"
     },
     {
      "sel": ".ddc--zone",
@@ -1562,18 +1602,44 @@
        "E10 RON 95-V petrol"
       ]
      }
+    },
+    {
+     "sel": "#markets .prices + .ddc",
+     "count": 1,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the prices first, Đu đỉnh under them (19/12/2026: the other way round)"
+    },
+    {
+     "sel": ".prow .prow__sp polyline",
+     "count": 3,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): a 30-day line in each row"
+    },
+    {
+     "sel": ".prow [data-qd-text=\"t_basis\"]",
+     "textsRe": {
+      "vi": [
+       "^từ \\d+/\\d+$",
+       "^từ \\d+/\\d+$",
+       "^từ \\d+/\\d+$"
+      ],
+      "en": [
+       "^since \\d+ \\w+$",
+       "^since \\d+ \\w+$",
+       "^since \\d+ \\w+$"
+      ]
+     },
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the percent since the line's first day"
     }
    ]
   },
   {
    "id": "B8a",
-   "title": "Price rows: buy and sell, change with arrow and basis, unit, source link, update time, money format",
+   "title": "Price rows: buy and sell, unit, source, percent of 30 days, money format; in the large chart the change with its basis, the source link and the update time",
    "ships": "R1-12",
    "by": "B",
    "also": "C card-markets; R: money format",
    "checks": [
     {
-     "sel": ".prow .prow__val .tnum",
+     "sel": ".prow .prow__n .tnum",
      "texts": {
       "vi": [
        "26.290 ₫",
@@ -1591,19 +1657,20 @@
      "sel": ".prow__buy",
      "texts": {
       "vi": [
-       "Mua 25.880 ₫",
-       "Mua 131,5 tr ₫",
-       ""
+       "mua 25.880 ₫",
+       "mua 131,5 tr ₫",
+       "kỳ 11/12"
       ],
       "en": [
-       "Buy 25,880 VND",
-       "Buy 131.5M VND",
-       ""
+       "buy 25,880 VND",
+       "buy 131.5M VND",
+       "from 11 Dec"
       ]
-     }
+     },
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): petrol has no buy price, its day of adjustment stands there"
     },
     {
-     "sel": ".prow .chg--up",
+     "sel": ".ph__day .chg--up",
      "texts": {
       "vi": [
        "▲ 30 ₫",
@@ -1618,7 +1685,7 @@
      }
     },
     {
-     "sel": ".prow .chg--down",
+     "sel": ".ph__day .chg--down",
      "texts": {
       "vi": [
        "",
@@ -1633,7 +1700,7 @@
      }
     },
     {
-     "sel": ".prow__basis",
+     "sel": ".ph__day [data-qd-text=\"basis\"]",
      "texts": {
       "vi": [
        "từ đầu ngày",
@@ -1661,7 +1728,7 @@
      }
     },
     {
-     "sel": ".prow__src a.cred__a",
+     "sel": ".ph__src a.lnk",
      "attrs": "href",
      "list": [
       "https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/KHCN---Ty-gia",
@@ -1670,8 +1737,18 @@
      ]
     },
     {
-     "sel": ".prow [data-qd-age]",
+     "sel": ".ph__src [data-qd-age]",
      "count": 3
+    },
+    {
+     "sel": ".prices__ago",
+     "count": 3,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): one age line for the card, petrol apart, gold too when one of the two was not read"
+    },
+    {
+     "sel": ".prow button.prow__val[popovertarget]",
+     "count": 3,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the whole row opens the large chart"
     }
    ]
   },

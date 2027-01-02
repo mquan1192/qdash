@@ -28,7 +28,7 @@ The look of qdash 1.11.0, in one page. The files named here are the source: when
 
 One family, with Vietnamese and tabular figures. Scale: 12, 13, 14, 15, 16, 19, 24, 32 px (`--fs-xs` to `--fs-h`). The clock and the 404 figure have sizes of their own. "Chữ to" raises the scale on every width and every page; 12 px is the floor.
 
-In the month grid the day is 24 px and the lunar day 13 px, centred under it; a holiday has a red line at the foot of its cell.
+In the month grid the day is 24 px and the lunar day 13 px, centred under it. A 6 px gold dot (`--cal-dot`) marks a hoàng đạo day, at the shoulder of the day; a holiday has its short name in red, 12 px, under the numbers. Where the cells are narrow (a phone, 1000 to 1279 px) the dot stands beside the lunar day, and a red line at the foot of the cell takes the name's place; the legend shows that line there. Short names are at most 10 letters, and shorter where holidays follow each other (Tết: "Mùng 1", "Mùng 2"). A link is `.lnk` everywhere, with its arrow.
 
 ## Shape and room
 
@@ -47,9 +47,11 @@ In the month grid the day is 24 px and the lunar day 13 px, centred under it; a 
 |---|---|
 | under 760 px | one column, the section bar at the foot; five headlines per list |
 | 760 to 999 px | two columns, the page scrolls |
-| from 1000 px | pages side by side, one screen each; groups do not fold. From 1180 px wide the overview is one screen from 768 px of height; from 700 to 767 px it can be up to 55 px higher than the window (61 with "Chữ to"). From 1000 to 1179 px wide it is one screen from 1000 px of height (about 1060 with "Chữ to"); between 768 and 999 px it scrolls by up to 100 px (175 with "Chữ to") |
+| from 1000 px | pages side by side, one screen each (the limits of each page are in its row); groups do not fold. From 1180 px wide the overview is one screen from 768 px of height; from 700 to 767 px it can be up to 55 px higher than the window (61 with "Chữ to"). From 1000 to 1179 px wide it is one screen from 1000 px of height (about 1060 with "Chữ to"); between 768 and 999 px it scrolls by up to 100 px (175 with "Chữ to") |
 | from 1000 px | the Today card has the weather under the clock and the tiles two by two; from 1180 px the weather stands beside the clock (without the seconds up to 1279 px) and the tiles in one row |
 | from 1280 px | the next two holidays beside Tết; narrower, the next one |
+| from 1000 px, the calendar page | three cards in a row: the month, the day, the rain (1.36 : 1.2 : 1.08). Under 900 px of height, and with "Chữ to", the day's lines stand closer; under 700 px each card keeps its own height. On an ordinary day it is one screen from 1200 px wide and 768 px high; with "Chữ to", in English or with long lists of Hợp and Kỵ it is up to 300 px higher and scrolls. From 1000 to 1199 px it is 740 to 1040 px high (1260 with long lists and "Chữ to") |
+| from 900 px, the markets page | the prices over the compact Đu đỉnh on the left, TradingView on the right, half and half from 1024 px; narrower, one column in that order. One screen from 768 px of height; with "Chữ to" up to 110 px higher from 1000 to 1199 px |
 | from 1200 px and 700 px high (900 px with "Chữ to") | "Tin mới", three headlines, under Đu đỉnh |
 | from 1000 px and under 900 px high | the Today card's rows give back their air, a holiday's name takes one line, the rain columns are 44 px high (70; 36 with "Chữ to"); under 700 px no rain columns |
 | from 2200 px | the overview is drawn 1.2 times as large |
@@ -67,11 +69,11 @@ A sign-in from another QHome site is taken over without leaving the page: `qid-c
 | Press | 0.09 s |
 | Answer to the mouse or the finger | under 0.2 s |
 | Popover: opens, goes | 0.34 s, 0.13 s |
-| Price line draws itself | 0.4 s |
+| Price line of the large chart draws itself | 0.4 s |
 | Page change, whole | 0.8 to 0.9 s |
 | Theme change | at once, no fade; about 0.1 s to paint without a graphics card (limit 0.15 s) |
 
-Only `transform` and `opacity` move, and nothing runs at rest. "Chữ to" and reduced motion keep the fades at most.
+Only `transform` and `opacity` move, and nothing runs at rest. Over a loaded Windy or TradingView frame lies a clear layer: the wheel turns the page there too, a press gives the frame the mouse until the pointer leaves it (`web/css/embed.css`). "Chữ to" and reduced motion keep the fades at most.
 
 ## Chosen by the owner, do not bring back
 
