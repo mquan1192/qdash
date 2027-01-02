@@ -1,11 +1,4 @@
-// The sky backdrop (R2-PLAN § 2.3, § 3.1, task R2-10): the page in view and
-// the occasional actors.
-//
-// Page: <html data-page> names the page whose box holds the middle of the
-// screen (the last one at the very bottom), whatever moved it: wheel and
-// pager, jump bar, keys, a phone's own scroll. The sky itself stays still
-// on every page (owner 19/12/2026: only the cards change on a scroll);
-// data-page only lets a decoration step aside (css/occasion.css).
+// The sky backdrop (R2-PLAN § 2.3, § 3.1, task R2-10): the occasional actors.
 //
 // Life: one scheduler. The first actor comes 25 to 35 s after load, then
 // one every gap of <html data-life> ("60 180": seconds, the shortest and
@@ -90,35 +83,6 @@ function announce(actor, played, why) {
   }
 }
 
-/** Sets <html data-page> from the page under the middle of the screen. */
-function pages() {
-  const list = Array.from(document.querySelectorAll("main > .pg[id]"));
-  if (!list.length || !("IntersectionObserver" in window)) return () => {};
-  const inside = new Set();
-  const pick = () => {
-    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    const page = atEnd ? list[list.length - 1] : list.filter((el) => inside.has(el)).pop();
-    if (page && root.dataset.page !== page.id) root.dataset.page = page.id;
-  };
-  // a band one pixel high in the middle of the screen
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) inside.add(e.target);
-        else inside.delete(e.target);
-      }
-      pick();
-    },
-    { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
-  );
-  list.forEach((el) => io.observe(el));
-  window.addEventListener("scrollend", pick, { passive: true });
-  return () => {
-    io.disconnect();
-    window.removeEventListener("scrollend", pick);
-  };
-}
-
 /** One art unit in px, as css/scene.css computes it (registered --u). */
 function unit(life) {
   return parseFloat(getComputedStyle(life).getPropertyValue("--u")) || Math.max(128 / 420, life.clientWidth / 2160);
@@ -191,7 +155,7 @@ function scheduler(life) {
   if (range.length < 2 && !testSpec) return () => {};
 
   let timer = 0;
-  let flight = null; // { actor, anims, nodes }
+  let flight = null; // { actor, anims, nodes, lit }
   let played = 0;
   let waitInput = false;
   const queue = []; // test hook: actors due while one flies
@@ -202,6 +166,7 @@ function scheduler(life) {
     flight = null;
     for (const a of f.anims) a.cancel();
     for (const el of f.nodes) el.remove();
+    f.lit?.classList.remove("is-lit");
     life.classList.remove("is-live");
     if (queue.length) setTimeout(() => due(queue.shift()), 0);
   };
@@ -221,7 +186,7 @@ function scheduler(life) {
       const all = Array.from(document.querySelectorAll(".sao__l")).filter((el) => el.getClientRects().length);
       const el = all[Math.floor(Math.random() * all.length)];
       const part = { dx: 0, dy: 0, ms: 7000, easing: "ease-in-out", opacity: fade(0.2, 0.75) };
-      return el ? { plan: [{ el, part }], u: 0, nodes: [] } : null;
+      return el ? { plan: [{ el, part }], u: 0, nodes: [], lit: el } : null;
     }
     const tpl = document.getElementById(spec.night ? "qd-actors-night" : "qd-actors-day");
     if (!tpl) return null;
@@ -259,8 +224,9 @@ function scheduler(life) {
   };
 
   const fly = (name, staged) => {
-    const f = { actor: name, anims: [], nodes: staged.nodes };
+    const f = { actor: name, anims: [], nodes: staged.nodes, lit: staged.lit };
     flight = f;
+    f.lit?.classList.add("is-lit"); // its claim on the sky (core/motion.js free())
     // the parts run one after the other when marked "after", else together
     let chain = Promise.resolve();
     const ends = [];
@@ -400,11 +366,7 @@ export function init({ nodes }) {
   const alt = document.getElementById("qd-scene-alt");
   alt?.replaceWith(alt.content);
   const scene = nodes[0];
-  const stopPages = pages();
   const life = scene && scene.querySelector(".scene__life");
   const stopLife = life ? scheduler(life) : () => {};
-  return () => {
-    stopLife();
-    stopPages();
-  };
+  return stopLife;
 }

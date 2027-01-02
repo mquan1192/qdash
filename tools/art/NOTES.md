@@ -60,18 +60,18 @@ Behind: two ranges of hills, a line of trees, four far thatched houses of three 
 
 ## Actors
 
-Each is a small `<svg>` in `<template id="qd-actors-day">` or `qd-actors-night`, cloned into `.scene__life` for one flight and removed after it. `--x`, `--y` are the left and bottom edge of its box in units of the drawing, `--w` and `--h` its size (`web/css/scene-day.css`, `scene-night.css`; `css/life.css` turns them into px). The first comes 25 to 35 s after load, then one every `[scene] life_gap_s` (60 to 180 s), only under full motion, on a visible page, where its whole track is open sky.
+Each is a small `<svg>` in `<template id="qd-actors-day">` or `qd-actors-night`, cloned into `.scene__life` for one flight and removed after it. `--x`, `--y` are the left and bottom edge of its box in units of the drawing, `--w` and `--h` its size (`web/css/scene-day.css`, `scene-night.css`; `css/life.css` turns them into px). The first comes 25 to 35 s after load, then one every `[scene] life_gap_s` (60 to 180 s), only under full motion, on a visible page, where its whole track is open sky. On a phone the cards cover every track, so none plays there.
 
 | Actor | Theme | Motion |
 |---|---|---|
-| plane | day | 300 units over Sài Gòn, climbing 16, 3.2 s |
-| boat | day | 300 units to the left on the water in front of the Chăm towers, 6 s |
+| plane | day | 300 units from Hội An towards Sài Gòn, climbing 16, 3.2 s; from 1900 px beside the cards, 165 units over Sài Gòn. Narrower, only the news page leaves its track open |
+| boat | day | 300 units to the left on the water, from Hội An to Cầu Rồng, 6 s |
 | birds | day | 420 units to the right over the water, 4 s |
 | fish, then ripple | night | an arc of 20 units over the pond, 1.2 s; a ring where it falls back, 0.9 s |
 | duck | night | 70 units along the pond, 4 s |
-| star | night | falls 94 units to the lower left over the banyan, 0.9 s |
+| star | night | falls 94 units to the lower left over the fields, 0.9 s; from 1900 px beside the cards, over the banyan. Narrower, only the news page leaves its track open |
 | flies | night | five fireflies over the orchard light up once, 3 s |
-| stars | night | one constellation lights up; every second turn, so about one in 3 to 5 minutes |
+| stars | night | one constellation lights up; every second turn, so about one in four minutes |
 
 ## Sizes
 

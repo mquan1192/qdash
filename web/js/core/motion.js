@@ -93,11 +93,12 @@ apply();
 // R2-11): a scene actor (features/scene.js, .scene__life) or the occasion
 // effect (features/occasion.js, .scene__fx). Each asks free() before it
 // starts; the boxes it clones are its claim and leave with it, so there is
-// nothing to release and no second timer. A scene probe (measured, not yet
+// nothing to release and no second timer; a lit constellation, drawn where it
+// stands, has the class is-lit meanwhile. A scene probe (measured, not yet
 // flying) does not count. Kept here, in a first-load module, so that
 // neither costs a request of its own (R2-20b: first-load requests ≤ 30).
 // An effect that lasts (data-lasts, the Christmas snow) claims nothing: the
 // actors fly behind it, or none would for two weeks.
 export function free() {
-  return !document.querySelector(".scene__life > :not(.is-probe), .scene__fx > :not([data-lasts])");
+  return !document.querySelector(".scene__life > :not(.is-probe), .is-lit, .scene__fx > :not([data-lasts])");
 }

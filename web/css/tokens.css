@@ -1,7 +1,7 @@
 /* Tokens of "Sương mai cực quang" (owner, 28/12/2026; 04-DESIGN-DIRECTIONS
    § Owner changes, 28/12/2026) on direction H1 v2 "Bầu trời nhà mình":
-   day = the city in water blue, mint and a warm horizon under a soft
-   aurora, night = OLED countryside with a faint one. Contrast receipt in
+   day = water blue, mint and a warm horizon under a soft aurora,
+   night = OLED countryside with a faint one. Contrast receipt in
    docs/design/contrast-r0.receipt.json, R1 kit in
    docs/design/contrast-r1.receipt.json, R2 surfaces and glass over the real
    scenes in docs/design/contrast-r2.receipt.json. Dark is near-black, never
@@ -157,7 +157,7 @@
   --hdr-h: 0px;
   --bar-h: 0px;
   /* the scene band (owner choice A, 19/12/2026): the foot of every page
-     stays free of cards so the city or the village shows; owner,
+     stays free of cards so the scene shows; owner,
      20/12/2026: a smaller, lower scene, about 80 px on a 900 px high
      screen, less on a shorter one, 48 px on a phone */
   --foot-band: 48px;

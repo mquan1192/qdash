@@ -2,10 +2,11 @@
    covers the sky backdrop; features/scene.js clones one actor at a time
    into it and moves the box with the Web Animations API. A box is placed in
    units of the drawing (--u, css/scene.css) from its --x, --y, --w and --h
-   (css/scene-day.css, css/scene-night.css). From 760 px the actors play
+   (css/scene-day.css, css/scene-night.css). The actors play
    where the cards leave the scene open (R2-art M3): the band at the foot of
-   every page and the corner over it. The scene is the same on every page, so
-   is each actor's place. */
+   every page and the side gutters. On a phone the cards cover them all,
+   so none plays there. The scene is the same on every page, so is each
+   actor's place. */
 .scene__life {
   position: absolute;
   inset: 0;

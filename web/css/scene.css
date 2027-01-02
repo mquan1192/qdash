@@ -123,6 +123,13 @@
     translate: 0 calc(-1 * var(--foot-h));
   }
 }
+/* on a phone the 404 page's footer is there from the start: the ground stands
+   on it */
+@media (max-width: 759.98px) {
+  .hero--nf > .scene {
+    --foot: var(--foot-h);
+  }
+}
 .scene > * {
   --u: max(var(--art-h) / 420, 100cqw / 2160);
 }

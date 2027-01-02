@@ -10,6 +10,9 @@
 // without script; otherwise the browser's own jump, at once.
 //
 // The address follows the page on screen (1.10.1), however it was reached.
+// <html data-page> names it for the styles: the page's tint, the scene that
+// stands on the footer of the last page (css/scene.css), a decoration that
+// steps aside (css/occasion.css).
 //
 // Pager (owner 18/12/2026: one wheel notch, the next page). Where the snap
 // is mandatory (the query of css/pages.css), one wheel gesture moves exactly
@@ -218,6 +221,7 @@ function bar(nodes) {
       }
     }
     mark(best.a);
+    if (root.dataset.page !== best.el.id) root.dataset.page = best.el.id;
   };
   // once the scroll rests, the address names the page on screen, so a reload
   // (boot.js), a copied link and a bookmark open it; the overview has the

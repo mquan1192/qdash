@@ -52,7 +52,7 @@
 /* Night actors: one small box each, placed in units of the drawing at (--x,
    --y), the box's bottom-left corner, --w × --h big (css/life.css). The fish
    and the duck are in the pond, the fireflies over the orchard, the star
-   falls in the corner over the banyan. */
+   falls over the fields right of it. */
 .na--fish {
   --x: 866;
   --y: 408;
@@ -76,6 +76,13 @@
   --y: 237;
   --w: 100;
   --h: 34;
+}
+/* beside the cards, over the banyan, where there is room for it */
+@media (min-width: 1900px) {
+  .na--star {
+    --x: 1694;
+    --y: 176;
+  }
 }
 .na--flies {
   --x: 1040;

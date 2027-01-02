@@ -215,7 +215,7 @@
 /* Day actors: the start box of each in units of the drawing (css/life.css
    turns them into px): --x and --y are the box's left and bottom edges,
    --w its width; --dx and --dy its travel, --ms how long it takes. The boat and the birds stay in the band under the cards
-   (tokens.css --foot-band); the plane crosses the corner over Sài Gòn. */
+   (tokens.css --foot-band); the plane climbs towards Sài Gòn. */
 .act--plane {
   --x: 1100;
   --y: 248;
@@ -223,6 +223,16 @@
   --dx: 300;
   --dy: -16;
   --ms: 3200;
+}
+/* beside the cards, over Sài Gòn, where there is room for it */
+@media (min-width: 1900px) {
+  .act--plane {
+    --x: 1578;
+    --y: 104;
+    --w: 50;
+    --dx: 165;
+    --dy: -12;
+  }
 }
 .act--boat {
   --x: 1180;

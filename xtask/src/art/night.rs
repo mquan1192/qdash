@@ -529,7 +529,6 @@ fn pond(leaves: &str) -> String {
             "",
             &(flower(944, 403) + &flower(966, 409) + &flower(982, 402)),
         )
-        + &at(900.0, 410.0, 1.0, &duck())
         + &line(
             "$stone",
             2.4,
@@ -578,15 +577,6 @@ fn fireflies() -> String {
         }
     }
     line("$fly", 7.0, r#"opacity=".12""#, &d) + &line("$fly", 2.1, r#"opacity=".8""#, &d)
-}
-
-/// A white duck on the water.
-fn duck() -> String {
-    fill(
-        "$stone",
-        "",
-        "M-8 -1Q-9 -5 -12 -6Q-4 -4 2 -5Q3 -11 6.5 -11Q10 -11 9.5 -8L13 -7 9 -6Q9 0 2 1.5H-4Q-7 1 -8 -1z",
-    ) + &line("$rip", 0.9, r#"opacity=".7""#, "M-16 3h30")
 }
 
 // ---------------------------------------------------------------- the scene

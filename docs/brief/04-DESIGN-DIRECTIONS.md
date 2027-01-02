@@ -374,11 +374,11 @@ The owner asked for "a more beautiful" landscape at the foot of the page and cho
 
 1. Light theme: drawing B, "Dọc đất nước", Vietnam along one water: terraced fields, Hạ Long, Hà Nội, Huế, Đà Nẵng, Hội An, the Chăm towers, Sài Gòn. Then "a little calmer too, not busy": colours nearer to the haze, fewer boats.
 2. Dark theme: "a dream house in the countryside, a large one, with fields and gardens around it", with a car like a Lexus GX550, a motorcycle like a BMW GS1300, a dog and chickens. No maker's badge or name is drawn. House and car "subtle, not standing out": of two calmer levels he chose the first, "Dịu".
-3. Constellations in pale gold that light up "only once in a while": one every three to five minutes, for a few seconds, from 1760 px wide; none with reduced motion.
+3. Constellations in pale gold that light up "only once in a while": one about every four minutes, for a few seconds, from 1760 px wide; none with reduced motion.
 
 Found while building, decided by the agent and told to the owner with the pictures of this release, so not yet a choice of his:
 
-- A sixth set of colours, for dawn, in the manner of the other five.
+- A fifth set of colours, for dawn, in the manner of the other four (day, golden hour, dusk, night).
 - On a phone the scene is 128 px high, as before.
 - On the 404 page the scene stands on the footer, as on the news page.
 - `[scene] landmarks` in the configuration is read and does nothing; a host that still has it starts as before.

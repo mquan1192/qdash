@@ -77,7 +77,7 @@ test("other words find a page, a theme and Chữ to", async ({ page }, info) => 
   }
 });
 
-test("the city stands on the footer, not behind it", async ({ page }, info) => {
+test("the scene stands on the footer, not behind it", async ({ page }, info) => {
   test.skip(!desktop(info), "from 760 px");
   await guard(page);
   await open(page, "/");

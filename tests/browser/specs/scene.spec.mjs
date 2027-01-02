@@ -11,7 +11,7 @@
 // track lies behind a card is skipped; a change of motion ends a flight at
 // once. Without the hook nothing runs 3 s after load, and the first actor
 // comes 25 to 35 s after it (fake clock).
-// Sky (owner, 20/12/2026): no sun or moon on any page at 390, 1440 and
+// Sky (owner, 20/12/2026; lib/sky.mjs): no sun or moon on any page at 390, 1440 and
 // 1920; the scene is small and low and its ground spans the screen. Life on
 // the 1440 overview (R2-art M3): at least one day actor and one night actor
 // play there.
@@ -26,6 +26,7 @@ import { expect, test } from "@playwright/test";
 import { NIGHT, NOW } from "../lib/fixture.mjs";
 import { baseUrl, guard, open, settle } from "../lib/page.mjs";
 import { startQdash } from "../lib/seed.mjs";
+import { openSky } from "../lib/sky.mjs";
 
 const PAGE_IDS = ["overview", "markets", "calendar", "news"];
 
@@ -241,6 +242,8 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
   await page.goto(new URL("/", process.env.QDASH_BASE_URL).href, { waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-life", /^\d+ \d+$/);
   await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("scene"));
+  // the page in view is marked in a frame of its clock, so before it stops
+  await goTo(page, "markets");
   // Stop the clock here. After install() it flows with real time, so the
   // 0.5 s between 24.5 s and the earliest actor (25 s) shrank by every
   // stall of a loaded runner, and the actor's moment is a random draw in
@@ -248,7 +251,6 @@ test("idle: no actor, and the first actor of an ordinary day comes 25 to 35 s af
   // (the flake of R2-S3, root cause fixed in R2-19). Paused, only runFor
   // moves it.
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 20));
-  await goTo(page, "markets");
   const seen = () => page.evaluate(() => window.__actors);
   // the page's own clock is past 3 s here (the scene loads late): run it
   // to 24.5 s after load, not 24 s from now: since R2-S3 an actor
@@ -457,11 +459,7 @@ for (const mode of SKY_MODES) {
         for (const id of ids) {
           await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant", block: "start" }), id);
           await page.waitForTimeout(200);
-          const sky = await page.evaluate(() => ({
-            // a disc wider than any star, above the drawing
-            discs: Array.from(document.querySelectorAll(".scene :is(circle, ellipse)"), (el) => el.getBoundingClientRect()).filter((r) => r.width > 14 && r.top < innerHeight / 2).length,
-          }));
-          expect(sky.discs, `${size} ${id}: no sun or moon in the scene`).toBe(0);
+          expect(await page.evaluate(openSky), `${size} ${id}: no sun or moon in the scene`).toEqual([]);
         }
         const art = await page.evaluate(() => {
           const shown = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none");
@@ -521,7 +519,7 @@ test("constellations: beside the cards on a wide screen, one lights up and goes 
       await settle(page);
       const seen = await page.evaluate(() => {
         const box = (el) => el.getBoundingClientRect();
-        const cards = [...document.querySelectorAll("#overview .card, .hdr > *")].map(box).filter((c) => c.width);
+        const cards = [...document.querySelectorAll("#overview .hero__body, .hdr > *")].map(box).filter((c) => c.width);
         const sky = [...document.querySelectorAll(".sao")].map(box).filter((s) => s.width);
         return { shown: sky.length, behind: sky.filter((s) => cards.some((c) => s.left < c.right && s.right > c.left && s.top < c.bottom && s.bottom > c.top)).length };
       });
@@ -531,9 +529,34 @@ test("constellations: beside the cards on a wide screen, one lights up and goes 
       await waitDecisions(page, 1);
       expect((await lifeLog(page))[0].played, at).toBe(want.played);
       if (want.played) await expect.poll(lit, { message: at }).toBe(1);
+      // the occasion effect waits for it (core/motion.js free()), and it leaves no claim
+      const claim = () => page.locator(".is-lit").count();
+      expect(await claim(), `${at}: its claim on the sky`).toBe(want.played ? 1 : 0);
       await expect.poll(lit, { message: `${at}: dark again`, timeout: 12_000 }).toBe(0);
       await expect.poll(() => rest(page)).toEqual({ nodes: 0, animations: 0 });
+      expect(await claim(), `${at}: no claim left`).toBe(0);
     } finally {
+      await context.close();
+    }
+  }
+});
+
+test("the 404 page: the whole drawing stands on the footer", async ({ browser }, testInfo) => {
+  const sizes = testInfo.project.name === "390" ? [[390, 844], [360, 740]] : [[1440, 900], [1920, 950]];
+  for (const [width, height] of sizes) {
+    for (const theme of ["light", "dark"]) {
+      const context = await browser.newContext({ ...testInfo.project.use, viewport: { width, height }, reducedMotion: "reduce", serviceWorkers: "block" });
+      const page = await context.newPage();
+      await guard(page);
+      await open(page, "/khong-co-trang-nay", { theme });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const at = `${width}×${height} ${theme}`;
+      const got = await page.evaluate(() => {
+        const art = [...document.querySelectorAll(".scene > .scene__art")].find((el) => getComputedStyle(el).display !== "none").getBoundingClientRect();
+        return { foot: Math.round(document.querySelector(".foot").getBoundingClientRect().top - art.bottom), high: art.height, want: Math.max(128, (innerWidth * 420) / 2160) };
+      });
+      expect(got.foot, `${at}: nothing of it lies behind the footer`).toBe(0);
+      expect(Math.abs(got.high - got.want), `${at}: as wide as the screen, ${got.high} px high`).toBeLessThanOrEqual(1);
       await context.close();
     }
   }

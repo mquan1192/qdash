@@ -31,9 +31,9 @@ ${colours}
 html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
 body { position: relative; font-family: BVP, sans-serif;
   background: linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 40%, var(--scene-sky-low) 74%, var(--scene-sky-bot)); }
-.scene__art { position: absolute; left: -300px; bottom: 0; width: 1800px; height: 350px; }
+.scene__art { position: absolute; left: 0; bottom: 0; width: 1200px; height: 234px; }
 .sc-nt { display: none; }
-.brand { position: absolute; left: 0; right: 0; top: 78px; text-align: center; color: #12332b; }
+.brand { position: absolute; left: 0; right: 0; top: 108px; text-align: center; color: #12332b; }
 .row { display: flex; align-items: center; justify-content: center; gap: 26px; }
 .row img { width: 150px; height: 150px; display: block; }
 .row b { font-size: 120px; line-height: 1; font-weight: 700; letter-spacing: -2px; }

@@ -64,7 +64,7 @@ A sign-in from another QHome site is taken over without leaving the page: `qid-c
 
 ## Scene (`web/css/scene.css`, drawn by `xtask/src/art/`)
 
-One drawing per theme, 2160 × 420 units, as wide as the screen and standing on its foot: 280 px high at 1440 px, 373 px at 1920 px, 128 px on a phone, above the section bar there. Under the cards about 150 units over the foot are free, so what is tall stands at the sides. By day its colours (`--sc-*`, `scene-day.css`) follow the hour; the night has one palette. On the last page and the 404 page the scene rises by the footer's height. From 1760 px four constellations stand faint in the side gutters, and every three to five minutes one lights up in pale gold for a few seconds. What each part shows: [tools/art/NOTES.md](../tools/art/NOTES.md).
+One drawing per theme, 2160 × 420 units, as wide as the screen and standing on its foot: 280 px high at 1440 px, 373 px at 1920 px, 128 px on a phone, above the section bar there. Under the cards about 150 units over the foot are free, so what is tall stands at the sides. By day its colours (`--sc-*`, `scene-day.css`) follow the hour; the night has one palette. On the last page and the 404 page the scene rises by the footer's height. From 1760 px four constellations stand faint in the side gutters, and about every four minutes one lights up in pale gold for a few seconds. What each part shows: [tools/art/NOTES.md](../tools/art/NOTES.md).
 
 ## Motion (`web/css/motion.css`, `web/js/features/cardfx.js`)
 

@@ -934,7 +934,7 @@ text = { vi = "mã xác thực hai lớp", en = "two-factor codes" }
 /// The landmarks of the drawing until 1.10: a file that lists them still loads.
 #[test]
 fn the_old_landmarks_key_still_loads() {
-    let body = "[scene]\nlandmarks = [\"golden-gate\", \"cau-rong\"]\nlife = false\n";
+    let body = "[scene]\nlandmarks = [\"golden-gate\", \"golden-gate\", \"no-such-place\"]\nlife = false\n";
     let loaded = load_str(&format!("{HEAD}{body}"), "t.toml").unwrap();
     assert!(!loaded.config.scene.life);
 }
