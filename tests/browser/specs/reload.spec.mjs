@@ -161,7 +161,7 @@ test("the place kept for a reload is never older than the address", async ({ pag
 });
 
 test("the other language, reloaded before it has arrived, opens on its overview", async ({ page }) => {
-  const front = await slowFront({ parts: 12, gapMs: 60 });
+  const front = await slowFront({ parts: 12, gapMs: 250 });
   try {
     await guardOrigin(page, front.base);
     await page.goto(`${front.base}/`, { waitUntil: "load" });
@@ -180,7 +180,7 @@ test("the other language, reloaded before it has arrived, opens on its overview"
 });
 
 test("a name in the bar, pressed while the page arrives, opens its page", async ({ page }) => {
-  const front = await slowFront({ parts: 12, gapMs: 120 });
+  const front = await slowFront({ parts: 12, gapMs: 250 });
   try {
     await guardOrigin(page, front.base);
     await page.goto(`${front.base}/`, { waitUntil: "load" });
