@@ -1,6 +1,8 @@
-# The security advisories of the dependencies, every day: ci.yml checks them
-# only when somebody pushes, and an advisory can appear in a quiet week.
-# A failed run is mailed by GitHub to whoever last changed the schedule.
+# The security advisories of the crates in main's Cargo.lock, every day: ci.yml
+# checks them only when somebody pushes, and an advisory can appear in a quiet
+# week. A yanked crate fails it too (deny.toml). It does not read the npm
+# packages of the browser tests, nor the lock of an older installed release.
+# GitHub stops schedules in a public repository after 60 days without activity.
 # No secrets; read-only token.
 name: advisories
 

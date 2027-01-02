@@ -32,6 +32,7 @@ A line stays here until its release runs on the host, then it moves to the histo
 
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2027-01-03 | A history of each app's checks over 24 hours, kept in memory, is built (owner, on a card, 00:32 VN 03/01/2027); it comes in a pull request of its own | the open question of this page is answered | leave that pull request out |
 | 2027-01-03 | App descriptions name no version of the app (QKit) | the text on the host is changed only at an install, so a number there is soon wrong | the `about` of `qkit` in the config |
 | 2027-01-02 | The rain columns hide under 0.5 mm in six hours, and also while there is no data, so the Today card on a phone is shorter then; on a desktop the other rows share the height | a chart of zeros says nothing (C1 of the plan) | `HARDLY_MM` in `views/today.rs` |
 | 2027-01-02 | "Tin mới" is a second live card of `news.domestic`, not a source of its own; `news.js` now loads with the first screen from 1200 px | no new request to the feed, the same age rules | `news-top.html`, `.tnews` in `news.css` |

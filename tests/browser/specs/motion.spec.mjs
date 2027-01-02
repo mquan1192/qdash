@@ -1341,7 +1341,8 @@ test.describe("idle and effects off (R2-14)", () => {
         const polled = api.length;
         await page.clock.runFor(60_000);
         await nextFrames(page);
-        await shortFadesEnd(page);
+        // the other two modes allow no transition at all (css/motion.css)
+        if (mode === "reduced") await shortFadesEnd(page);
         const now = await page.evaluate(
           (from) => ({
             nodes: document.querySelectorAll(".scene__life > *, .scene__fx > *").length,
