@@ -1,7 +1,7 @@
 //! What the Today card says (R0-1 m14): greeting period by local hour,
 //! lunar date ("Mùng" up to day 10, tháng Giêng / Chạp, leap months), the
-//! can chi year and which sun line is shown before sunrise, by day and after
-//! sunset, in both languages, for fixed instants in the example config's
+//! can chi year and which sentence of the sun is the next one before sunrise,
+//! by day and after sunset, in both languages, for fixed instants in the example config's
 //! place (Ho Chi Minh City, UTC+07:00).
 
 use qdash::views::{self, Inputs, Moment};
@@ -31,7 +31,7 @@ fn status() -> StatusView {
 }
 
 /// The card's lines at `at` (RFC 3339) in `lang`: greeting, lunar line,
-/// short lunar line, year line, sun line and sun glyph.
+/// short lunar line, year line, the sun's next sentence and its key.
 fn card(at: &str, lang: Lang) -> [String; 6] {
     let config = config();
     let i18n = qdash::state::i18n().expect("locales");
@@ -48,13 +48,19 @@ fn card(at: &str, lang: Lang) -> [String; 6] {
     };
     let moment = Moment::new(&config, now);
     let t = views::today::build(&inp, lang, &moment);
+    let [rise, set, tomorrow] = t.arc.words;
+    let next = match t.arc.next {
+        "rise" => rise,
+        "set" => set,
+        _ => tomorrow,
+    };
     [
         t.greeting,
         t.lunar,
         t.lunar_short,
         t.lunar_year,
-        t.sun_line,
-        t.sun_glyph.to_owned(),
+        next,
+        t.arc.next.to_owned(),
     ]
 }
 
@@ -65,7 +71,7 @@ fn check(at: &str, lang: Lang, want: [&str; 6]) {
 }
 
 #[test]
-fn morning_by_day_with_sunset_line() {
+fn morning_by_day_with_the_sunset_next() {
     // 10:12 local, 17/12/2026 = lunar 9/11 Bính Ngọ (the browser tests' instant).
     check(
         "2026-12-17T03:12:00Z",
@@ -75,8 +81,8 @@ fn morning_by_day_with_sunset_line() {
             "Mùng 9 tháng 11 âm lịch",
             "9/11 âm",
             "Năm Bính Ngọ",
-            "Mặt trời lặn 17:34",
-            "sunset",
+            "Lặn lúc 17:34",
+            "set",
         ],
     );
     check(
@@ -87,8 +93,8 @@ fn morning_by_day_with_sunset_line() {
             "Lunar date: day 9, month 11",
             "lunar 9/11",
             "Bính Ngọ year (can chi)",
-            "Sunset 17:34",
-            "sunset",
+            "Sunset at 17:34",
+            "set",
         ],
     );
 }
@@ -115,19 +121,19 @@ fn greeting_boundaries_follow_the_local_hour() {
 }
 
 #[test]
-fn sun_line_before_sunrise_and_after_sunset() {
+fn sun_before_sunrise_and_after_sunset() {
     // 03:59 local: today's sunrise is still ahead.
     let early = card("2026-12-16T20:59:00Z", Lang::Vi);
-    assert_eq!(early[4], "Mặt trời mọc 06:04");
-    assert_eq!(early[5], "sunrise");
+    assert_eq!(early[4], "Mọc lúc 06:04");
+    assert_eq!(early[5], "rise");
     let early = card("2026-12-16T20:59:00Z", Lang::En);
-    assert_eq!(early[4], "Sunrise 06:04");
+    assert_eq!(early[4], "Sunrise at 06:04");
     // 17:59 local, after sunset (17:34): tomorrow's sunrise.
     let late = card("2026-12-17T10:59:00Z", Lang::Vi);
-    assert_eq!(late[4], "Mặt trời mọc ngày mai 06:04");
-    assert_eq!(late[5], "sunrise");
+    assert_eq!(late[4], "Ngày mai mọc lúc 06:04");
+    assert_eq!(late[5], "tomorrow");
     let late = card("2026-12-17T10:59:00Z", Lang::En);
-    assert_eq!(late[4], "Sunrise tomorrow 06:04");
+    assert_eq!(late[4], "Sunrise tomorrow at 06:04");
 }
 
 #[test]
@@ -144,8 +150,8 @@ fn lunar_lines_for_day_11_leap_month_gieng_and_chap() {
             "Mùng 6 tháng 6 nhuận âm lịch",
             "6/6 âm",
             "Năm Ất Tỵ",
-            "Mặt trời lặn 18:18",
-            "sunset",
+            "Lặn lúc 18:18",
+            "set",
         ],
     );
     let leap = card("2025-07-30T03:00:00Z", Lang::En);

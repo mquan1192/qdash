@@ -265,3 +265,89 @@
 .news:not([data-state="fresh"], [data-state="stale"]) .news__at {
   display: none;
 }
+
+/* "Tin mới" on the overview (components/news-top.html), only where the right
+   column has the room: from 1200 px, not on a short window. Three headlines
+   of one line with the publisher and the time at the end; the row's height
+   is --trow in every state */
+.tnews {
+  display: none;
+}
+@media (min-width: 1200px) and (min-height: 700px) {
+  .tnews {
+    --trow: 34px;
+    --live-h: calc(var(--trow) * 3);
+    display: grid;
+    row-gap: 0;
+    padding: 8px 14px;
+  }
+  .tnews > .live__head {
+    min-height: 28px;
+  }
+  .tnews h2 {
+    font-size: var(--fs-l);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  .tnews .lnk {
+    min-height: 28px;
+    margin-left: auto;
+    font-size: var(--fs-m);
+    font-weight: 600;
+  }
+  .tnews .news__list {
+    min-height: 0;
+  }
+  .tnews .news__list > li {
+    height: var(--trow);
+    border-top: 1px solid var(--line);
+  }
+  .tnews .news__a {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .tnews .news__t {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .tnews .news__m {
+    flex: none;
+  }
+  .tnews .live__skel {
+    grid-auto-rows: var(--trow);
+    gap: 0;
+    padding: 0;
+  }
+  .tnews .live__skel i:nth-child(n) {
+    align-self: center;
+    width: 74%;
+    height: 14px;
+    border-radius: var(--r-xs);
+  }
+  .tnews .live__skel i:nth-child(2) {
+    width: 62%;
+  }
+  .tnews .live__msg {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .tnews .live__msg .btn {
+    min-height: 36px;
+  }
+  :root[data-big="on"] .tnews {
+    --trow: 35px;
+  }
+  /* a tablet on its side: a finger needs more than a mouse */
+  @media (pointer: coarse) {
+    .tnews,
+    :root[data-big="on"] .tnews {
+      --trow: 44px;
+    }
+  }
+}

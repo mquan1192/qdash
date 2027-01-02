@@ -415,7 +415,7 @@ pub fn island(inp: &Inputs<'_>, lang: Lang) -> Island {
     map.insert("lang".to_owned(), json!(tag(lang)));
     map.insert("status".to_owned(), door::island(inp, lang));
     let parts = [
-        ("today", today::island(inp, lang)),
+        ("today", today::island()),
         ("markets", markets::island(inp, lang)),
         ("calendar", calendar::island(inp, lang)),
         ("rain", rain::island(inp, lang)),

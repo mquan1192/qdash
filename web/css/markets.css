@@ -1202,7 +1202,7 @@ button.prow__val::after {
     opacity: 1;
   }
 }
-.ddz__ago {
+.ddz__when {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -1211,6 +1211,28 @@ button.prow__val::after {
 }
 .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
   visibility: hidden;
+}
+/* from 1000 px the warning is the end of the age's line, at the card's
+   edge; a card without a video keeps it alone */
+.ddz__pre,
+.ddz__ref {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .ddz__when {
+    margin-left: auto;
+  }
+  .ddz__ref,
+  .ddc--zone:is([data-state="fresh"], [data-state="stale"]) .ddz__pre {
+    display: inline;
+  }
+  .ddc--zone {
+    grid-template-rows: auto;
+  }
+  .ddc--zone .ddc__warn,
+  .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
+    display: none;
+  }
 }
 .ddc--zone :is(.ddc__value, .ddc__skel, .ddc__empty) {
   grid-area: 2 / 2;

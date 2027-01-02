@@ -346,10 +346,13 @@ test.describe("states (R1-PLAN § 5)", () => {
       await page.keyboard.press("Escape");
       await expect(page.locator("#about-dudinh-card")).toBeHidden();
       // the overview's small card (R2-L4): the channel's name is its link,
-      // one warning line, "Mới" only while the video is under 24 hours old
+      // "for reference only" beside the age from 1000 px and as one line of
+      // its own under it, "Mới" only while the video is under 24 hours old
       const zone = ddZone(page);
       await expect(zone.locator(".ddz__name")).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\//);
-      await expect(zone.locator(".ddc__warn")).toBeVisible();
+      const desk = page.viewportSize().width >= 1000;
+      await expect(zone.locator(".ddz__ref")).toBeVisible({ visible: desk });
+      await expect(zone.locator(".ddc__warn")).toBeVisible({ visible: !desk });
       const young = /^h(12|24)$/.test((await zone.getAttribute("data-age")) || "");
       if ((c.dd === "fresh" || c.dd === "stale") && young) await expect(zone.locator(".ddz__new")).toBeVisible();
       else await expect(zone.locator(".ddz__new")).toBeHidden();

@@ -30,12 +30,12 @@ lunar-short = { $day }/{ $month } âm
 lunar-year = Năm { $year }
 # Can chi of the day, month and year (names never translated).
 today-can-chi = Ngày { $first } · tháng { $second } · năm { $year }
-# $time: "17:34".
-sun-set = Mặt trời lặn { $time }
-sun-rise = Mặt trời mọc { $time }
-sun-rise-tomorrow = Mặt trời mọc ngày mai { $time }
-# $first: sunrise, $second: sunset ("06:12").
-today-sun-times = Mọc { $first } · lặn { $second }
+# The sun beside its arc: three sentences, the next one in bold (owner,
+# 02/01/2027). $time: "17:34".
+today-sun = Mặt trời
+today-sun-rise = Mọc lúc { $time }
+today-sun-set = Lặn lúc { $time }
+today-sun-tomorrow = Ngày mai mọc lúc { $time }
 # The phone's button that opens the whole card.
 today-more = Chi tiết hôm nay
 # About popover; $place: "TP.HCM".
@@ -77,27 +77,32 @@ today-sky = { $name ->
     [thunder] Dông
    *[other] Chưa có thời tiết
 }
-# $label: "32°", "66%", "9 km/h".
+# Under the weather now: today's low ($first) and high ($second) from the
+# forecast, and the feels-like ($label: "32°"), alone without a forecast.
+today-range = { $first }° đến { $second }° · cảm giác { $label }
 today-feels = Cảm giác { $label }
-today-humidity = Độ ẩm { $label }
-today-wind = Gió { $label }
-# Today's high and low from the forecast; $first: high, $second: low.
-today-hi-lo = Cao { $first }° · thấp { $second }°
-# The rain chart: one column per hour for the next six hours, rain in mm
-# (owner, 21/12/2026 20:30).
-today-hours = Lượng mưa 6 giờ tới (mm)
-# $n: the peak, one decimal at most ("0,4").
-today-rain-mm = { $n } mm
-today-rain-dry = Không mưa
-today-rain-dry-sr = Không mưa trong 6 giờ tới.
-# $amount: today-rain-mm; $time: the hour (rain-hour).
-today-rain-sr = Mưa nhiều nhất { $amount } lúc { $time }.
+# The labels of the tiles.
+today-air = Không khí (AQI)
+today-uv-index = Tia UV
+today-humidity = Độ ẩm
+today-wind = Gió
+# The rain row (owner, 02/01/2027): "Hầu như không mưa" + "trong 6 giờ tới",
+# the wettest hour at its end; the columns under it only when it is "rain".
+# $name: none, hardly (under 0.5 mm in all), rain, missing.
+today-rain = { $name ->
+    [none] Không mưa
+    [hardly] Hầu như không mưa
+    [missing] Chưa có dự báo mưa
+   *[rain] Có mưa
+}
+# $n: the hours the forecast covers, 6 at most.
+today-rain-in = trong { $n } giờ tới
+# $n: the peak, one decimal at most ("0,4"); $time: the hour (rain-hour).
+today-rain-peak = nhiều nhất { $n } mm lúc { $time }
 today-weather-missing = Chưa có dữ liệu thời tiết
 # $name: the publisher (config credit), "Open-Meteo.com".
 today-weather-source = Dữ liệu thời tiết: { $name }
 # Air (US AQI, US EPA categories in the Vietnamese AQI words).
-# $n: the index; $label: today-aqi-level.
-today-aqi = AQI { $n } · { $label }
 today-aqi-level = { $name ->
     [good] Tốt
     [moderate] Trung bình
@@ -110,9 +115,8 @@ today-air-missing = Chưa có AQI
 # The AQI's stale badge when its age differs from the weather's (one badge
 # for both otherwise). $time: one of age-minutes, age-hours, age-days.
 today-air-stale = AQI cũ · { $time }
-# UV index now, rounded ($first) and today's peak ($second).
-today-uv-now = UV { $first }
-today-uv-max = UV { $first } · cao nhất { $second }
+# Today's peak of the UV index, rounded.
+today-uv-max = cao nhất { $n }
 # $label: "7"; $first: PM2.5, $second: PM10 (µg/m³).
 today-uv = Chỉ số UV { $label }
 today-pm = Bụi mịn PM2.5 { $first } · PM10 { $second } µg/m³
@@ -140,11 +144,18 @@ today-season = { $name ->
    *[other] Mùa khô
 }
 
-# Countdown (B1). $n: whole days left.
+# Countdown (B1). $n: whole days left. The tile of Tết prints the number
+# large before its words (owner, 02/01/2027); no number on the day itself.
 today-countdown = Ngày sắp tới
+today-tet-left = { $n ->
+    [0] Hôm nay là Tết
+   *[other] ngày nữa đến Tết
+}
+# $date: "06/02".
+today-tet-date = Mùng 1 là { $date }
 today-days-left = { $n ->
-    [0] Hôm nay
-   *[other] Còn { $n } ngày
+    [0] hôm nay
+   *[other] còn { $n } ngày
 }
 # Built-in name of Tết when the config names none.
 today-tet = Tết Nguyên Đán

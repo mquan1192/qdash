@@ -89,13 +89,22 @@ async fn html(app: &Router, path: &str) -> String {
     String::from_utf8(bytes).expect("utf-8")
 }
 
-/// The HTML of the card `news.<key>`.
+/// The HTML of the card `news.<key>` on the news page.
 fn card<'a>(page: &'a str, key: &str) -> &'a str {
     let at = page
-        .find(&format!("data-qd-src=\"news.{key}\""))
+        .find(&format!("data-k=\"{key}\" aria-labelledby=\"news-"))
         .unwrap_or_else(|| panic!("card {key}"));
     let start = page[..at].rfind("<article").expect("article");
     let end = at + page[at..].find("</article>").expect("end");
+    &page[start..end]
+}
+
+/// The HTML of the overview's "Tin mới" card.
+fn top(page: &str) -> &str {
+    let start = page
+        .find("<section class=\"card live tnews\"")
+        .expect("the card");
+    let end = start + page[start..].find("</section>").expect("end");
     &page[start..end]
 }
 
@@ -213,6 +222,40 @@ async fn page_prints_two_live_cards_with_every_slot() {
     }
 }
 
+/// The overview's card (plan of the 1.10.0 audit, C7): the three latest
+/// domestic headlines with the same `text` keys as the news page's card, a
+/// link to that page, the state and the age of the same source.
+#[tokio::test]
+async fn the_overview_has_the_three_latest_headlines() {
+    let page = html(&app(NOW), "/").await;
+    let c = top(&page);
+    assert!(c.contains(">Tin mới</h2>"));
+    assert!(c.contains("<a class=\"lnk\" href=\"#news\">Xem tất cả</a>"));
+    assert!(c.contains("data-qd=\"news\" data-qd-src=\"news.domestic\" data-state=\"fresh\""));
+    assert_eq!(c.matches("<li").count(), 3);
+    assert_eq!(c.matches("<li hidden").count(), 0);
+    let full = card(&page, "domestic");
+    for i in 0..3 {
+        for k in ["t", "u", "s", "h"] {
+            let key = format!("data-qd-text=\"{k}{i}\">");
+            let val = |html: &str| {
+                let at = html.find(&key).expect("key") + key.len();
+                html[at..at + html[at..].find('<').unwrap()].to_owned()
+            };
+            assert_eq!(val(c), val(full), "{key}");
+        }
+    }
+    let en = html(&app(NOW), "/en/").await;
+    let c = top(&en);
+    assert!(c.contains(">Latest news</h2>") && c.contains(">See all</a>"));
+    assert!(c.contains("<ol class=\"news__list\" lang=\"vi\""));
+    // no data: three hidden rows, the state of the source
+    let empty = html(&app_with(NOW, None), "/").await;
+    let c = top(&empty);
+    assert!(c.contains("data-state=\"pending\""));
+    assert_eq!(c.matches("<li hidden").count(), 3);
+}
+
 #[tokio::test]
 async fn the_script_headline_is_text() {
     let page = html(&app(NOW), "/").await;
@@ -277,6 +320,7 @@ async fn no_news_source_no_group() {
         let page = html(&app_from(&toml, NOW, Some("fresh")), path).await;
         assert!(!page.contains("id=\"news\""), "{path}: no news group");
         assert!(!page.contains("#news\""), "{path}: no link to it");
+        assert!(!page.contains("tnews"), "{path}: no card on the overview");
         let with = html(&app(NOW), path).await;
         assert!(
             with.contains("id=\"news\""),

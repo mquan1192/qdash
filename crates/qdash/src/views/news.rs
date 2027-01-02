@@ -29,6 +29,8 @@ pub const EVERY_S: u32 = 300;
 /// Rows shown before "Xem thêm" (the loading placeholder has as many
 /// bars; `news.css` uses the same number).
 pub const SHOWN: usize = 5;
+/// Headlines on the overview's "Tin mới" card (`components/news-top.html`).
+pub const TOP: usize = 3;
 
 /// The `text` keys of one row slot.
 pub struct Slot {
@@ -104,6 +106,12 @@ impl NewsList {
     /// The text of `key` at render ("" when absent).
     pub fn val(&self, key: &str) -> &str {
         self.text.get(key).map_or("", String::as_str)
+    }
+
+    /// The first [`TOP`] rows: the overview's card. It is a second live
+    /// card of the same part, so both keep the same headlines and state.
+    pub fn top(&self) -> &[Row] {
+        &self.rows[..TOP]
     }
 }
 
@@ -336,6 +344,7 @@ mod tests {
         }
         assert!(!seen.contains(AT));
         assert_eq!(SLOTS.len(), data::PER_LIST);
+        assert!(TOP <= SLOTS.len());
     }
 
     #[test]

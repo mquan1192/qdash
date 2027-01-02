@@ -252,11 +252,11 @@ main > .pg:not(.pg--home):last-child {
    phone: Today, the price strip, the apps card, Shortcut, Đu đỉnh, one
    column (the DOM order). 760 px: the same column. From 1000 px two
    columns: Today (45 %) with the price strip under it on the left; the
-   apps card, Shortcut and the small Đu đỉnh card stacked on the right.
-   The right column's spare height is shared by its three cards: the apps
-   card and Shortcut grow equally and space their groups evenly (Tiện ích
-   grows with the config), Đu đỉnh spans the strip's row, so the feet line
-   up and every gap is the same. The page is as wide as --page-w (tokens.css). */
+   apps card, Shortcut, the small Đu đỉnh card and "Tin mới" (from 1200 px,
+   css/news.css) stacked on the right. The right column's spare height is
+   shared by the apps card and Shortcut, which grow equally and space their
+   groups evenly (Tiện ích grows with the config), so the feet line up and
+   every gap is the same. The page is as wide as --page-w (tokens.css). */
 .hero__body {
   position: relative;
   z-index: 2;

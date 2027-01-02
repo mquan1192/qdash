@@ -47,6 +47,8 @@ const WORDS = {
 };
 
 const wide = (page) => page.viewportSize().width >= 760;
+/** The header's search chip and the footer's support and top buttons stand on the page. */
+const desk = (page) => page.viewportSize().width >= 1000;
 
 /** The visible search opener of this width: the header chip or the phone bar's button. */
 function opener(page) {
@@ -274,7 +276,7 @@ for (const p of PAGES) {
       await expect(sheet).toBeVisible();
       if (!wide(page)) await expect(sheet.locator('[data-theme-set="auto"]')).toHaveAccessibleName(w.auto);
       await expect(sheet.getByRole("button", { name: w.refresh })).toBeVisible();
-      await expect(sheet.getByRole("link", { name: w.top })).toBeVisible();
+      await expect(sheet.getByRole("link", { name: w.top })).toBeVisible({ visible: !desk(page) });
       await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").includes("mascot"));
       await shot(page, `chrome-sheet-${page.viewportSize().width}-${p.lang}-dark`);
 
@@ -315,6 +317,15 @@ for (const p of PAGES) {
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();
 
+      // back to top, search and the support row stand in the sheet only
+      // where the header and the footer do not show them (owner, 02/01/2027)
+      if (desk(page)) {
+        await sliders.click();
+        for (const act of ["top", "search", "donate"]) await expect(sheet.locator(`[data-act="${act}"]`)).toBeHidden();
+        await page.keyboard.press("Escape");
+        return;
+      }
+
       // back to top: sheet closes, page at the top
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await sliders.click();
@@ -340,6 +351,10 @@ for (const p of PAGES) {
       await page.keyboard.press("Enter");
       const sheet = page.locator("#qd-controls");
       await expect(sheet).toBeVisible();
+      // the theme is in the sheet only where the header has no room for it;
+      // search, back to top and the support row only under 1000 px, where
+      // the header and the footer do not show them (owner, 02/01/2027)
+      const wants = [...(wide(page) ? [] : ["light", "dark", "auto"]), "effects", "mascot", "row row--act", ...(desk(page) ? [] : ["search", "top"])];
       const seen = [];
       for (let i = 0; i < 14; i++) {
         await page.keyboard.press("Tab");
@@ -349,12 +364,10 @@ for (const p of PAGES) {
         });
         if (name === null) break;
         seen.push(name);
-        if (name === "top") break;
+        if (wants.every((w) => seen.includes(w))) break;
       }
-      // the theme is in the sheet only where the header has no room for it
-      for (const want of [...(wide(page) ? [] : ["light", "dark", "auto"]), "effects", "mascot", "search", "row row--act", "top"]) {
-        expect(seen, `Tab reaches ${want} in the sheet`).toContain(want);
-      }
+      for (const want of wants) expect(seen, `Tab reaches ${want} in the sheet`).toContain(want);
+      if (desk(page)) for (const no of ["search", "top", "donate"]) expect(seen, `${no} is not in the sheet`).not.toContain(no);
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();
       await expect(sliders).toBeFocused();

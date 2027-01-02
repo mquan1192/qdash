@@ -1572,7 +1572,7 @@ dependencies = [
 
 [[package]]
 name = "qdash"
-version = "1.10.1"
+version = "1.11.0"
 dependencies = [
  "askama",
  "axum",
@@ -1597,7 +1597,7 @@ dependencies = [
 
 [[package]]
 name = "qdash-config"
-version = "1.10.1"
+version = "1.11.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1607,7 +1607,7 @@ dependencies = [
 
 [[package]]
 name = "qdash-data"
-version = "1.10.1"
+version = "1.11.0"
 dependencies = [
  "bytes",
  "http",
@@ -1641,11 +1641,11 @@ dependencies = [
 
 [[package]]
 name = "qplat-astro"
-version = "1.10.1"
+version = "1.11.0"
 
 [[package]]
 name = "qplat-web"
-version = "1.10.1"
+version = "1.11.0"
 dependencies = [
  "axum",
  "brotli",
@@ -2931,7 +2931,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "1.10.1"
+version = "1.11.0"
 dependencies = [
  "brotli",
  "flate2",

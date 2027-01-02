@@ -19,10 +19,10 @@ lunar-short = lunar { $day }/{ $month }
 # Can chi names are never translated; "(can chi)" on first use (glossary).
 lunar-year = { $year } year (can chi)
 today-can-chi = Day { $first } · month { $second } · year { $year } (can chi)
-sun-set = Sunset { $time }
-sun-rise = Sunrise { $time }
-sun-rise-tomorrow = Sunrise tomorrow { $time }
-today-sun-times = Sunrise { $first } · sunset { $second }
+today-sun = The sun
+today-sun-rise = Sunrise at { $time }
+today-sun-set = Sunset at { $time }
+today-sun-tomorrow = Sunrise tomorrow at { $time }
 today-more = Today's details
 today-about = Time, solar and lunar date, can chi, day quality from QMystic, { $place } weather and the coming holidays.
 today-about-sky = Sun, moon, solar term and season are computed by the page.
@@ -58,23 +58,33 @@ today-sky = { $name ->
     [thunder] Thunderstorm
    *[other] Sky unknown
 }
+# Under the weather now: today's low ($first) and high ($second) from the
+# forecast, and the feels-like ($label: "32°"), alone without a forecast.
+today-range = { $first }° to { $second }° · feels like { $label }
 today-feels = Feels like { $label }
-today-humidity = Humidity { $label }
-today-wind = Wind { $label }
-# Today's high and low from the forecast; $first: high, $second: low.
-today-hi-lo = High { $first }° · low { $second }°
-# The rain chart: one column per hour for the next six hours, rain in mm
-# (owner, 21/12/2026 20:30).
-today-hours = Rain, next 6 hours (mm)
-# $n: the peak, one decimal at most ("0.4").
-today-rain-mm = { $n } mm
-today-rain-dry = No rain
-today-rain-dry-sr = No rain in the next 6 hours.
-# $amount: today-rain-mm; $time: the hour (rain-hour).
-today-rain-sr = Most rain { $amount } at { $time }.
+# The labels of the tiles.
+today-air = Air (AQI)
+today-uv-index = UV index
+today-humidity = Humidity
+today-wind = Wind
+# The rain row (owner, 02/01/2027): "Hardly any rain" + "in the next 6
+# hours", the wettest hour at its end; the columns under it only when it is
+# "rain". $name: none, hardly (under 0.5 mm in all), rain, missing.
+today-rain = { $name ->
+    [none] No rain
+    [hardly] Hardly any rain
+    [missing] No rain forecast yet
+   *[rain] Rain
+}
+# $n: the hours the forecast covers, 6 at most.
+today-rain-in = { $n ->
+    [one] in the next hour
+   *[other] in the next { $n } hours
+}
+# $n: the peak, one decimal at most ("0.4"); $time: the hour (rain-hour).
+today-rain-peak = at most { $n } mm at { $time }
 today-weather-missing = No weather data yet
 today-weather-source = Weather data: { $name }
-today-aqi = AQI { $n } · { $label }
 today-aqi-level = { $name ->
     [good] Good
     [moderate] Moderate
@@ -85,9 +95,8 @@ today-aqi-level = { $name ->
 }
 today-air-missing = No AQI yet
 today-air-stale = AQI stale · { $time }
-# UV index now, rounded ($first) and today's peak ($second).
-today-uv-now = UV { $first }
-today-uv-max = UV { $first } · max { $second }
+# Today's peak of the UV index, rounded.
+today-uv-max = max { $n }
 today-uv = UV index { $label }
 today-pm = PM2.5 { $first } · PM10 { $second } µg/m³
 
@@ -111,9 +120,16 @@ today-season = { $name ->
 }
 
 today-countdown = Coming days
+today-tet-left = { $n ->
+    [0] Today is Tết
+    [one] day to Tết
+   *[other] days to Tết
+}
+# $date: "6 Feb".
+today-tet-date = First day: { $date }
 today-days-left = { $n ->
-    [0] Today
-    [one] In { $n } day
-   *[other] In { $n } days
+    [0] today
+    [one] in { $n } day
+   *[other] in { $n } days
 }
 today-tet = Tết (Lunar New Year)

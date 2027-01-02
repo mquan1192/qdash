@@ -425,7 +425,7 @@
   },
   {
    "id": "A12",
-   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate; every command is a row of the palette",
+   "title": "Control sheet: theme, effects, mascot, search, refresh, back to top, donate (the last two and search on a phone and a tablet only); every command is a row of the palette",
    "ships": "R1-15, R2-07",
    "by": "B",
    "also": "C card-chrome, card-palette",
@@ -681,13 +681,13 @@
   },
   {
    "id": "B1",
-   "title": "Today: lunar date, can chi, day quality (a framed box with its Hoàng đạo or Hắc đạo tag, half the row beside the sun times), holiday countdown",
+   "title": "Today: lunar date with its Hoàng đạo or Hắc đạo tag, can chi, Hợp and Kỵ, the sun beside them, the days to Tết in a tile with the next two holidays",
    "ships": "R1-03, R1-04, R1-09",
    "by": "B",
    "also": "C card-today; R: almanac and holidays parsers",
    "checks": [
     {
-     "sel": ".alm .lunar__d",
+     "sel": ".alm .lunar__d > span:first-child",
      "text": {
       "vi": "Mùng 9 tháng 11 âm lịch",
       "en": "Lunar date: day 9, month 11"
@@ -706,7 +706,16 @@
       "vi": "Hoàng đạo",
       "en": "Auspicious"
      },
-     "note": "owner 21/12/2026 20:30: the day's quality is a framed box (pale gold for hoàng đạo, deep red-black for hắc đạo) with this small tag on its top right corner; the seal and its star or crescent are gone"
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): a thin tag behind the lunar date, no frame round the day (replaces the framed box of 21/12/2026)"
+    },
+    {
+     "sel": ".alm [data-qd-text=\"good_for\"]",
+     "re": "Xuất hành",
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): Hợp and Kỵ stand on the card, one line each"
+    },
+    {
+     "sel": ".alm [data-qd-text=\"avoid\"]",
+     "re": "\\S"
     },
     {
      "sel": ".alm .seal",
@@ -715,7 +724,7 @@
     {
      "sel": ".tday > .alm + .sky",
      "count": 1,
-     "note": "owner 21/12/2026 20:30: the day's quality and the sun share one row, half and half, at every width; owner 21/12 23:52: the sun's drawing and words centred in their half"
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the lunar date, Hợp and Kỵ with the sun at the end of the row"
     },
     {
      "sel": ".count__l li",
@@ -731,12 +740,27 @@
     {
      "sel": ".count__tet .count__left",
      "re": {
-      "vi": "^Còn \\d+ ngày$",
-      "en": "^In \\d+ days$"
+      "vi": "^\\d+ ngày nữa đến Tết$",
+      "en": "^\\d+ days to Tết$"
+     },
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): Tết in a tile, its days large"
+    },
+    {
+     "sel": ".count__tet .count__d",
+     "text": {
+      "vi": "Mùng 1 là 06/02",
+      "en": "First day: 6 Feb"
+     }
+    },
+    {
+     "sel": ".count__l li:not(.count__tet) .count__left",
+     "re": {
+      "vi": "^còn \\d+ ngày$",
+      "en": "^in \\d+ days?$"
      }
     }
    ],
-   "note": "owner 21/12/2026 20:30: day quality and sun times share the lower row half and half; the day-quality box is framed pale gold or deep red-black with a small corner tag"
+   "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the day's quality is a tag, not a frame; Trực and the day's god are in the about popover"
   },
   {
    "id": "B1a",
@@ -854,7 +878,7 @@
   },
   {
    "id": "B2",
-   "title": "Sun arc, sunrise and sunset, the moon beside the date with its tooltip (phase, light, next full moon), season and solar term and the auspicious hours in the about popover's groups, the next six hours' rain in mm (six columns with their values), the day's high and low, UV, Open-Meteo credit (an icon link)",
+   "title": "Sun arc with sunrise and sunset, the next one in bold; the moon beside the date with its tooltip (phase, light, next full moon), season and solar term and the auspicious hours in the about popover's groups; the rain of the next six hours as one sentence, with a column of mm per hour when it is worth one; the day's high and low, UV, Open-Meteo credit (an icon link)",
    "ships": "R1-05, R1-09",
    "by": "B",
    "also": "C card-today",
@@ -874,11 +898,25 @@
      "min": 1
     },
     {
-     "sel": ".sky__times",
-     "text": {
-      "vi": "Mọc 06:05 · lặn 17:34",
-      "en": "Sunrise 06:05 · sunset 17:34"
-     }
+     "sel": ".sky__t",
+     "texts": {
+      "vi": [
+       "Mọc lúc 06:05",
+       "Lặn lúc 17:34",
+       "Ngày mai mọc lúc 06:05"
+      ],
+      "en": [
+       "Sunrise at 06:05",
+       "Sunset at 17:34",
+       "Sunrise tomorrow at 06:05"
+      ]
+     },
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): each time is written once; data-next says which two of the three show and which is bold"
+    },
+    {
+     "sel": ".sky",
+     "attr": "data-next",
+     "eq": "set"
     },
     {
      "sel": ".today .date .tmoon",
@@ -982,7 +1020,7 @@
     {
      "sel": ".hours__l li",
      "count": 6,
-     "note": "owner 21/12/2026 20:30: the rain strip is columns again, one per hour for the next six hours with the mm above each (replaces the area of 21/12 morning); the mock feed has 0.1 to 0.4 mm, the peak at 15:00; owner 21/12 23:52: each column stands in a light full-height track (the low and the high end show) and clears 3:1 against it, the chart 70 px (card-today.spec 'rain track')"
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the sentence first; the columns (six hours, the mm above each, a light full-height track each, 3:1) show only when the six hours hold 0.5 mm or more; the mock feed has 0.1 to 0.4 mm, the peak at 15:00"
     },
     {
      "sel": ".hours__v",
@@ -1044,10 +1082,28 @@
      "eq": "5"
     },
     {
-     "sel": ".hours .sr[data-qd-text=\"strip_sr\"]",
+     "sel": ".hours [data-qd-text=\"strip_say\"]",
      "text": {
-      "vi": "Mưa nhiều nhất 0,4 mm lúc 15h.",
-      "en": "Most rain 0.4 mm at 15:00."
+      "vi": "Có mưa",
+      "en": "Rain"
+     },
+     "visible": true,
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".hours [data-qd-text=\"strip_in\"]",
+     "text": {
+      "vi": "trong 6 giờ tới",
+      "en": "in the next 6 hours"
+     }
+    },
+    {
+     "sel": ".hours [data-qd-text=\"strip_hint\"]",
+     "text": {
+      "vi": "nhiều nhất 0,4 mm lúc 15h",
+      "en": "at most 0.4 mm at 15:00"
      }
     },
     {
@@ -1056,26 +1112,31 @@
      "eq": "0"
     },
     {
-     "sel": "[data-qd-text=\"hi_lo\"]",
+     "sel": "[data-qd-text=\"range\"]",
      "text": {
-      "vi": "Cao 32° · thấp 24°",
-      "en": "High 32° · low 24°"
-     }
+      "vi": "24° đến 32° · cảm giác 32°",
+      "en": "24° to 32° · feels like 32°"
+     },
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the low, the high and the feels-like stand under the weather now"
     },
     {
      "sel": "[data-qd-text=\"uv\"]",
+     "text": "6"
+    },
+    {
+     "sel": "[data-qd-text=\"uv_max\"]",
      "text": {
-      "vi": "UV 6 · cao nhất 9",
-      "en": "UV 6 · max 9"
+      "vi": "cao nhất 9",
+      "en": "max 9"
      }
     },
     {
-     "sel": ".wxmore__src a",
+     "sel": ".wxsub__src a",
      "attr": "href",
      "eq": "https://open-meteo.com/"
     },
     {
-     "sel": ".wxmore__src a",
+     "sel": ".wxsub__src a",
      "attr": "aria-label",
      "eq": {
       "vi": "Nguồn: Open-Meteo.com",
@@ -1084,11 +1145,11 @@
      "note": "owner change 3 of 21/12/2026: the credit is an icon link named by its source; the words show in its tooltip"
     }
    ],
-   "note": "owner 19/12/2026 (R2-L4): the rain strip of the next six hours, the day's high and low and UV join the Today card; owner 21/12/2026 20:30: the season line moves into the about popover's titled groups, the rain strip goes back to six columns"
+   "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the weather stands in one place (now, low, high, feels-like, age and source at the top right, then the four tiles), the rain is a sentence, the sun's times are written once; the season line stays in the about popover"
   },
   {
    "id": "B2a",
-   "title": "Weather now: temperature, sky, feels-like, humidity, wind, AQI with category",
+   "title": "Weather now: temperature, sky, feels-like, and four tiles: air (AQI with its category), UV, humidity, wind",
    "ships": "R1-09",
    "by": "B",
    "also": "C card-today",
@@ -1106,32 +1167,41 @@
      }
     },
     {
-     "sel": "[data-qd-text=\"feels\"]",
-     "text": {
-      "vi": "Cảm giác 32°",
-      "en": "Feels like 32°"
-     }
-    },
-    {
      "sel": "[data-qd-text=\"humidity\"]",
-     "text": {
-      "vi": "Độ ẩm 66%",
-      "en": "Humidity 66%"
-     }
+     "text": "66%"
     },
     {
      "sel": "[data-qd-text=\"wind\"]",
-     "text": {
-      "vi": "Gió 9 km/h",
-      "en": "Wind 9 km/h"
-     }
+     "text": "9 km/h"
     },
     {
      "sel": ".aqi [data-qd-text=\"aqi\"]",
+     "text": "74"
+    },
+    {
+     "sel": ".aqi [data-qd-text=\"aqi_word\"]",
      "text": {
-      "vi": "AQI 74 · Trung bình",
-      "en": "AQI 74 · Moderate"
+      "vi": "Trung bình",
+      "en": "Moderate"
      }
+    },
+    {
+     "sel": ".stat__k",
+     "texts": {
+      "vi": [
+       "Không khí (AQI)",
+       "Tia UV",
+       "Độ ẩm",
+       "Gió"
+      ],
+      "en": [
+       "Air (AQI)",
+       "UV index",
+       "Humidity",
+       "Wind"
+      ]
+     },
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): the label of each tile"
     },
     {
      "sel": ".today__more",
@@ -1406,7 +1476,23 @@
     },
     {
      "sel": ".ddc--zone .ddc__warn",
-     "re": ".{20,}"
+     "re": ".{20,}",
+     "visible": true,
+     "widths": [
+      390
+     ]
+    },
+    {
+     "sel": ".ddc--zone .ddz__ref",
+     "text": {
+      "vi": "chỉ để tham khảo",
+      "en": "for reference only"
+     },
+     "visible": true,
+     "widths": [
+      1440
+     ],
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit): from 1000 px the warning is the end of the age's line; the whole sentence stays on the card of the markets page"
     },
     {
      "sel": ".ddc--zone",
@@ -2157,6 +2243,23 @@
       "vi": "Thử lại",
       "en": "Try again"
      }
+    },
+    {
+     "sel": ".tnews .news__list li",
+     "count": 3,
+     "note": "owner 02/01/2027 (plan of the 1.10.0 audit), point C7: the three latest headlines on the overview, from 1200 px and not on a short window"
+    },
+    {
+     "sel": ".tnews",
+     "visible": true,
+     "widths": [
+      1440
+     ]
+    },
+    {
+     "sel": ".tnews .live__head a",
+     "attr": "href",
+     "eq": "#news"
     }
    ],
    "note": "owner 21/12 23:52: all 15 headlines are printed; the folded list shows the rows that fit the screen above the footer (two at 390 x 844, five at 1440 x 900, eight at 1920 x 1080), \"Xem thêm\" the rest"

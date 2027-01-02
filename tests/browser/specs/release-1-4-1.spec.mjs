@@ -57,7 +57,7 @@ test("a news card has its final height before the reader reaches it", async ({ b
     await page.evaluate(() => {
       window.heights = new Set();
       const read = () => {
-        const cards = [...document.querySelectorAll(".news")];
+        const cards = [...document.querySelectorAll("#news .news")];
         if (cards.every((c) => c.checkVisibility({ contentVisibilityAuto: true }))) {
           window.heights.add(cards.map((c) => Math.round(c.getBoundingClientRect().height)).join(" "));
         }
@@ -66,7 +66,7 @@ test("a news card has its final height before the reader reaches it", async ({ b
       read();
       document.getElementById("news").scrollIntoView({ block: "start" });
     });
-    await expect(page.locator(".news__list[data-fit]")).toHaveCount(2);
+    await expect(page.locator("#news .news__list[data-fit]")).toHaveCount(2);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => [...window.heights]), `${w} × ${h}`).toHaveLength(1);
     await page.context().close();
@@ -144,7 +144,7 @@ test("on paper both news cards print their first five rows", async ({ browser })
   const page = await visit(browser, 794, 1100);
   await page.emulateMedia({ media: "print" });
   const rows = await page.evaluate(() =>
-    [...document.querySelectorAll(".news__list")].map((l) => {
+    [...document.querySelectorAll("#news .news__list")].map((l) => {
       const end = l.getBoundingClientRect().bottom + 1;
       return [...l.children].filter((li) => li.checkVisibility() && li.getBoundingClientRect().bottom <= end).length;
     }),

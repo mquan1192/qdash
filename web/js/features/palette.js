@@ -44,13 +44,10 @@ function day(y, m, d) {
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 
-/** The day of a countdown line as printed: "06/02/2027", "24/12", "6 Feb 2027", "24 Dec". */
-function printed(s, year) {
-  let m = /(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/.exec(s);
-  if (m) return day(Number(m[3] || year), Number(m[2]), Number(m[1]));
-  m = /(\d{1,2}) ([a-z]{3})[a-z]*(?: (\d{4}))?/i.exec(s);
-  const i = m ? MON.indexOf(m[2].toLowerCase()) : -1;
-  return i % 3 === 0 ? day(Number(m[3] || year), i / 3 + 1, Number(m[1])) : null;
+/** The day of a countdown line as printed, the next one of that date: "24/12", "Mùng 1 là 06/02", "24 Dec". */
+function printed(s, today) {
+  const m = /(\d{1,2})(?:\/(\d{1,2})| ([a-z]{3}))/i.exec(s);
+  return m && typed(`${m[1]}/${m[2] || MON.indexOf(m[3].toLowerCase()) / 3 + 1}`, today);
 }
 
 /** A typed d/m or d/m/yyyy ("/", "." or "-"); without a year, the next such day. */
@@ -121,8 +118,8 @@ function build(words, cal) {
   if (cal) {
     for (const li of all(".count__l li")) {
       const [b, d, left] = li.children;
-      const iso = d && printed(d.textContent, cal.today.slice(0, 4));
-      if (iso) add(3, b.textContent, `${d.textContent} · ${left?.textContent || ""}`, () => cal.go(iso), "calendar", "", iso);
+      const iso = d && printed(d.textContent, cal.today);
+      if (iso) add(3, b.textContent, `${cal.shown(iso)} · ${left?.textContent || ""}`, () => cal.go(iso), "calendar", "", iso);
     }
     const names = Object.values(island().calendar?.hol || {}).map((h) => h[0]);
     for (const td of all("td.is-hol[data-date]", cal.card)) {

@@ -1,6 +1,6 @@
 # Design in force
 
-The look of qdash 1.10.1, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
+The look of qdash 1.11.0, in one page. The files named here are the source: when a value differs, the file is right and this page needs a fix. Why each choice was made: [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md), where the newest owner change wins.
 
 ## Character
 
@@ -37,6 +37,7 @@ In the month grid the day is 24 px and the lunar day 13 px, centred under it; a 
 | Corners | 6 px a mark or a row, 8 px a control, 10 px a tile or a card, 999 px a pill |
 | Page width, from 1000 px | 78 % of the window, 1360 to 2400 px (`--page-w`) |
 | Card height, from 1000 px | 72 % of the window, 675 to 780 px, to 930 px from 2200 px (`--body-h`) |
+| Groups of apps, from 1000 px | 150 px high from 1000 px of height, 142 px under it; the brokers and the AI group 128 and 122 px |
 | Logos | 52 px on a desktop; 60 to 72 px with "Chữ to"; 46 px when a group has more than eight apps and the window is under 1000 px high |
 | Price strip, tools card, from 1000 px | 76 px and 108 px high; 62 px and about 94 px on a window 780 to 859 px high, 56 px and about 84 px from 700 px; 58 px and about 90 px on a short window. The lens over a tool stays inside its card |
 | Change arrow of the price strip | two chevrons, bright at the tip and fading towards the tail, over a soft glow (`--up-lit`, `--up-shade`, `--up-glow`, the same for `--down-*`), 22 px, 14 px on a phone |
@@ -47,7 +48,9 @@ In the month grid the day is 24 px and the lunar day 13 px, centred under it; a 
 | under 760 px | one column, the section bar at the foot; five headlines per list |
 | 760 to 999 px | two columns, the page scrolls |
 | from 1000 px | pages side by side, one screen each; groups do not fold |
-| from 1280 px and 700 px high | the Today card has the weather at its top right |
+| from 1000 px | the Today card has the weather at its top right, from 1280 px beside the clock |
+| from 1200 px and 700 px high | "Tin mới", three headlines, under Đu đỉnh |
+| from 1000 px and under 900 px high | the Today card's rows give back their air, a holiday's name takes one line; under 700 px no rain columns |
 | from 2200 px | the overview is drawn 1.2 times as large |
 
 ## Header (`web/css/header.css`; shared by the QHome sites since 01/01/2027)

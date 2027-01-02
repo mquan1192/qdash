@@ -185,17 +185,27 @@ async fn seeded_answer_has_words_and_feed_sun_times() {
     assert_eq!(wx["temp"], "29°");
     assert_eq!(wx["sky_key"], "partly-day");
     assert_eq!(t["air"]["text"]["aqi_key"], "moderate");
-    assert!(t["air"]["text"]["aqi"].as_str().unwrap().contains("74"));
+    // the four tiles and the line under the weather now (02/01/2027)
+    let air = &t["air"]["text"];
+    assert_eq!(
+        ["aqi", "aqi_word", "uv", "uv_max"].map(|k| air[k].as_str().unwrap()),
+        ["74", "Trung bình", "6", "cao nhất 9"]
+    );
+    assert_eq!(wx["humidity"], "66%");
+    assert_eq!(wx["wind"], "9 km/h");
+    assert_eq!(wx["range"], "24° đến 32° · cảm giác 32°");
     // the fresh feed's times win over the computed ones
     assert_eq!(t["sun"]["from"], "feed");
     assert_eq!(t["sun"]["sunrise"], "2026-12-16T23:05:00Z");
     assert_eq!(t["sun"]["sunset"], "2026-12-17T10:34:00Z");
     // the rain columns (owner, 21/12/2026 20:30): the seed's next six
-    // hours, 0.1 to 0.4 mm, peak at 15:00 (the sixth column)
-    assert_eq!(wx["strip_peak"], "0,4 mm");
+    // hours, 0.1 to 0.4 mm, peak at 15:00 (the sixth column), and the
+    // sentence over them
+    assert_eq!(wx["strip_say"], "Có mưa");
+    assert_eq!(wx["strip_in"], "trong 6 giờ tới");
+    assert_eq!(wx["strip_hint"], "nhiều nhất 0,4 mm lúc 15h");
     assert_eq!(wx["strip_dry"], "0");
     assert_eq!(wx["strip_top"], "5");
-    assert_eq!(wx["strip_sr"], "Mưa nhiều nhất 0,4 mm lúc 15h.");
     let col = |k: &str| wx[k].as_str().unwrap().to_owned();
     assert_eq!(
         ["hr_v0", "hr_v1", "hr_v2", "hr_v3", "hr_v4", "hr_v5"].map(col),
@@ -211,10 +221,10 @@ async fn seeded_answer_has_words_and_feed_sun_times() {
     );
     // English words for the same day; Hợp and Kỵ stay Vietnamese
     let en = today(NOW, Some("fresh"), "?lang=en").await;
-    assert_eq!(en["weather"]["text"]["strip_peak"], "0.4 mm");
+    assert_eq!(en["weather"]["text"]["strip_say"], "Rain");
     assert_eq!(
-        en["weather"]["text"]["strip_sr"],
-        "Most rain 0.4 mm at 15:00."
+        en["weather"]["text"]["strip_hint"],
+        "at most 0.4 mm at 15:00"
     );
     assert_ne!(en["weather"]["text"]["sky"], wx["sky"]);
     assert_eq!(en["almanac"]["text"]["good_for"], alm["good_for"]);
@@ -243,13 +253,25 @@ async fn countdown_is_sorted_and_always_reaches_tet() {
     let tet = list.last().unwrap();
     assert_eq!(tet["date"], "2027-02-06");
     assert_eq!(tet["days_left"], 51);
-    assert_eq!(t["holidays"]["text"]["c0_date"], "22/12");
+    // Tết has its own tile; the two days beside it are the next two others
+    let text = &t["holidays"]["text"];
+    assert_eq!(text["tet_n"], "51");
+    assert_eq!(text["tet_say"], "ngày nữa đến Tết");
+    assert_eq!(text["tet_date"], "Mùng 1 là 06/02");
+    assert_eq!(text["c0_date"], "22/12");
+    assert_eq!(text["c0_left"], "còn 5 ngày");
+    assert_eq!(text["c1_date"], "25/12");
+    assert_ne!(text["c1"], text["tet"]);
     // 1/2/2027, five days before Tết: Tết is still there, only once
     let t = today("2027-02-01T03:00:00Z", Some("fresh"), "").await;
     let list = t["holidays"]["value"]["upcoming"].as_array().unwrap();
     let tets: Vec<_> = list.iter().filter(|i| i["date"] == "2027-02-06").collect();
     assert_eq!(tets.len(), 1, "{list:?}");
     assert_eq!(tets[0]["days_left"], 5);
+    // the day itself: words without a number
+    let t = today("2027-02-06T03:00:00Z", Some("fresh"), "?lang=vi").await;
+    assert_eq!(t["holidays"]["text"]["tet_n"], "");
+    assert_eq!(t["holidays"]["text"]["tet_say"], "Hôm nay là Tết");
 }
 
 #[tokio::test]

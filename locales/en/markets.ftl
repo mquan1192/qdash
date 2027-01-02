@@ -70,6 +70,10 @@ dudinh-age-older = A while ago
 # $name: the channel name.
 dudinh-open-channel = Open the { $name } channel
 dudinh-warning = For reference only, not investment advice.
+# The overview's small card from 1000 px: "Latest video, 2 hours ago · for
+# reference only" (dudinh-zone-latest, the age, dudinh-zone-ref).
+dudinh-zone-latest = Latest video,
+dudinh-zone-ref = for reference only
 dudinh-empty = The latest video could not be read yet.
 # Shown in the about box while the channel could not be read again. $time: "7 h".
 dudinh-unread = The channel was last read { $time } ago

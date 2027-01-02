@@ -5,7 +5,9 @@
     (it pulses a few times once per new video under full motion, then stays
     still; features/dudinh.js), the age of the video (the only age it shows;
     the data's own age is for core/live.js alone), its title (the video
-    link, whose hit area covers the panel) and one warning line. The same
+    link, whose hit area covers the panel) and one warning line. From
+    1000 px the line is a few words behind the age ("chỉ để tham khảo"; plan
+    of the 1.10.0 audit, owner 02/01/2027), the card one row lower. The same
     live node and state classes as the card of the markets page
     (components/dudinh.html, css/markets.css), where the full card and the
     owner's whole note stay. Owner change 11 of 21/12/2026: the card is
@@ -21,7 +23,7 @@
 <div class="ddz__head">
 <h2 id="ddz-h"><a class="ddz__name" href="{{ dd.channel.href }}" target="_blank" rel="noopener" title="{{ dd.channel.label }}">{{ dd.name }}</a></h2><span class="ddz__mark" aria-hidden="true"></span>
 <span class="ddz__new"><span class="dd__dot" aria-hidden="true"></span>{{ i18n.t(lang, "dudinh-age-h24") }}</span>
-<span class="ddz__ago tnum" data-qd-text="ago" data-qd-age data-age-s="{{ dd.live.age_s }}" data-stale-s="{{ dd.live.stale_s }}" data-expire-s="{{ dd.live.expire_s }}">{{ dd.val("ago") }}</span>
+<span class="ddz__when"><span class="ddz__pre">{{ i18n.t(lang, "dudinh-zone-latest") }} </span><span class="ddz__ago" data-qd-text="ago" data-qd-age data-age-s="{{ dd.live.age_s }}" data-stale-s="{{ dd.live.stale_s }}" data-expire-s="{{ dd.live.expire_s }}">{{ dd.val("ago") }}</span><span class="ddz__pre"> · </span><span class="ddz__ref">{{ i18n.t(lang, "dudinh-zone-ref") }}</span></span>
 </div>
 <div class="ddc__value">
 <a class="ddc__video" href="{{ dd.video_href }}" target="_blank" rel="noopener" data-dd-video><span data-qd-text="title">{{ dd.val("title") }}</span></a>

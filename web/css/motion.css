@@ -71,7 +71,7 @@
 .hero__body .sc {
   --in-d: 0.09s;
 }
-.hero__body .ddc--zone {
+.hero__body :is(.ddc--zone, .tnews) {
   --in-d: 0.135s;
 }
 .hero__body > .sc--tools {
