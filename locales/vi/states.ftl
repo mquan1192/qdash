@@ -26,6 +26,8 @@ offline-retry = Thử kết nối lại
 # $name: what the frame shows ("Bản đồ mưa").
 embed-loading = Đang tải { $name }…
 embed-failed = Chưa tải được { $name }.
+# On the layer over a loaded frame: until a press the wheel turns the page.
+embed-hint = Bấm để dùng khung này
 
 # The kit's test card (test build only).
 kit-demo-label = Thẻ mẫu của bộ trạng thái

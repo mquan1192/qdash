@@ -122,10 +122,6 @@
   --skel: #b0d0d1;
   --stale-bg: #f7ead2;
   --stale-ink: #6e4500;
-  /* a hắc đạo day's mark (Today card, calendar) */
-  --bad-bg: #4a1414;
-  --bad-ink: #fbe9e4;
-  --bad-edge: #4a1414;
   /* today's cell in the calendar: its light, its ink, its shadow; -on: the
      cell selected as well */
   --sel-1: #97e2d3;
@@ -133,14 +129,14 @@
   --sel-ink: #062a1f;
   --sel-glow: rgb(20 110 85 / 0.7);
   --sel-glow-on: rgb(10 100 120 / 0.7);
-  /* a gold tint and its edge (mix them with transparent) */
+  /* the dot of an auspicious day on the calendar (3:1 on the card) */
+  --cal-dot: #a86a00;
+  /* a gold tint (mix it with transparent) */
   --gold-tint: #e6ad2e;
-  --gold-edge: #c98a12;
-  /* rain: the drop by its chance, the chance in words */
+  /* rain: the drop by its chance */
   --drop-low: #8cc3dc;
   --drop-mid: #3f8fb4;
   --drop-high: #1f6a94;
-  --rain-ink: #1d5c82;
   /* the moon and the sun of the Today card */
   --moon: #e9d9a6;
   --moon-edge: #b89a4c;
@@ -204,6 +200,7 @@
   --link: #95ded3;
   --accent: #68c4b7;
   --accent-ink: #95ded3;
+  --cal-dot: #e6ad2e;
   --gold-ink: #e0c27e;
   --up: #86c9a4;
   --slow: #e0b86a;
@@ -264,11 +261,7 @@
   --skel: #324a4d;
   --stale-bg: #3a2f17;
   --stale-ink: #e6c27a;
-  --bad-bg: #3c0b0b;
-  --bad-ink: #f6d9d2;
-  --bad-edge: #a8574f;
   --drop-high: #7cc0e2;
-  --rain-ink: #96c3de;
   --ink: #ece6d6;
   --band-l: 0.8;
   --band-a: 0.28;

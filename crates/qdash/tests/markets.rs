@@ -79,13 +79,18 @@ async fn text_in_both_languages() {
     let app = app(NOW);
     let vi = json(&app, "/api/markets?lang=vi").await;
     assert_eq!(vi["usd"]["text"]["sell"], "26.290 ₫");
-    assert_eq!(vi["usd"]["text"]["buy"], "Mua 25.880 ₫");
+    assert_eq!(vi["usd"]["text"]["buy"], "mua 25.880 ₫");
+    // the change over the chart's 30 days, beside the day's
+    assert_eq!(vi["usd"]["text"]["t_up"], "▲ 0,7%");
+    assert_eq!(vi["usd"]["text"]["t_basis"], "từ 17/11");
     assert_eq!(vi["usd"]["text"]["up"], "▲ 30 ₫");
     assert_eq!(vi["usd"]["text"]["basis"], "từ đầu ngày");
     assert_eq!(vi["gold"]["text"]["sell"], "135,5 tr ₫");
     assert_eq!(vi["gold"]["text"]["strip"], "135,5 tr");
     assert_eq!(vi["fuel"]["text"]["sell"], "21.030 ₫");
     assert_eq!(vi["fuel"]["text"]["down"], "▼ 690 ₫");
+    assert_eq!(vi["fuel"]["text"]["t_down"], "▼ 1,5%");
+    assert_eq!(vi["fuel"]["text"]["buy"], "kỳ 11/12");
     assert_eq!(vi["fuel"]["text"]["basis"], "so với kỳ 11/12");
     assert_eq!(vi["dudinh"]["text"]["latest"], "Mới nhất · 1 giờ trước");
     assert_eq!(vi["dudinh"]["text"]["age_class"], "h12");
@@ -124,15 +129,17 @@ async fn page_prints_the_strip_the_card_and_the_dudinh_card() {
     let strip = page.find("class=\"pstrip").expect("strip");
     let door = page.find("class=\"door\"").expect("door");
     assert!(strip < door, "the strip comes before the front door");
+    // one node in the strip, one in the card, one in the card's age line, where
+    // gold is as old as the dollar and so has no words of its own
     for src in ["markets.usd", "markets.gold", "markets.fuel"] {
-        // one node in the strip, one in the card
         assert_eq!(
             page.matches(&format!("data-qd-src=\"{src}\" data-state=\"fresh\""))
                 .count(),
-            2,
+            3,
             "{src}"
         );
     }
+    assert!(page.contains("data-qd-twin=\"markets.usd\" data-same-age>"));
     assert!(page.contains(">26.290 ₫<"));
     assert!(page.contains(">135,5 tr ₫<"));
     assert!(page.contains("Chỉ để tham khảo, không phải lời khuyên đầu tư."));

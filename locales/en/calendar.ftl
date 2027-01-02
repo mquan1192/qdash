@@ -4,7 +4,8 @@
 # also exists in locales/vi/calendar.ftl.
 
 cal-title = Month calendar
-cal-about = The lunar date sits under each day; “1/11” is the first day of lunar month 11. Holidays have a red line at the foot of the cell, days off are red. Day details come from QMystic.
+cal-about = The lunar date sits under each day; “1/11” is the first day of lunar month 11. A gold dot marks an auspicious day, a red number a day off. A holiday has its name or a red line at the foot of the cell.
+cal-about-days = Auspicious day: the old books find it fit for most things. Inauspicious day: they advise against big plans. The year in the can chi line changes at the solar term Start of Spring (Lập xuân), not on the first day of Tết.
 # $month: 1 to 12; $year: "2026" (text, no grouping).
 cal-month = { $month ->
     [1] January
@@ -64,49 +65,77 @@ cal-lunar = { $day }/{ $month }{ $leap ->
     [yes] {" "}(leap month)
    *[no] {""}
 }
-cal-legend-holiday = Holiday
-cal-legend-off = Day off
+cal-legend-good = Auspicious day
+# After the red word "Red": "Red: day off, holiday"; where the cells are too
+# narrow for a name, a sample of the red line stands before "holiday".
+cal-legend-red = Red:
+cal-legend-off = day off,
+cal-legend-holiday = holiday
 cal-legend-lunar = Lunar month start
+# Short names of the holidays (qdash_data::sources::holidays), for the month's
+# cells: at most 10 letters, and short where holidays follow each other (Tết).
+# $name: the slug; the default is a day off of the config.
+cal-hol-short = { $name ->
+    [dem-giang-sinh] Xmas Eve
+    [giao-thua] Tết Eve
+    [gio-to-hung-vuong] Hùng Kings
+    [le-giang-sinh] Christmas
+    [le-phat-dan] Vesak
+    [le-tinh-nhan] Valentine
+    [le-vu-lan] Vu Lan
+    [mung-2-tet] Tết 2
+    [mung-3-tet] Tết 3
+    [ngay-giai-phong-mien-nam] Unity Day
+    [ngay-nha-giao-viet-nam] Teachers
+    [ngay-phu-nu-viet-nam] VN Women
+    [ngay-thanh-lap-dang-cong-san-viet-nam] Party Day
+    [ngay-thanh-lap-quan-doi-nhan-dan-viet-nam] Army Day
+    [ngay-van-hoa-viet-nam] Culture
+    [ong-cong-ong-tao] Ông Táo
+    [quoc-khanh] National
+    [quoc-te-lao-dong] Labour Day
+    [quoc-te-phu-nu] Women
+    [quoc-te-thieu-nhi] Children
+    [ram-thang-gieng] Full Moon
+    [tet-doan-ngo] Đoan Ngọ
+    [tet-duong-lich] New Year
+    [tet-nguyen-dan-mung-1] Tết 1
+    [tet-trung-thu] Mid-Autumn
+   *[other] Off
+}
 cal-loading = Loading the month…
 cal-failed = Could not load this month.
 
-# Day details (B1b): the inline summary and the panel.
-cal-day-title = Day details
-cal-day-open = See day details
-# $time: the short solar date ("17 Dec"); $label: the lunar day (cal-lunar).
-cal-day-head = Today { $time }, lunar { $label }
+# The selected day's card (B1b).
 # $prefix: "mung" for days 1 to 10, else "ngay"; $leap: yes or no.
 cal-lunar-long = Day { $day } of { $leap ->
     [yes] leap month
    *[no] month
 } { $month }
-cal-day-missing = No day details for today yet.
+cal-day-missing = No “good for” and “avoid” for today yet.
 cal-day-none = Not available
-cal-day-lunar = Lunar date
 # $label: cal-lunar-long; $year: can chi of the lunar year.
-cal-day-lunar-line = { $label }, { $year } year
+cal-day-lunar-line = { $label }, lunar year { $year }
 cal-day-canchi = Sexagenary (can chi)
 # $first: day, $second: month, $year: year (can chi names, never translated).
 cal-canchi = Day { $first }, month { $second }, year { $year }
-cal-day-quality = Day quality
 # $label: almanac-quality; $name: the day's god (almanac-god).
 cal-quality-line = { $label } ({ $name })
 cal-day-truc = Day officer (Trực)
 # $name: almanac-truc; $label: almanac-truc-meaning.
 cal-truc-line = { $name }: { $label }
-cal-truc-short = Trực { $name }
 cal-day-good = Good for
 cal-day-avoid = Avoid
 cal-day-dirs = Good directions
 # $first, $second, $name: directions of the gods of joy, wealth and fortune.
-cal-dirs-line = Joy { $first } · Wealth { $second } · Fortune { $name }
+cal-dirs-line = Joy { $first } · Wealth { $second } · Fortune { $name }
 cal-day-element = Element
 # $first: almanac-element; $second: almanac-nap-am.
 cal-element-line = { $first }, nạp âm { $second }
+cal-day-hours = Good hours
+cal-day-note = From QMystic, for reference
 cal-day-tomorrow = Tomorrow
-cal-day-term = Solar term
 cal-day-folk = Note
-cal-day-meaning = Meaning
 # The source line when QMystic's own note is not shown.
 cal-note = Compiled by QMystic; for cultural reference only.
 

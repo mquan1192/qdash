@@ -478,7 +478,7 @@ export function r2Checks(h) {
       return out;
     },
 
-    /** The markets page: two columns from 900 px (Đu đỉnh and prices left, the ticker right), one column below, the ticker frame at least 420 px (four symbols under the chart). */
+    /** The markets page: two columns from 900 px (the prices over Đu đỉnh left, the ticker right; owner 02/01/2027, the other way round before), one column below, the ticker frame at least 420 px (four symbols under the chart). */
     async "markets-grid"(ctx) {
       const out = [];
       const { page } = ctx;
@@ -496,10 +496,10 @@ export function r2Checks(h) {
       if (g.frame.h < 420) out.push(`the ticker frame is ${g.frame.h} px high, expected at least 420`);
       if (wide) {
         if (g.ticker.x <= g.ddc.x + g.ddc.w - 1) out.push("the ticker is not in the right column");
-        if (g.prices.x !== g.ddc.x || g.prices.y <= g.ddc.y) out.push("the prices card does not sit under the Đu đỉnh card");
-        if (g.ticker.y > g.ddc.y + 2) out.push("the ticker does not start at the top of its column");
-      } else if (!(g.ddc.y < g.prices.y && g.prices.y < g.ticker.y)) {
-        out.push(`the order on a phone is not Đu đỉnh, prices, ticker (y ${g.ddc.y}, ${g.prices.y}, ${g.ticker.y})`);
+        if (g.prices.x !== g.ddc.x || g.ddc.y <= g.prices.y) out.push("the Đu đỉnh card does not sit under the prices card");
+        if (g.ticker.y > g.prices.y + 2) out.push("the ticker does not start at the top of its column");
+      } else if (!(g.prices.y < g.ddc.y && g.ddc.y < g.ticker.y)) {
+        out.push(`the order on a phone is not prices, Đu đỉnh, ticker (y ${g.prices.y}, ${g.ddc.y}, ${g.ticker.y})`);
       }
       return out;
     },

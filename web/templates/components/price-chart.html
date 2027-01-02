@@ -1,6 +1,8 @@
-{#- The 30-day chart of one price, opened by a press on the price itself
-    (popovertarget in components/prices.html; no script). Variable: chart
-    (views/history.rs Chart). -#}
+{#- The 30-day chart of one price, opened by a press on the price's row
+    (popovertarget in components/prices.html; no script). Under it the
+    day's change (petrol: since the last adjustment), the source link and
+    the row's own age. Variables: chart (views/history.rs Chart), row
+    (views/markets.rs Row). -#}
 <div class="pop ph" id="ph-{{ chart.key }}" popover role="dialog" aria-labelledby="ph-{{ chart.key }}-h">
 <h3 id="ph-{{ chart.key }}-h">{{ chart.title }}</h3>
 {%- if let Some(p) = chart.plot %}
@@ -9,5 +11,7 @@
 <p class="ph__ax tnum" aria-hidden="true"><span>{{ p.from }}</span><span>{{ p.to }}</span></p>
 <p class="ph__hl tnum"><span>{{ p.high }}</span><span>{{ p.low }}</span></p>
 {%- else %}<p>{{ chart.wait }}</p>{% endif %}
+<p class="ph__day tnum"><span class="chg chg--up" data-qd-text="up">{{ row.val("up") }}</span><span class="chg chg--down" data-qd-text="down">{{ row.val("down") }}</span><span class="chg chg--flat" data-qd-text="flat">{{ row.val("flat") }}</span> <span data-qd-text="basis">{{ row.val("basis") }}</span></p>
 {%- if chart.key == "fuel" %}<p class="ph__more tnum" data-qd-text="others">{{ row.val("others") }}</p>{% endif %}
+<p class="ph__src">{% if let Some(c) = row.live.source %}<a class="lnk" href="{{ c.href }}" target="_blank" rel="noopener">{{ c.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a>{% endif %}<span class="live__age" data-qd-age data-age-s="{{ row.live.age_s }}" data-stale-s="{{ row.live.stale_s }}" data-expire-s="{{ row.live.expire_s }}">{{ row.live.foot }}</span></p>
 </div>

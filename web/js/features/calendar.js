@@ -1,5 +1,5 @@
-// Calendar card (B1a, B1b): month navigation, arrow keys, the selected day's
-// line and the day change at local midnight. The server renders the current
+// Calendar cards (B1a, B1b): month navigation, arrow keys, the selected day's
+// details and the day change at local midnight. The server renders the current
 // month into a 6 × 7 table (role="grid"); other months come from
 // /api/calendar/{yyyy-mm} (through core/api.js) and are written into the
 // same cells as text, so the card's box never changes. A week without a day
@@ -61,17 +61,19 @@ function fromApi(month, days, words) {
     const s = String(i + 1);
     const l = d.lunar_day === 1 ? `1/${d.lunar_month}` : String(d.lunar_day);
     let extra = "";
+    let n = "";
     const cls = [];
     if (d.holiday) {
       const hol = words.hol?.[d.holiday];
       cls.push("is-hol");
       if (hol?.[1]) cls.push("is-off");
       if (hol?.[0]) extra += `, ${hol[0]}`;
+      n = hol?.[2] || "";
     }
     if (d.term && words.terms?.[d.term]) extra += `, ${words.terms[d.term]}`;
     if (d.lunar_day === 1) cls.push("is-m1");
     if (lead + i >= 42) return null;
-    cells[lead + i] = { date: d.date, s, l, cls, x: d.text || "", ...cut(words.cells[m - 1], s, l, lunar, extra) };
+    cells[lead + i] = { date: d.date, s, l, n, cls, x: d.text || "", ...cut(words.cells[m - 1], s, l, lunar, extra) };
   }
   return cells;
 }
@@ -93,8 +95,8 @@ function cut(pattern, s, l, lunar, extra) {
 function fromMarkup(tds) {
   return tds.map((td) => {
     if (!td.dataset.date) return null;
-    const [s, mid, l, tail] = [...td.children].map((x) => x.textContent);
-    return { date: td.dataset.date, x: td.dataset.x, s, mid, l, tail, cls: [...td.classList].filter((c) => c !== "is-today") };
+    const [s, mid, l, tail, n = ""] = [...td.children].map((x) => x.textContent);
+    return { date: td.dataset.date, x: td.dataset.x, s, mid, l, tail, n, cls: [...td.classList].filter((c) => c !== "is-today") };
   });
 }
 
@@ -107,7 +109,9 @@ function setup(card) {
   if (tds.length !== 42) return () => {};
   const title = card.querySelector("[data-cal-title]");
   const sel = card.querySelector("[data-cal-sel]");
-  const other = card.querySelector("[data-cal-other]");
+  const day = card.querySelector("[data-cal-day]");
+  const values = [...card.querySelectorAll("[data-cal-v]")];
+  const more = card.querySelector("[data-cal-extra]");
   const fail = card.querySelector("[data-cal-fail]");
   const loadingText = card.querySelector("[data-cal-loading]")?.textContent || "";
   const months = new Map();
@@ -119,13 +123,12 @@ function setup(card) {
   let token = 0;
   months.set(shown, fromMarkup(tds));
   for (const td of tds) {
-    // every cell gets its four text slots once, so any month can be written
-    if (td.children.length < 4) {
-      for (const k of ["cal__s", "sr", "cal__l", "sr"]) {
-        const s = document.createElement("span");
-        s.className = k;
-        td.append(s);
-      }
+    // every cell gets its five text slots once, so any month can be written
+    for (const k of ["cal__s", "sr", "cal__l", "sr", "cal__n"].slice(td.children.length)) {
+      const s = document.createElement("span");
+      s.className = k;
+      if (k === "cal__n") s.ariaHidden = "true";
+      td.append(s);
     }
   }
 
@@ -138,19 +141,32 @@ function setup(card) {
     });
   };
 
-  /** Today: QMystic's summary, or without one the computed reading, as for
-   *  every other day (calendar.css). */
-  function details(td, extra) {
+  /** Beside another day the month stays as tall as beside today (calendar.css):
+   *  measured with today's lines, and again in a window of another size. */
+  function hold() {
+    const sheet = day.previousElementSibling;
+    const other = day.hasAttribute("data-other");
+    sheet.style.minHeight = "";
     if (!other) return;
-    other.parentElement.toggleAttribute("data-other", td.dataset.date !== today);
-    other.parentElement.toggleAttribute("data-read", Boolean(td.dataset.x));
-    const [tone = "", quality = "", rest = ""] = (td.dataset.x || "").split("|");
-    const [q, line, more] = other.children;
-    q.hidden = !quality;
-    q.firstChild.className = `cal__tone cal__tone--${tone}`;
-    text(q.firstChild, quality);
-    text(line, rest);
-    text(more, td.dataset.date === today ? "" : extra);
+    day.removeAttribute("data-other");
+    const h = sheet.offsetHeight;
+    day.setAttribute("data-other", "");
+    sheet.style.minHeight = `${h}px`;
+  }
+
+  /** The day's card: the facts of the cell (views/calendar.rs day_facts),
+   *  today's with what QMystic adds (calendar.css hides that part). */
+  function details(td, extra) {
+    if (!day) return;
+    const other = td.dataset.date !== today;
+    if (day.hasAttribute("data-other") !== other) {
+      day.toggleAttribute("data-other", other);
+      hold();
+    }
+    const [tone = "", ...facts] = (td.dataset.x || "").split("|");
+    day.dataset.tone = tone;
+    values.forEach((v, i) => text(v, facts[i] || ""));
+    text(more, extra);
   }
 
   function showSelection() {
@@ -161,12 +177,11 @@ function setup(card) {
     }
     if (td) {
       const wd = words.wd?.[tds.indexOf(td) % 7] || "";
-      // the holiday or the solar term, after the lunar date in the cell's
-      // name: another day than today shows it on a line of its own
-      const extra = td.lastElementChild.textContent.split(", ").slice(1).join(", ");
-      const name = td.textContent;
-      details(td, extra);
-      text(sel, (wd ? `${wd}, ` : "") + (extra && td.dataset.date !== today ? name.slice(0, -extra.length - 2) : name));
+      const cell = [...td.children];
+      // the cell's name: "24 tháng 12, âm lịch 16/11, Đêm Giáng sinh"
+      const [date, , ...extra] = cell.slice(0, 4).map((x) => x.textContent).join("").split(", ");
+      details(td, extra.join(", "));
+      text(sel, (wd ? `${wd}, ` : "") + date);
     }
     // roving focus: one cell in the tab order
     const target = td || cellOf(today) || tds.find((c) => c.dataset.date);
@@ -196,7 +211,7 @@ function setup(card) {
       td.dataset.date = c.date;
       td.dataset.x = c.x;
       if (c.date === today) td.setAttribute("aria-current", "date");
-      [c.s, c.mid, c.l, c.tail].forEach((v, k) => text(slots[k], v));
+      [c.s, c.mid, c.l, c.tail, c.n].forEach((v, k) => text(slots[k], v));
     }
     shape(month);
     shown = month;
@@ -205,8 +220,15 @@ function setup(card) {
     text(title, fill(words.months[Number(m) - 1], { year: y }));
   }
 
+  /** The day's card keeps its height while a month loads and after it came
+   *  (what stands under it must not move on its own), until the next press. */
+  function free() {
+    if (day && card.dataset.loading === undefined) day.style.minHeight = "";
+  }
+
   function settle(busy) {
     if (busy) {
+      if (day) day.style.minHeight ||= `${day.offsetHeight}px`;
       card.dataset.loading = "";
       grid.setAttribute("aria-busy", "true");
     } else {
@@ -229,6 +251,7 @@ function setup(card) {
       // a month still on its way is no longer wanted
       token++;
       settle(false);
+      free();
       if (month !== shown) draw(month);
       else shape(month);
       selected = date;
@@ -239,6 +262,7 @@ function setup(card) {
     const mine = ++token;
     want = { month, date, focus };
     shape(month);
+    free();
     settle(true);
     text(sel, loadingText);
     const done = (cells) => {
@@ -295,6 +319,7 @@ function setup(card) {
     const td = event.target.closest("td[data-date]");
     if (td && grid.contains(td)) {
       selected = td.dataset.date;
+      free();
       showSelection();
       td.focus();
     }
@@ -332,13 +357,6 @@ function setup(card) {
       case "PageDown":
         next = addMonths(date, 1);
         break;
-      case "Enter":
-      case " ":
-        if (date === today) {
-          event.preventDefault();
-          document.getElementById("cal-day")?.showPopover?.();
-        }
-        return;
       default:
         return;
     }
@@ -368,8 +386,8 @@ function setup(card) {
   function newDay() {
     today = addDays(today, 1);
     card.dataset.today = today;
-    const day = card.querySelector(".cal__day[data-qd-src]");
-    if (day) apply(day, { state: "expired" });
+    const mystic = card.querySelector(".cal__qm[data-qd-src]");
+    if (mystic) apply(mystic, { state: "expired" });
     if (months.has(shown)) draw(shown);
     const moves = selected === addDays(today, -1);
     if (moves && monthOf(today) !== shown) go(monthOf(today), today, false);
@@ -396,11 +414,18 @@ function setup(card) {
   }
   goto();
 
+  const resized = () => {
+    if (!day) return;
+    free();
+    hold();
+  };
+  window.addEventListener("resize", resized);
   card.addEventListener("qd:cal-goto", goto);
   card.addEventListener("click", onClick);
   grid.addEventListener("keydown", onKey);
   grid.addEventListener("focusin", onFocus);
   return () => {
+    window.removeEventListener("resize", resized);
     card.removeEventListener("qd:cal-goto", goto);
     clearTimeout(midnight);
     stopLoad?.();

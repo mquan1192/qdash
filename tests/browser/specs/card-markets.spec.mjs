@@ -3,17 +3,22 @@
 // centred cells, a symbol and a change arrow each, ≤ 52 px, inside
 // 1440 × 900, directly under the Today card at 390), one state per price
 // row (fresh, loading, stale, error, empty, offline) with the same box in
-// each, "—" and the source link on an expired row, the money format, the
-// Đu đỉnh card (markets page) and zone (overview) with the warning and one
-// pulse per new video id (none with effects off), the ticker frame only
+// each, "—" on an expired row, which still opens its chart, the money
+// format, the Đu đỉnh card (markets page) and zone (overview) with "for
+// reference only" and one pulse per new video id (none with effects off), the ticker frame only
 // near the viewport, the brokers' links in the Shortcut zone, no image or
-// request off the origin. R2-15: every card box of the page (prices, Đu
+// request off the origin. Since 1.11.0 (owner, 02/01/2027) the prices stand
+// first and a compact Đu đỉnh under them; each row has its 30-day line with
+// the percent since the line's first day and opens the large chart, where
+// the day's change, the source link and the row's own age are; one line at
+// the card's foot says when the prices were read; a clear layer lies over
+// the loaded frame, so the wheel turns the page. R2-15: every card box of the page (prices, Đu
 // đỉnh card and zone, ticker, strip) equal across states ± 1 px; the key
 // numbers large over a small source line; the strip's symbols and the
 // card's share one look; the drawn Đu đỉnh panel fills the card (no empty
 // band); the page inside its
 // snapport from 1360 × 820 to 2560 × 1440. R2-M2 (owner 19/12/2026): the
-// left column is the Đu đỉnh card over the prices, the right column the
+// left column is the prices and the Đu đỉnh card, the right column the
 // ticker, one column in that order below 900 px; the ticker frame is at
 // least 420 px (chart and four symbols) and a ready frame leaves the "Mở
 // TradingView" link in a strip under it. 1.1.1 (owner, 21/12/2026 23:52 VN,
@@ -281,31 +286,34 @@ test.describe("states (R1-PLAN § 5)", () => {
       for (const [i, k] of ROWS.entries()) {
         const r = row(page, k);
         const state = c.rows[i];
-        const link = r.locator(".prow__src a");
+        const open = r.locator(".prow__val");
         if (state === "pending") {
           await expect(r).toHaveAttribute("aria-busy", "true");
           await expect(r.locator(".prow__skel")).toBeVisible();
           await expect(stripItem(page, k).locator(".pstrip__skel")).toBeVisible();
-          await expect(r.locator(".prow__val")).toBeHidden();
+          await expect(r.locator(".prow__n")).toBeHidden();
           continue;
         }
-        // every other state keeps the source link (B8a)
-        await expect(link).toBeVisible();
-        expect(await link.getAttribute("href")).toMatch(/^https:\/\//);
         if (state === "expired" || state === "empty") {
           await expect(r.locator(".prow__none")).toBeVisible();
           await expect(r.locator(".prow__none [aria-hidden]")).toHaveText("—");
-          await expect(r.locator(".prow__val")).toBeHidden();
+          await expect(r.locator(".prow__n")).toBeHidden();
           await expect(stripItem(page, k).locator(".pstrip__none")).toBeVisible();
         } else {
-          await expect(r.locator(".prow__val")).toBeVisible();
+          await expect(r.locator(".prow__n")).toBeVisible();
           await expect(r.locator(".prow__none")).toBeHidden();
         }
-        // the update time (A7); while stale the badge says the age; empty has none
-        if (state === "fresh" || state === "expired") await expect(r.locator(".live__age"), "update time").not.toBeEmpty();
+        // every state opens the large chart, which has the source link (B8a)
+        await expect(open).toHaveAttribute("popovertarget", `ph-${k}`);
+        const src = page.locator(`#ph-${k} .ph__src a`);
+        await expect(src).toHaveCount(1);
+        expect(await src.getAttribute("href")).toMatch(/^https:\/\//);
+        // the update time (A7) in the chart's box; while stale the row's badge
+        // says the age; empty has none
+        if (state === "fresh" || state === "expired") await expect(r.locator(".ph__src .live__age"), "update time").not.toBeEmpty();
         if (state === "stale") {
           // the badge with the row's own age, from the island's words
-          const age = Number(await r.locator("[data-qd-age]").getAttribute("data-age-s"));
+          const age = Number(await r.locator("[data-qd-age]").first().getAttribute("data-age-s"));
           const want = fill(w.stale, { time: fill(w.dur.h, { n: Math.floor(age / 3600) }) });
           await expect(r.locator(".live__badge")).toBeVisible();
           await expect(r.locator(".live__badge")).toHaveText(want);
@@ -314,10 +322,22 @@ test.describe("states (R1-PLAN § 5)", () => {
           await expect(r.locator(".live__badge")).toBeHidden();
         }
       }
-      // Đu đỉnh: the warning in full in every state, the channel link
+      // the card's foot: when the prices were read, petrol apart; gold only
+      // when it is not as old as the dollar (the test of the mixed ages)
+      const foot = page.locator(".prices__ago");
+      await expect(foot).toHaveCount(3);
+      for (const [i, k] of ROWS.entries()) {
+        const state = c.rows[i];
+        await expect(foot.nth(i)).toHaveAttribute("data-state", state);
+        if (k === "gold") await expect(foot.nth(i)).toBeHidden();
+        else if (state === "fresh") await expect(foot.nth(i).locator(".live__age")).toBeVisible();
+        if (state === "stale") await expect(foot.nth(i).locator(".live__age"), "the row itself says it").toBeHidden();
+      }
+      // Đu đỉnh: the channel's name is its link in every state; "for
+      // reference only" beside the age, the whole sentence in the about box
       const dd = ddCard(page);
-      await expect(dd.locator(".ddc__warn")).toBeVisible();
-      await expect(dd.locator(".ddc__foot a")).toBeVisible();
+      await expect(dd.locator(".ddc__name")).toBeVisible();
+      await expect(dd.locator(".ddc__name")).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\//);
       if (c.dd === "fresh" || c.dd === "stale") {
         await expect(dd.locator(".ddc__video")).toBeVisible();
         await expect(dd.locator(".ddc__latest")).not.toBeEmpty();
@@ -373,11 +393,11 @@ test.describe("states (R1-PLAN § 5)", () => {
     });
   }
 
-  test("every state keeps the row's box", async ({ browser }, testInfo) => {
+  for (const path of ["/", "/en/"]) test(`every state keeps the row's box ${path}`, async ({ browser }, testInfo) => {
     const boxes = {};
     for (const name of Object.keys(CASES)) {
       const page = await browser.newPage({ viewport: testInfo.project.use.viewport });
-      await openCase(page, name);
+      await openCase(page, name, path);
       await settle(page);
       boxes[name] = {
         rows: await Promise.all(ROWS.map((k) => box(row(page, k)))),
@@ -676,16 +696,16 @@ test.describe("the markets page (R2-15)", () => {
     await nextFrames(page);
     const wide = testInfo.project.name === "1440";
     for (const k of ROWS) {
-      // the value large, the source line small
+      // the value large, the line of the source small
       const f = await row(page, k).evaluate((r) => ({
         v: parseFloat(getComputedStyle(r.querySelector(".prow__v")).fontSize),
-        src: parseFloat(getComputedStyle(r.querySelector(".prow__src")).fontSize),
+        src: parseFloat(getComputedStyle(r.querySelector(".prow__sub")).fontSize),
       }));
-      // one step of the type scale each (1.4.1): 32 px wide, 19 px on a
-      // phone, where the next step up (24) wraps the names at 390
-      expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 26 : 19);
-      expect(f.src, `${k} source size`).toBeLessThanOrEqual(12.5);
-      expect(f.v / f.src, `${k} value against source`).toBeGreaterThanOrEqual(wide ? 2.1 : 1.55);
+      // one step of the type scale each (1.11.0): 24 px wide, beside the
+      // 30-day line, 19 px on a phone, where the next step up wraps the names
+      expect(f.v, `${k} value size`).toBeGreaterThanOrEqual(wide ? 24 : 19);
+      expect(f.src, `${k} source size`).toBeLessThanOrEqual(13.5);
+      expect(f.v / f.src, `${k} value against source`).toBeGreaterThanOrEqual(wide ? 1.8 : 1.45);
       // the strip and the card draw a row's symbol the same way
       const chip = (loc) => loc.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
       expect(await chip(row(page, k).locator(".prow__pi")), `${k} symbol`).toEqual(await chip(stripItem(page, k).locator(".pstrip__sym")));
@@ -701,34 +721,25 @@ test.describe("the markets page (R2-15)", () => {
       const base = art.bg.match(/linear-gradient\(135deg, (rgb\([^)]*\))/);
       expect(lum(base[1]), "dark panel").toBeLessThan(0.05);
     }
-    if (wide) {
-      // no empty band: the panel takes the body's height, the title sits
-      // beside it from the same top, the warning and the foot close the card
-      const band = await ddCard(page).evaluate((card) => {
-        const r = (s) => card.querySelector(s).getBoundingClientRect();
-        const body = r(".ddc__body");
-        const play = r(".ddc__play");
-        const value = r(".ddc__value");
-        return {
-          play: play.height,
-          share: play.height / card.getBoundingClientRect().height,
-          top: play.top - body.top,
-          tall: body.height - play.height,
-          title: value.left - play.right,
-          lift: value.top - play.top,
-        };
-      });
-      expect(band.play, "panel height").toBeGreaterThanOrEqual(120);
-      expect(band.share, "panel share of the card").toBeGreaterThanOrEqual(0.3);
-      expect(Math.abs(band.top), "panel at the top of the body").toBeLessThanOrEqual(1);
-      expect(Math.abs(band.tall), "panel as tall as the body").toBeLessThanOrEqual(1);
-      expect(band.title, "title beside the panel").toBeGreaterThanOrEqual(8);
-      expect(Math.abs(band.lift), "title level with the panel's top").toBeLessThanOrEqual(2);
-    }
-    // the warning in full: one box, nothing clipped
-    const warn = ddCard(page).locator(".ddc__warn");
-    await expect(warn).toBeVisible();
-    expect(await warn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    // the compact card (1.11.0): the panel beside the title, level with it,
+    // and no empty band
+    const band = await ddCard(page).evaluate((card) => {
+      const r = (s) => card.querySelector(s).getBoundingClientRect();
+      const body = r(".ddc__body");
+      const play = r(".ddc__play");
+      const value = r(".ddc__value");
+      const words = card.querySelector(".ddc__latest");
+      return {
+        card: card.getBoundingClientRect().height,
+        title: value.left - play.right,
+        spare: body.height - Math.max(play.height, value.height),
+        whole: words.scrollWidth <= words.clientWidth + 1 && words.scrollHeight <= words.clientHeight + 1,
+      };
+    });
+    expect(band.card, "a compact card").toBeLessThanOrEqual(190);
+    expect(band.title, "title beside the panel").toBeGreaterThanOrEqual(8);
+    expect(band.spare, "no empty band").toBeLessThanOrEqual(2);
+    expect(band.whole, "the age and the note whole").toBe(true);
     // the ticker box before its frame is in: the theme's own surface (R2-25f m6;
     // the dark panel comes with the loaded frame, data-state ready)
     const tick = await page.locator('.ticker [data-qd="embed"]').evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, state: el.dataset.state }));
@@ -795,7 +806,7 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
       };
     });
 
-  test("left column Đu đỉnh over the prices, right column the ticker; one column below 900 px", async ({ browser }, testInfo) => {
+  test("left column the prices over Đu đỉnh, right column the ticker; one column below 900 px", async ({ browser }, testInfo) => {
     const phone = testInfo.project.name !== "1440";
     const sizes = phone ? [[390, 844]] : [[960, 800], [1024, 768], [1360, 820], [1440, 900], [1920, 1080]];
     for (const path of ["/", "/en/"]) {
@@ -811,19 +822,19 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
         const l = await layout(page);
         const at = `${path} ${width}×${height}`;
         if (width < 900) {
-          // phone order: Đu đỉnh, prices, ticker, one column
+          // phone order: prices, Đu đỉnh, ticker, one column
           expect(Math.abs(l.prices.x - l.dd.x), `${at}: same column`).toBeLessThanOrEqual(1);
           expect(Math.abs(l.ticker.x - l.dd.x), `${at}: same column`).toBeLessThanOrEqual(1);
-          expect(l.prices.y, `${at}: prices under Đu đỉnh`).toBeGreaterThanOrEqual(l.dd.bottom);
-          expect(l.ticker.y, `${at}: ticker under the prices`).toBeGreaterThanOrEqual(l.prices.bottom);
+          expect(l.dd.y, `${at}: Đu đỉnh under the prices`).toBeGreaterThanOrEqual(l.prices.bottom);
+          expect(l.ticker.y, `${at}: ticker under Đu đỉnh`).toBeGreaterThanOrEqual(l.dd.bottom);
         } else {
           expect(Math.abs(l.prices.x - l.dd.x), `${at}: left column`).toBeLessThanOrEqual(1);
           expect(Math.abs(l.prices.w - l.dd.w), `${at}: left column width`).toBeLessThanOrEqual(1);
-          expect(l.prices.y, `${at}: prices under Đu đỉnh`).toBeGreaterThanOrEqual(l.dd.bottom + 8);
+          expect(l.dd.y, `${at}: Đu đỉnh under the prices`).toBeGreaterThanOrEqual(l.prices.bottom + 8);
           // the gap grows with the window (owner, 28/12/2026)
-          expect(l.prices.y - l.dd.bottom, `${at}: gap`).toBeLessThanOrEqual(32);
+          expect(l.dd.y - l.prices.bottom, `${at}: gap`).toBeLessThanOrEqual(32);
           expect(l.ticker.x, `${at}: ticker right of both`).toBeGreaterThanOrEqual(l.dd.right + 12);
-          expect(Math.abs(l.ticker.y - l.dd.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
+          expect(Math.abs(l.ticker.y - l.prices.y), `${at}: ticker level with the top`).toBeLessThanOrEqual(1);
           if (width >= 1024) {
             // owner, 21/12/2026 20:30 VN (1.1.0): two equal columns
             const share = l.ticker.w / (l.ticker.w + l.dd.w);
@@ -833,7 +844,7 @@ test.describe("the markets page layout (R2-M2, owner 19/12/2026)", () => {
             expect(l.ticker.w, `${at}: a usable column`).toBeGreaterThanOrEqual(300);
           }
           expect(l.ticker.right, `${at}: ticker inside the page`).toBeLessThanOrEqual(width - 12);
-          expect(l.ticker.bottom, `${at}: ticker no lower than the left column`).toBeLessThanOrEqual(l.prices.bottom + 1);
+          expect(l.ticker.bottom, `${at}: ticker no lower than the left column`).toBeLessThanOrEqual(l.dd.bottom + 1);
         }
         // the chart and the four symbols fit: one frame of at least 420 px
         expect(l.frame.n, `${at}: one frame`).toBe(1);
@@ -878,9 +889,213 @@ test("about boxes of the group open by keyboard (A16)", async ({ page }) => {
     await page.keyboard.press("Escape");
     await expect(page.locator(`#${id}`)).toBeHidden();
   }
-  // the Đu đỉnh warning is also in its about box
-  const warning = (await ddCard(page).locator(".ddc__warn span").textContent()).trim();
-  await expect(page.locator("#about-dudinh-card")).toContainText(warning);
+  // the owner's whole sentence (the config's `about`) is in the about box;
+  // the card says "for reference only" (1.11.0)
+  await expect(page.locator("#about-dudinh-card")).toContainText("Video mới nhất của kênh. Chỉ để tham khảo.");
+  await expect(ddCard(page).locator(".ddc__latest")).toContainText("chỉ để tham khảo");
+});
+
+test.describe("the rows of the prices card (1.11.0)", () => {
+  test("a 30-day line and the percent since its first day; the whole row opens the large chart", async ({ page }, testInfo) => {
+    const outside = await openCase(page, "fresh");
+    await settle(page);
+    await page.locator(".prices").scrollIntoViewIfNeeded();
+    const api = await page.evaluate(async () => (await fetch("/api/markets?lang=vi")).json());
+    for (const k of ROWS) {
+      const r = row(page, k);
+      const t = api[k].text;
+      await expect(r.locator(".prow__sp polyline"), `${k} line`).toHaveCount(1);
+      // one direction at a time, in words with a sign, and the line's first day
+      const shown = [t.t_up, t.t_down, t.t_flat].filter(Boolean);
+      expect(shown, `${k} direction`).toHaveLength(1);
+      expect(shown[0]).toMatch(t.t_flat ? /^Không đổi$/ : /^[▲▼] \d+(,\d)?%$/);
+      await expect(r.locator(".prow__tr .chg:not(:empty)")).toHaveText(shown[0]);
+      await expect(r.locator('[data-qd-text="t_basis"]')).toHaveText(/^từ \d{1,2}\/\d{1,2}$/);
+      // the whole row is the target: a press on the line, far from the value
+      const box = page.locator(`#ph-${k}`);
+      await expect(box).toBeHidden();
+      const b = await r.boundingBox();
+      await page.mouse.click(b.x + 18, b.y + b.height / 2);
+      await expect(box).toBeVisible();
+      await expect(box.locator("h3")).not.toBeEmpty();
+      await expect(box.locator(".ph__svg .ph__line")).toBeVisible();
+      await expect(box.locator(".ph__day")).toContainText([t.up, t.down, t.flat].find(Boolean));
+      await expect(box.locator(".ph__src a")).toBeVisible();
+      await expect(box.locator(".ph__src .live__age")).toContainText("trước");
+      if (k === "gold") await shot(page, `markets-chart-${testInfo.project.name}-vi`);
+      await page.keyboard.press("Escape");
+      await expect(box).toBeHidden();
+      // and by keyboard
+      await r.locator(".prow__val").focus();
+      await page.keyboard.press("Enter");
+      await expect(box).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+    expect(outside).toEqual([]);
+  });
+
+  test("the names, the lines and the values keep clear of each other from 320 to 2560 px", async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== "1440", "sets its own windows, once");
+    test.setTimeout(90_000);
+    for (const path of ["/", "/en/"]) {
+      const page = await browser.newPage();
+      await openCase(page, "fresh", path);
+      for (const big of ["off", "on"]) for (const width of [320, 390, 480, 760, 900, 1000, 1024, 1200, 1280, 1366, 1440, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate((v) => (document.documentElement.dataset.big = v), big);
+        await page.locator(".prices").scrollIntoViewIfNeeded();
+        await nextFrames(page);
+        const bad = await page.evaluate(() => {
+          const out = [];
+          const card = document.querySelector(".prices").getBoundingClientRect();
+          const text = (el) => {
+            const g = document.createRange();
+            g.selectNodeContents(el);
+            return g.getBoundingClientRect();
+          };
+          const hit = (a, b) => a.width && b.width && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4;
+          for (const r of document.querySelectorAll(".prow")) {
+            const clip = r.querySelector(".prow__name").getBoundingClientRect();
+            const name = text(r.querySelector(".prow__name"));
+            // (the dot before its first word is clipped off: see markets.css)
+            const sub = text(r.querySelector(".prow__sub"));
+            const lead = parseFloat(getComputedStyle(r.querySelector(".prow__sub")).fontSize);
+            const parts = {
+              name: new DOMRect(name.x, name.y, Math.min(name.right, clip.right) - name.x, name.height),
+              sub: new DOMRect(sub.x + lead, sub.y, sub.width - lead, sub.height),
+              line: r.querySelector(".prow__sp").getBoundingClientRect(),
+              value: text(r.querySelector(".prow__n")),
+              trend: text(r.querySelector(".prow__tr")),
+            };
+            const keys = Object.keys(parts);
+            keys.forEach((a, i) => keys.slice(i + 1).forEach((b) => hit(parts[a], parts[b]) && out.push(`${r.dataset.k}: ${a} over ${b}`)));
+            for (const k of keys) if (parts[k].right > card.right - 8 || parts[k].left < card.left + 8) out.push(`${r.dataset.k}: ${k} outside the card`);
+          }
+          return out;
+        });
+        expect(bad, `${path} ${width} px, Chữ to ${big}`).toEqual([]);
+      }
+      await page.close();
+    }
+  });
+});
+
+// One of the two may fail to read while the other goes on: the card's age
+// line then says both ages, and a part without words leaves no comma.
+test.describe("the age line of the prices card (1.11.0)", () => {
+  const H = (h) => new Date(Date.parse(NOW) - h * HOUR).toISOString().replace(".000Z", "Z");
+  const aged = (ages) => (json) => {
+    for (const [k, h] of Object.entries(ages)) {
+      if (h === null) json.value[k] = null;
+      else json.value[k].fetched_at = H(h);
+    }
+  };
+  const MIXES = [
+    ["both read", { usd: 1, gold: 1, fuel: 2 }, ["Cập nhật 1 giờ trước, xăng 2 giờ trước", "Updated 1 hour ago, petrol 2 hours ago"]],
+    ["gold not read for 5 hours", { usd: 1, gold: 5, fuel: 2 }, ["Cập nhật 1 giờ trước, vàng 5 giờ trước, xăng 2 giờ trước", "Updated 1 hour ago, gold 5 hours ago, petrol 2 hours ago"]],
+    ["USD stale: its row says it", { usd: 8, gold: 1, fuel: 2 }, ["Vàng 1 giờ trước, xăng 2 giờ trước", "Gold 1 hour ago, petrol 2 hours ago"]],
+    ["both stale", { usd: 8, gold: 8, fuel: 2 }, ["Xăng 2 giờ trước", "Petrol 2 hours ago"]],
+    ["no USD", { usd: null, gold: 1, fuel: 2 }, ["Vàng 1 giờ trước, xăng 2 giờ trước", "Gold 1 hour ago, petrol 2 hours ago"]],
+  ];
+  /** The line as it reads: the parts on the page with the commas of the style. */
+  const line = (page) =>
+    page.locator(".prices__foot > :first-child").evaluate((foot) =>
+      [...foot.querySelectorAll(".prices__ago")]
+        .filter((x) => getComputedStyle(x).display !== "none")
+        .map((x) => {
+          const before = getComputedStyle(x, "::before").content;
+          const age = x.querySelector(".live__age");
+          const upper = getComputedStyle(age, "::first-letter").textTransform === "uppercase";
+          const words = age.textContent;
+          return (before === "none" ? "" : before.slice(1, -1)) + (upper ? words.charAt(0).toUpperCase() + words.slice(1) : words);
+        })
+        .join(""),
+    );
+  for (const [name, ages, [vi, en]] of MIXES) {
+    test(name, async ({ browser }, testInfo) => {
+      test.skip(testInfo.project.name !== "1440", "words, once");
+      const q = await startQdash({ seed: "fresh", held: { "cache/markets.json": aged(ages) } });
+      try {
+        for (const javaScriptEnabled of [false, true]) {
+          for (const [path, want] of [["/", vi], ["/en/", en]]) {
+            const page = await browser.newPage({ javaScriptEnabled });
+            await open(page, new URL(path, q.base).href, javaScriptEnabled ? {} : { at: null });
+            if (javaScriptEnabled) await page.waitForFunction(() => (document.documentElement.dataset.qdReady || "").split(" ").includes("prices"));
+            expect(await line(page), `${path} ${javaScriptEnabled ? "live" : "as the server wrote it"}`).toBe(want);
+            await page.close();
+          }
+        }
+      } finally {
+        await q.stop();
+      }
+    });
+  }
+
+  test("the badge of a stale row is whole", async ({ page }) => {
+    await openCase(page, "stale");
+    await settle(page);
+    for (const k of ["usd", "gold"]) {
+      const cut = await row(page, k).locator(".prow__sub").evaluate((sub) => {
+        const clip = parseFloat(getComputedStyle(sub).clipPath.match(/([\d.]+)px\)$/)[1]);
+        return sub.getBoundingClientRect().left + clip - sub.querySelector(".live__badge").getBoundingClientRect().left;
+      });
+      expect(cut, `${k}: px of the badge under the clipped edge`).toBeLessThanOrEqual(0.5);
+    }
+  });
+});
+
+test.describe("the clear layer over a loaded frame (1.11.0)", () => {
+  const ready = async (page) => {
+    await openCase(page, "fresh");
+    await settle(page);
+    const embed = page.locator('.ticker [data-qd="embed"]');
+    await embed.scrollIntoViewIfNeeded();
+    await expect(embed).toHaveAttribute("data-state", "ready");
+    await nextFrames(page);
+    return embed;
+  };
+  /** What a press or the wheel at the middle of the frame would reach. */
+  const top = (embed) =>
+    embed.evaluate((el) => {
+      const b = el.querySelector(".embed__frame").getBoundingClientRect();
+      return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest(".embed__veil, .embed__frame").className;
+    });
+
+  test("the wheel reaches the page until a press; leaving the frame brings the layer back", async ({ page }, testInfo) => {
+    const embed = await ready(page);
+    const veil = embed.locator(".embed__veil");
+    await expect(veil).toBeVisible();
+    expect(await top(embed)).toBe("embed__veil");
+    // Tab goes straight to the frame: the layer is nothing to reach
+    await expect(veil).toHaveAttribute("aria-hidden", "true");
+    expect(await veil.evaluate((v) => v.tabIndex)).toBe(-1);
+    const b = await embed.boundingBox();
+    if (testInfo.project.name === "1440") {
+      const at = await page.evaluate(() => scrollY);
+      await page.mouse.move(b.x + b.width / 2, b.y + 120);
+      await expect(embed.locator(".embed__hint")).toHaveCSS("opacity", "1");
+      await page.mouse.wheel(0, 300);
+      await expect.poll(() => page.evaluate(() => scrollY), { message: "the wheel turns the page" }).not.toBe(at);
+      await embed.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(900);
+    }
+    const c = await embed.boundingBox();
+    if (testInfo.project.name === "1440") await page.mouse.click(c.x + c.width / 2, c.y + 120);
+    else await page.touchscreen.tap(c.x + c.width / 2, c.y + 120);
+    await expect(veil).toBeHidden();
+    expect(await top(embed), "the frame has the pointer").toBe("embed__frame");
+    // a pointer leaves the frame; a finger leaves it with the page
+    if (testInfo.project.name === "1440") await page.mouse.move(c.x - 60, c.y + 60, { steps: 4 });
+    else await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(veil, "the layer is back").toBeVisible();
+  });
+
+  test("the link under the frame stays free of the layer", async ({ page }) => {
+    const embed = await ready(page);
+    const link = embed.getByRole("link");
+    const b = await link.boundingBox();
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("a.lnk"), [b.x + b.width / 2, b.y + b.height / 2])).toBe(true);
+  });
 });
 
 test("both languages name every row", async ({ page }) => {

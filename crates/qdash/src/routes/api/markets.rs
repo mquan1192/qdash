@@ -8,12 +8,13 @@ use axum::http::HeaderMap;
 use axum::response::Response;
 use qdash_data::hub::{Limits, Part, Snapshot, to_json};
 use qdash_data::sources::dudinh::{self, Latest};
-use qdash_data::sources::markets::{self, Markets as Rows};
+use qdash_data::sources::markets::{self, DayPrices, Markets as Rows};
 use qplat_web::assets::NO_STORE;
 use serde::Serialize;
 
 use super::{LangQuery, Req, SCHEMA, Sourced, json};
 use crate::state::AppState;
+use crate::views::kit::{Cx, Text};
 use crate::views::markets as view;
 
 #[derive(Debug, Serialize)]
@@ -117,12 +118,15 @@ fn row<T: Serialize>(
     limits: Limits,
     pick: impl Fn(&Rows) -> Option<&T>,
     as_of: impl Fn(&T) -> jiff::Timestamp,
-    text: impl FnOnce(&crate::views::kit::Cx<'_>, &T) -> crate::views::kit::Text,
+    text: impl FnOnce(&Cx<'_>, &T, &[DayPrices]) -> Text,
 ) -> Sourced {
     let env = snap.part(req.now, limits, |m| {
         pick(m).map(|r| Part::of(r, Some(as_of(r))))
     });
     let held = snap.value.clone();
     let value = held.as_deref().and_then(|v| pick(&v.value));
-    req.sourced("markets", Some(part), env, value, text)
+    let history = held.as_deref().map_or(&[][..], |v| &v.value.history);
+    req.sourced("markets", Some(part), env, value, |cx, v| {
+        text(cx, v, history)
+    })
 }

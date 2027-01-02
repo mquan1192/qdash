@@ -270,12 +270,14 @@
   margin: -4px -6px -4px 0;
 }
 
-/* ---- the prices card (B8, B8a): three rows of one height that share the
-   card's height (the markets grid may make it taller); the value large,
-   the source line small ---- */
+/* ---- the prices card (B8, B8a; owner change 02/01/2027): three rows of one
+   height that share the card's height (the markets grid may make it
+   taller). Each row: the symbol, the name over its source, the 30-day line,
+   the value over its change in percent; the whole row is the button that
+   opens the large chart. One line under them says when they were read ---- */
 .prices {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .prices__rows {
   display: grid;
@@ -283,29 +285,25 @@
   margin-top: 4px;
 }
 .prow {
+  position: relative;
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
+  column-gap: 10px;
   grid-template-areas:
     "pi name v"
     "pi sub sub"
-    "pi src src";
-  column-gap: 10px;
-  align-items: start;
+    "sp sp tr";
+  align-items: center;
   align-content: center;
-  padding: 10px 0;
+  padding: 9px 0;
 }
-/* name and value centred on one line: no baseline, so an empty or hidden
-   value never moves the row */
-.prow__name,
-.prow__v {
-  align-self: center;
-}
-.prow + .prow {
+.prow + .prow,
+.prices__foot {
   border-top: 1px solid var(--line);
 }
 .prow__pi {
   grid-area: pi;
-  align-self: start;
   display: grid;
   place-items: center;
   width: 36px;
@@ -320,15 +318,17 @@
 .prow__name {
   grid-area: name;
   min-width: 0;
-  font-size: var(--fs-m);
+  font-size: var(--fs-b);
   line-height: 1.4;
 }
 .prow__name b {
   font-weight: 600;
 }
-.prow__name small,
 .prow__unit {
+  margin-left: 2px;
   font-size: var(--fs-s);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--muted);
 }
 .prow__v {
@@ -336,7 +336,7 @@
   display: grid;
   align-items: center;
   justify-items: end;
-  font-size: var(--fs-n);
+  font-size: var(--fs-t);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -347,32 +347,35 @@
 .prow__skel {
   grid-area: 1 / 1;
 }
-.prow__unit {
-  margin-left: 2px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-/* the price opens its chart: a target of 44 px that takes no room */
 button.prow__val {
-  position: relative;
+  /* without a value its words are for screen readers only: still a box */
+  min-width: 24px;
+  min-height: 24px;
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
   white-space: nowrap;
   cursor: pointer;
 }
+/* the row is the button's target */
 button.prow__val::after {
   content: "";
   position: absolute;
-  inset: -9px -6px;
+  inset: 2px -10px;
   border-radius: var(--r-s);
 }
-.prow__ch {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-right: 6px;
-  color: var(--accent-ink);
+button.prow__val:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+button.prow__val:focus-visible::after {
+  outline: 2px solid var(--focus-halo);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.prow__val:hover::after {
+    background: color-mix(in oklab, var(--accent) 9%, transparent);
+  }
 }
 .prow__none,
 .prow__skel {
@@ -380,6 +383,20 @@ button.prow__val::after {
 }
 .prow__none {
   color: var(--muted);
+}
+/* on a phone a name may take two lines beside its price: a row without one
+   keeps about its room, so the name breaks alike and the card keeps its
+   height */
+@media (max-width: 559.98px) {
+  .prow:not([data-state="fresh"], [data-state="stale"]) > .prow__v {
+    min-width: 5.9em;
+    &:is([data-k="gold"] > *) {
+      min-width: 7.4em;
+    }
+    &:is(:root:lang(en) *) {
+      min-width: 8.1em;
+    }
+  }
 }
 .prow__skel {
   align-self: center;
@@ -390,21 +407,38 @@ button.prow__val::after {
 }
 .prow__sub {
   grid-area: sub;
-  min-height: 20px;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 8px;
-  margin-top: 2px;
+  align-items: center;
+  min-width: 0;
+  min-height: 20px;
+}
+.prow__sub,
+.prow__tr {
   font-size: var(--fs-s);
   line-height: 1.5;
   color: var(--muted);
 }
-.prow__buy:empty,
-.prow__basis:empty,
-.prow__new:empty,
+.prow__sub > :is(.prow__buy, .prow__new):empty,
 .chg:empty {
   display: none;
+}
+/* each part starts with its dot; the first of a line stands left of the
+   clipped edge, so a line that wraps does not start with one */
+.prow__sub {
+  margin-left: -1em;
+  clip-path: inset(0 0 0 1em);
+}
+.prow__sub > :is(.prow__by, .prow__buy)::before {
+  content: "·";
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+.prow__tr {
+  grid-area: tr;
+  justify-self: end;
+  white-space: nowrap;
 }
 .chg {
   font-weight: 650;
@@ -418,17 +452,12 @@ button.prow__val::after {
 .chg--flat {
   color: var(--muted);
 }
-.prow__basis {
-  margin-left: -4px;
-}
-/* it may start a line of its own here, on the text's edge */
-@media (max-width: 359.98px) {
-  .prow__basis {
-    margin-left: 0;
-  }
+/* (these two start a line without a dot: clear of the clipped edge) */
+.prow__sub > .live__badge {
+  margin-left: var(--fs-s);
 }
 .prow__new {
-  align-self: center;
+  margin-left: 1.2em;
   padding: 0 8px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--gold) 22%, var(--surface));
@@ -437,8 +466,122 @@ button.prow__val::after {
   font-weight: 650;
   line-height: 20px;
 }
+/* the 30-day line: in a narrow card (a phone, two columns under 1200 px)
+   under the words, else between them and the value; stretched to its box, the stroke keeps its width */
+.prow__sp {
+  grid-area: sp;
+  width: 100%;
+  height: 26px;
+  overflow: visible;
+}
+/* in a narrow card beside the change in percent, as wide in every row */
+@media (max-width: 559.98px), (min-width: 900px) and (max-width: 1199.98px) {
+  .prow__sp {
+    grid-column: 1 / -1;
+    width: calc(100% - 12.5em);
+    font-size: var(--fs-s);
+  }
+}
+.prow__sp polygon {
+  fill: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+.prow__sp polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/* (the smallest phones: the words need the symbol's place) */
+@media (max-width: 359.98px) {
+  .prow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name v"
+      "sub sub"
+      "sp tr";
+  }
+  .prow__pi {
+    display: none;
+  }
+}
+@media (min-width: 560px) and (max-width: 899.98px), (min-width: 1200px) {
+  .prices__rows {
+    grid-template-columns: 36px minmax(0, 1fr) clamp(72px, 9.5vw, 144px) minmax(132px, auto);
+    column-gap: 12px;
+  }
+  /* the rows share the card's columns: the lines stand under each other */
+  .prow {
+    grid-template-columns: subgrid;
+    grid-template-areas:
+      "pi name sp v"
+      "pi sub sp tr";
+  }
+  .prow__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .prow__sp {
+    height: 44px;
+  }
+}
+/* two columns: the line gives way first, the words need the room */
+@media (min-width: 1200px) {
+  .prices__rows {
+    grid-template-columns: 36px minmax(0, 1fr) clamp(56px, 24vw - 232px, 144px) minmax(132px, auto);
+  }
+}
+.prices__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding-top: 8px;
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  color: var(--muted);
+}
+/* the ages' room, whatever they say: the line breaks before the hint (phones)
+   with prices and without, so the card keeps its height */
+.prices__foot > :first-child {
+  flex: 1 1 22em;
+  min-height: 1.5em;
+}
+/* "Cập nhật 3 phút trước, xăng 2 giờ trước": a part without words (its row
+   is stale and says its own age, or has no price) leaves no comma, and the
+   first part with words starts with a capital. Gold only when it is not as
+   old as USD */
+.prices__ago[data-same-age],
+.prices__ago[data-state="pending"] ~ .prices__ago[data-state="pending"] {
+  display: none;
+}
+.prices__ago:has(> .live__age:not(:empty)):not([data-same-age]) ~ .prices__ago:has(> .live__age:not(:empty))::before {
+  content: ", ";
+}
+.prices__ago:not(:first-child) > .live__age {
+  display: inline-block;
+  vertical-align: top;
+}
+.prices__ago:not(:first-child) > .live__age::first-letter {
+  text-transform: uppercase;
+}
+/* after a part with words both go back. Not one rule with :has() inside
+   :not(… ~ *): with it every tap restyled the whole page
+   (release-1-11-0.spec.mjs) */
+.prices__ago:has(> .live__age:not(:empty)) ~ .prices__ago > .live__age {
+  display: inline;
+  vertical-align: baseline;
+}
+.prices__ago:has(> .live__age:not(:empty)) ~ .prices__ago > .live__age::first-letter {
+  text-transform: none;
+}
 
 /* ---- the 30-day chart of a price (price-chart.html) ---- */
+.ph {
+  width: min(420px, calc(100dvw - 24px));
+}
 .ph__svg {
   display: block;
   width: 100%;
@@ -470,10 +613,12 @@ button.prow__val::after {
   fill: color-mix(in oklab, var(--accent) 14%, transparent);
 }
 .ph__ax,
-.ph__hl {
+.ph__hl,
+.ph__src {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
 }
 .ph__ax {
   font-size: var(--fs-xs);
@@ -486,100 +631,46 @@ button.prow__val::after {
 .ph__more:empty {
   display: none;
 }
-.prow__src {
-  grid-area: src;
-  display: flex;
-  flex-wrap: wrap;
+.ph__src {
   align-items: center;
-  gap: 0 10px;
-  font-size: var(--fs-xs);
-  line-height: 1.4;
   color: var(--muted);
 }
-.prow__age {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.prow__age .live__age {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* stale: how old it is stands in the source's place, on the same line */
 .prow[data-state="stale"] .live__badge {
   display: inline-flex;
   height: 20px;
   font-size: var(--fs-xs);
 }
-.prow[data-state="stale"] .prow__val {
+.prow[data-state="stale"] .prow__by {
+  display: none;
+}
+.prow[data-state="stale"] .prow__n {
   color: var(--stale-ink);
 }
-/* pending: still bars; expired and empty: "—", the source link stays */
-.prow:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) :is(.prow__val, .prow__sub) {
+/* pending: still bars; expired and empty: "—"; the row still opens its chart */
+.prow:is([data-state="pending"], [data-state="expired"], [data-state="empty"]) :is(.prow__n, .prow__buy, .prow__new, .prow__tr, .ph__day) {
   visibility: hidden;
 }
 .prow[data-state="pending"] .prow__skel,
 .prow:is([data-state="expired"], [data-state="empty"]) .prow__none {
   visibility: visible;
 }
-.prow[data-state="pending"] .prow__src {
-  visibility: hidden;
-}
-/* a narrow card (under 760 px; two columns under 1200 px): no note (the about
-   box names each source), the source link and the update time on lines of
-   their own, so a row keeps its height whatever the words */
-@media (max-width: 759.98px), (min-width: 900px) and (max-width: 1199.98px) {
-  .prow__note {
-    display: none;
-  }
-  .prow__age {
-    min-height: 20px;
-  }
-}
-@media (max-width: 479.98px) {
-  .prow__v {
-    font-size: var(--fs-t);
-  }
-  .prow__ch {
-    width: 14px;
-    margin-right: 2px;
-  }
-}
 @media (min-width: 760px) {
   .prow__v {
     font-size: var(--fs-n);
   }
-  .prow__name {
-    font-size: var(--fs-b);
-  }
 }
-/* two columns under 1200 px: the name on one line, whatever the value's
-   width (the about box and the screen-reader words keep it whole) */
-@media (min-width: 900px) and (max-width: 1199.98px) {
-  .prow__name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .prow__v {
-    font-size: var(--fs-n);
-  }
-}
-@media (min-width: 1360px) {
-  .prow__v {
-    font-size: var(--fs-h);
-  }
-}
-/* in the pager the card's height is fixed: the value stands in the middle
-   of its row (elsewhere the lines under the name keep the full width, so
-   a row's height never follows the value's width) */
 @media (min-width: 1360px) and (min-height: 820px) {
-  .prow {
-    grid-template-areas:
-      "pi name v"
-      "pi sub v"
-      "pi src v";
+  .prow__pi {
+    width: 44px;
+    height: 44px;
+  }
+  .prices__rows {
+    grid-template-columns: 44px minmax(0, 1fr) clamp(72px, 10vw, 180px) minmax(150px, auto);
+    column-gap: 16px;
+  }
+  .prow__sp {
+    height: 56px;
   }
 }
 
@@ -628,6 +719,9 @@ button.prow__val::after {
 }
 .ticker .embed__frame {
   height: calc(100% - var(--tk-strip));
+}
+.ticker .embed__veil {
+  bottom: var(--tk-strip);
 }
 .ticker .embed__frame:has(+ .embed__frame) {
   height: calc(100% - var(--tk-strip) - var(--tk-row));
@@ -742,11 +836,11 @@ button.prow__val::after {
   }
 }
 
-/* ---- the large Đu đỉnh card (B7) ---- */
+/* ---- the Đu đỉnh card of the markets page (B7) ---- */
 .ddc {
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  row-gap: 12px;
+  grid-template-rows: auto 1fr;
+  row-gap: 10px;
 }
 .ddc__icon {
   flex: none;
@@ -762,13 +856,26 @@ button.prow__val::after {
   flex: 0 1 auto;
   margin-right: auto;
 }
+/* the name's hit area: 41 px high, its line keeps 25 */
+.ddc__head h3:has(> .ddc__name) {
+  margin-block: -8px;
+}
+.ddc__name {
+  display: block;
+  overflow: hidden;
+  padding-block: 8px;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+}
 .ddc__body {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 14px;
   align-items: start;
-  min-height: 78px;
+  /* two lines of title, two of age and note: what a phone needs */
+  min-height: calc(5.9em + 0.5rem);
 }
 .ddc__value,
 .ddc__skel,
@@ -952,67 +1059,12 @@ button.prow__val::after {
   height: 16px;
   margin-top: 2px;
 }
-.ddc__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 12px;
-  font-size: var(--fs-s);
-  color: var(--muted);
-}
 
-/* ---- the markets page from 900 px (owner, 19/12/2026): Đu đỉnh is the
-   top of the left column, its video panel beside the title (a wider panel
-   than on a phone), the three prices under it. In the pager (1360 × 820
-   and up) the grid has the snapport's height (pages.css): the prices keep
-   their height, Đu đỉnh takes the rest, and its panel fills the body's
-   height at a width set by the screen's height, so the card's box is the
-   same in every state ---- */
+/* ---- under the prices on the markets page (owner change 02/01/2027): the
+   drawn panel beside the title, no taller than it needs ---- */
 @media (min-width: 900px) {
   .pg__grid--markets .ddc__play {
-    width: 200px;
-  }
-}
-@media (min-width: 1360px) and (min-height: 820px) {
-  .pg__grid--markets .ddc__body {
-    grid-template-columns: 224px minmax(0, 1fr);
-    grid-template-rows: minmax(96px, 1fr);
-    align-items: stretch;
-  }
-  .pg__grid--markets .ddc__play {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-  }
-  .pg__grid--markets .ddc__value {
-    align-self: start;
-  }
-  .pg__grid--markets .ddc__play::before {
-    width: 52px;
-    height: 36px;
-    border-radius: var(--r-s);
-  }
-  .pg__grid--markets .ddc__play::after {
-    border-width: 8px 0 8px 14px;
-  }
-}
-@media (min-width: 1360px) and (min-height: 880px) {
-  .pg__grid--markets .ddc__body {
-    grid-template-columns: 340px minmax(0, 1fr);
-  }
-}
-/* a pager screen under 960 px high keeps the scene band under the cards
-   (tokens.css --foot-band): the same rows with less air, so the drawn
-   Đu đỉnh panel keeps its 120 px at 1440 x 900 */
-@media (min-width: 1360px) and (min-height: 820px) and (max-height: 1019px) {
-  .pg__grid--markets .prow {
-    padding-block: 4px;
-  }
-}
-@media (min-width: 1360px) and (min-height: 820px) and (max-height: 1019px) {
-  .pg__grid--markets .ddc__body {
-    grid-template-rows: minmax(80px, 1fr);
+    width: 176px;
   }
 }
 
@@ -1103,7 +1155,7 @@ button.prow__val::after {
   outline-offset: -2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ddz__name:hover {
+  :is(.ddz__name, .ddc__name):hover {
     color: var(--link);
     text-decoration: underline;
     text-underline-offset: 3px;

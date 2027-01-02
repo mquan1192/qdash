@@ -1,7 +1,8 @@
 /* Rain card (B3, B3a; R1-11): the native summary (a live node on the
    weather source, cards.css states) above the Windy frame (embed.css). The
    summary's box is fixed by its parts (one line each, fixed-size day
-   boxes), so loading, stale, error and empty keep the fresh box. From
+   boxes; only a sentence wider than a narrow card takes a second line), so
+   loading, stale, error and empty keep the fresh box. From
    1000 px the card sits beside the calendar (calendar.css: 7 : 5 columns),
    stretches to the row and the frame takes the height left; the hourly
    bars are gone (owner, 21/12/2026 20:30), so the map has their height.
@@ -49,7 +50,6 @@
   display: grid;
   gap: 10px;
 }
-.rain__now,
 .rain__peak,
 .rain__days li > * {
   overflow: hidden;
@@ -60,7 +60,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 26px;
+  min-height: 26px;
   font-size: var(--fs-l);
   font-weight: 650;
   line-height: 26px;
@@ -112,25 +112,62 @@
   font-size: var(--fs-b);
   font-weight: 600;
 }
+/* (owner, 02/01/2027: in the text's ink, not in a link's blue) */
 .rain__p {
-  font-weight: 600;
-  color: var(--rain-ink);
+  color: var(--muted);
 }
-/* a narrow card: "Khả năng mưa 15%" takes two lines in its box */
-.rain__vis {
-  container-type: inline-size;
+/* beside the month and the day the card is narrow: smaller sides, and under
+   1200 px one line for each day, its three parts as wide as their words */
+@media (min-width: 1000px) and (max-width: 1439.98px) {
+  .rain__days li {
+    padding-inline: 7px;
+  }
+  .rain__days li > .rain__t {
+    font-size: var(--fs-m);
+    letter-spacing: -0.02em;
+  }
 }
-@container (max-width: 470px) {
-  .rain__days li > .rain__p {
-    height: 40px;
-    white-space: normal;
+@media (min-width: 1000px) and (max-width: 1199.98px) {
+  .rain__now {
+    gap: 6px;
+    font-size: var(--fs-b);
+    letter-spacing: -0.02em;
+  }
+  .rain__days {
+    grid-template-columns: repeat(3, auto);
+    gap: 4px 6px;
+  }
+  .rain__days li {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    padding-block: 4px;
+  }
+}
+@media (max-width: 379.98px), (min-width: 1000px) and (max-width: 1279.98px) {
+  :root[data-big="on"] .rain__days li {
+    padding-inline: 4px;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1099.98px) {
+  :root[data-big="on"] .rain__days li {
+    & > .rain__t {
+      font-size: var(--fs-s);
+    }
+    & > .rain__p {
+      font-size: var(--fs-xs);
+    }
   }
 }
 /* narrow phones (under 380 px): one font step down in the day boxes, so
    "32° / 24°" is never cut (R1-1 m8) */
 @media (max-width: 379.98px) {
+  .rain__days {
+    gap: 6px;
+    /* "Tomorrow" */
+    letter-spacing: -0.01em;
+  }
   .rain__days li {
-    padding-inline: 8px;
+    padding-inline: 5px;
   }
   .rain__days li > .rain__p {
     font-size: var(--fs-xs);

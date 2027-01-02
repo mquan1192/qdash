@@ -27,6 +27,8 @@ offline-retry = Reconnect
 # $name: what the frame shows ("Rain map").
 embed-loading = Loading { $name }…
 embed-failed = { $name } did not load.
+# On the layer over a loaded frame: until a press the wheel turns the page.
+embed-hint = Press to use this frame
 
 # The kit's test card (test build only).
 kit-demo-label = Sample cards of the state kit

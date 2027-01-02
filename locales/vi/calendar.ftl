@@ -4,7 +4,8 @@
 # also exists in locales/en/calendar.ftl.
 
 cal-title = Lịch tháng
-cal-about = Ngày âm nằm dưới ngày dương; “1/11” là mùng 1 tháng 11 âm. Ngày lễ có vạch đỏ ở chân ô, ngày nghỉ tô đỏ. Chi tiết ngày lấy từ QMystic.
+cal-about = Ngày âm nằm dưới ngày dương; “1/11” là mùng 1 tháng 11 âm. Chấm vàng là ngày hoàng đạo, số đỏ là ngày nghỉ. Ngày lễ có tên hoặc vạch đỏ ở chân ô.
+cal-about-days = Ngày hoàng đạo: sách xưa cho là hợp làm nhiều việc. Ngày hắc đạo: sách xưa khuyên tránh việc lớn. Năm ở dòng Can chi đổi từ tiết Lập xuân, không phải từ mùng 1 Tết.
 # $month: 1 to 12; $year: "2026" (text, no grouping).
 cal-month = Tháng { $month }/{ $year }
 cal-prev = Tháng trước
@@ -39,17 +40,48 @@ cal-lunar = { $day }/{ $month }{ $leap ->
     [yes] {" "}nhuận
    *[no] {""}
 }
-cal-legend-holiday = Ngày lễ
-cal-legend-off = Ngày nghỉ
+cal-legend-good = Ngày hoàng đạo
+# After the red words "Chữ đỏ": "Chữ đỏ ngày nghỉ, ngày lễ"; where the cells
+# are too narrow for a name, a sample of the red line stands before "ngày lễ".
+cal-legend-red = Chữ đỏ
+cal-legend-off = ngày nghỉ,
+cal-legend-holiday = ngày lễ
 cal-legend-lunar = Mùng 1 âm
+# Short names of the holidays (qdash_data::sources::holidays), for the month's
+# cells: at most 10 letters, and short where holidays follow each other (Tết).
+# $name: the slug; the default is a day off of the config.
+cal-hol-short = { $name ->
+    [dem-giang-sinh] Đêm Noel
+    [giao-thua] Giao thừa
+    [gio-to-hung-vuong] Giỗ Tổ
+    [le-giang-sinh] Giáng sinh
+    [le-phat-dan] Phật đản
+    [le-tinh-nhan] Tình nhân
+    [le-vu-lan] Vu Lan
+    [mung-2-tet] Mùng 2
+    [mung-3-tet] Mùng 3
+    [ngay-giai-phong-mien-nam] Giải phóng
+    [ngay-nha-giao-viet-nam] Nhà giáo
+    [ngay-phu-nu-viet-nam] Phụ nữ VN
+    [ngay-thanh-lap-dang-cong-san-viet-nam] Đảng CSVN
+    [ngay-thanh-lap-quan-doi-nhan-dan-viet-nam] Quân đội
+    [ngay-van-hoa-viet-nam] Văn hoá
+    [ong-cong-ong-tao] Ông Táo
+    [quoc-khanh] Quốc khánh
+    [quoc-te-lao-dong] Lao động
+    [quoc-te-phu-nu] Phụ nữ
+    [quoc-te-thieu-nhi] Thiếu nhi
+    [ram-thang-gieng] Rằm Giêng
+    [tet-doan-ngo] Đoan ngọ
+    [tet-duong-lich] Tết Tây
+    [tet-nguyen-dan-mung-1] Mùng 1
+    [tet-trung-thu] Trung thu
+   *[other] Nghỉ
+}
 cal-loading = Đang tải tháng…
 cal-failed = Chưa tải được tháng này.
 
-# Day details (B1b): the inline summary and the panel.
-cal-day-title = Chi tiết ngày
-cal-day-open = Xem chi tiết ngày
-# $time: the short solar date ("17/12"); $label: the lunar day (cal-lunar).
-cal-day-head = Hôm nay { $time }, âm lịch { $label }
+# The selected day's card (B1b).
 # $prefix: "mung" for days 1 to 10, else "ngay"; $leap: yes or no.
 cal-lunar-long = { $prefix ->
     [mung] Mùng { $day }
@@ -62,33 +94,30 @@ cal-lunar-long = { $prefix ->
     [yes] {" "}nhuận
    *[no] {""}
 }
-cal-day-missing = Chưa có dữ liệu ngày hôm nay.
+cal-day-missing = Chưa có Hợp và Kỵ của hôm nay.
 cal-day-none = Chưa có
-cal-day-lunar = Âm lịch
 # $label: "Mùng 9 tháng 11"; $year: can chi of the lunar year.
-cal-day-lunar-line = { $label }, năm { $year }
+cal-day-lunar-line = { $label } âm lịch, năm { $year }
 cal-day-canchi = Can chi
 # $first: day, $second: month, $year: year (can chi names, never translated).
 cal-canchi = Ngày { $first }, tháng { $second }, năm { $year }
-cal-day-quality = Tốt xấu
 # $label: almanac-quality; $name: the day's god (almanac-god).
 cal-quality-line = { $label } ({ $name })
 cal-day-truc = Trực
 # $name: almanac-truc; $label: almanac-truc-meaning.
 cal-truc-line = { $name }: { $label }
-cal-truc-short = Trực { $name }
 cal-day-good = Hợp
 cal-day-avoid = Kỵ
 cal-day-dirs = Hướng tốt
 # $first, $second, $name: directions of Hỷ thần, Tài thần, Phúc thần.
-cal-dirs-line = Hỷ thần { $first } · Tài thần { $second } · Phúc thần { $name }
+cal-dirs-line = Hỷ thần { $first } · Tài thần { $second } · Phúc thần { $name }
 cal-day-element = Ngũ hành
 # $first: almanac-element; $second: almanac-nap-am.
 cal-element-line = { $first }, nạp âm { $second }
+cal-day-hours = Giờ tốt
+cal-day-note = Theo QMystic, để tham khảo
 cal-day-tomorrow = Ngày mai
-cal-day-term = Tiết khí
 cal-day-folk = Lưu ý
-cal-day-meaning = Ý nghĩa
 # The source line when QMystic's own note is not shown.
 cal-note = Thông tin tổng hợp từ QMystic, chỉ để tham khảo văn hóa.
 

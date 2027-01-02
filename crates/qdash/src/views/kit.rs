@@ -93,6 +93,19 @@ pub fn credit(cx: &Cx<'_>, id: &str, part: Option<&str>) -> Option<Link> {
     })
 }
 
+/// The short name of a source: "Petrolimex" of "Petrolimex
+/// (giaxanghomnay.com)"; the whole name is in [`credit`]'s link.
+pub fn credit_name(cx: &Cx<'_>, id: &str, part: Option<&str>) -> String {
+    cx.config
+        .sources
+        .iter()
+        .find(|(k, _)| *k == id)
+        .and_then(|(_, cfg)| cfg.credit(part))
+        .map(|c| c.name.get_ref().get(cx.lang))
+        .map(|n| n.split_once(" (").map_or(n, |(short, _)| short).to_owned())
+        .unwrap_or_default()
+}
+
 /// The `data-state` word of a source state: the envelope's own key
 /// (`pending`, `fresh`, `stale`, `expired`, `empty`).
 pub fn state_key(state: State) -> &'static str {
@@ -274,6 +287,8 @@ pub struct Embed {
     pub loading: String,
     pub failed: String,
     pub retry: String,
+    /// "Bấm để dùng khung này", on the clear layer over the loaded frame.
+    pub hint: String,
     /// `map` or `ticker`: the placeholder's height (`embed.css`).
     pub size: &'static str,
     /// The frame counts as failed after this long without a `load`.
@@ -333,6 +348,7 @@ impl Embed {
             loading: i18n.t_args(l, "embed-loading", &named),
             failed: i18n.t_args(l, "embed-failed", &named),
             retry: i18n.t(l, "retry"),
+            hint: i18n.t(l, "embed-hint"),
             id,
             frames: vec![src],
             frames_dark: Vec::new(),

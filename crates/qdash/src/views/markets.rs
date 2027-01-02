@@ -10,8 +10,10 @@
 //! Every price row is its own live node (`data-qd-src="markets.usd"` …)
 //! with its own state and age (R1-PLAN § 5): the strip and the card read
 //! the same envelopes and the same `text` keys. The Đu đỉnh content comes
-//! in two shapes: the large card of the markets page (`wide`) and the
+//! in two shapes: the card of the markets page (`wide`) and the
 //! overview's Đu đỉnh zone.
+
+use std::cmp::Ordering;
 
 use jiff::Timestamp;
 use qdash_config::Lang;
@@ -37,7 +39,7 @@ pub struct Markets {
     pub prices: Option<Prices>,
     /// B4: the ticker frame (config `[[embeds]]` with id `ticker`).
     pub ticker: Option<Ticker>,
-    /// B7: the large Đu đỉnh card at the top of the group.
+    /// B7: the Đu đỉnh card under the prices.
     pub dudinh: Option<DuDinhTile>,
 }
 
@@ -46,6 +48,8 @@ pub struct Prices {
     pub title: String,
     pub about: About,
     pub rows: Vec<Row>,
+    /// "Bấm một dòng để xem biểu đồ lớn", beside the shared age line.
+    pub hint: String,
 }
 
 /// One price row (USD, gold, petrol) in the card or in the strip.
@@ -59,8 +63,17 @@ pub struct Row {
     pub name: String,
     /// "USD", "SJC", "E10" (the strip).
     pub short: String,
-    /// "tiền mặt", "giá niêm yết", "vùng 1".
-    pub note: String,
+    /// The source's short name: "Vietcombank", "PNJ", "Petrolimex".
+    pub by: String,
+    /// The row's part of the card's shared age line, `{ago}` for the age:
+    /// "xăng {ago}". Empty: the usual words ("Cập nhật …").
+    pub foot_fmt: String,
+    /// That part at render.
+    pub foot: String,
+    /// Gold only: in the state of USD and as old, so the card's line says one
+    /// age for both (`data-same-age`; kept current by `core/live.js` through
+    /// `data-qd-twin`).
+    pub same_age: bool,
     /// "/lượng", "/lít" or "".
     pub unit: String,
     /// "—" and what it means for a screen reader.
@@ -96,10 +109,10 @@ pub struct Ticker {
     pub embed: Embed,
 }
 
-/// The Đu đỉnh content (B7): the large card (`wide`) or the compact line of
+/// The Đu đỉnh content (B7): the card of the markets page (`wide`) or the compact line of
 /// the front door's tile, printed by `components/dudinh.html`.
 pub struct DuDinhTile {
-    /// The large card at the top of the Markets group.
+    /// The card of the Markets group, under the prices.
     pub wide: bool,
     pub live: Live,
     pub name: String,
@@ -113,8 +126,6 @@ pub struct DuDinhTile {
     pub text: Text,
     /// `data-age`: `h12` … `older`, "" without a video.
     pub age: &'static str,
-    /// The owner's warning, shown on the card and in its about box.
-    pub warning: String,
     /// "Chưa đọc được video mới nhất."
     pub empty: String,
     pub about: About,
@@ -143,6 +154,7 @@ pub fn build(inp: &Inputs<'_>, lang: Lang) -> Markets {
                 ],
             ),
             rows: rows(inp, &cx),
+            hint: inp.i18n.t(l, "prices-hint"),
         }),
         ticker: ticker(inp, &cx),
         dudinh: tile(inp, lang, true),
@@ -211,7 +223,7 @@ fn rows(inp: &Inputs<'_>, cx: &Cx<'_>) -> Vec<Row> {
     let days = value.map_or(&[][..], |m| {
         &m.history[..m.history.partition_point(|d| d.date <= today)]
     });
-    vec![
+    let mut rows = vec![
         row(
             cx,
             days,
@@ -239,7 +251,13 @@ fn rows(inp: &Inputs<'_>, cx: &Cx<'_>) -> Vec<Row> {
             value.and_then(|m| m.fuel.as_ref()),
             fuel_text,
         ),
-    ]
+    ];
+    let old = |env: &Envelope| {
+        let age = env.age_s.map(|s| kit::duration(cx.i18n, cx.lang, s));
+        (env.state, age)
+    };
+    rows[1].same_age = old(&gold_env) == old(&usd_env);
+    rows
 }
 
 fn row<T>(
@@ -249,22 +267,40 @@ fn row<T>(
     src: &'static str,
     env: &Envelope,
     value: Option<&T>,
-    text: fn(&Cx<'_>, &T) -> Text,
+    text: fn(&Cx<'_>, &T, &[DayPrices]) -> Text,
 ) -> Row {
     let i18n = cx.i18n;
     let l = tag(cx.lang);
-    let [name, short, note] = names(cx, key);
+    let [name, short] = names(cx, key);
     let source = kit::credit(cx, markets::ID, Some(key));
     let text = match value {
-        Some(v) if env.value.is_some() => text(cx, v),
+        Some(v) if env.value.is_some() => text(cx, v, days),
         _ => Text::new(),
+    };
+    let live = Live::new(cx, src, env, source);
+    let ago = placeholders(&[("ago", "{ago}")]);
+    let foot_fmt = match key {
+        "gold" => i18n.t_args(l, "price-gold-ago", &ago),
+        "fuel" => i18n.t_args(l, "price-fuel-ago", &ago),
+        _ => String::new(),
+    };
+    let foot = if foot_fmt.is_empty() {
+        live.foot.clone()
+    } else {
+        env.age_s
+            .filter(|_| !live.foot.is_empty())
+            .map(|age| foot_fmt.replace("{ago}", &qfmt::relative(locale(cx.lang), age.max(0))))
+            .unwrap_or_default()
     };
     Row {
         key,
         src,
-        live: Live::new(cx, src, env, source),
+        live,
         short,
-        note,
+        by: kit::credit_name(cx, markets::ID, Some(key)),
+        foot_fmt,
+        foot,
+        same_age: false,
         unit: match key {
             "gold" => i18n.t(l, "price-per-luong"),
             "fuel" => i18n.t(l, "price-per-litre"),
@@ -353,7 +389,7 @@ fn tile(inp: &Inputs<'_>, lang: Lang, wide: bool) -> Option<DuDinhTile> {
         &cx,
         if wide { "dudinh-card" } else { "dudinh-tile" },
         name.clone(),
-        vec![warning.clone(), i18n.t(l, "dudinh-about-age")],
+        vec![warning, i18n.t(l, "dudinh-about-age")],
     )
     .source(Some(Link {
         href: channel.href.clone(),
@@ -384,7 +420,6 @@ fn tile(inp: &Inputs<'_>, lang: Lang, wide: bool) -> Option<DuDinhTile> {
         channel,
         text,
         age,
-        warning,
         empty: i18n.t(l, "dudinh-empty"),
         about,
         name,
@@ -413,6 +448,8 @@ pub fn age_key(class: AgeClass) -> &'static str {
 // per row envelope. Keys: `sell` (the card's value), `strip` (the strip's
 // value), `sr` (name and value for a screen reader), `buy`, one of `up`,
 // `down`, `flat` (the others ""), `basis` (what the change is against);
+// `t_up`, `t_down`, `t_flat` and `t_basis`, the same in percent since the
+// first day of the 30-day chart;
 // petrol also `new` ("Vừa điều chỉnh" for a day after a change) and
 // `others` (E10 RON 95-III and E5 RON 92).
 // The strip drops the currency unit (all three rows are in đồng; the card,
@@ -447,26 +484,14 @@ fn millions_short(cx: &Cx<'_>, v: u64) -> String {
     )
 }
 
-/// Name, short label and note of a row, each from a literal key (the
+/// Name and short label of a row, each from a literal key (the
 /// i18n key check reads only literals).
-fn names(cx: &Cx<'_>, key: &str) -> [String; 3] {
+fn names(cx: &Cx<'_>, key: &str) -> [String; 2] {
     let (i, l) = (cx.i18n, tag(cx.lang));
     match key {
-        "usd" => [
-            i.t(l, "price-usd"),
-            i.t(l, "price-usd-short"),
-            i.t(l, "price-usd-note"),
-        ],
-        "gold" => [
-            i.t(l, "price-gold"),
-            i.t(l, "price-gold-short"),
-            i.t(l, "price-gold-note"),
-        ],
-        _ => [
-            i.t(l, "price-fuel"),
-            i.t(l, "price-fuel-short"),
-            i.t(l, "price-fuel-note"),
-        ],
+        "usd" => [i.t(l, "price-usd"), i.t(l, "price-usd-short")],
+        "gold" => [i.t(l, "price-gold"), i.t(l, "price-gold-short")],
+        _ => [i.t(l, "price-fuel"), i.t(l, "price-fuel-short")],
     }
 }
 
@@ -516,13 +541,69 @@ fn change(cx: &Cx<'_>, t: &mut Text, change: Option<i64>, amount: String, basis:
     t.insert("basis", basis);
 }
 
+/// `t_up`, `t_down`, `t_flat` and `t_basis`: how far the price has come
+/// since the first day of its chart, in percent ("▼ 1,8%" "từ 23/12"). On
+/// the first day, when there is no chart yet, the day's own change.
+fn trend(
+    cx: &Cx<'_>,
+    t: &mut Text,
+    history: &[DayPrices],
+    pick: fn(&DayPrices) -> Option<u64>,
+    now: u64,
+) {
+    let l = tag(cx.lang);
+    let today = Zone::from_minutes(cx.config.utc_offset_minutes()).date(at(cx.now));
+    let first = history
+        .iter()
+        .find_map(|d| Some((d.date, pick(d).filter(|v| *v > 0)?)))
+        .filter(|(d, _)| *d < today);
+    let Some((date, then)) = first else {
+        for (key, day) in [
+            ("t_up", "up"),
+            ("t_down", "down"),
+            ("t_flat", "flat"),
+            ("t_basis", "basis"),
+        ] {
+            let same = t.get(day).cloned().unwrap_or_default();
+            t.insert(key, same);
+        }
+        return;
+    };
+    let part = (now as f64 - then as f64) / then as f64;
+    // one decimal; a move that small would read "0%" gets two
+    let digits = if part.abs() < 0.000_5 { 2 } else { 1 };
+    let amount = qfmt::percent(locale(cx.lang), part.abs().max(0.000_1), digits);
+    let a = args(&[("amount", Arg(&amount))]);
+    let (mut up, mut down, mut flat) = (String::new(), String::new(), String::new());
+    match now.cmp(&then) {
+        Ordering::Greater => up = cx.i18n.t_args(l, "price-up", &a),
+        Ordering::Less => down = cx.i18n.t_args(l, "price-down", &a),
+        Ordering::Equal => flat = cx.i18n.t(l, "price-flat"),
+    }
+    t.insert("t_up", up);
+    t.insert("t_down", down);
+    t.insert("t_flat", flat);
+    t.insert(
+        "t_basis",
+        cx.i18n.t_args(
+            l,
+            "price-trend-since",
+            &args(&[("date", Arg(&day_month(cx, date)))]),
+        ),
+    );
+}
+
+fn day_month(cx: &Cx<'_>, d: jiff::civil::Date) -> String {
+    qfmt::Date::new(i32::from(d.year()), d.month() as u8, d.day() as u8)
+        .map(|d| qfmt::day_month(locale(cx.lang), d))
+        .unwrap_or_default()
+}
+
 fn basis_of(cx: &Cx<'_>, from: Option<ChangeFrom>, on: Option<jiff::civil::Date>) -> String {
     let l = tag(cx.lang);
     match (from, on) {
         (Some(ChangeFrom::LastAdjustment), Some(d)) | (None, Some(d)) => {
-            let date = qfmt::Date::new(i32::from(d.year()), d.month() as u8, d.day() as u8)
-                .map(|d| qfmt::day_month(locale(cx.lang), d))
-                .unwrap_or_default();
+            let date = day_month(cx, d);
             cx.i18n
                 .t_args(l, "price-since-change", &args(&[("label", Arg(&date))]))
         }
@@ -539,7 +620,7 @@ fn buy(cx: &Cx<'_>, amount: String) -> String {
     )
 }
 
-pub fn usd_text(cx: &Cx<'_>, value: &Usd) -> Text {
+pub fn usd_text(cx: &Cx<'_>, value: &Usd, history: &[DayPrices]) -> Text {
     let sell = money(cx, value.sell);
     let mut t = common(cx, "usd", sell, plain(cx, value.sell));
     t.insert("buy", buy(cx, money(cx, value.buy)));
@@ -551,10 +632,11 @@ pub fn usd_text(cx: &Cx<'_>, value: &Usd) -> Text {
         amount,
         basis_of(cx, value.change_from, None),
     );
+    trend(cx, &mut t, history, |d| d.usd, value.sell);
     t
 }
 
-pub fn gold_text(cx: &Cx<'_>, value: &Gold) -> Text {
+pub fn gold_text(cx: &Cx<'_>, value: &Gold, history: &[DayPrices]) -> Text {
     let sell = millions(cx, value.sell);
     let mut t = common(cx, "gold", sell, millions_short(cx, value.sell));
     t.insert("buy", buy(cx, millions(cx, value.buy)));
@@ -566,13 +648,22 @@ pub fn gold_text(cx: &Cx<'_>, value: &Gold) -> Text {
         amount,
         basis_of(cx, value.change_from, None),
     );
+    trend(cx, &mut t, history, |d| d.gold, value.sell);
     t
 }
 
-pub fn fuel_text(cx: &Cx<'_>, value: &Fuel) -> Text {
+pub fn fuel_text(cx: &Cx<'_>, value: &Fuel, history: &[DayPrices]) -> Text {
     let price = money(cx, value.price);
     let mut t = common(cx, "fuel", price, plain(cx, value.price));
-    t.insert("buy", String::new());
+    // petrol has one price: the day it came into force, in the same place
+    let term = value.changed_on.map(|d| {
+        cx.i18n.t_args(
+            tag(cx.lang),
+            "price-term",
+            &args(&[("date", Arg(&day_month(cx, d)))]),
+        )
+    });
+    t.insert("buy", term.unwrap_or_default());
     let amount = money(cx, value.change.unwrap_or(0).unsigned_abs());
     change(
         cx,
@@ -585,6 +676,7 @@ pub fn fuel_text(cx: &Cx<'_>, value: &Fuel) -> Text {
             value.changed_on.filter(|_| value.change.is_some()),
         ),
     );
+    trend(cx, &mut t, history, |d| d.fuel, value.price);
     let l = tag(cx.lang);
     let new = value
         .changed_at
@@ -696,22 +788,22 @@ mod tests {
 
     #[test]
     fn money_format_in_both_languages() {
-        let vi = with(Lang::Vi, |cx| usd_text(cx, &usd(Some(30))));
+        let vi = with(Lang::Vi, |cx| usd_text(cx, &usd(Some(30)), &[]));
         assert_eq!(vi["sell"], "26.290 ₫");
         assert_eq!(vi["strip"], "26.290");
-        assert_eq!(vi["buy"], "Mua 25.880 ₫");
+        assert_eq!(vi["buy"], "mua 25.880 ₫");
         assert_eq!(vi["up"], "▲ 30 ₫");
         assert_eq!(vi["down"], "");
         assert_eq!(vi["basis"], "từ đầu ngày");
         assert_eq!(vi["sr"], "USD bán: 26.290 ₫");
-        let en = with(Lang::En, |cx| usd_text(cx, &usd(Some(-30))));
+        let en = with(Lang::En, |cx| usd_text(cx, &usd(Some(-30)), &[]));
         assert_eq!(en["sell"], "26,290 VND");
         assert_eq!(en["strip"], "26,290");
         assert_eq!(en["down"], "▼ 30 VND");
         assert_eq!(en["up"], "");
-        let flat = with(Lang::Vi, |cx| usd_text(cx, &usd(Some(0))));
+        let flat = with(Lang::Vi, |cx| usd_text(cx, &usd(Some(0)), &[]));
         assert_eq!(flat["flat"], "Không đổi");
-        let none = with(Lang::Vi, |cx| usd_text(cx, &usd(None)));
+        let none = with(Lang::Vi, |cx| usd_text(cx, &usd(None), &[]));
         assert_eq!((none["up"].as_str(), none["basis"].as_str()), ("", ""));
     }
 
@@ -726,12 +818,12 @@ mod tests {
             product: None,
             fetched_at: ts("2026-12-17T03:00:02Z"),
         };
-        let vi = with(Lang::Vi, |cx| gold_text(cx, &gold));
+        let vi = with(Lang::Vi, |cx| gold_text(cx, &gold, &[]));
         assert_eq!(vi["sell"], "135,5 tr ₫");
         assert_eq!(vi["strip"], "135,5 tr");
-        assert_eq!(vi["buy"], "Mua 131,5 tr ₫");
+        assert_eq!(vi["buy"], "mua 131,5 tr ₫");
         assert_eq!(vi["up"], "▲ 0,5 tr ₫");
-        let en = with(Lang::En, |cx| gold_text(cx, &gold));
+        let en = with(Lang::En, |cx| gold_text(cx, &gold, &[]));
         assert_eq!(en["sell"], "135.5M VND");
         assert_eq!(en["strip"], "135.5M");
         let fuel = Fuel {
@@ -744,12 +836,12 @@ mod tests {
             per: markets::Per::Litre,
             fetched_at: ts("2026-12-17T01:30:01Z"),
         };
-        let vi = with(Lang::Vi, |cx| fuel_text(cx, &fuel));
+        let vi = with(Lang::Vi, |cx| fuel_text(cx, &fuel, &[]));
         assert_eq!(vi["sell"], "21.030 ₫");
         assert_eq!(vi["strip"], "21.030");
         assert_eq!(vi["down"], "▼ 690 ₫");
         assert_eq!(vi["basis"], "so với kỳ 11/12");
-        assert_eq!(vi["buy"], "");
+        assert_eq!(vi["buy"], "kỳ 11/12");
         assert_eq!(vi["others"], "E10\u{a0}RON\u{a0}95-III:\u{a0}20.530\u{a0}₫");
         assert_eq!(vi["new"], "", "changed six days ago");
         let today = Fuel {
@@ -757,14 +849,52 @@ mod tests {
             e5ron92: Some(19_880),
             ..fuel.clone()
         };
-        let vi = with(Lang::Vi, |cx| fuel_text(cx, &today));
+        let vi = with(Lang::Vi, |cx| fuel_text(cx, &today, &[]));
         assert_eq!(vi["new"], "Vừa điều chỉnh");
         assert_eq!(
             vi["others"],
             "E10\u{a0}RON\u{a0}95-III:\u{a0}20.530\u{a0}₫ · E5\u{a0}RON\u{a0}92:\u{a0}19.880\u{a0}₫"
         );
-        let en = with(Lang::En, |cx| fuel_text(cx, &fuel));
+        let en = with(Lang::En, |cx| fuel_text(cx, &fuel, &[]));
         assert_eq!(en["basis"], "since the 11 Dec change");
+    }
+
+    /// The row says the change since the chart's first day; without an older
+    /// day it repeats the day's own change.
+    #[test]
+    fn the_trend_of_the_chart() {
+        let day = |d: &str, usd: Option<u64>| DayPrices {
+            date: d.parse().expect("date"),
+            usd,
+            gold: None,
+            fuel: None,
+        };
+        let say = |history: &[DayPrices]| {
+            let t = with(Lang::Vi, |cx| usd_text(cx, &usd(Some(30)), history));
+            [&t["t_up"], &t["t_down"], &t["t_flat"], &t["t_basis"]]
+                .map(|s| s.replace('\u{a0}', " "))
+        };
+        // a first day without a dollar rate is passed over
+        let up = [
+            day("2026-11-17", None),
+            day("2026-11-18", Some(26_000)),
+            day("2026-12-17", Some(26_290)),
+        ];
+        assert_eq!(say(&up), ["▲ 1,1%", "", "", "từ 18/11"]);
+        assert_eq!(
+            say(&[day("2026-11-18", Some(26_500))]),
+            ["", "▼ 0,8%", "", "từ 18/11"]
+        );
+        assert_eq!(
+            say(&[day("2026-11-18", Some(26_290))]),
+            ["", "", "Không đổi", "từ 18/11"]
+        );
+        // never "0%" for a price that moved
+        assert_eq!(say(&[day("2026-11-18", Some(26_289))])[0], "▲ 0,01%");
+        // only today in the chart, or no chart
+        for short in [&[day("2026-12-17", Some(26_290))][..], &[]] {
+            assert_eq!(say(short), ["▲ 30 ₫", "", "", "từ đầu ngày"]);
+        }
     }
 
     #[test]

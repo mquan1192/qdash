@@ -1,16 +1,17 @@
-{#- Đu đỉnh card of the markets page (B7; owner task R1-12). Variable: dd
-    (views/markets.rs DuDinhTile, wide), its own live node
-    (data-qd-src="dudinh"); age class in data-age; features/dudinh.js
-    pulses it once per new video id. Latest video title (link), "Mới nhất ·
-    N trước", the age label, the owner's warning in full, the channel link,
-    the about box (warning again, age classes, when the channel was last
-    read). The only age on the card is the video's (1.10.1): "Cũ · 1 giờ",
-    the age of the last read, was taken for it. The overview's zone is
-    components/dudinh-zone.html. -#}
+{#- Đu đỉnh card of the markets page (B7; owner task R1-12), compact under
+    the prices (owner change 02/01/2027). Variable: dd (views/markets.rs
+    DuDinhTile, wide), its own live node (data-qd-src="dudinh"); age class
+    in data-age; features/dudinh.js pulses it once per new video id. The
+    channel's name (link), the video's title (link, its hit area over the
+    drawn panel) and "Mới nhất · N trước · chỉ để tham khảo"; the owner's
+    warning in full, the age classes and when the channel was last read are
+    in the about box. The only age on the card is the video's (1.10.1):
+    "Cũ · 1 giờ", the age of the last read, was taken for it. The
+    overview's zone is components/dudinh-zone.html. -#}
 <article class="card ddc" data-qd="dudinh" data-qd-src="dudinh" data-state="{{ dd.live.state }}" data-age="{{ dd.age }}"{% if dd.live.busy %} aria-busy="true"{% endif %} aria-labelledby="ddc-h">
 <div class="ddc__head">
 <span class="ddc__icon">{% if let Some(icon) = dd.icon %}<img class="{{ dd.icon_class }}" src="{{ icon }}" width="26" height="26" alt="" loading="lazy" decoding="async">{% endif %}</span>
-<h3 id="ddc-h">{{ dd.name }}</h3>
+<h3 id="ddc-h"><a class="ddc__name" href="{{ dd.channel.href }}" target="_blank" rel="noopener" title="{{ dd.channel.label }}">{{ dd.name }}</a></h3>
 <span class="dd__chip"><span class="dd__dot" aria-hidden="true"></span><span data-qd-text="age">{{ dd.val("age") }}</span></span>
 {%- let about = dd.about %}{% include "components/about.html" %}
 </div>
@@ -18,12 +19,10 @@
 <span class="ddc__play" aria-hidden="true"></span>
 <div class="ddc__value">
 <a class="ddc__video" href="{{ dd.video_href }}" target="_blank" rel="noopener" data-dd-video><span data-qd-text="title">{{ dd.val("title") }}</span></a>
-<p class="ddc__latest tnum" data-qd-text="latest">{{ dd.val("latest") }}</p>
+<p class="ddc__latest tnum"><span data-qd-text="latest">{{ dd.val("latest") }}</span> · {{ i18n.t(lang, "dudinh-zone-ref") }}</p>
 </div>
 <div class="ddc__skel" aria-hidden="true"><i></i><i></i><i></i></div>
 <p class="ddc__empty">{{ dd.empty }}</p>
 </div>
-<p class="ddc__warn"><svg class="ddc__warn-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15.2 14H.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.6M8 11.4v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>{{ dd.warning }}</span></p>
-<p class="ddc__foot"><a class="lnk" href="{{ dd.channel.href }}" target="_blank" rel="noopener">{{ dd.channel.label }}<svg class="ico" aria-hidden="true"><use href="#g-arrow"/></svg></a></p>
 <span hidden data-qd-text="vid">{{ dd.val("vid") }}</span><span hidden data-qd-text="age_class">{{ dd.age }}</span>
 </article>

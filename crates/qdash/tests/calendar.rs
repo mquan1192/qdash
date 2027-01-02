@@ -82,21 +82,42 @@ async fn json(app: &Router, path: &str) -> (StatusCode, Option<String>, Value) {
     )
 }
 
-/// With `?lang=` each day has its reading in words, three parts (1.8.2).
+/// With `?lang=` each day has its facts in words, seven parts (1.11.0), which
+/// `features/calendar.js` cuts into the lines of the day's card.
 #[tokio::test]
-async fn a_month_in_a_language_has_the_reading_of_each_day() {
+async fn a_month_in_a_language_has_the_facts_of_each_day() {
     let app = empty();
-    for (lang, tone) in [("vi", "good|Ngày hoàng đạo"), ("en", "good|Auspicious day")] {
+    for (lang, lunar, quality, can_chi) in [
+        (
+            "vi",
+            "Ngày 14 tháng 11 âm lịch, năm Bính Ngọ",
+            "Ngày hoàng đạo",
+            "Ngày Canh Ngọ",
+        ),
+        (
+            "en",
+            "Day 14 of month 11, lunar year Bính Ngọ",
+            "Auspicious day",
+            "Canh Ngọ",
+        ),
+    ] {
         let (status, _, v) = json(&app, &format!("/api/calendar/2026-12?lang={lang}")).await;
         assert_eq!(status, StatusCode::OK);
         let days = v["days"].as_array().expect("days");
         assert_eq!(days.len(), 31);
         for d in days {
             let text = d["text"].as_str().expect("text");
-            assert_eq!(text.split('|').count(), 3, "{text}");
+            let parts: Vec<&str> = text.split('|').collect();
+            assert_eq!(parts.len(), 7, "{text}");
+            // the lunar date, the good hours and the can chi of every day;
+            // the others may be empty (the first day of a solar month)
+            assert!([1, 3, 4].iter().all(|i| !parts[*i].is_empty()), "{text}");
         }
         let day = days[21]["text"].as_str().expect("text");
-        assert!(day.starts_with(tone), "{day}");
+        let parts: Vec<&str> = day.split('|').collect();
+        assert_eq!((parts[0], parts[1]), ("good", lunar), "{day}");
+        assert!(parts[2].starts_with(quality), "{day}");
+        assert!(parts[4].contains(can_chi), "{day}");
     }
 }
 
@@ -177,11 +198,9 @@ async fn holidays_mark_the_grid_days() {
     assert_eq!(v["days"][4]["holiday"], "nghi-tet-nguyen-dan");
 }
 
-/// The calendar card's markup in `body`.
+/// The markup of the calendar in `body`: the month's card and the day's.
 fn card(body: &str) -> &str {
-    let start = body
-        .find("<article class=\"card cal\"")
-        .expect("calendar card");
+    let start = body.find("<article class=\"cal\"").expect("calendar card");
     let end = start + body[start..].find("</article>").expect("card end");
     &body[start..end]
 }
@@ -213,21 +232,34 @@ async fn the_current_month_is_in_the_first_html() {
     ));
     // 9/12/2026 is the first of lunar month 11: "1/11"
     assert!(c.contains("<span class=\"cal__l\">1/11</span>"));
-    // Christmas is marked
+    // Christmas is marked, with its short name in the cell
     let xmas = c
         .split("<td ")
         .find(|t| t.contains("data-date=\"2026-12-25\""))
         .expect("25/12");
     assert!(xmas.contains("is-hol"));
-    // day details from the seeded almanac, in the panel too
+    assert!(xmas.contains("<span class=\"cal__n\" aria-hidden=\"true\">Giáng sinh</span>"));
+    assert!(!today.contains("cal__n"), "no holiday, no name");
+    // the day's card beside the month: today, its tone and its reading
+    assert!(c.contains("data-cal-day data-tone=\"good\""));
+    assert!(c.contains("<h3 id=\"cal-day-head\" data-cal-sel>Thứ Năm, 17 tháng 12</h3>"));
+    assert!(c.contains("Mùng 9 tháng 11 âm lịch, năm Bính Ngọ"));
+    assert!(
+        c.contains("Dần\u{a0}(3–\u{2060}5h), Mão\u{a0}(5–\u{2060}7h)"),
+        "the good hours"
+    );
+    assert!(c.contains("Ngày hắc đạo (Thiên Hình)"), "tomorrow");
+    // what only QMystic says, from the seeded almanac
     assert!(c.contains("data-qd-src=\"almanac\" data-state=\"fresh\""));
     assert!(c.contains("Ngày hoàng đạo"));
     assert!(c.contains("Bảo Quang"));
     assert!(c.contains("Ngày Ất Sửu, tháng Canh Tý, năm Bính Ngọ"));
-    assert!(c.contains("Hỷ thần Đông Bắc"));
+    assert!(c.replace("\u{a0}", " ").contains("Hỷ thần Đông Bắc"));
     assert!(c.contains("Kim, nạp âm Hải Trung Kim"));
-    assert!(c.contains("id=\"cal-day\" popover"));
-    assert!(c.contains("popovertarget=\"cal-day\""));
+    assert!(
+        !c.contains("id=\"cal-day\" popover"),
+        "no panel over the month"
+    );
     assert!(c.contains("href=\"https://mystic.qhome.cloud/\""));
 }
 
@@ -238,11 +270,11 @@ async fn english_keeps_qmystic_activities_in_vietnamese() {
     let c = card(&body);
     assert!(c.contains("December 2026"));
     assert!(c.contains("Auspicious day (Bảo Quang)"));
-    assert!(c.contains("<span lang=\"vi\">Cúng tế, Xuất hành, Nhập học</span>"));
+    assert!(c.contains("<dd lang=\"vi\">Cúng tế, Xuất hành, Nhập học</dd>"));
     assert!(c.contains("<dd lang=\"vi\">Động thổ, An táng</dd>"));
     assert!(
-        c.contains("Thursday, 17 December, lunar 9/11"),
-        "selection line"
+        c.contains("Thursday, 17 December</h3>"),
+        "the day's card is headed by the day"
     );
     assert!(c.contains("<span class=\"sr\"> December, lunar </span>"));
     assert!(!c.contains("Tháng 12"));
@@ -255,13 +287,15 @@ async fn without_an_almanac_the_computed_facts_stay() {
     let (_, _, body) = get(&app, "/").await;
     let c = card(&body);
     assert!(c.contains("data-qd-src=\"almanac\" data-state=\"expired\""));
-    assert!(c.contains("Chưa có dữ liệu ngày hôm nay."));
+    assert!(c.contains("Chưa có Hợp và Kỵ của hôm nay."));
     assert!(c.contains("Ngày Bính Dần, tháng Canh Tý, năm Bính Ngọ"));
     // yesterday's reading stays in yesterday's cell (computed), never in the
     // details of today
-    let details = c.split_once("class=\"cal__day").expect("details").1;
+    let details = c.split_once("data-cal-day").expect("details").1;
     assert!(!details.contains("Bảo Quang"));
-    assert!(c.contains("data-x=\"good|Ngày hoàng đạo (Bảo Quang)|Ất Sửu · Trực "));
+    assert!(c.contains(
+        "data-x=\"good|Mùng 9 tháng 11 âm lịch, năm Bính Ngọ|Ngày hoàng đạo (Bảo Quang)|"
+    ));
     let empty = empty();
     let (_, _, body) = get(&empty, "/").await;
     let c = card(&body);

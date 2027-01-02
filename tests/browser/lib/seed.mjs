@@ -14,6 +14,8 @@
 // `configFile`: the config file, relative to the repository (default tests/fixtures/qdash.toml;
 // the contract spec passes config/example/qdash.toml), or an absolute path.
 // `edit`: changes the config file's text first.
+// `held`: changes the copied seed before the start: `{ "cache/markets.json":
+// (json) => { … } }`.
 //
 // The suites' ordinary day (NOW, 17/12/2026, the day of the seeds) lies in
 // the example's Christmas window (from 12/12 since 22/12/2026). A server
@@ -71,10 +73,16 @@ const PET = (text) =>
 /** The config text a server started at `now` reads (see above). */
 export const configAt = (text, now, mascot = true) => ((t) => (mascot ? PET(t) : t))(plainDay(now) ? EVE(text) : text);
 
-export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", edit = null, env = {}, now = NOW, mascot = true } = {}) {
+export async function startQdash({ seed = null, sources = "*=never", config = "", configFile = "tests/fixtures/qdash.toml", edit = null, env = {}, now = NOW, mascot = true, held = {} } = {}) {
   const bin = path.resolve(ROOT, process.env.QDASH_BIN || "target/test-hooks/debug/qdash");
   if (!fs.existsSync(bin)) throw new Error(`${bin}: missing; run tests/browser/run.sh`);
   const data = seedDir(seed);
+  for (const [file, change] of Object.entries(held)) {
+    const at = path.join(data, file);
+    const json = JSON.parse(fs.readFileSync(at, "utf8"));
+    change(json);
+    fs.writeFileSync(at, JSON.stringify(json));
+  }
   let configPath = configFile;
   const original = fs.readFileSync(path.resolve(ROOT, configFile), "utf8");
   let text = configAt(original, now, mascot);

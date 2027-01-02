@@ -22,7 +22,7 @@ rain-tomorrow = Tomorrow
 # $first: high, $second: low (°C, formatted).
 rain-temps = { $first }° / { $second }°
 # $label: rain-pct.
-rain-day-pct = Chance of rain { $label }
+rain-day-pct = Rain { $label }
 # The Today card's rain column of the current hour, in place of its hour.
 rain-now = Now
 # Screen readers, one day. $name: rain-today, rain-tomorrow or a weekday;
