@@ -221,11 +221,12 @@ function bar(nodes) {
   // (boot.js), a copied link and a bookmark open it; the overview has the
   // bare address, and a fragment inside the page (#apps) stays. No history
   // entry is added.
+  const target = (hash) => (hash ? document.getElementById(hash.slice(1)) : items[0].el);
   const name = () => {
     const page = items.find((it) => it.a === current);
     const { hash, pathname, search } = window.location;
     const first = page === items[0];
-    if (hash ? page.el.contains(document.getElementById(hash.slice(1))) : first) return;
+    if (page.el.contains(target(hash))) return;
     history.replaceState(history.state, "", first ? pathname + search : page.a.hash);
   };
   let rest = 0;
@@ -234,8 +235,32 @@ function bar(nodes) {
     clearTimeout(rest);
     rest = setTimeout(name, REST_MS);
   };
+  // Back and Forward: Chromium gives the entry its scroll back, then snaps to
+  // the page it came from (about 60 ms later). The entry's page comes up, or
+  // name() would write the page on screen into that entry.
+  let pop = 0;
+  const onPop = () => {
+    clearTimeout(rest); // it may still stand for the page just left
+    clearTimeout(pop);
+    pop = setTimeout(() => {
+      update();
+      const el = target(window.location.hash);
+      if (el && !items.find((it) => it.a === current).el.contains(el)) el.scrollIntoView({ behavior: "instant", block: "start" });
+    }, REST_MS - 50);
+  };
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
+  window.addEventListener("popstate", onPop);
+  // the place for a reload (boot.js): the page on screen and its top. With a
+  // fragment in the address Safari would go to the top of that page.
+  const keep = () => {
+    update();
+    const { el } = items.find((it) => it.a === current);
+    try {
+      sessionStorage.setItem("qdash:at", `${el.id} ${Math.round(el.getBoundingClientRect().top)}`);
+    } catch { /* no storage: the address still names the page */ }
+  };
+  window.addEventListener("pagehide", keep);
 
   for (const it of items) {
     it.a.addEventListener("click", (event) => {
@@ -256,8 +281,11 @@ function bar(nodes) {
   update();
   return () => {
     clearTimeout(rest);
+    clearTimeout(pop);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onScroll);
+    window.removeEventListener("popstate", onPop);
+    window.removeEventListener("pagehide", keep);
   };
 }
 

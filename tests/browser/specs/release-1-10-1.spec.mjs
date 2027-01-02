@@ -68,9 +68,36 @@ test("Chữ to: every page still fits a full screen window", async ({ browser },
     const { cx, page } = await open(browser, info, { size, big: true });
     const tall = await page.evaluate(() => {
       const room = innerHeight - document.querySelector(".hdr").getBoundingClientRect().bottom;
-      return [...document.querySelectorAll(".pg")].filter((p) => p.getBoundingClientRect().height > innerHeight + 1).map((p) => `${p.id}: ${p.getBoundingClientRect().height} px, room ${room}`);
+      return [...document.querySelectorAll(".pg")].map((p) => [p.id, p.getBoundingClientRect().height]).filter(([id, h]) => h > (id === "overview" ? innerHeight : room) + 1).map(([id, h]) => `${id}: ${h} px, room ${room}`);
     });
     expect(tall, size.join("×")).toEqual([]);
+    await cx.close();
+  }
+});
+
+// A row of news is taller with "Chữ to", so fewer fit: the count follows the
+// button, not only the next load.
+test("Chữ to pressed on the news shows as many rows as fit", async ({ browser }, info) => {
+  test.skip(!desktop(info), "sets its own desktop sizes");
+  const rows = (page) =>
+    page.locator("#news .news__list").evaluateAll((all) => all.map((l) => [l.querySelectorAll(":scope > li").length && [...l.children].filter((li) => li.offsetParent).length, l.scrollHeight - l.parentElement.clientHeight <= 0 || Math.round(l.getBoundingClientRect().height)]));
+  for (const size of [[1366, 768], [1920, 1080]]) {
+    const loaded = {};
+    for (const big of [false, true]) {
+      const o = await open(browser, info, { size, big });
+      await o.page.evaluate(() => document.getElementById("news").scrollIntoView({ behavior: "instant" }));
+      await nextFrames(o.page, 4);
+      loaded[big] = await rows(o.page);
+      await o.cx.close();
+    }
+    const { cx, page } = await open(browser, info, { size });
+    await page.evaluate(() => document.getElementById("news").scrollIntoView({ behavior: "instant" }));
+    await nextFrames(page, 4);
+    for (const big of [true, false]) {
+      await page.locator("[data-big-switch]:visible").first().click();
+      await nextFrames(page, 4);
+      expect(await rows(page), `${size.join("×")}: after the button, ${big ? "on" : "off"}`).toEqual(loaded[big]);
+    }
     await cx.close();
   }
 });
@@ -79,7 +106,7 @@ test("Chữ to: every page still fits a full screen window", async ({ browser },
 test("the link behind a loaded frame is out of the tab order", async ({ browser }, info) => {
   const { cx, page } = await open(browser, info);
   const windy = page.locator("#calendar [data-qd=\"embed\"]");
-  await windy.scrollIntoViewIfNeeded();
+  await windy.evaluate((e) => e.scrollIntoView({ behavior: "instant", block: "center" }));
   await expect(windy).toHaveAttribute("data-state", "ready");
   const link = windy.locator(".embed__ph a");
   await expect(link).toHaveCount(1);
@@ -90,7 +117,7 @@ test("the link behind a loaded frame is out of the tab order", async ({ browser 
 test("\"Mở TradingView\" stands in the middle of its card", async ({ browser }, info) => {
   const { cx, page } = await open(browser, info);
   const box = page.locator(".ticker [data-qd=\"embed\"]");
-  await box.scrollIntoViewIfNeeded();
+  await box.evaluate((e) => e.scrollIntoView({ behavior: "instant", block: "center" }));
   await expect(box).toHaveAttribute("data-state", "ready");
   const off = await box.evaluate((e) => {
     const mid = (x) => x.left + x.width / 2;
@@ -176,6 +203,11 @@ for (const path of ["/", "/en/"]) {
     await expect(page.locator(".srch__on")).toBeVisible();
     await input.fill("zzqx");
     await expect(google).toHaveCount(1);
+    // the connection goes and comes while the words stand there
+    await cx.setOffline(true);
+    await expect(google).toHaveCount(0);
+    await cx.setOffline(false);
+    await expect(google).toHaveCount(1);
     await cx.close();
   });
 }
@@ -197,4 +229,18 @@ test("a headline of two lines keeps clear of the lines between the rows", async 
     for (const r of room) expect(r.room, `big=${big}: ${JSON.stringify(room)}`).toBeGreaterThanOrEqual(4);
     await cx.close();
   }
+});
+
+test("with only the QHome server away the search box still offers Google", async ({ browser }, info) => {
+  const { cx, page } = await open(browser, info);
+  await expect(page.locator("html")).toHaveAttribute("data-qd-ready", /\boffline\b/);
+  await page.route("**/api/**", (r) => r.abort());
+  await page.evaluate(() => window.dispatchEvent(new Event("online"))); // reads every endpoint again
+  await expect(page.locator("html")).toHaveAttribute("data-offline", "");
+  await openPopover(page, "qd-search");
+  await expect(page.locator(".srch__on")).toBeVisible();
+  await expect(page.locator(".srch__off")).toBeHidden();
+  await page.locator(".srch__q").pressSequentially("zzqx");
+  await expect(page.locator('#qd-pal [role="group"][data-g="5"]')).toHaveCount(1);
+  await cx.close();
 });

@@ -683,7 +683,7 @@ button.prow__val::after {
   border-radius: 50%;
   background: var(--dd-dot);
 }
-[data-qd="dudinh"]:is([data-age="h72"], [data-age="older"]) .dd__dot {
+[data-qd="dudinh"][data-age="h72"] .dd__dot {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--dd-dot);
 }
@@ -700,7 +700,8 @@ button.prow__val::after {
   font-weight: 600;
   white-space: nowrap;
 }
-/* past three days the age in words is enough ("Mới nhất · 11 ngày trước") */
+/* past three days the age in words is enough ("Mới nhất · 11 ngày trước");
+   the word of that class, "Đã lâu", is for readers of /api/markets */
 [data-qd="dudinh"]:not([data-age^="h"]) .dd__chip {
   visibility: hidden;
 }

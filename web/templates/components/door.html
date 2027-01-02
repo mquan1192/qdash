@@ -6,7 +6,8 @@
     one small about button (top right) and the header's service chip (A10)
     open the about box: what the card is, every app with its status word
     (each row opens that app's own about box, nested; R0-1 M1), the status
-    legend and the source link. Solid surface. Live health:
+    legend and the source link. It fills a phone's screen, so it has a
+    close button. Solid surface. Live health:
     features/status.js; tooltips and long press: features/tips.js
     (data-qd="tips"). -#}
 <section class="door" id="apps" aria-labelledby="door-h" data-qd="status" data-qd-part="door">
@@ -25,7 +26,7 @@
 {%- endfor %}
 </div>
 <div class="pop" id="about-door" popover role="dialog" aria-labelledby="about-door-h">
-<h3 id="about-door-h">{{ door.title }}</h3>
+<div class="pop__head"><h3 id="about-door-h">{{ door.title }}</h3><button class="sheet__x" type="button" popovertarget="about-door" popovertargetaction="hide" aria-label="{{ i18n.t(lang, "close") }}"><svg class="ico" aria-hidden="true"><use href="#g-close"/></svg></button></div>
 <p>{{ door.about }}</p>
 {%- if !door.apps.is_empty() %}
 <h4 class="pop__h">{{ door.apps_title }}</h4>

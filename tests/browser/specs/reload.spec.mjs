@@ -83,3 +83,57 @@ test("a link to a page opens that page on a slow line", async ({ page }) => {
     await front.stop();
   }
 });
+
+// Chromium gives an entry its scroll back, then snaps to the page it came
+// from; that page was then written into the entries passed on the way.
+test("Back and Forward open the pages they name", async ({ page }) => {
+  const front = await slowFront({ parts: 1, gapMs: 0 });
+  try {
+    await guardOrigin(page, front.base);
+    await page.goto(`${front.base}/`, { waitUntil: "load" });
+    await ready(page);
+    const at = async (id, how) => {
+      await expect.poll(() => marked(page), `${how}: the page on screen`).toBe(id);
+      // past the rest after which the address follows the page
+      await page.waitForTimeout(350);
+      expect([await marked(page), await hash(page)], how).toEqual([id, id === "overview" ? "" : `#${id}`]);
+    };
+    for (const id of PAGES) {
+      await page.locator(`.jump a[href$="#${id}"]:visible`).first().click();
+      await at(id, `click ${id}`);
+    }
+    for (const id of ["markets", "calendar", "overview"]) {
+      await page.evaluate(() => history.back());
+      await at(id, `Back to ${id}`);
+    }
+    for (const id of PAGES) {
+      await page.evaluate(() => history.forward());
+      await at(id, `Forward to ${id}`);
+    }
+  } finally {
+    await front.stop();
+  }
+});
+
+test("a reload on a phone finds the same place in the page", async ({ page }, info) => {
+  test.skip(info.project.name === "1440", "a page of a desktop is one screen");
+  const front = await slowFront();
+  try {
+    await guardOrigin(page, front.base);
+    await page.addInitScript(() => localStorage.setItem("qdash:big", "on"));
+    await page.goto(`${front.base}/`, { waitUntil: "load" });
+    await ready(page);
+    const top = () => page.evaluate(() => document.getElementById("news").getBoundingClientRect().top);
+    await goTo(page, "news");
+    await expect.poll(() => hash(page)).toBe("#news");
+    await page.evaluate(() => window.scrollBy({ top: 150, behavior: "instant" }));
+    await nextFrames(page, 20);
+    const before = await top();
+    await page.reload({ waitUntil: "load" });
+    await ready(page);
+    await nextFrames(page, 4);
+    expect(Math.abs((await top()) - before), "pixels off the place before the reload").toBeLessThanOrEqual(24);
+  } finally {
+    await front.stop();
+  }
+});

@@ -212,8 +212,8 @@ export function init({ nodes }) {
       }
     }
     out.sort((a, b) => a.g - b.g);
-    // offline Google cannot answer (components/search.html says so)
-    if (q && !("offline" in root.dataset)) out.push({ g: WEB, name: one("h2", dialog)?.textContent || "", sub: raw, run: () => form.requestSubmit(), ico: "search" });
+    // without a connection Google cannot answer (components/search.html says so)
+    if (q && navigator.onLine) out.push({ g: WEB, name: one("h2", dialog)?.textContent || "", sub: raw, run: () => form.requestSubmit(), ico: "search" });
     return out;
   }
 
@@ -279,6 +279,15 @@ export function init({ nodes }) {
       text(say, raw ? (n === 1 ? words.one : fill(words.count || "{n}", { n })) : "");
     }, SAY_MS);
   }
+
+  // the connection comes or goes while the dialog is open: Google's row too
+  const renew = () => {
+    if (!dialog.matches(":popover-open")) return;
+    shown = null;
+    render();
+  };
+  window.addEventListener("online", renew);
+  window.addEventListener("offline", renew);
 
   // The listbox role only while rows show (the contract's A3 row: no picker in the markup).
   function show(on) {

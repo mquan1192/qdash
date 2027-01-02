@@ -321,12 +321,12 @@ The owner fixed one header for every QHome site: "show the buttons when there is
 
 The owner approved the whole plan made from the audit of 1.10.0 ("đã ok theo đề xuất"). This release is its first part, the defects; the layout changes come with 1.11.0 and 1.12.0.
 
-1. A reload stays on the page that was on screen. The address names that page while the visitor scrolls.
+1. A reload stays on the page that was on screen, at the same place in it. The address names that page while the visitor scrolls, and Back and Forward open the pages they name.
 2. "Chữ to" enlarges the calendar, the markets and the news on a desktop too, not the overview alone.
 3. Đu đỉnh shows one age, its video's. "Cũ · 1 giờ", the age of the last read, was taken for it; when the channel was last read is in the about box.
 4. The service chip opens the list of the apps with their states. This replaces the jump to the Apps group (contract A10), which did nothing to see on the overview.
 5. The lunar day stands centred under the day, and a red line at the foot of the cell marks a holiday. This replaces the lunar day in the corner and the underline (20/12/2026); the sizes stay 24 and 13 px.
 6. A news row on a phone is 72 px high (64), so that two lines of title and the source keep clear of the lines between the rows.
 7. Around 1024 px AI stands over the brokers, each in one row, and a price keeps clear of the dividers.
-8. Offline the service chip says that there is no connection, and the search box says that Google cannot be searched.
+8. Offline the service chip says that there is no connection (where it has no room for words, "–/–" and the dashed mark), and the search box says that Google cannot be searched. With only the QHome server away, the search box still offers Google.
 9. Behind a loaded map no link is left for Tab to find, and "Mở TradingView" stands in the middle.

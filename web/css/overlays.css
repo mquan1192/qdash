@@ -44,6 +44,16 @@
 .pop p + p {
   margin-top: 8px;
 }
+/* a long box with its own close button (the apps): 44 px, in the corner */
+.pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -8px -6px 0 0;
+}
+.pop__head .sheet__x {
+  margin-right: 0;
+}
 .pop__sub {
   color: var(--muted);
 }
@@ -539,10 +549,10 @@
   color: var(--glass-muted);
 }
 .srch__off,
-[data-offline] .srch__on {
+[data-no-net] .srch__on {
   display: none;
 }
-[data-offline] .srch__off {
+[data-no-net] .srch__off {
   display: inline;
 }
 @media (min-width: 760px) {
