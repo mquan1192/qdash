@@ -56,7 +56,9 @@ const CENSUS_HOLD_MS = 1500;
  * web/js/core/live.js, from about 0.3 s after the navigation), and a minute
  * that turns there draws a frame. A window of 10 s that opens 5 s after the
  * navigation ended 0.2 s before the first of them, on a slower machine
- * after it (2027-01-02); an idle window opens here, between two.
+ * after it (2027-01-02); an idle window opens here, between two. By its end
+ * the first actor of the sky may be due (25 to 35 s after load): the idle
+ * rows run without actors, which have rows of their own.
  */
 const BETWEEN_TICKS_MS = 17_500;
 /** Tết 2027 (1st day of the lunar year), the occasion fixture of R2-PLAN § 2.4. */
@@ -532,6 +534,9 @@ async function pass(kind, ctx, meta, def, theme) {
     if (census || def.loadWindow) {
       trace = await startTrace(cdp, categories);
       if (def.loadWindow) await page.waitForTimeout(400);
+    }
+    if (def.idle) {
+      await page.addInitScript(() => document.addEventListener("readystatechange", () => delete document.documentElement.dataset.life, { once: true }));
     }
     await def.prepare(c);
     if (def.idle && !census) await page.waitForTimeout(Math.max(0, BETWEEN_TICKS_MS - (await page.evaluate(() => performance.now()))));
