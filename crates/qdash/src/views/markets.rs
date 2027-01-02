@@ -278,20 +278,19 @@ fn row<T>(
         _ => Text::new(),
     };
     let live = Live::new(cx, src, env, source);
-    let words = match key {
-        "gold" => "price-gold-ago",
-        "fuel" => "price-fuel-ago",
-        _ => "",
+    let ago = placeholders(&[("ago", "{ago}")]);
+    let foot_fmt = match key {
+        "gold" => i18n.t_args(l, "price-gold-ago", &ago),
+        "fuel" => i18n.t_args(l, "price-fuel-ago", &ago),
+        _ => String::new(),
     };
-    let (foot_fmt, foot) = if words.is_empty() {
-        (String::new(), live.foot.clone())
+    let foot = if foot_fmt.is_empty() {
+        live.foot.clone()
     } else {
-        let fmt = i18n.t_args(l, words, &placeholders(&[("ago", "{ago}")]));
-        let foot = env
-            .age_s
+        env.age_s
             .filter(|_| !live.foot.is_empty())
-            .map(|age| fmt.replace("{ago}", &qfmt::relative(locale(cx.lang), age.max(0))));
-        (fmt, foot.unwrap_or_default())
+            .map(|age| foot_fmt.replace("{ago}", &qfmt::relative(locale(cx.lang), age.max(0))))
+            .unwrap_or_default()
     };
     Row {
         key,
