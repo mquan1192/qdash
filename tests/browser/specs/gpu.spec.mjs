@@ -53,14 +53,15 @@ const WINDOW_MS = 10_000;
 const CENSUS_HOLD_MS = 1500;
 /**
  * The ages on the page are written again every 15 s (TICK_MS in
- * web/js/core/live.js, from about 0.3 s after the navigation), and a minute
- * that turns there draws a frame. A window of 10 s that opens 5 s after the
- * navigation ended 0.2 s before the first of them, on a slower machine
- * after it (2027-01-02); an idle window opens here, between two. By its end
- * the first actor of the sky may be due (25 to 35 s after load): the idle
- * rows run without actors, which have rows of their own.
+ * web/js/core/live.js), and a minute that turns there draws a frame. The
+ * timer starts 0.3 s after the navigation here and 2.5 s after it on a
+ * machine twelve times slower (2027-01-02), so a window at a fixed time may
+ * hold a tick. An idle window opens just after the first tick instead, by
+ * the timer itself. By its end the first actor of the sky may be due (25 to
+ * 35 s after load): the idle rows run without actors, which have rows of
+ * their own.
  */
-const BETWEEN_TICKS_MS = 17_500;
+const AGES_TICK_MS = 15_000;
 /** Tết 2027 (1st day of the lunar year), the occasion fixture of R2-PLAN § 2.4. */
 const TET = "2027-02-06T03:12:00Z";
 
@@ -309,7 +310,7 @@ async function flight(c, startMs, endMs) {
  * shared test server otherwise. `prepare` runs before the window (outside
  * the marks) unless `loadWindow`; `run` runs inside it and may return a
  * reason string ("not yet"). `idle`: nothing of the page's own may fall in
- * the window (BETWEEN_TICKS_MS).
+ * the window (AGES_TICK_MS).
  */
 const DEFS = {
   "idle-top": {
@@ -536,10 +537,27 @@ async function pass(kind, ctx, meta, def, theme) {
       if (def.loadWindow) await page.waitForTimeout(400);
     }
     if (def.idle) {
-      await page.addInitScript(() => document.addEventListener("readystatechange", () => delete document.documentElement.dataset.life, { once: true }));
+      await page.addInitScript((every) => {
+        document.addEventListener("readystatechange", () => delete document.documentElement.dataset.life, { once: true });
+        const real = window.setInterval.bind(window);
+        window.setInterval = (fn, ms, ...rest) => {
+          if (ms === every) window.qdAgesFrom = performance.now();
+          return real(fn, ms, ...rest);
+        };
+      }, AGES_TICK_MS);
     }
     await def.prepare(c);
-    if (def.idle && !census) await page.waitForTimeout(Math.max(0, BETWEEN_TICKS_MS - (await page.evaluate(() => performance.now()))));
+    if (def.idle && !census) {
+      // 0.3 to 2 s after a tick: 13 s or more are left for a window of 10 s
+      await page.waitForFunction(
+        (every) => {
+          const since = performance.now() - window.qdAgesFrom;
+          return since > every && since % every > 300 && since % every < 2000;
+        },
+        AGES_TICK_MS,
+        { polling: 100, timeout: 2 * AGES_TICK_MS + 10_000 },
+      );
+    }
     if (!trace) {
       trace = await startTrace(cdp, categories);
       await page.waitForTimeout(400); // the trace's own start-up work is over before the window opens
