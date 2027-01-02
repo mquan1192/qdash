@@ -557,15 +557,25 @@ button.prow__val:focus-visible::after {
 .prices__ago[data-state="pending"] ~ .prices__ago[data-state="pending"] {
   display: none;
 }
-.prices__ago:has(> :not(:empty)):not([data-same-age]) ~ .prices__ago:has(> :not(:empty))::before {
+.prices__ago:has(> .live__age:not(:empty)):not([data-same-age]) ~ .prices__ago:has(> .live__age:not(:empty))::before {
   content: ", ";
 }
-.prices__ago:not(:first-child, .prices__ago:has(> :not(:empty)) ~ *) > .live__age {
+.prices__ago:not(:first-child) > .live__age {
   display: inline-block;
   vertical-align: top;
 }
-.prices__ago:not(:first-child, .prices__ago:has(> :not(:empty)) ~ *) > .live__age::first-letter {
+.prices__ago:not(:first-child) > .live__age::first-letter {
   text-transform: uppercase;
+}
+/* after a part with words both go back. Not one rule with :has() inside
+   :not(… ~ *): with it every tap restyled the whole page
+   (release-1-11-0.spec.mjs) */
+.prices__ago:has(> .live__age:not(:empty)) ~ .prices__ago > .live__age {
+  display: inline;
+  vertical-align: baseline;
+}
+.prices__ago:has(> .live__age:not(:empty)) ~ .prices__ago > .live__age::first-letter {
+  text-transform: none;
 }
 
 /* ---- the 30-day chart of a price (price-chart.html) ---- */

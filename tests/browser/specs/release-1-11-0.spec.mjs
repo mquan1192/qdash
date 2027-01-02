@@ -10,6 +10,7 @@ import { describe as say, measureView } from "../lib/contrast.mjs";
 import { NOW } from "../lib/fixture.mjs";
 import { nextFrames, settle } from "../lib/page.mjs";
 import { assetUrl, startQdash } from "../lib/seed.mjs";
+import { startTrace } from "../lib/trace.mjs";
 
 const desktop = (info) => info.project.name === "1440";
 /** Ids that fail at once: the first attempt ends `empty`. */
@@ -230,4 +231,37 @@ test("Tin mới: the three latest domestic headlines, only where there is room",
   const box = await empty.boundingBox();
   expect([Math.round(box.width), Math.round(box.height)], "the same box without news").toEqual([Math.round(fresh.width), Math.round(fresh.height)]);
   await none.cx.close();
+});
+
+test("a tap on a phone restyles what it changes, not the whole page", async ({ browser }, info) => {
+  test.skip(desktop(info), "the slow processor is the phone's");
+  test.skip(["firefox", "webkit"].includes(info.project.use.browserName), "a Chromium trace");
+  const { cx, page } = await open(browser, info);
+  const cdp = await cx.newCDPSession(page);
+  /** Elements in the largest style recalculation of one tap. The number is the same on a slow machine. */
+  const tap = async (locator) => {
+    await locator.scrollIntoViewIfNeeded();
+    await nextFrames(page, 2);
+    const trace = await startTrace(cdp, ["devtools.timeline"]);
+    await locator.tap();
+    await page.waitForTimeout(300);
+    const counts = (await trace.stop()).filter((e) => e.name === "UpdateLayoutTree").map((e) => e.args?.elementCount ?? 0);
+    expect(counts.length, "the trace saw the tap").toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    return Math.max(...counts);
+  };
+  const all = await page.evaluate(() => document.querySelectorAll("*").length);
+  const seen = {};
+  // the first round loads the features behind the taps; the second counts
+  for (let round = 0; round < 2; round++) {
+    seen.controls = await tap(page.locator('.hdr__end [popovertarget="qd-controls"]'));
+    seen.about = await tap(page.locator("button.about:visible").first());
+    seen.search = await tap(page.locator(".jump__search"));
+    seen.jump = await tap(page.locator(".jump a").nth(round + 1));
+  }
+  // A selector such as :not(.x:has(…) ~ *) makes every tap restyle the page
+  // (markets.css, 02/01/2027: 1,200 to 1,600 elements, and INP on a phone doubled).
+  for (const [name, n] of Object.entries(seen)) expect.soft(n, `${name}: restyled at once, of ${all} elements`).toBeLessThan(400);
+  await cx.close();
 });
