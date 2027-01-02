@@ -150,11 +150,52 @@ test("the place kept for a reload is never older than the address", async ({ pag
     await ready(page);
     await goTo(page, "news");
     await expect.poll(() => hash(page)).toBe("#news");
-    await expect.poll(() => place(page), "kept at rest, before any pagehide").toMatch(/^news -?\d+$/);
+    await expect.poll(() => place(page), "kept at rest, before any pagehide").toMatch(/^news -?\d+ \/$/);
     await page.goto(`${front.base}/en/`, { waitUntil: "load" });
     await ready(page);
     expect((await place(page)) ?? "", "gone with the next page").not.toMatch(/^news/);
     expect(await marked(page)).toBe("overview");
+  } finally {
+    await front.stop();
+  }
+});
+
+test("the other language, reloaded before it has arrived, opens on its overview", async ({ page }) => {
+  const front = await slowFront({ parts: 12, gapMs: 60 });
+  try {
+    await guardOrigin(page, front.base);
+    await page.goto(`${front.base}/`, { waitUntil: "load" });
+    await ready(page);
+    await goTo(page, "markets");
+    await expect.poll(() => hash(page)).toBe("#markets");
+    await page.goto(`${front.base}/en/`, { waitUntil: "commit" });
+    await page.waitForFunction(() => document.getElementById("calendar"));
+    expect(await page.evaluate(() => document.readyState), "still arriving").toBe("loading");
+    await page.reload({ waitUntil: "load" });
+    await ready(page);
+    expect([await marked(page), await hash(page)]).toEqual(["overview", ""]);
+  } finally {
+    await front.stop();
+  }
+});
+
+test("a name in the bar, pressed while the page arrives, opens its page", async ({ page }) => {
+  const front = await slowFront({ parts: 12, gapMs: 120 });
+  try {
+    await guardOrigin(page, front.base);
+    await page.goto(`${front.base}/`, { waitUntil: "load" });
+    await ready(page);
+    for (const [from, to] of [["overview", "news"], ["news", "calendar"]]) {
+      await expect.poll(() => marked(page)).toBe(from);
+      await page.waitForTimeout(350);
+      await page.reload({ waitUntil: "commit" });
+      const name = page.locator(`.jump a[href$="#${to}"]:visible`).first();
+      await name.click();
+      expect(await page.evaluate(() => document.readyState), "still arriving").toBe("loading");
+      await ready(page);
+      await nextFrames(page, 4);
+      expect([await marked(page), await hash(page)], `${from} to ${to}`).toEqual([to, `#${to}`]);
+    }
   } finally {
     await front.stop();
   }

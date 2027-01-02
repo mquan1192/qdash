@@ -238,7 +238,7 @@ function bar(nodes) {
     update();
     const { el } = items.find((it) => it.a === current);
     try {
-      sessionStorage.setItem("qdash:at", `${el.id} ${Math.round(el.getBoundingClientRect().top)}`);
+      sessionStorage.setItem("qdash:at", `${el.id} ${Math.round(el.getBoundingClientRect().top)} ${window.location.pathname}`);
     } catch { /* no storage: the address still names the page */ }
   };
   let rest = 0;
