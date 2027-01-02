@@ -71,7 +71,9 @@ dudinh-age-older = A while ago
 dudinh-open-channel = Open the { $name } channel
 dudinh-warning = For reference only, not investment advice.
 dudinh-empty = The latest video could not be read yet.
-dudinh-about-age = The label follows the video's age: under 12 hours “Just out”, under 24 hours “New”, under 48 hours “Recent”, under 72 hours “A few days”, older “A while ago”. A new video glows once on this device.
+# Shown in the about box while the channel could not be read again. $time: "7 h".
+dudinh-unread = The channel was last read { $time } ago
+dudinh-about-age = The label follows the video's age: under 12 hours “Just out”, under 24 hours “New”, under 48 hours “Recent”, under 72 hours “A few days”, older has no label. A new video glows once on this device.
 
 ## Brokers (B6)
 

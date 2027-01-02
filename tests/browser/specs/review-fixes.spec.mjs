@@ -94,14 +94,11 @@ test("the Đu đỉnh name link is at least 24 px high (n4)", async ({ page }) =
   expect(b.height).toBeGreaterThanOrEqual(24);
 });
 
-// R2-2 m15: on a phone the holiday underline sits under the day number and
-// does not run through the lunar day in the cell's corner (24 px and 13 px
-// stay). The underline is drawn 4 px under the baseline, 2 px thick, so its
-// band is measured from the day's text box; the lunar day's box must not
-// meet it.
+// R2-2 m15: the holiday mark does not run through the lunar day. Since
+// 1.10.1 the mark is a red line along the cell's foot (it was an underline
+// of the day), so its band is measured from the cell.
 for (const [lang, route] of [["vi", "/"], ["en", "/en/"]]) {
-  test(`phone calendar ${lang}: the holiday line does not cross the lunar day (m15)`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "390", "phone");
+  test(`calendar ${lang}: the holiday line does not cross the lunar day (m15)`, async ({ page }) => {
     // the seeded holidays: 25/12 and its neighbours are marked
     const q = await startQdash({ seed: "fresh" });
     await guardOrigin(page, new URL(q.base).origin);
@@ -115,25 +112,16 @@ for (const [lang, route] of [["vi", "/"], ["en", "/en/"]]) {
         const s = td.querySelector(".cal__s");
         const l = td.querySelector(".cal__l");
         if (!s || !l || !td.getClientRects().length) continue;
-        const range = document.createRange();
-        range.selectNodeContents(s);
-        const t = range.getBoundingClientRect();
-        const cs = getComputedStyle(s);
-        const off = parseFloat(cs.textUnderlineOffset) || 0;
-        const thick = parseFloat(cs.textDecorationThickness) || 2;
-        // baseline of the text box: its top plus the font ascent, taken
-        // from a zero-size inline-block aligned to the baseline
-        const probe = document.createElement("span");
-        probe.style.cssText = "display:inline-block;width:0;height:0";
-        s.append(probe);
-        const baseline = probe.getBoundingClientRect().bottom;
-        probe.remove();
-        const lb = l.getBoundingClientRect();
+        const line = getComputedStyle(td, "::after");
+        const thick = parseFloat(line.borderBottomWidth);
+        const foot = td.getBoundingClientRect().bottom - td.clientTop - parseFloat(line.bottom);
         out.push({
           day: s.textContent.trim(),
-          underline: { left: t.left, right: t.right, top: baseline + off, bottom: baseline + off + thick },
-          lunar: { left: lb.left, right: lb.right, top: lb.top, bottom: lb.bottom },
-          size: [cs.fontSize, getComputedStyle(l).fontSize],
+          thick,
+          style: line.borderBottomStyle,
+          line: foot - thick,
+          lunar: l.getBoundingClientRect().bottom,
+          size: [getComputedStyle(s).fontSize, getComputedStyle(l).fontSize],
         });
       }
       return out;
@@ -142,9 +130,8 @@ for (const [lang, route] of [["vi", "/"], ["en", "/en/"]]) {
     expect(rows.length, "the month has a holiday").toBeGreaterThan(0);
     for (const r of rows) {
       expect(r.size, "the owner's sizes stay").toEqual(["24px", "13px"]);
-      const apartX = r.underline.right <= r.lunar.left || r.lunar.right <= r.underline.left;
-      const apartY = r.underline.bottom <= r.lunar.top || r.lunar.bottom <= r.underline.top;
-      expect(apartX || apartY, `day ${r.day}: underline ${JSON.stringify(r.underline)} clear of lunar ${JSON.stringify(r.lunar)}`).toBe(true);
+      expect([r.style, r.thick], `day ${r.day}: the line is drawn`).toEqual(["solid", 2]);
+      expect(r.lunar, `day ${r.day}: the lunar day ends above the line at ${r.line}`).toBeLessThanOrEqual(r.line);
     }
   });
 }

@@ -655,10 +655,8 @@ button.prow__val::after {
   border-top: 1px solid transparent;
 }
 .ticker .embed[data-state="ready"] .embed__acts {
+  visibility: visible;
   border-top-color: var(--line);
-}
-.ticker .embed[data-state="ready"] .embed__msg {
-  visibility: hidden;
 }
 
 /* ---- Đu đỉnh: age classes (shape: a dot that fills less as it ages) ---- */
@@ -685,7 +683,7 @@ button.prow__val::after {
   border-radius: 50%;
   background: var(--dd-dot);
 }
-[data-qd="dudinh"]:is([data-age="h72"], [data-age="older"]) .dd__dot {
+[data-qd="dudinh"][data-age="h72"] .dd__dot {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--dd-dot);
 }
@@ -702,7 +700,9 @@ button.prow__val::after {
   font-weight: 600;
   white-space: nowrap;
 }
-[data-qd="dudinh"]:not([data-age^="h"]):not([data-age="older"]) .dd__chip {
+/* past three days the age in words is enough ("Mới nhất · 11 ngày trước");
+   the word of that class, "Đã lâu", is for readers of /api/markets */
+[data-qd="dudinh"]:not([data-age^="h"]) .dd__chip {
   visibility: hidden;
 }
 
@@ -961,14 +961,6 @@ button.prow__val::after {
   font-size: var(--fs-s);
   color: var(--muted);
 }
-.ddc__age {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.ddc[data-state="stale"] .live__badge {
-  display: inline-flex;
-}
 
 /* ---- the markets page from 900 px (owner, 19/12/2026): Đu đỉnh is the
    top of the left column, its video panel beside the title (a wider panel
@@ -1071,10 +1063,10 @@ button.prow__val::after {
   font-size: var(--fs-s);
   color: var(--muted);
 }
-/* one line in every state: the "Mới" mark and the stale badge keep their
-   width, the age gives way (ellipsis; R2-art m6: never the name first), and
-   the name only once the age is gone. A stale card shows its badge in
-   place of the age. */
+/* one line in every state: the "Mới" mark keeps its width, the age gives
+   way (ellipsis; R2-art m6: never the name first), and the name only once
+   the age is gone. The age is the video's in every state (1.10.1); when the
+   channel was last read is in the about box of the markets page's card. */
 .ddz__head h2 {
   flex: 0 0.001 auto;
   min-width: 0;
@@ -1085,7 +1077,7 @@ button.prow__val::after {
   font-weight: 700;
   line-height: 1.3;
 }
-.ddz__head > :is(.ddz__new, .ddc__age) {
+.ddz__new {
   flex: none;
   white-space: nowrap;
 }
@@ -1219,15 +1211,6 @@ button.prow__val::after {
 }
 .ddc--zone:not([data-state="fresh"], [data-state="stale"]) .ddz__ago {
   visibility: hidden;
-}
-.ddc--zone[data-state="stale"] .ddz__ago {
-  display: none;
-}
-.ddc--zone .ddc__age {
-  margin-left: auto;
-}
-.ddc--zone .live__age {
-  display: none;
 }
 .ddc--zone :is(.ddc__value, .ddc__skel, .ddc__empty) {
   grid-area: 2 / 2;

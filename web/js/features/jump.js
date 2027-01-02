@@ -9,6 +9,8 @@
 // the link's own fragment navigation, so focus moves on to the page as
 // without script; otherwise the browser's own jump, at once.
 //
+// The address follows the page on screen (1.10.1), however it was reached.
+//
 // Pager (owner 18/12/2026: one wheel notch, the next page). Where the snap
 // is mandatory (the query of css/pages.css), one wheel gesture moves exactly
 // one page, to the page's snap position: a mouse notch of any size (pixels,
@@ -42,10 +44,12 @@ import { bump, change } from "./cardfx.js";
 const SNAP = "(min-width: 1360px) and (min-height: 820px)";
 const QUIET_MS = 240;
 const MIN_PX = 24; // a resting finger on a trackpad turns no page
+const REST_MS = 200; // no scroll event for this long: the page stands
 // a key's step: one page down or up, or to the first or last stop
 const STEPS = { PageDown: 1, PageUp: -1, ArrowDown: 1, ArrowUp: -1, Home: -9, End: 9 };
 
 // where the page will land while a change waits for its fade out
+let pop = 0; // the check after Back or Forward; a turn calls it off
 let aim = null;
 
 /** Turns the page through the card effects; every landing clears `aim`. */
@@ -111,6 +115,7 @@ function pager() {
 
   /** One step down (1) or up (-1), or to the first (-9) or last (9) stop. */
   const turn = (dir) => {
+    clearTimeout(pop);
     const y = aim ?? Math.round(window.scrollY);
     const list = stops(pages);
     const to = dir > 1 ? list.at(-1) : dir < -1 ? list[0] : dir > 0 ? list.find((s) => s.y > y + 1) : list.reverse().find((s) => s.y < y - 1);
@@ -214,11 +219,53 @@ function bar(nodes) {
     }
     mark(best.a);
   };
+  // once the scroll rests, the address names the page on screen, so a reload
+  // (boot.js), a copied link and a bookmark open it; the overview has the
+  // bare address, and a fragment inside the page (#apps) stays. No history
+  // entry is added.
+  const target = (hash) => (hash ? document.getElementById(hash.slice(1)) : items[0].el);
+  const name = () => {
+    const page = items.find((it) => it.a === current);
+    const { hash, pathname, search } = window.location;
+    const first = page === items[0];
+    if (page.el.contains(target(hash))) return;
+    history.replaceState(history.state, "", first ? pathname + search : page.a.hash);
+  };
+  // the place for a reload (boot.js): the page on screen and its top. With a
+  // fragment in the address Safari would go to the top of that page. Kept at
+  // each rest too: a tab that the system ends sends no pagehide.
+  const keep = () => {
+    update();
+    const { el } = items.find((it) => it.a === current);
+    try {
+      sessionStorage.setItem("qdash:at", `${el.id} ${Math.round(el.getBoundingClientRect().top)} ${window.location.pathname}`);
+    } catch { /* no storage: the address still names the page */ }
+  };
+  let rest = 0;
   const onScroll = () => {
     if (!frame) frame = requestAnimationFrame(update);
+    clearTimeout(rest);
+    rest = setTimeout(() => {
+      name();
+      keep();
+    }, REST_MS);
+  };
+  // Back and Forward: Chromium gives the entry its scroll back, then snaps to
+  // the page it came from (about 60 ms later). The entry's page comes up, or
+  // name() would write the page on screen into that entry.
+  const onPop = () => {
+    clearTimeout(rest); // it may still stand for the page just left
+    clearTimeout(pop);
+    pop = setTimeout(() => {
+      update();
+      const el = target(window.location.hash);
+      if (el && !items.find((it) => it.a === current).el.contains(el)) el.scrollIntoView({ behavior: "instant", block: "start" });
+    }, REST_MS - 50);
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
+  window.addEventListener("popstate", onPop);
+  window.addEventListener("pagehide", keep);
 
   for (const it of items) {
     it.a.addEventListener("click", (event) => {
@@ -238,8 +285,12 @@ function bar(nodes) {
   }
   update();
   return () => {
+    clearTimeout(rest);
+    clearTimeout(pop);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onScroll);
+    window.removeEventListener("popstate", onPop);
+    window.removeEventListener("pagehide", keep);
   };
 }
 

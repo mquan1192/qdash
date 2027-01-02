@@ -71,7 +71,9 @@ dudinh-age-older = Đã lâu
 dudinh-open-channel = Mở kênh { $name }
 dudinh-warning = Chỉ để tham khảo, không phải lời khuyên đầu tư.
 dudinh-empty = Chưa đọc được video mới nhất.
-dudinh-about-age = Nhãn màu theo tuổi video: dưới 12 giờ là “Rất mới”, dưới 24 giờ “Mới”, dưới 48 giờ “Gần đây”, dưới 72 giờ “Vài ngày”, lâu hơn là “Đã lâu”. Video mới chớp sáng một lần trên máy này.
+# Shown in the about box while the channel could not be read again. $time: "7 giờ".
+dudinh-unread = Chưa đọc lại được kênh từ { $time } trước
+dudinh-about-age = Nhãn màu theo tuổi video: dưới 12 giờ là “Rất mới”, dưới 24 giờ “Mới”, dưới 48 giờ “Gần đây”, dưới 72 giờ “Vài ngày”, lâu hơn thì không có nhãn. Video mới chớp sáng một lần trên máy này.
 
 ## Brokers (B6)
 

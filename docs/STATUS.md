@@ -1,14 +1,14 @@
 # qdash status
 
-Updated: 2027-01-01, project thread.
+Updated: 2027-01-02, project thread.
 
 | Item | Now |
 |---|---|
-| On the host | 1.9.4, installed 01/01/2027 10:42 VN, sign-in on since 00:02 (reported by QHome-Network) |
-| Waiting to be installed | 1.10.0 (the shared header, sign-in without leaving the page) |
-| Next | tag `v1.10.0`, then the owner calls the install of the header release of every QHome site together (deploy file `dashboard-v1.10.0` at QHome-Network, config unchanged) |
+| On the host | 1.10.0, installed 01/01/2027 16:48 VN, sign-in on (reported by QHome-Network) |
+| Waiting to be installed | nothing |
+| Next | 1.10.1 (the defects found by the audit of 1.10.0), then 1.11.0 (overview, calendar and markets, the new scenery) and 1.12.0 (phone, news, search); the plan the owner approved on 02/01/2027 12:28 VN is in the project, its points in [04-DESIGN-DIRECTIONS](brief/04-DESIGN-DIRECTIONS.md) as each release brings them |
 
-Values in force: [DESIGN.md](DESIGN.md). Tasks, decisions and model log up to 1.8.1, tasks up to 1.9.1: [STATUS-HISTORY.md](STATUS-HISTORY.md).
+Values in force: [DESIGN.md](DESIGN.md). Tasks, decisions and model log up to 1.8.1, tasks up to 1.10.0: [STATUS-HISTORY.md](STATUS-HISTORY.md).
 
 ## Owner decisions needed
 Answered questions are in 04-DESIGN-DIRECTIONS and in the tables below. Still open, none blocks work:
@@ -23,15 +23,14 @@ A line stays here until its release runs on the host, then it moves to the histo
 
 | ID | Task | Files | State |
 |---|---|---|---|
-| T-140 | 1.9.2, owner 01/01/2027 00:10 VN: taller price strip and tools card, new change arrows, the strip's bright edge round the strip only (04 § release 1.9.2) | web/css desk, markets, tokens; specs, docs | merged (PR #35), not installed |
-| T-141 | 1.9.3, owner 01/01/2027 (relayed by QHome-Network): the one-piece Q logo set of qhome-network `logo/` on the head icons, the header, the five QHome tiles, og.png and the README pictures | web/static, web/icons, docs/anh | merged (PR #36), not installed |
-| T-143 | 1.10.0, owner 01/01/2027 (relayed by QHome-Network): the header shared by the QHome sites, and a sign-in from another site taken over in a hidden frame (`qid-client` 0.3.0), the account panel opening under the mouse | web/templates, web/css, web/js, vendor, qplat-web/security | done, not installed |
-| T-142 | 1.9.4, owner 01/01/2027 ("every icon new, then one install"): the new QKit logo | web/icons, docs/anh | done |
+| T-144 | 1.10.1, owner 02/01/2027: the defects of the audit of 1.10.0: a reload stays on its page, "Chữ to" on all four pages, one age on Đu đỉnh, the service chip opens its list, the numbers of the phone calendar, the news rows, the layout at 1024 px, offline wording (04 § release 1.10.1) | boot.js, jump.js, status.js, palette.js; pages, desk, calendar, markets, news, embed, overlays css; header, door, about, dudinh, search templates; specs, docs | in PR |
 
 ## Decisions and assumptions
 
 | Date | Decision / Assumption | Why | How to undo |
 |---|---|---|---|
+| 2027-01-02 | No scroll snap until the document has arrived (`data-landing` on `<html>`, set and dropped by `boot.js`); the page on screen is written into the address 200 ms after the scroll rests (`replaceState`, no new step in the history); its place is kept for a reload (`sessionStorage`, `qdash:at`), as Safari would go to the top of the page the address names. A visitor who scrolls meanwhile is left alone | On a reload the browser put the scroll back while only the overview was there, and the snap pulled it to the overview | the `data-landing` lines of `boot.js` and `pages.css`, `name()` in `jump.js` |
+| 2027-01-02 | With "Chữ to" the English Markets page is up to 65 px taller than its page on a 1360 to 1536 px window; the pager then makes one more stop | the English note takes two lines; the Vietnamese page fits every size tried | the steps in `desk.css` |
 | 2026-12-30 | 1.9.0: sign-in off by default; the birth year is turned into a con giáp in the browser (Tết table from qplat-astro in the HTML) and never sent; one HTML for everyone; pets as one file per account plus seven daily copies; the yearly mascot is not printed while sign-in is on | Owner 28/12 (sign-in, pet), site contract 15b | `[account] enabled = false` |
 | 2027-01-01 | `frame-src` gets `'self'` and the sign-in server while sign-in is on, and `/auth/silent-done` keeps the library's own policy (framed by this site only) | `qid-client` 0.3.0 asks in a hidden frame; without it the browser blocks the frame and the page goes away and back as before | `QID_SILENT=off` on the host |
 | 2026-12-30 | `qid-client`, 0.3.0 since 1.10.0 (`vendor/qid-client/NGUON.txt`), copied into `vendor/` instead of a git dependency: the `qid` repository is private and this one is public | Reproducible public build | Publish the crate |

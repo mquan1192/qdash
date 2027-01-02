@@ -742,7 +742,9 @@ test.describe("status", () => {
       else await corner.click();
       const full = page.locator("#about-door");
       await expect(full).toBeVisible();
-      await expect(full.locator(".pop__h").first()).toHaveText(w["legend-title"]);
+      // the apps first (the header's service chip opens this box for them,
+      // 1.10.1), then what the marks mean
+      await expect(full.locator(".pop__h")).toHaveText([w["door-apps"], w["legend-title"]]);
       await expect(full.locator(".pop__legend li")).toHaveCount(4);
       for (const k of ["up", "slow", "down", "unknown"]) {
         await expect(full.locator(`.pop__legend li[data-state="${k}"] b`)).toHaveText(strings.state[k]);

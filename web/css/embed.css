@@ -36,8 +36,15 @@
 .embed__msg > span {
   grid-area: 1 / 1;
 }
-.embed__msg [data-m="error"],
+.embed__msg [data-m="error"] {
+  visibility: hidden;
+}
+/* takes no room until it is there: the "Mở …" link beside it stays centred */
 .embed:not([data-state="error"]) [data-qd-embed-retry] {
+  display: none;
+}
+/* under a loaded frame nothing is left to read or to reach with Tab */
+.embed[data-state="ready"] > .embed__ph {
   visibility: hidden;
 }
 .embed[data-state="error"] .embed__msg [data-m="pending"] {

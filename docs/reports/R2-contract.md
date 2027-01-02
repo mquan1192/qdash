@@ -17,7 +17,7 @@ Each cell shows `pass (n)`, n being the number of assertions that ran in it (a c
 | A7 | Every live card shows an age or update time; a stale value shows the "cũ · N" badge | R1-02 | pass (2) | pass (2) | pass (2) | pass (2) |  |
 | A8 | Bottom glass bar (phone): links to the four pages, safe-area padding, opens search | R1-15 | pass (3) | pass (3) | pass (2) | pass (2) |  |
 | A9 | Footer: brand, version to the README, source link as the GitHub mark, donate popover (no maintainer line, no build line) | R1-17 | pass (9) | pass (9) | pass (9) | pass (9) | R1-17: card-footer.spec; Rust footer.rs |
-| A10 | Status chip: every app counted (its popover keeps the legend), press jumps to #apps | R1-14 | pass (4) | pass (4) | pass (4) | pass (4) | states.spec |
+| A10 | Status chip: every app counted (its popover keeps the legend), press opens the list of every app with its state | R1-14 | pass (4) | pass (4) | pass (4) | pass (4) | states.spec |
 | A11 | Keyboard: skip link to <main> | — | pass (2) | pass (2) | pass (2) | pass (2) | keyboard.spec (full Tab cycle) |
 | A12 | Control sheet: theme, effects, mascot, search, refresh, back to top, donate; every command is a row of the palette | R1-15, R2-07 | pass (10) | pass (10) | pass (10) | pass (10) | C card-chrome, card-palette |
 | A13 | Mascot of the year in the Today card's top right corner, hidden by its switch, remembered; a tap opens its tooltip (the day's greeting, the year's hello, a tip) | R1-15, R2-11 | pass (7) | pass (7) | pass (7) | pass (7) | R: mascot follows the lunar year; occasion.spec |

@@ -116,18 +116,21 @@ export function init({ nodes }) {
       clicks.push(() => more.removeEventListener("click", onClick));
     }
   }
-  // the room changes with the window
+  // the room changes with the window, and the height of a row with "Chữ to"
   let frame = 0;
   const refit = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => nodes.forEach((card) => fit(card)));
   };
   window.addEventListener("resize", refit, { passive: true });
+  const big = new MutationObserver(refit);
+  big.observe(root, { attributeFilter: ["data-big"] });
   const stop = words.url ? watch(words.url, words.every_s || 300, PARTS, document) : null;
   return () => {
     window.removeEventListener("resize", refit);
     cancelAnimationFrame(frame);
     observer.disconnect();
+    big.disconnect();
     for (const off of clicks) off();
     stop?.();
   };

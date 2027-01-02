@@ -1,10 +1,13 @@
 {#- The about popover of a card (A16): a 44 px button that opens a popover
     by tap, click and keyboard; nothing depends on hover. Light dismiss, Esc
-    and focus return come from the browser. Variable: about (views/kit.rs
+    and focus return come from the browser. A card that shows another age
+    than its data's says here when the data was read (about.read, the age
+    line of components/card-state.html). Variable: about (views/kit.rs
     About). -#}
 <button class="about" type="button" popovertarget="about-{{ about.id }}" aria-label="{{ about.label }}"><svg class="ico" aria-hidden="true"><use href="#g-info"/></svg></button>
 <div class="pop" id="about-{{ about.id }}" popover role="dialog" aria-labelledby="about-{{ about.id }}-h">
 <h3 id="about-{{ about.id }}-h">{{ about.title }}</h3>
 {%- for line in about.body %}<p>{{ line }}</p>{% endfor %}
+{%- if let Some((live, fmt)) = about.read %}<p class="pop__read" data-qd-age data-age-s="{{ live.age_s }}" data-stale-s="{{ live.stale_s }}" data-expire-s="{{ live.expire_s }}"><span class="live__badge" data-qd-badge="{{ fmt }}">{{ live.badge }}</span><span class="live__age">{{ live.foot }}</span></p>{% endif %}
 {%- if let Some(src) = about.source %}<p><a class="lnk" href="{{ src.href }}" target="_blank" rel="noopener">{{ src.label }}</a></p>{% endif %}
 </div>

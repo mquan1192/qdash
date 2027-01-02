@@ -299,12 +299,13 @@ for (const p of PAGES) {
       expect(r).toHaveLength(1);
       expect(r[0]).toMatchObject({ group: strings.web, name: await page.locator("#qd-search-h").textContent(), sub: "qhome xyzzy lịch", selected: true });
       expect(r[0].name).toBe(p.lang === "vi" ? "Tìm trên Google" : "Search Google");
-      const here = page.url();
+      // the fragment may still follow the page on screen (features/jump.js)
+      const here = page.url().split("#")[0];
       const tab = context.waitForEvent("page");
       await page.keyboard.press("Enter");
       await tab;
       await expect.poll(() => google.length).toBeGreaterThan(0);
-      expect(page.url()).toBe(here);
+      expect(page.url().split("#")[0]).toBe(here);
       const url = new URL(google[0]);
       expect(url.origin + url.pathname).toBe("https://www.google.com/search");
       expect(url.searchParams.get("q")).toBe("qhome xyzzy lịch");

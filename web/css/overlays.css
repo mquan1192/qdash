@@ -44,6 +44,16 @@
 .pop p + p {
   margin-top: 8px;
 }
+/* a long box with its own close button (the apps): 44 px, in the corner */
+.pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -8px -6px 0 0;
+}
+.pop__head .sheet__x {
+  margin-right: 0;
+}
 .pop__sub {
   color: var(--muted);
 }
@@ -133,6 +143,14 @@
 /* the door's about box ends with the link to qdash's source code */
 .pop__src {
   margin-top: 12px;
+}
+/* when the card's data was last read (components/about.html) */
+.pop__read {
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+[data-state="stale"] .pop__read .live__badge {
+  display: inline-flex;
 }
 .pop__legend {
   display: grid;
@@ -529,6 +547,13 @@
   font-size: var(--fs-s);
   line-height: 1.45;
   color: var(--glass-muted);
+}
+.srch__off,
+[data-no-net] .srch__on {
+  display: none;
+}
+[data-no-net] .srch__off {
+  display: inline;
 }
 @media (min-width: 760px) {
   .pop.srch {

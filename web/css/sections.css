@@ -42,6 +42,12 @@
 .group__head .group__toggle {
   min-height: 40px;
 }
+/* as high before features/groups.js puts the button in: nothing below moves */
+@media (max-width: 999.98px) {
+  .group__fold > summary h2 {
+    min-height: 40px;
+  }
+}
 .group__head h2 {
   flex: none;
   white-space: nowrap;

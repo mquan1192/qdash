@@ -3,7 +3,8 @@
 // offline; hidden at the next answer. The cards keep their data and keep
 // ageing (core/live.js), so a value past its stale limit gets its badge.
 // "Thử kết nối lại" re-reads every endpoint now. <html data-offline> is
-// set while the banner shows.
+// set while the banner shows, <html data-no-net> while the browser itself
+// has no connection: with only this server away, Google still answers.
 
 import { isReachable, onReach, readAll } from "../core/api.js";
 import { root } from "../core/dom.js";
@@ -16,6 +17,7 @@ export function init({ nodes }) {
     const off = !reach || !navigator.onLine;
     banner.hidden = !off;
     root.toggleAttribute("data-offline", off);
+    root.toggleAttribute("data-no-net", !navigator.onLine);
   };
   const stop = onReach((on) => {
     reach = on;

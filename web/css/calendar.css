@@ -117,30 +117,22 @@
   font-family: var(--font-tnum);
   font-variant-numeric: tabular-nums;
 }
-/* the day of the month large and clear in the middle of its cell, the
-   lunar day small in the cell's bottom right corner (owner, 20/12/2026;
-   21:23 VN: 24 px and 13 px, both a step up) */
+/* the day of the month large and clear, the lunar day centred under it
+   (owner, 02/01/2027, in place of the corner of 20/12/2026, where the two
+   ran into each other on a phone; the sizes are those of 20/12: 24 px and
+   13 px). Digits only, so the line of the day can be as high as its text */
 .cal__s {
-  padding-bottom: 4px;
   font-size: var(--fs-n);
   font-weight: 650;
-  line-height: 1.15;
+  line-height: 1;
   letter-spacing: -0.01em;
 }
 .cal__l {
-  position: absolute;
-  right: 5px;
-  bottom: 2px;
+  margin-top: 1px;
   font-size: var(--fs-s);
   font-weight: 500;
   line-height: 1.2;
   color: var(--muted);
-}
-@media (min-width: 760px) {
-  .cal__l {
-    right: 6px;
-    bottom: 3px;
-  }
 }
 .cal__grid td.is-m1 .cal__l {
   color: var(--gold-ink);
@@ -154,21 +146,16 @@
 .cal__grid:has(tr:nth-child(5)[hidden]) td {
   height: calc((6 * var(--row) + 8px) / 4);
 }
-/* a holiday: underlined (shape, not colour alone) */
-.cal__grid td.is-hol .cal__s {
-  text-decoration: underline 2px var(--dot-down);
-  text-underline-offset: 4px;
-}
-/* on a phone the lunar day sits close under the day number: the line moves
-   up to the digits' foot and the lunar day down a pixel, so the two stay
-   apart (R2-2 m15); the sizes are the owner's */
-@media (max-width: 759.98px) {
-  .cal__grid td.is-hol .cal__s {
-    text-underline-offset: 2px;
-  }
-  .cal__l {
-    bottom: 1px;
-  }
+/* a holiday: a red line along the cell's foot, clear of both numbers
+   (shape, not colour alone); a border, so forced colours keep it */
+.cal__grid td.is-hol::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  width: 30px;
+  margin-inline: auto;
+  border-bottom: 2px solid var(--dot-down);
+  border-radius: 1px;
 }
 .cal__grid td[aria-selected="true"] {
   background: color-mix(in oklab, var(--accent) 14%, transparent);
@@ -182,14 +169,15 @@
 .cal__grid td.is-today .cal__l {
   color: var(--sel-ink);
 }
-.cal__grid td.is-today.is-hol .cal__s {
-  text-decoration-color: var(--sel-ink);
+.cal__grid td.is-today.is-hol::after {
+  border-color: var(--sel-ink);
 }
 .cal__grid td.is-today[aria-selected="true"] {
   box-shadow: inset 0 0 0 2px var(--sel-ink), 0 6px 16px -8px var(--sel-glow-on);
 }
 /* another month on its way: still placeholders in the same cells */
-.cal[data-loading] .cal__grid tbody span {
+.cal[data-loading] .cal__grid tbody span,
+.cal[data-loading] .cal__grid td::after {
   visibility: hidden;
 }
 .cal[data-loading] .cal__grid tbody td::before {

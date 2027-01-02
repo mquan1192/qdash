@@ -1,6 +1,6 @@
-# qdash status: history to 1.9.1
+# qdash status: history to 1.10.0
 
-> History, moved out of [STATUS.md](STATUS.md) on 30/12/2026 word for word. Not required reading. It holds the tasks T-001 to T-139, the decisions and assumptions with how to undo them, the model log and the gate results. New lines go to STATUS.md.
+> History, moved out of [STATUS.md](STATUS.md) on 30/12/2026 word for word. Not required reading. It holds the tasks T-001 to T-143, the decisions and assumptions with how to undo them, the model log and the gate results. New lines go to STATUS.md.
 
 ## Tasks
 | ID | Task | Tier | Model used | Files | State | PR |
@@ -195,6 +195,10 @@
 | T-137 | 1.8.2, owner 30/12 21:31 and 21:37 VN: the whole audit of 1.8.1, card edges without the colour bands, the new Today card on a desktop | | | web/css, web/js/features, views, news and calendar data, locales, config sample, docs, specs | installed 31/12 with 1.9.1 | #32 |
 | T-138 | 1.9.0, owner 28/12 and 30/12: sign-in through QHome ID (`vendor/qid-client`), account panel, zodiac pet with hatching and four tricks, off by default | | | crates/qdash account, crates/qdash-data pets, web/js/account, web/css/account.css, web/art, vendor, docs, specs | installed 31/12 with 1.9.1 | #31 |
 | T-139 | 1.9.1, owner 31/12: an old logo still shows somewhere; `?v=<content hash>` on the head icons, the manifest icons and og.png | | | qplat-web assets, xtask assets, views, base.html | installed 31/12; review by Sonnet, fresh context | #34 |
+| T-140 | 1.9.2, owner 01/01/2027 00:10 VN: taller price strip and tools card, new change arrows, the strip's bright edge round the strip only (04 § release 1.9.2) | | | web/css desk, markets, tokens; specs, docs | installed 01/01/2027 with 1.9.4 | #35 |
+| T-141 | 1.9.3, owner 01/01/2027 (relayed by QHome-Network): the one-piece Q logo set of qhome-network `logo/` on the head icons, the header, the five QHome tiles, og.png and the README pictures | | | web/static, web/icons, docs/anh | installed 01/01/2027 with 1.9.4 | #36 |
+| T-142 | 1.9.4, owner 01/01/2027 ("every icon new, then one install"): the new QKit logo | | | web/icons, docs/anh | installed 01/01/2027 10:42 VN | #37 |
+| T-143 | 1.10.0, owner 01/01/2027 (relayed by QHome-Network): the header shared by the QHome sites, and a sign-in from another site taken over in a hidden frame (`qid-client` 0.3.0), the account panel opening under the mouse | | | web/templates, web/css, web/js, vendor, qplat-web/security | installed 01/01/2027 16:48 VN | #38, #39 |
 
 Owner, 19/12/2026 (23:54 VN): the coordinator may pick Fable, Opus, Sonnet or Haiku and the reasoning effort per task to fit it (Haiku/low lookups and repetitive work, Sonnet/medium routine code, Opus/high design, hard debugging and reviews, Fable large architecture).
 

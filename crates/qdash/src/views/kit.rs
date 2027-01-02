@@ -220,6 +220,10 @@ pub struct About {
     pub title: String,
     pub body: Vec<String>,
     pub source: Option<Link>,
+    /// When the data was last read, and the words of its stale badge
+    /// (`{time}` for the age): told here by a card that shows another age
+    /// (Đu đỉnh shows its video's).
+    pub read: Option<(Live, String)>,
 }
 
 impl About {
@@ -235,11 +239,17 @@ impl About {
             title,
             body,
             source: None,
+            read: None,
         }
     }
 
     pub fn source(mut self, source: Option<Link>) -> Self {
         self.source = source;
+        self
+    }
+
+    pub fn read(mut self, live: Live, badge_fmt: String) -> Self {
+        self.read = Some((live, badge_fmt));
         self
     }
 }
@@ -479,6 +489,7 @@ pub fn demo(i18n: &I18n, lang: &str) -> Option<Demo> {
                 title: title.clone(),
                 body: vec![i18n.t(l, "kit-demo-about")],
                 source: None,
+                read: None,
             };
             let live = Live {
                 src: "demo",
