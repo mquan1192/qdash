@@ -101,7 +101,7 @@ cal-hol-short = { $name ->
     [tet-duong-lich] New Year
     [tet-nguyen-dan-mung-1] Tết 1
     [tet-trung-thu] Mid-Autumn
-   *[other] Day off
+   *[other] Off
 }
 cal-loading = Loading the month…
 cal-failed = Could not load this month.

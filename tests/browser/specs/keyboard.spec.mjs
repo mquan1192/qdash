@@ -56,12 +56,16 @@ function markTabbables() {
 function focusState() {
   const el = document.activeElement;
   if (!el || el === document.body) return { kb: null };
-  const cs = getComputedStyle(el);
-  const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
-  const ring = cs.boxShadow !== "none";
+  // the mark is on the control, or on the ::after that is its target (a row
+  // of the prices card)
+  const marked = ["", "::after"].some((part) => {
+    const cs = getComputedStyle(el, part || null);
+    if (part && cs.content === "none") return false;
+    return (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== "none";
+  });
   return {
     kb: el.dataset.kb ?? `untracked ${el.tagName.toLowerCase()}.${el.className}`,
-    visible: el.matches(":focus-visible") && (outline || ring),
+    visible: el.matches(":focus-visible") && marked,
   };
 }
 

@@ -161,8 +161,13 @@
 /* narrow phones (under 380 px): one font step down in the day boxes, so
    "32° / 24°" is never cut (R1-1 m8) */
 @media (max-width: 379.98px) {
+  .rain__days {
+    gap: 6px;
+    /* "Tomorrow" */
+    letter-spacing: -0.01em;
+  }
   .rain__days li {
-    padding-inline: 8px;
+    padding-inline: 5px;
   }
   .rain__days li > .rain__p {
     font-size: var(--fs-xs);

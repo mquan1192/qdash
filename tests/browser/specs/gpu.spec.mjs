@@ -51,6 +51,14 @@ const RUNS = Math.max(1, Number(process.env.QDASH_GPU_RUNS || 1));
 const REAL = process.env.QDASH_GPU_REAL === "1";
 const WINDOW_MS = 10_000;
 const CENSUS_HOLD_MS = 1500;
+/**
+ * The ages on the page are written again every 15 s (TICK_MS in
+ * web/js/core/live.js, from about 0.3 s after the navigation), and a minute
+ * that turns there draws a frame. A window of 10 s that opens 5 s after the
+ * navigation ended 0.2 s before the first of them, on a slower machine
+ * after it (2027-01-02); an idle window opens here, between two.
+ */
+const BETWEEN_TICKS_MS = 17_500;
 /** Tết 2027 (1st day of the lunar year), the occasion fixture of R2-PLAN § 2.4. */
 const TET = "2027-02-06T03:12:00Z";
 
@@ -298,14 +306,17 @@ async function flight(c, startMs, endMs) {
  * `server`: a private qdash for the scenario (hook sequence, clock); the
  * shared test server otherwise. `prepare` runs before the window (outside
  * the marks) unless `loadWindow`; `run` runs inside it and may return a
- * reason string ("not yet").
+ * reason string ("not yet"). `idle`: nothing of the page's own may fall in
+ * the window (BETWEEN_TICKS_MS).
  */
 const DEFS = {
   "idle-top": {
+    idle: true,
     prepare: (c) => openPage(c),
     run: (c) => c.hold(WINDOW_MS),
   },
   "idle-scrolled": {
+    idle: true,
     prepare: async (c) => {
       await openPage(c);
       await toPage(c.page, 2);
@@ -359,6 +370,7 @@ const DEFS = {
     minRuns: 3,
   },
   "effects-off": {
+    idle: true,
     prepare: (c) => openPage(c, { effects: "off" }),
     run: (c) => c.hold(WINDOW_MS),
   },
@@ -522,6 +534,7 @@ async function pass(kind, ctx, meta, def, theme) {
       if (def.loadWindow) await page.waitForTimeout(400);
     }
     await def.prepare(c);
+    if (def.idle && !census) await page.waitForTimeout(Math.max(0, BETWEEN_TICKS_MS - (await page.evaluate(() => performance.now()))));
     if (!trace) {
       trace = await startTrace(cdp, categories);
       await page.waitForTimeout(400); // the trace's own start-up work is over before the window opens

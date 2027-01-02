@@ -348,6 +348,9 @@
   grid-area: 1 / 1;
 }
 button.prow__val {
+  /* without a value its words are for screen readers only: still a box */
+  min-width: 24px;
+  min-height: 24px;
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
